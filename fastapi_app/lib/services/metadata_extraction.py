@@ -7,6 +7,7 @@ Provides:
 - Fallback mechanisms for when DOI lookup fails
 """
 
+import asyncio
 import logging
 from typing import Dict, Any, TypedDict, List, Optional, Union
 
@@ -215,7 +216,7 @@ async def get_metadata_for_document(
         if validate_doi(doi):
             try:
                 logger.debug(f"Attempting DOI metadata lookup for: {doi}")
-                result = fetch_doi_metadata(doi)
+                result = await asyncio.to_thread(fetch_doi_metadata, doi)  # blocking HTTP request
                 return validate_metadata(result)
             except Exception as e:
                 logger.warning(f"DOI lookup failed for {doi}: {e}")
