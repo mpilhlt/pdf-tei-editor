@@ -92,7 +92,7 @@ async function createOwnDocument(page) {
 }
 
 /**
- * Delete the files a test created.
+ * Delete the files a test created and cancel the user's unfinished jobs.
  * @param {import('@playwright/test').Page} page
  * @param {string[]} ids
  */
@@ -101,6 +101,14 @@ async function cleanUp(page, ids) {
   await page.evaluate(async ids => {
     const api = /** @type {any} */ (window).client.apiClient;
     for (const id of ids) await api.filesDelete({ files: [id] }).catch(() => {});
+    // jobs whose route is mocked (e.g. the text corrections job) are never claimed: their progress
+    // widget would come back when the next test logs in as the same user and cover its UI
+    const jobs = await api.jobsList({ mine: true }).catch(() => []);
+    for (const job of jobs) {
+      if (!['queued', 'active', 'interrupted'].includes(job.status)) continue;
+      await api.jobsCancel(job.id).catch(() => {});
+      await api.jobsDelete(job.id).catch(() => {});
+    }
   }, ids).catch(() => {});
 }
 
