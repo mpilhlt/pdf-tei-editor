@@ -467,6 +467,18 @@ class TestOcrRouter(OcrJobsHarness, unittest.TestCase):
         self.assertEqual(job["resources"], [f"file:{payload['stable_id']}"])
         return job
 
+    def wait_for(self, job: dict[str, Any], timeout: float = 30) -> dict[str, Any]:
+        """
+        Wait until a job is finished and its PDF is unlocked, and return it: the job queue stores the
+        finished status before it releases the resources, so a job started right after the status
+        was read could otherwise find the PDF still locked (409).
+        """
+        finished = super().wait_for(job, timeout)
+        for resource in finished["resources"]:
+            if resource.startswith("file:"):
+                self.assert_unlocked(resource.removeprefix("file:"))
+        return finished
+
     def run_ocr(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Submit an OCR job, wait for it and return the finished job."""
         return self.wait_for(self.start(payload))

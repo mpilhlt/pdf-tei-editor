@@ -33,6 +33,9 @@ if (!global.window.getSelection) {
 }
 if (!global.document.getSelection) global.document.getSelection = global.window.getSelection;
 if (!global.Range) global.Range = dom.window.Range;
+// jsdom has no layout; CodeMirror measures ranges when scrolling and drawing the selection
+dom.window.Range.prototype.getClientRects = () => /** @type {any} */ ([]);
+dom.window.Range.prototype.getBoundingClientRect = () => /** @type {any} */ ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 });
 if (!global.StaticRange) global.StaticRange = dom.window.StaticRange;
 
 
