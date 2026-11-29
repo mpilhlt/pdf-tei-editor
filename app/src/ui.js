@@ -33,6 +33,8 @@ import SlDivider from '@shoelace-style/shoelace/dist/components/divider/divider.
 import SlSwitch from '@shoelace-style/shoelace/dist/components/switch/switch.js';
 import SlIconButton from '@shoelace-style/shoelace/dist/components/icon-button/icon-button.js';
 import SlProgressBar from '@shoelace-style/shoelace/dist/components/progress-bar/progress-bar.js';
+import SlProgressRing from '@shoelace-style/shoelace/dist/components/progress-ring/progress-ring.js';
+import SlSpinner from '@shoelace-style/shoelace/dist/components/spinner/spinner.js';
 import SlDrawer from '@shoelace-style/shoelace/dist/components/drawer/drawer.js';
 import SlTree from '@shoelace-style/shoelace/dist/components/tree/tree.js';
 import SlTreeItem from '@shoelace-style/shoelace/dist/components/tree-item/tree-item.js';
@@ -56,6 +58,8 @@ import './modules/panels/index.js';
  * @import {extractionActionsPart} from './templates/extraction-buttons.types.js'
  * @import {extractionOptionsPart} from './templates/extraction-dialog.types.js'
  * @import {ocrOptionsDialogPart} from './templates/ocr-dialog.types.js'
+ * @import {textCorrectionsDialogPart} from './templates/text-corrections-dialog.types.js'
+ * @import {syncPromptDialogPart} from './templates/sync-prompt-dialog.types.js'
  * @import {HelpWidgetElements} from './plugins/help.js'
  * @import {infoDrawerPart} from './plugins/info.js'
  * @import {annotationGuideDrawerPart} from './plugins/annotation-guide.js'
@@ -105,6 +109,8 @@ import './modules/panels/index.js';
  * @property {UIPart<SlDialog, dialogPart>} dialog - A dialog to display messages or errors
  * @property {UIPart<SlDialog, extractionOptionsPart>} extractionOptions - A dialog to choose extraction options
  * @property {UIPart<SlDialog, ocrOptionsDialogPart>} ocrOptionsDialog - A dialog to configure text recognition (added by ocr plugin)
+ * @property {UIPart<SlDialog, textCorrectionsDialogPart>} textCorrectionsDialog - A dialog to preview and write text corrections to the PDF (added by text-corrections plugin)
+ * @property {UIPart<SlDialog, syncPromptDialogPart>} syncPromptDialog - A dialog asking to write text changes into the PDF (added by sync-prompt plugin)
  * @property {UIPart<SlDialog, loginDialog>} loginDialog - A dialog for login
  * @property {UIPart<SlDialog, saveDocumentDialogPart>} saveDocumentDialog - Save revision dialog (added by document-actions plugin)
  * @property {UIPart<SlDialog, backendPluginsResultDialogPart>} pluginResultDialog - Backend plugins result dialog (added by backend-plugins plugin)
@@ -144,7 +150,7 @@ export {
   updateUi, createHtmlElements, registerTemplate, createFromTemplate, createSingleFromTemplate,
   SlDialog, SlButton, SlButtonGroup, SlTextarea, SlInput, SlOption, SlIcon, SlTooltip, SlMenu,
   SlMenuItem, SlSelect, SlDropdown, SlPopup, SlCheckbox, Spinner, SlDivider, SlSwitch, SlDrawer,
-  SlTree, SlTreeItem, SlIconButton, SlProgressBar, SlSplitPanel, SlBadge,
+  SlTree, SlTreeItem, SlIconButton, SlProgressBar, SlProgressRing, SlSpinner, SlSplitPanel, SlBadge,
   SlTabGroup, SlTab, SlTabPanel, SlRadioGroup, SlRadioButton
 }
 export default ui;

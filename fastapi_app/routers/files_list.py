@@ -98,7 +98,8 @@ def list_files(
                     collections=pdf_file.doc_collections or [],
                     doc_metadata=pdf_file.doc_metadata or {},
                     source=source_item,
-                    artifacts=[]
+                    artifacts=[],
+                    pdfs=[_build_file_item(pdf) for pdf in repo.get_document_pdfs(doc_id)],
                 )
             else:
                 # Standalone file case (e.g., RNG schema) - file is its own source
@@ -273,7 +274,8 @@ def _build_artifact(file_metadata) -> ArtifactModel:
         is_locked=False,  # Will be updated later
         access_control=None,  # Will be updated later if needed
         created_by=file_metadata.created_by,  # Owner for access control
-        parent_id=file_metadata.parent_stable_id
+        parent_id=file_metadata.parent_stable_id,
+        pdf_id=file_metadata.pdf_stable_id
     )
 
     # Store content hash as private attribute for internal use (e.g., locking)

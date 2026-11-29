@@ -53,7 +53,7 @@ For frontend architecture, see [architecture-frontend.md](./architecture-fronten
 
 | File | Purpose |
 |------|---------|
-| `file_repository.py` | File metadata repository |
+| `file_repository.py` | File metadata repository. Each TEI file is attached to its PDF (`pdf_stable_id`); `get_pdf_for_file()` returns it, `get_pdf_for_document()` the canonical PDF of the document, and document-level queries list only the canonical PDF unless `include_all_pdfs=True` (see [Backend Plugins - OCR Engines](backend-plugins.md#ocr-engines)) |
 | `permissions_db.py` | Permissions database |
 
 ### `services/` — Business Logic
@@ -109,6 +109,30 @@ For frontend architecture, see [architecture-frontend.md](./architecture-fronten
 | `manager.py` | Extractor management |
 | `http_utils.py` | HTTP utilities |
 
+### `llm/` — LLM providers and review helpers
+
+Shared by the OCR review and the `annotation-review` plugin (plugin API 1.9.0; `annotation-review` requires `^1.9`).
+
+| File | Purpose |
+| --- | --- |
+| `json_response.py` | `extract_json_list()`: tolerant parsing of a JSON list from a model response (code fences, unescaped quotes, truncated lists); raises `UnusableResponseError` |
+| `review_call.py` | `complete_with_retry()`: one LLM call, with a single feedback retry when every result was dropped |
+| `http_errors.py` | `llm_http_error()`: maps LLM and provider errors to `HTTPException` (403 model access, 429 rate limit, 502 provider failure or unusable response) or `None` |
+
+### `ocr/` — OCR text layer
+
+| File | Purpose |
+| --- | --- |
+| `text_layer.py` | Reads the words of the invisible OCR text layer of a PDF (`read_text_layer`) and patches words in place (`patch_text_layer`). The width of a patched word is kept with `Tz` and `TJ` kerning; characters missing from the font are added to its `ToUnicode` CMap, `/W` and `CIDToGIDMap`. Refuses visible text, pages whose font objects are shared with visible text, and fonts other than Type0/Identity-H. Without corrections the layer is unchanged: corrections are not written by synthesizing hOCR and rendering again. |
+| `text_corrections.py` | Derives word corrections by diffing the words of the TEI pages with the words of the text layer. Tokenization shifts and moved blocks are ignored; word-count changes, unrelated multi-word blocks, unpatchable pages and pages without a layer page are reported as unwritable. |
+| `llm_review.py` | LLM review of OCR errors per page window of a zone document (#931 Part A). The prompt shows the plain text of the lines with their ids and asks for line corrections. `parse_corrections()` drops implausible ones: unknown lines, `old` not in the line, and a `difflib` ratio of the case-folded letters of `old` and `new` below `ocr.llm-review.min-letter-similarity` (default 0.5; not applied when a side has fewer than 3 letters, so footnote number fixes pass). `findings_from_corrections()` maps them to findings `{id, old, new, rationale}` with `old` an exact, unique substring of the TEI XML; corrections across markup are dropped. Page windows come from `zone_lines.page_windows()`, `window_lines()` and `window_range()`. |
+| `line_review.py` | Text-only core of the LLM review, shared by `llm_review.py` (TEI) and `llm_correction.py` (PDF text layer): `ReviewLines` (numbered lines), prompts, `parse_corrections()` (drops unknown lines, `old` not in the line and corrections below the letter-similarity threshold, which the caller passes) and `review_lines_window()`. |
+| `llm_correction.py` | LLM correction pass after OCR (#931 Part C), `correct_text_layer()`. Selects pages with `text_quality.pages_needing_review` (character and token heuristics plus `has_suspicious_marker`, which recognises misread footnote markers by shape with or without a closing bracket), skips pages that cannot be patched or have a text object with more than 80 words (`MAX_LINE_WORDS`), reviews at most `ocr.llm-correction.max-pages` pages (default 50; the rest is in `pages_over_limit`) in windows of at most 2 pages via `line_review.py` with the stricter threshold `ocr.llm-correction.min-letter-similarity` (default 0.7), and turns corrections into whole-word `WordPatch`es for `patch_text_layer`. The context lines of a window come only from its run of consecutive selected pages and their neighbouring pages (`ReviewLines.context`). Each changed word is checked on its own (`_implausible_word`): a change of its digits, whatever the word's length, is only accepted as a restored footnote marker (`_marker_change`: old = letters + 1-4 characters of `MISREAD_MARKER_CHARS` + trailing punctuation, new = the same letters + 1-3 digits + the same punctuation; no bracket needed); other changes must pass the letter similarity, and words with fewer than 3 letters are not changed. Otherwise the correction is dropped. Never raises: LLM and patching problems end up in the `CorrectionRun` result. |
+
+The routes `POST /api/v1/ocr/text-corrections/preview` and `/apply` (`fastapi_app/routers/ocr.py`) use these modules. `apply` writes the corrected PDF, calls the corrected PDF handler registered by the extractor plugin of the document's variant (plugin API 1.8.0) to regenerate its data and update the TEI, then stores the corrected PDF as a new PDF of the document with `create_pdf_version()` (the edited TEI stays attached to its PDF) and saves the updated TEI as a new version attached to the corrected PDF with `create_tei_version()` (`fastapi_app/lib/services/tei_versions.py`, shared with `POST /api/v1/files/save`). Both routes refuse a TEI locked by another session. The applied corrections are recorded under `text_corrections` in the PDF's file metadata. With `pages` (0-based PDF page indices, from `OcrReviewPlanResponse.pages`), both routes read and compare only these pages (`read_text_layer(page_indices=...)`, `tei_words(page_indices=...)`), and `apply` neither calls the corrected PDF handler nor creates a version: it creates the corrected PDF, attaches the given version to it (`FileUpdate.pdf_stable_id`), records the write in an unlabelled `revisionDesc/change` and returns `new_version: false`. The corrected PDF's record then carries `pages`, which marks the document as not updated for its PDF; the next whole-document `apply` calls the handler even if no corrections are left (`update_pending` in the preview) and creates the "Corrected text layer" version on the same PDF. Frontend: `app/src/plugins/text-corrections.js` (`writePages()` for the focus action of `ocr-review.js`, which updates the editor with `applyRemoteContent()` and the viewer with `services.showPdf()`).
+
+The routes `POST /api/v1/ocr/llm-review/plan` (number of page windows, no LLM call) and `POST /api/v1/ocr/llm-review` (one window, selected by `window_index`; optional `scope` limits it to the pages of a node) use `llm_review.py`; the client requests the windows in turn. The plan also returns the PDF pages of the windows (`pages`), which the client passes to the text-corrections routes to write the corrections of a node. Provider errors are mapped with `llm_http_error()`. Frontend: `app/src/plugins/ocr-review.js` (menu "Tools > OCR > Find OCR errors (LLM)" and the focus action "OCR auto-corrections"). The review runs as the client job `ocr.llm-review` (title "Finding OCR errors", `resume_window=600`, registered in `fastapi_app/lib/ocr/job_types.py`; `params: {stable_id, xml_file_id, provider_id, model_id, scope?, xpath?}`, no resources, so the user can keep editing): the findings of each window are saved as step `window-<index>`, and a reload resumes the job through `jobs.resume` after the saved windows. The client discards a resumed job if the editor's XML no longer has the content hash `xml_file_id` (no `input_hash`, since the job has no `file:` resources).
+
 ### `messages/` — Messages for reviews and comments
 
 | File | Purpose |
@@ -130,6 +154,10 @@ The index is derived from the TEI files and can be rebuilt (`POST /api/v1/messag
 | `store.py` | `BookmarkStore` over `data/db/bookmarks.db` (one row per bookmark, keyed by user), store singleton, `file.deleted` hook, `bookmarks` GC task |
 
 Bookmarks are served by `routers/bookmarks.py` (`/api/v1/bookmarks`); every query is restricted to the current user. A bookmark stores the file (`stable_id`), the element's XPath below `/TEI/text` and its content fingerprint (`app/src/modules/node-anchor.js`); the frontend resolves the anchor when it opens the bookmark. Changes are sent to the user's other sessions as the SSE event `bookmarksChanged`. Bookmarks are deleted with their file: the `file.deleted` handler (`register_bookmark_hooks()`, called at startup) removes them and sends `bookmarksChanged` to their owners. The `bookmarks` GC task removes the bookmarks of files that are deleted or purged without that event (e.g. by synchronization) and of removed users.
+
+### `jobs/` — Long-running jobs
+
+The job manager on fastapi-jobqueue (`manager.py`), the job type registry (`registry.py`), editor authentication and file-lock hooks (`auth.py`, `hooks.py`), request-driven jobs (`request_job.py`), job output files (`files.py`), the SSE bridge to browser sessions (`sse_bridge.py`) and the routes under `/api/v1/jobs` (`routes.py`). Job types are registered by the modules that own the work. See [Long-Running Jobs](jobs.md).
 
 ### `sse/` — Server-Sent Events
 

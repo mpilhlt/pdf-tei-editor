@@ -27,6 +27,7 @@ from fastapi_app.lib.core.dependencies import (
     require_reviewer_or_admin,
 )
 from fastapi_app.lib.core.locking import register_lock_holder, unregister_lock_holder
+from fastapi_app.lib.core.shared_data import download_shared_file, get_shared_data_dir
 from fastapi_app.lib.core.gc_hooks import register_gc_handler, unregister_gc_handler
 from fastapi_app.lib.core.gc_registry import (
     GcContext,
@@ -56,6 +57,9 @@ from fastapi_app.lib.extraction import (
     ExtractorUnavailableError,
     LLMBaseExtractor,
 )
+from fastapi_app.lib.llm.http_errors import llm_http_error
+from fastapi_app.lib.llm.json_response import UnusableResponseError, extract_json_list
+from fastapi_app.lib.llm.review_call import complete_with_retry
 from fastapi_app.lib.llm import (
     LLMImage,
     LLMModel,
@@ -79,6 +83,14 @@ from fastapi_app.lib.plugins.plugin_tools import (
     get_plugin_config,
     load_plugin_html,
 )
+from fastapi_app.lib.ocr.text_corrections import (
+    CorrectedPdfHandler,
+    CorrectedPdfMismatch,
+    get_corrected_pdf_handler,
+    register_corrected_pdf_handler,
+    unregister_corrected_pdf_handler,
+)
+from fastapi_app.lib.ocr.provenance import pending_text_correction_pages
 from fastapi_app.lib.repository.file_repository import FileRepository
 from fastapi_app.lib.services.service_registry import BaseService, get_service_registry
 from fastapi_app.lib.sse.event_bus import EventBus, get_event_bus
@@ -101,6 +113,8 @@ __all__ = [
     "PLUGIN_API_VERSION",
     "BaseExtractor",
     "BaseService",
+    "CorrectedPdfHandler",
+    "CorrectedPdfMismatch",
     "DocumentRulesProvider",
     "EventBus",
     "ExtractorRegistry",
@@ -111,6 +125,10 @@ __all__ = [
     "GcContext",
     "GcResult",
     "LLMBaseExtractor",
+    "UnusableResponseError",
+    "complete_with_retry",
+    "extract_json_list",
+    "llm_http_error",
     "LLMImage",
     "LLMModel",
     "LLMProvider",
@@ -122,6 +140,8 @@ __all__ = [
     "MISSING_LAYOUT_MESSAGE",
     "PAGES_UNIT_PATH",
     "get_completion_session",
+    "get_corrected_pdf_handler",
+    "pending_text_correction_pages",
     "post_completion",
     "rate_limit_http_error",
     "ModelStatus",
@@ -132,6 +152,7 @@ __all__ = [
     "PluginContext",
     "clear_directory",
     "clear_directory_result",
+    "download_shared_file",
     "generate_datatable_page",
     "get_config",
     "get_current_user",
@@ -146,9 +167,11 @@ __all__ = [
     "get_service_registry",
     "get_session_manager",
     "get_settings",
+    "get_shared_data_dir",
     "get_sse_service",
     "load_plugin_html",
     "register_bundled_schema",
+    "register_corrected_pdf_handler",
     "register_directory_gc_task",
     "register_document_rules_provider",
     "register_gc_handler",
@@ -161,6 +184,7 @@ __all__ = [
     "require_authenticated_user",
     "require_reviewer_or_admin",
     "unregister_bundled_schema",
+    "unregister_corrected_pdf_handler",
     "unregister_document_rules_provider",
     "unregister_gc_handler",
     "unregister_gc_task",

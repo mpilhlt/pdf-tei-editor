@@ -11,12 +11,13 @@ import { Plugin } from '../modules/plugin-base.js'
 import ep from '../extension-points.js'
 import ui from '../ui.js'
 import { SsePlugin } from '../plugin-registry.js'
-import { getFileDataById } from '../modules/file-data-utils.js'
+import { getFileDataById, getPdfOfArtifact } from '../modules/file-data-utils.js'
 import { notify } from '../modules/sl-utils.js'
 import { resolveDeduplicated } from '../modules/codemirror/codemirror-utils.js'
 import { ApiError } from '../modules/utils.js'
 import { encodeXmlEntities } from '../modules/tei-utils.js'
 import { ServerChangeMonitor } from '../modules/server-change-monitor.js'
+import { testLog } from '../modules/test-log.js'
 
 class ServicesPlugin extends Plugin {
   /** @type {import('./logger.js').default} */
@@ -43,6 +44,8 @@ class ServicesPlugin extends Plugin {
   #xmlLoadCount = 0
   /** @type {string|null} The XML document of the latest {@link load} */
   #latestXml = null
+  /** @type {string|null} stable_id of the PDF in the viewer: `state.pdf`, or the archived original PDF of the loaded version (#924) */
+  #shownPdf = null
 
   /** @param {PluginContext} context */
   constructor(context) {
@@ -158,6 +161,25 @@ class ServicesPlugin extends Plugin {
   }
 
   /**
+   * Shows another PDF of the open document in the viewer, at the page shown before, and makes it
+   * `state.pdf`, without reloading the XML document. Used when the open version was attached to
+   * another PDF, e.g. after writing text corrections of some pages into the PDF.
+   * @param {string} pdf - stable_id of the PDF
+   * @returns {Promise<void>}
+   */
+  async showPdf(pdf) {
+    const page = this.#pdfViewer.pdfViewer?.currentPageNumber ?? 1
+    this.#shownPdf = pdf
+    await this.#pdfViewer.load(`/api/files/${pdf}`)
+    testLog('PDF_SHOWN', { pdf })
+    await this.#pdfViewer.pagesLoadedPromise
+    if (this.#pdfViewer.pdfDoc && page > 1 && page <= this.#pdfViewer.pdfDoc.numPages) {
+      await this.#pdfViewer.goToPage(page)
+    }
+    await this.dispatchStateChange({ pdf })
+  }
+
+  /**
    * Loads the given XML and/or PDF file(s) into the editor and viewer. If another XML document is
    * loaded before this load completes, the outdated XML document is not made the current one.
    * @param {{xml?: string | null, pdf?: string | null}} files An Object with one or more of the keys "xml" and "pdf"
@@ -177,13 +199,20 @@ class ServicesPlugin extends Plugin {
       const promises = []
       let file_is_locked = false
 
-      // PDF
+      // PDF. A version is shown with the PDF it is attached to, which becomes `state.pdf` (#944)
+      const ownPdf = xml ? getPdfOfArtifact(currentState.fileData, xml) : null
+      if (ownPdf) pdf = (pdf || ownPdf !== currentState.pdf) ? ownPdf : null
+      const viewerPdf = pdf ?? (xml && this.#shownPdf !== currentState.pdf ? currentState.pdf : null)
       if (pdf) {
         await this.dispatchStateChange({ pdf: null, xml: null, diff: null })
-        this.#logger.info("Loading PDF: " + pdf)
+      }
+      if (pdf || (viewerPdf && viewerPdf !== this.#shownPdf)) {
+        this.#logger.info("Loading PDF: " + viewerPdf)
         // Convert document identifier to static file URL
-        const pdfUrl = `/api/files/${pdf}` // TODO unhardcode this!
+        const pdfUrl = `/api/files/${viewerPdf}` // TODO unhardcode this!
+        this.#shownPdf = viewerPdf
         promises.push(this.#pdfViewer.load(pdfUrl))
+        testLog('PDF_SHOWN', { pdf: viewerPdf })
       }
 
       // XML

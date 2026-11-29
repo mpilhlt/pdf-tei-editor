@@ -9,31 +9,46 @@ engine registry and the OCR endpoints.
 @testCovers fastapi_app/lib/ocr/base.py
 @testCovers fastapi_app/lib/models/models_ocr.py
 @testCovers fastapi_app/routers/ocr.py
+@testCovers fastapi_app/lib/ocr/job_types.py
+@testCovers fastapi_app/lib/ocr/progress.py
 """
 
+import gc
 import io
+import logging
+import os
 import shutil
 import tempfile
+import threading
 import time
 import unittest
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Callable, Optional
-from unittest.mock import patch
+from typing import Any, Callable, Optional
+from unittest.mock import MagicMock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from fastapi_jobqueue import JobManager, MemoryJobStore
+from fastapi_jobqueue.errors import JobCancelled
 from PIL import Image, ImageDraw
 from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
+from fastapi_app.config import get_settings
+from fastapi_app.lib.core import locking
+from fastapi_app.lib.core.db_utils import close_all_connections
 from fastapi_app.lib.core.dependencies import get_file_repository, get_file_storage, require_authenticated_user
+from fastapi_app.lib.core.locking import acquire_lock, check_lock, release_lock, reset_locks_db_initialized
+from fastapi_app.lib.jobs import create_job_manager, set_job_manager
+from fastapi_app.lib.jobs import manager as manager_module
 import pypdfium2 as pdfium
 
-from fastapi_app.lib.models.models_ocr import OcrJob, TextQualityReport
+from fastapi_app.lib.models.models_ocr import TextQualityReport
+from fastapi_app.lib.ocr import job_types as ocr_job_types
 from fastapi_app.lib.ocr.base import OcrEngine, OcrOption, OcrOptionValue, OcrResult, OcrWord
-from fastapi_app.lib.ocr.jobs import OcrJobConflict, OcrJobStore
-from fastapi_app.lib.ocr.progress import ProgressTracker, report_progress
-from fastapi_app.lib.utils.file_lock import NonBlockingFileLock
+from fastapi_app.lib.ocr.progress import ProgressTracker, progress_reporter, report_progress
 from fastapi_app.lib.ocr.languages import normalize_ocr_language, to_iso639_3
 from fastapi_app.lib.ocr.layout_check import (
     LayoutCheckResult,
@@ -44,7 +59,7 @@ from fastapi_app.lib.ocr.layout_check import (
     normalize_word,
 )
 from fastapi_app.lib.ocr.registry import OcrEngineRegistry
-from fastapi_app.lib.ocr.text_quality import _CID_RE, _is_plausible_token, analyze_text_layer
+from fastapi_app.lib.ocr.text_quality import _CID_RE, _is_plausible_token, analyze_text_layer, has_suspicious_marker, pages_needing_review
 from fastapi_app.routers import ocr as ocr_router
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -113,6 +128,72 @@ class TestTextQuality(unittest.TestCase):
         for token in ["l1ne", "w,ord", "t)h(e", "ii;:j"]:
             self.assertFalse(_is_plausible_token(token), token)
         self.assertEqual(len(_CID_RE.findall("(cid:12)(cid:3) /C80/C117 normal")), 4)
+
+
+def make_text_pdf(path: Path, page_texts: list[str]) -> None:
+    """Write a PDF with one line of Helvetica text per page (an empty string gives a blank page)."""
+    writer = PdfWriter()
+    font = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"), NameObject("/BaseFont"): NameObject("/Helvetica")})
+    font_ref = writer._add_object(font)
+    for text in page_texts:
+        page = writer.add_blank_page(width=612, height=792)
+        page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_ref})})
+        if text:
+            escaped = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+            stream = DecodedStreamObject()
+            stream.set_data(f"BT /F1 12 Tf 50 700 Td ({escaped}) Tj ET".encode("latin-1"))
+            page[NameObject("/Contents")] = writer._add_object(stream)
+    with open(path, "wb") as f:
+        writer.write(f)
+
+
+CLEAN_TEXT = "The court held that the contract was valid and binding on all parties."
+
+
+class TestPagesNeedingReview(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def _review(self, texts: list[str]) -> list[int]:
+        path = self.tmp / "doc.pdf"
+        make_text_pdf(path, texts)
+        return pages_needing_review(path)
+
+    def test_clean_page_not_selected(self):
+        self.assertEqual(self._review([CLEAN_TEXT]), [])
+
+    def test_page_with_misread_marker_selected(self):
+        self.assertEqual(self._review([CLEAN_TEXT, "haftet nach der neuen Regel?!?). Weitere Folgen sind nicht zu erwarten"]), [1])
+
+    def test_page_with_misread_marker_without_bracket_selected(self):
+        self.assertEqual(self._review([CLEAN_TEXT, "haftet nach der neuen Regel?!? Weitere Folgen sind nicht zu erwarten"]), [1])
+
+    def test_misread_markers_flagged(self):
+        markers = [
+            "tut?!?)", "tut?'?)", 'stellen?">)', "lassen‘'”).", "kénne!).", "sei!™).", "würde‘).", "werden“!%).",
+            "Regel’).", "persönlich'‘).", "vorsieht'*).",
+            "tut?!?", "sei!™.", "werden“!%", "lassen‘'”.", "Regel®", "vorsieht*", "siehe ?! unten",
+        ]
+        for marker in markers:
+            self.assertTrue(has_suspicious_marker(f"Das {marker} und mehr"), marker)
+
+    def test_ordinary_prose_not_flagged(self):
+        prose = [
+            "sei!", "(siehe oben!)", "Peter’s", "„Wort“.", "Regel’.", "kénne!.", "„Was nun?“", "sagte „Nein!“, und",
+            "(vgl. „Wort“)", "Er sagte: 'Ja'.", "50 % der Fälle", "um 20° gedreht",
+        ]
+        for text in prose:
+            self.assertFalse(has_suspicious_marker(f"Das {text} und mehr"), text)
+        self.assertFalse(has_suspicious_marker(CLEAN_TEXT))
+
+    def test_garbled_page_selected(self):
+        self.assertEqual(self._review([CLEAN_TEXT, "l1ne w,ord t)h(e ii;:j x9z#q tb3 k8j2 m,n,b vv;; qq!!zz"]), [1])
+
+    def test_page_without_text_not_selected(self):
+        self.assertEqual(self._review(["", "ab"]), [])
 
 
 def word(text: str, left: float, top: float, width: float = 0.05, height: float = 0.01) -> OcrWord:
@@ -277,13 +358,89 @@ class FakeRepo:
     def get_file_by_stable_id(self, stable_id: str, include_deleted: bool = False) -> Optional[SimpleNamespace]:
         return self.files.get(stable_id)
 
-    def update_file(self, file_id: str, updates) -> None:
+    def update_file(self, file_id: str, updates, stable_id: Optional[str] = None) -> Optional[SimpleNamespace]:
         self.updates.append((file_id, updates.model_dump(exclude_unset=True)))
+        return self.files.get(stable_id) if stable_id else None
+
+    def create_pdf_version(self, stable_id: str, new_file_id: str, file_size: int, file_metadata: dict, created_by: Optional[str] = None):
+        source = self.files[stable_id]
+        self.updates.append((source.id, {"id": new_file_id, "file_size": file_size, "file_metadata": file_metadata}))
+        new_stable_id = f"{stable_id}-new"
+        self.files[new_stable_id] = SimpleNamespace(id=new_file_id, stable_id=new_stable_id, file_type="pdf", file_metadata=file_metadata)
+        return self.files[new_stable_id]
 
 
-class TestOcrRouter(unittest.TestCase):
+class OcrJobsHarness:
+    """
+    Runs the OCR router with a job manager on a MemoryJobStore: the handlers of the OCR jobs use
+    the fake repository and storage of the test, and the job's owner is looked up as the user.
+    """
+
+    tmp: Path
+    client: TestClient
+    manager: JobManager
+
+    def start_app(self, test: unittest.TestCase, repo: object, storage: object, user: dict[str, Any]) -> TestClient:
+        """Create the app and the manager, start the manager (TestClient context) and return the client."""
+        test.enterContext(patch.dict(os.environ, {"DATA_ROOT": str(self.tmp)}))
+        get_settings.cache_clear()
+        reset_locks_db_initialized()
+        test.addCleanup(self._restore, manager_module._manager)
+        self.manager = create_job_manager(MemoryJobStore())
+        self.manager.poll_interval = 0.02
+        set_job_manager(self.manager)
+        auth_manager = MagicMock()
+        auth_manager.get_user_by_username.side_effect = lambda username: user if username == user["username"] else None
+        test.enterContext(patch("fastapi_app.lib.jobs.auth.get_auth_manager", lambda: auth_manager))
+        test.enterContext(patch.object(ocr_job_types, "_file_repository", lambda: repo))
+        test.enterContext(patch("fastapi_app.lib.jobs.hooks._file_repository", lambda: repo))
+        test.enterContext(patch.object(ocr_job_types, "_file_storage", lambda: storage))
+        app = FastAPI(lifespan=self.manager.lifespan)
+        app.include_router(ocr_router.router)
+        app.dependency_overrides[require_authenticated_user] = lambda: user
+        app.dependency_overrides[get_file_repository] = lambda: repo
+        app.dependency_overrides[get_file_storage] = lambda: storage
+        # the context manager runs the lifespan, which starts the manager, and keeps the event loop running
+        self.client = TestClient(app).__enter__()
+        test.addCleanup(self.client.__exit__, None, None, None)
+        return self.client
+
+    @staticmethod
+    def _restore(saved: JobManager | None) -> None:
+        manager_module._manager = saved
+        get_settings.cache_clear()
+        reset_locks_db_initialized()
+        close_all_connections()
+        gc.collect()
+
+    def get_job(self, job_id: str) -> dict[str, Any]:
+        return self.client.portal.call(self.manager.get, job_id).model_dump(mode="json")
+
+    def wait_for(self, job: dict[str, Any], timeout: float = 30) -> dict[str, Any]:
+        """Wait until a job is finished and return it."""
+        deadline = time.monotonic() + timeout
+        while job["status"] in ("queued", "active"):
+            if time.monotonic() > deadline:
+                raise AssertionError(f"Job did not finish: {job}")
+            time.sleep(0.02)
+            job = self.get_job(job["id"])
+        return job
+
+    def active_job_id(self) -> str:
+        """The id of the job that runs (called from the engine's worker thread)."""
+        jobs = self.client.portal.call(partial(self.manager.list, statuses=("active",)))
+        assert len(jobs) == 1, jobs
+        return jobs[0].id
+
+    def cancel(self, job_id: str) -> None:
+        """Cancel a job; called from the engine's worker thread or the test thread."""
+        self.client.portal.call(self.manager.cancel, job_id)
+
+
+class TestOcrRouter(OcrJobsHarness, unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
         make_image_only_pdf(self.tmp / "oldhash.pdf")
         shutil.copy(TEXT_PDF, self.tmp / "texthash.pdf")
         self.pdf = SimpleNamespace(id="oldhash", stable_id="pdf1", file_type="pdf", file_metadata={"x": 1})
@@ -293,51 +450,66 @@ class TestOcrRouter(unittest.TestCase):
         self.storage = FakeStorage(self.tmp)
         self.engine = FakeEngine()
         OcrEngineRegistry.reset_instance()
+        self.addCleanup(OcrEngineRegistry.reset_instance)
         OcrEngineRegistry.get_instance().register(self.engine)
         OcrEngineRegistry.get_instance().register(UnavailableEngine())
         self.allowed = True
-        app = FastAPI()
-        app.include_router(ocr_router.router)
-        app.dependency_overrides[require_authenticated_user] = lambda: USER
-        app.dependency_overrides[get_file_repository] = lambda: self.repo
-        app.dependency_overrides[get_file_storage] = lambda: self.storage
-        self.jobs = OcrJobStore(self.tmp / "jobs", poll_seconds=0.02)
-        app.dependency_overrides[ocr_router.get_ocr_job_store] = lambda: self.jobs
-        # the context manager keeps the event loop running between requests, so background jobs finish
-        self.client = TestClient(app).__enter__()
-        self.access = patch.object(ocr_router, "check_file_access", lambda file, user, op: self.allowed)
-        self.access.start()
+        self.enterContext(patch.object(ocr_job_types, "check_file_access", lambda file, user, op: self.allowed))
+        self.enterContext(patch("fastapi_app.lib.jobs.hooks.check_file_access", lambda file, user, op: self.allowed))
+        self.start_app(self, self.repo, self.storage, USER)
 
-    def tearDown(self):
-        self.client.__exit__(None, None, None)
-        self.access.stop()
-        OcrEngineRegistry.reset_instance()
-        shutil.rmtree(self.tmp)
-
-    def run_ocr(self, payload: dict) -> dict:
-        """Start an OCR job, wait for it and return the finished job."""
+    def start(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Submit an OCR job and return it."""
         response = self.client.post("/ocr", json=payload)
         self.assertEqual(response.status_code, 202, response.text)
         job = response.json()
-        self.assertEqual(job["status"], "queued")
-        return self.wait_for(job)
-
-    def wait_for(self, job: dict) -> dict:
-        """Poll a job until it is finished."""
-        deadline = time.monotonic() + 30
-        while job["status"] in ("queued", "running"):
-            self.assertLess(time.monotonic(), deadline, "OCR job did not finish")
-            time.sleep(0.05)
-            response = self.client.get(f"/ocr/jobs/{job['job_id']}")
-            self.assertEqual(response.status_code, 200, response.text)
-            job = response.json()
+        self.assertEqual(job["type"], "ocr")
+        self.assertEqual(job["resources"], [f"file:{payload['stable_id']}"])
         return job
 
-    def ocr_result(self, payload: dict) -> dict:
+    def wait_for(self, job: dict[str, Any], timeout: float = 30) -> dict[str, Any]:
+        """
+        Wait until a job is finished and its PDF is unlocked, and return it: the job queue stores the
+        finished status before it releases the resources, so a job started right after the status
+        was read could otherwise find the PDF still locked (409).
+        """
+        finished = super().wait_for(job, timeout)
+        for resource in finished["resources"]:
+            if resource.startswith("file:"):
+                self.assert_unlocked(resource.removeprefix("file:"))
+        return finished
+
+    def run_ocr(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Submit an OCR job, wait for it and return the finished job."""
+        return self.wait_for(self.start(payload))
+
+    def ocr_result(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Run OCR and return the result of the successful job."""
         job = self.run_ocr(payload)
         self.assertEqual(job["status"], "done", job.get("error"))
         return job["result"]
+
+    def lock_of(self, stable_id: str) -> locking.LockStatus:
+        return check_lock(stable_id, "other-session", get_settings().db_dir, logging.getLogger(__name__))
+
+    def assert_unlocked(self, stable_id: str) -> None:
+        """The lock is released right after the job is finished, possibly after the status was read."""
+        deadline = time.monotonic() + 5
+        while self.lock_of(stable_id)["is_locked"] and time.monotonic() < deadline:
+            time.sleep(0.02)
+        self.assertFalse(self.lock_of(stable_id)["is_locked"])
+
+    def block_engine(self) -> tuple[threading.Event, threading.Event]:
+        """Make the engine wait in its runs until the returned `release` event is set."""
+        started = threading.Event()
+        release = threading.Event()
+
+        def during_recognize() -> None:
+            started.set()
+            release.wait(10)
+
+        self.engine.during_recognize = during_recognize
+        return started, release
 
     def test_list_engines_only_lists_available_engines(self):
         response = self.client.get("/ocr/engines")
@@ -357,10 +529,10 @@ class TestOcrRouter(unittest.TestCase):
         self.allowed = False
         self.assertEqual(self.client.get("/ocr/text-quality/pdf1").status_code, 403)
 
-    def test_apply_ocr_replaces_the_pdf(self):
+    def test_apply_ocr_creates_a_new_pdf(self):
         body = self.ocr_result({"stable_id": "pdf1", "engine": "fake", "languages": ["deu", "zh-hans"], "options": {"flag": True}})
         self.assertTrue(body["changed"])
-        self.assertEqual(body["stable_id"], "pdf1")
+        self.assertEqual((body["stable_id"], body["source_stable_id"]), ("pdf1-new", "pdf1"))
         self.assertEqual(body["quality"]["status"], "good")
         self.assertEqual(body["quality"]["ocr_applied"]["languages"], ["de", "zh-Hans"])
         self.assertEqual(self.engine.calls, [(["de", "zh-Hans"], {"mode": "a", "flag": True})])
@@ -371,6 +543,17 @@ class TestOcrRouter(unittest.TestCase):
         self.assertEqual(update["file_metadata"]["x"], 1)
         self.assertEqual(update["file_metadata"]["ocr"]["engine"], "fake")
         self.assertEqual(update["file_metadata"]["ocr"]["applied_by"], "alice")
+
+    def test_the_pdf_is_locked_while_the_job_runs(self):
+        started, release = self.block_engine()
+        job = self.start({"stable_id": "pdf1", "engine": "fake"})
+        try:
+            self.assertTrue(started.wait(10))
+            self.assertEqual(self.lock_of("pdf1"), {"is_locked": True, "locked_by": f"job:{job['id']}"})
+        finally:
+            release.set()
+        self.assertEqual(self.wait_for(job)["status"], "done")
+        self.assert_unlocked("pdf1")
 
     def test_text_quality_layout_check(self):
         # without an engine that recognizes words, the layout check is skipped
@@ -389,13 +572,14 @@ class TestOcrRouter(unittest.TestCase):
         self.assertEqual((body["status"], body["layout_checked"]), ("missing", False))
 
     def test_apply_ocr_records_method_and_rebuild(self):
-        self.engine.result = OcrResult(message="rasterized", method="force", fallback_reason="Ghostscript is not installed")
+        self.engine.result = OcrResult(message="rasterized", method="force", fallback_reason="Ghostscript is not installed", models=["best/deu"])
         body = self.ocr_result({"stable_id": "pdf1", "engine": "fake", "rebuild": True})
         self.assertEqual((body["message"], body["method"], body["fallback_reason"]), ("rasterized", "force", "Ghostscript is not installed"))
         self.assertEqual(body["quality"]["ocr_applied"]["method"], "force")
         self.assertEqual(self.engine.rebuild_flags, [True])
         record = self.repo.updates[0][1]["file_metadata"]["ocr"]
         self.assertEqual((record["method"], record["fallback_reason"]), ("force", "Ghostscript is not installed"))
+        self.assertEqual(record["models"], ["best/deu"])
         # engines that return a plain message record no method
         self.engine.result = "done"
         body = self.ocr_result({"stable_id": "pdf1", "engine": "fake"})
@@ -408,70 +592,148 @@ class TestOcrRouter(unittest.TestCase):
         self.assertEqual(self.engine.calls[0][0], ["en"])
 
     def test_progress_is_recorded_while_running(self):
-        seen = []
+        seen: list[dict[str, Any]] = []
 
         def during_recognize() -> None:
             report_progress("Recognizing text", 1, 4, "page")
-            job_file = next((self.tmp / "jobs").glob("*.json"))
-            seen.append(OcrJob.model_validate_json(job_file.read_text()).progress)
+            job_id = self.active_job_id()
+            deadline = time.monotonic() + 10
+            # the manager writes the progress with its next poll
+            while time.monotonic() < deadline:
+                progress = self.get_job(job_id)["progress"]
+                if progress["phase"] == "Recognizing text":
+                    seen.append(progress)
+                    return
+                time.sleep(0.02)
 
         self.engine.during_recognize = during_recognize
         job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
         self.assertEqual(job["status"], "done")
         progress = seen[0]
-        self.assertEqual((progress.phase, progress.done, progress.total, progress.unit), ("Recognizing text", 1, 4, "page"))
-        # the finished job has no progress
-        self.assertIsNone(job["progress"])
+        self.assertEqual((progress["phase"], progress["done"], progress["total"], progress["unit"], progress["value"]), ("Recognizing text", 1, 4, "page", 25))
 
     def test_failed_job_reports_the_error(self):
         self.engine.error = ValueError("The PDF is protected by a password")
-        job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
-        self.assertEqual((job["status"], job["error_status"]), ("failed", 400))
-        self.assertEqual(job["error"], "The PDF is protected by a password")
-        self.engine.error = RuntimeError("tesseract crashed")
-        with self.assertLogs("fastapi_app.routers.ocr", level="ERROR"):
+        with self.assertLogs("fastapi_jobqueue", level="ERROR"):
             job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
-        self.assertEqual((job["status"], job["error_status"]), ("failed", 500))
-        self.assertIn("tesseract crashed", job["error"])
+        self.assertEqual(job["status"], "error")
+        self.assertEqual(job["error"], {"message": "The PDF is protected by a password", "status": 400})
+        self.engine.error = RuntimeError("tesseract crashed")
+        with self.assertLogs("fastapi_app.lib.ocr.job_types", level="ERROR"), self.assertLogs("fastapi_jobqueue", level="ERROR"):
+            job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
+        self.assertEqual((job["status"], job["error"]["status"]), ("error", 500))
+        self.assertIn("tesseract crashed", job["error"]["message"])
         self.assertEqual(self.repo.updates, [])
+        self.assert_unlocked("pdf1")
 
-    def test_second_job_for_the_same_pdf_is_rejected(self):
-        run_lock = NonBlockingFileLock(self.jobs.directory / ".run.lock")
-        self.assertTrue(run_lock.try_acquire())
+    def test_second_ocr_for_same_pdf_conflicts(self):
+        started, release = self.block_engine()
         try:
-            first = self.client.post("/ocr", json={"stable_id": "pdf1", "engine": "fake"}).json()
+            first = self.start({"stable_id": "pdf1", "engine": "fake"})
+            self.assertTrue(started.wait(10))
             response = self.client.post("/ocr", json={"stable_id": "pdf1", "engine": "fake"})
             self.assertEqual(response.status_code, 409, response.text)
-            self.assertIn("already queued", response.json()["detail"])
-            # another PDF is queued behind the first job
-            other = self.client.post("/ocr", json={"stable_id": "pdf2", "engine": "fake"})
-            self.assertEqual(other.status_code, 202, other.text)
+            self.assertEqual(response.json()["detail"], "Text recognition is already running for this PDF")
+            # another PDF is queued behind the first job (one text recognition at a time)
+            other = self.start({"stable_id": "pdf2", "engine": "fake"})
+            time.sleep(0.2)
+            self.assertEqual(self.get_job(other["id"])["status"], "queued")
+            self.assertEqual(len(self.engine.calls), 1)
         finally:
-            run_lock.release()
+            release.set()
         self.assertEqual(self.wait_for(first)["status"], "done")
-        self.assertEqual(self.wait_for(other.json())["status"], "done")
+        self.assertEqual(self.wait_for(other)["status"], "done")
         # once the job is finished, the PDF can be processed again
         self.assertEqual(self.run_ocr({"stable_id": "pdf1", "engine": "fake"})["status"], "done")
 
-    def test_job_is_queued_while_another_run_holds_the_lock(self):
-        run_lock = NonBlockingFileLock(self.jobs.directory / ".run.lock")
-        self.assertTrue(run_lock.try_acquire())
+    def test_running_job_is_cancelled_at_the_next_progress_report(self):
+        reports_after_cancel = []
+
+        def during_recognize() -> None:
+            self.cancel(self.active_job_id())
+            report_progress("Recognizing text", 1, 4, "page")
+            reports_after_cancel.append(True)
+
+        self.engine.during_recognize = during_recognize
+        job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
+        self.assertEqual(job["status"], "cancelled")
+        self.assertIsNone(job["error"])
+        self.assertEqual(reports_after_cancel, [])
+        # the PDF is not replaced
+        self.assertEqual(self.repo.updates, [])
+        self.assertEqual(self.storage.saved, [])
+        # the PDF can be processed again
+        self.engine.during_recognize = None
+        self.assertEqual(self.run_ocr({"stable_id": "pdf1", "engine": "fake"})["status"], "done")
+
+    def test_cancelled_run_of_an_engine_without_progress_reports_is_discarded(self):
+        self.engine.during_recognize = lambda: self.cancel(self.active_job_id())
+        job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
+        self.assertEqual(job["status"], "cancelled")
+        self.assertEqual(self.repo.updates, [])
+
+    def test_engine_error_after_cancel_is_reported_as_cancelled(self):
+        self.engine.during_recognize = lambda: self.cancel(self.active_job_id())
+        # e.g. an engine that wraps the cancellation raised in its progress report in its own error
+        self.engine.error = RuntimeError("pipeline aborted")
+        job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
+        self.assertEqual(job["status"], "cancelled")
+
+    def test_engine_lock_is_kept_until_a_cancelled_engine_returns(self):
+        # the job task is cancelled while the engine thread runs on, e.g. when the worker stops,
+        # the job loses its lease or an admin deletes the active job
+        db_dir, log = get_settings().db_dir, logging.getLogger(__name__)
+
+        def engine_lock_free() -> bool:
+            """Whether another job could take the OCR engine lock (which check_lock does not report)."""
+            if not acquire_lock(ocr_job_types.OCR_ENGINE_LOCK_ID, "job:probe", db_dir, log):
+                return False
+            release_lock(ocr_job_types.OCR_ENGINE_LOCK_ID, "job:probe", db_dir, log)
+            return True
+
+        started, release = self.block_engine()
         try:
-            job = self.client.post("/ocr", json={"stable_id": "pdf1", "engine": "fake"}).json()
-            time.sleep(0.2)
-            self.assertEqual(self.client.get(f"/ocr/jobs/{job['job_id']}").json()["status"], "queued")
-            self.assertEqual(self.engine.calls, [])
+            job = self.start({"stable_id": "pdf1", "engine": "fake"})
+            self.assertTrue(started.wait(10))
+            self.assertFalse(engine_lock_free())
+
+            async def cancel_task() -> None:
+                self.manager._running[job["id"]].task.cancel()
+
+            with self.assertLogs(ocr_job_types.logger.name, level="WARNING") as logs:
+                self.client.portal.call(cancel_task)
+                time.sleep(0.5)
+                # another worker must not start a second engine run meanwhile
+                self.assertFalse(engine_lock_free())
+                release.set()
+                deadline = time.monotonic() + 5
+                while not engine_lock_free() and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                self.assertTrue(engine_lock_free())
+            self.assertTrue(any("still runs" in line for line in logs.output), logs.output)
         finally:
-            run_lock.release()
-        self.assertEqual(self.wait_for(job)["status"], "done")
+            release.set()
+
+    def test_queued_job_is_cancelled_at_once(self):
+        started, release = self.block_engine()
+        try:
+            first = self.start({"stable_id": "pdf1", "engine": "fake"})
+            self.assertTrue(started.wait(10))
+            queued = self.start({"stable_id": "pdf2", "engine": "fake"})
+            self.cancel(queued["id"])
+            self.assertEqual(self.get_job(queued["id"])["status"], "cancelled")
+        finally:
+            release.set()
+        self.assertEqual(self.wait_for(first)["status"], "done")
         self.assertEqual(len(self.engine.calls), 1)
 
-    def test_jobs_are_private(self):
-        job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
-        self.assertEqual(self.client.get("/ocr/jobs/nope").status_code, 404)
-        self.assertEqual(self.client.get("/ocr/jobs/..%2Fx").status_code, 404)
-        self.client.app.dependency_overrides[require_authenticated_user] = lambda: {"username": "bob"}
-        self.assertEqual(self.client.get(f"/ocr/jobs/{job['job_id']}").status_code, 404)
+    def test_job_must_hold_the_lock_of_its_pdf(self):
+        # a job submitted through the job API without the resource of its PDF is refused
+        job = self.client.portal.call(partial(self.manager.submit, "ocr", {"stable_id": "pdf1", "engine": "fake"}, owner="alice", resources=["file:pdf2"]))
+        with self.assertLogs("fastapi_jobqueue", level="ERROR"):
+            finished = self.wait_for(job.model_dump(mode="json"))
+        self.assertEqual((finished["status"], finished["error"]["status"]), ("error", 400))
+        self.assertEqual(self.engine.calls, [])
 
     def test_apply_ocr_validation(self):
         cases = [
@@ -491,84 +753,47 @@ class TestOcrRouter(unittest.TestCase):
         self.assertEqual(self.client.post("/ocr", json={"stable_id": "pdf1", "engine": "fake"}).status_code, 403)
         self.assertEqual(self.engine.calls, [])
         self.assertEqual(self.repo.updates, [])
+        self.assertEqual(self.client.portal.call(self.manager.list), [])
 
-
-class TestOcrJobStore(unittest.TestCase):
-    def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
-        self.store = OcrJobStore(self.tmp)
-
-    def tearDown(self):
-        shutil.rmtree(self.tmp)
-
-    def test_job_of_a_dead_process_fails(self):
-        job = self.store.create("pdf1", "alice")
-        self.assertEqual(self.store.get(job.job_id).status, "queued")
-        dead = job.model_copy(update={"pid": 2**22 + 12345})
-        self.store._write(dead)
-        failed = self.store.get(job.job_id)
-        self.assertEqual((failed.status, failed.error_status), ("failed", 503))
-
-    def test_invalid_ids_and_cleanup(self):
-        self.assertIsNone(self.store.get("../etc"))
-        self.assertIsNone(self.store.get(".hidden"))
-        active = self.store.create("pdf1", "alice")
-        finished = self.store.fail(self.store.create("pdf2", "alice"), "error")
-        self.store.cleanup(max_age=-1)
-        # active jobs are kept, finished ones deleted
-        self.assertIsNotNone(self.store.get(active.job_id))
-        self.assertIsNone(self.store.get(finished.job_id))
-
-    def test_conflict_and_dead_jobs(self):
-        job = self.store.create("pdf1", "alice")
-        with self.assertRaises(OcrJobConflict):
-            self.store.create("pdf1", "bob")
-        # a job of a dead process does not block a new one
-        self.store._write(job.model_copy(update={"pid": 2**22 + 12345}))
-        self.assertEqual(self.store.create("pdf1", "bob").status, "queued")
-
-    def test_run_lock_excludes_other_holders(self):
-        import asyncio
-
-        async def scenario() -> list[str]:
-            events: list[str] = []
-            store = OcrJobStore(self.tmp, poll_seconds=0.01)
-
-            async def run(name: str) -> None:
-                job = store.create(name, "alice")
-                async with store.run_slot(job) as running:
-                    self.assertEqual(running.status, "running")
-                    events.append(f"start {name}")
-                    await asyncio.sleep(0.05)
-                    events.append(f"end {name}")
-
-            await asyncio.gather(run("a"), run("b"))
-            return events
-
-        events = asyncio.run(scenario())
-        # the runs do not overlap
-        self.assertEqual([e.split()[0] for e in events], ["start", "end", "start", "end"])
+    def test_old_job_routes_are_gone(self):
+        self.assertEqual(self.client.get("/ocr/jobs/x").status_code, 404)
+        self.assertEqual(self.client.post("/ocr/jobs/x/cancel").status_code, 404)
 
 
 class TestProgressTracker(unittest.TestCase):
     def test_eta_is_extrapolated_per_phase(self):
         now = [100.0]
-        reports = []
-        tracker = ProgressTracker(reports.append, clock=lambda: now[0])
+        reports: list[dict[str, Any]] = []
+        tracker = ProgressTracker(lambda **fields: reports.append(fields), clock=lambda: now[0])
         tracker.report("Recognizing text", 0, 10, "page")
         now[0] = 120.0
         tracker.report("Recognizing text", 2, 10, "page")
         # 2 pages in 20 s: 8 pages left take 80 s
-        self.assertEqual(reports[-1].eta_seconds, 80)
+        self.assertEqual(reports[-1], {"phase": "Recognizing text", "done": 2, "total": 10, "unit": "page", "eta_seconds": 80})
         # a new phase starts its own clock; phases without counts have no estimate
         tracker.report("Repairing footnote numbers")
-        self.assertIsNone(reports[-1].eta_seconds)
+        self.assertIsNone(reports[-1]["eta_seconds"])
         now[0] = 130.0
         tracker.report("Optimizing images", 5, 5, "image")
-        self.assertEqual(reports[-1].eta_seconds, 0)
+        self.assertEqual(reports[-1]["eta_seconds"], 0)
 
     def test_report_without_reporter_is_ignored(self):
         report_progress("Recognizing text", 1, 2)
+
+    def test_report_raises_when_cancelled(self):
+        cancelled = [False]
+        reports: list[dict[str, Any]] = []
+
+        def check_cancelled() -> None:
+            if cancelled[0]:
+                raise JobCancelled()
+
+        with progress_reporter(lambda **fields: reports.append(fields), check_cancelled):
+            report_progress("Recognizing text", 1, 2)
+            cancelled[0] = True
+            with self.assertRaises(JobCancelled):
+                report_progress("Recognizing text", 2, 2)
+        self.assertEqual(len(reports), 1)
 
 
 class UnavailableEngine(FakeEngine):

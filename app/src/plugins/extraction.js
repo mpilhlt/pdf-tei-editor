@@ -8,7 +8,8 @@
  * @import { extractionActionsPart } from '../templates/extraction-buttons.types.js'
  * @import { extractionOptionsPart } from '../templates/extraction-dialog.types.js'
  * @import { OcrRunOptions, OcrSettings } from './ocr.js'
- * @import { OcrEngineInfo, TextQualityReport, LanguageConflict } from '../modules/api-client-v1.js'
+ * @import { ExtractJobResult, Job, OcrEngineInfo, OcrRequest, TextQualityReport, LanguageConflict } from '../modules/api-client-v1.js'
+ * @import { ShownDocuments } from '../modules/background-result.js'
  */
 
 import { Plugin } from '../modules/plugin-base.js'
@@ -23,6 +24,8 @@ import { getDocumentMetadata } from '../modules/tei-utils.js'
 import { getFileDataById } from '../modules/file-data-utils.js'
 import { notify } from '../modules/sl-utils.js'
 import { languageName } from '../modules/language-chooser.js'
+import { JobCancelledError, JobFailedError } from '../modules/job-client.js'
+import { loadWhenFinished } from '../modules/background-result.js'
 
 /**
  * Extractor configuration object
@@ -50,7 +53,7 @@ import { languageName } from '../modules/language-chooser.js'
  * Extraction result object
  * @typedef {object} ExtractionResult
  * @property {string} xml - Hash or content of the extracted XML
- * @property {string} [pdf] - Hash or path of the source PDF
+ * @property {string|null} [pdf] - stable_id of the source PDF; null if the result has none
  * @property {LanguageConflict|null} [language_conflict] - Set if the declared language contradicts the language of the text
  */
 
@@ -100,7 +103,7 @@ await registerTemplate('extraction-dialog', 'extraction-dialog.html')
 class ExtractionPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'extraction', deps: ['services', 'file-selection', 'logger', 'dialog', 'api-keys', 'ocr'] })
+    super(context, { name: 'extraction', deps: ['services', 'file-selection', 'logger', 'dialog', 'api-keys', 'ocr', 'jobs'] })
   }
 
   static extensionPoints = [ep.toolbar.contentItems];
@@ -233,72 +236,52 @@ class ExtractionPlugin extends Plugin {
 
       testLog('EXTRACTION_OPTIONS_DIALOG_STARTING', { enhancedOptions })
       const { ocr, ...options } = await this.#promptForExtractionOptions(enhancedOptions)
+      // the documents shown when the extraction started, to tell whether the user opened others meanwhile
+      const started = { pdf: state.pdf, xml: state.xml }
 
-      const spinnerMessage = 'Extracting, please wait'
+      // the spinner covers the preparation only; the job runs in the background, with the
+      // progress widget that the jobs plugin shows for it
+      const spinnerMessage = 'Preparing the extraction, please wait'
       ui.spinner.show(spinnerMessage)
-      let result
+      /** @type {Job} */
+      let job
+      /** @type {OcrRequest|null} */
+      let ocrRequest = null
+      let fileId
+      let extractorName
       try {
         const extractorList = await this.#client.getExtractorList()
         const selectedExtractor = extractorList.find(e => e.id === options.extractor)
         const needsXmlContent = selectedExtractor && selectedExtractor.input.includes('xml')
+        extractorName = selectedExtractor?.name ?? options.extractor
 
         const extractsFromXml = Boolean(needsXmlContent && state.xml)
-        let file_id
-        if (extractsFromXml) {
-          file_id = state.xml
-        } else {
-          file_id = options.filename || state.pdf
-        }
-
-        if (!file_id) {
+        fileId = extractsFromXml ? state.xml : (options.filename || state.pdf)
+        if (!fileId) {
           throw new Error('No source file available for extraction')
         }
 
         if (ocr && !extractsFromXml) {
           // Text recognition can take minutes, so first make sure that the extractor can run
           // (e.g. that the service it uses is reachable)
-          const extractorName = selectedExtractor?.name ?? options.extractor
-          ui.spinner.show(`Checking that ${extractorName} is ready`)
           const check = await this.#client.apiClient.extractCheck({ extractor: options.extractor, options })
           testLog('EXTRACTOR_CHECKED', { extractor: options.extractor, ready: check.ready, message: check.message ?? null })
           if (!check.ready) {
             throw new Error(`${extractorName} cannot be used at the moment, so text recognition was not started: ${check.message}`)
           }
-          const ocrResult = await this.getDependency('ocr').recognize(file_id, ocr, (_status, message) => {
-            ui.spinner.show(message)
-          })
-          if (ocrResult.method === 'force' && ocrResult.fallback_reason) {
-            notify(`The pages were converted to images, since ${ocrResult.fallback_reason}.`, 'warning', 'exclamation-triangle', 10000)
-          }
-          ui.spinner.show(spinnerMessage)
+          ocrRequest = this.getDependency('ocr').createRequest(fileId, ocr)
         }
 
-        result = await this.getDependency('api-keys').withKeyPrompt(
-          () => this.#client.extract(file_id, options),
+        const sourceId = fileId
+        job = await this.getDependency('api-keys').withKeyPrompt(
+          () => this.#client.extractJob(sourceId, options, ocrRequest),
           // the blocker would cover the key dialog
           { before: () => ui.spinner.hide(), after: () => ui.spinner.show(spinnerMessage) }
         )
-
-        await this.getDependency('file-selection').reload({ refresh: true })
-
-        if (options && options.variant_id) {
-          await this.dispatchStateChange({ variant: options.variant_id })
-        }
-
-        /** @type {ExtractionResult} */
-        const typedResult = /** @type {ExtractionResult} */(result)
-        if (typedResult && typedResult.pdf === null) {
-          await this.dispatchStateChange({ pdf: null })
-        }
-        await this.#services.load(result)
-
-        testLog('EXTRACTION_COMPLETED', { resultHash: typedResult.xml, sourceFileId: file_id })
       } finally {
         ui.spinner.hide()
       }
-      if (result?.language_conflict) {
-        await this.#resolveLanguageConflict(result.language_conflict)
-      }
+      await this.#finishExtractionJob(job, fileId, options, ocrRequest, started)
     } catch (error) {
       console.error(String(error))
       if (error instanceof UserAbortException) {
@@ -306,6 +289,112 @@ class ExtractionPlugin extends Plugin {
       }
       this.getDependency('dialog').error(String(error))
     }
+  }
+
+  /**
+   * Waits for an extraction job, which runs in the background while the user can go on working;
+   * the `jobs` plugin shows its progress widget, whose cancel button cancels it. With text
+   * recognition, cancelling before its result is stored leaves the PDF unchanged; cancelling later
+   * keeps the new PDF and extracts nothing.
+   *
+   * When it is finished, the result is loaded if the user still has the documents open that were
+   * shown when it started; otherwise the user is asked whether to load it (see {@link #loadWhenFinished}).
+   * @param {Job} job - The submitted job (type `extract`)
+   * @param {string} fileId - stable_id of the source file
+   * @param {ExtractionOptions} options - Extraction options without `ocr`
+   * @param {OcrRequest|null} ocrRequest - The text recognition of the job, if any
+   * @param {ShownDocuments} started - The documents shown when the extraction started
+   * @returns {Promise<void>}
+   * @throws {Error} An ApiError or ServerError if the job failed
+   */
+  async #finishExtractionJob(job, fileId, options, ocrRequest, started) {
+    const client = this.#client
+    testLog('EXTRACTION_JOB_SUBMITTED', { jobId: job.id, stableId: fileId, ocr: Boolean(ocrRequest) })
+    /** @type {ExtractJobResult} */
+    let result
+    try {
+      result = /** @type {ExtractJobResult} */ (await this.getDependency('jobs').wait(job.id))
+    } catch (error) {
+      if (error instanceof JobCancelledError) {
+        testLog('EXTRACTION_CANCELLED', { jobId: job.id, stableId: fileId })
+        notify(ocrRequest ? 'Text recognition was cancelled. The PDF is unchanged.' : 'The extraction was cancelled.', 'primary', 'info-circle')
+        return
+      }
+      if (error instanceof JobFailedError) {
+        testLog('EXTRACTION_FAILED', { jobId: job.id, stableId: fileId, error: error.message, status: error.status })
+        throw error.status < 500 ? new client.ApiError(error.message, error.status) : new client.ServerError(error.message, error.status)
+      }
+      throw error
+    }
+
+    const ocrResult = result.ocr
+    if (ocrResult) {
+      this.getDependency('ocr').reportResult(fileId, ocrResult, Boolean(ocrRequest?.llm_correction))
+      if (ocrResult.method === 'force' && ocrResult.fallback_reason) {
+        notify(`The pages were converted to images, since ${ocrResult.fallback_reason}.`, 'warning', 'exclamation-triangle', 10000)
+      }
+    }
+    if (!result.xml) {
+      // cancelled after the OCR result was stored as a new PDF of the document (#944), which no
+      // version is attached to yet; nothing was extracted
+      testLog('EXTRACTION_CANCELLED', { jobId: job.id, stableId: fileId, ocrKept: Boolean(ocrResult) })
+      if (!ocrResult) return
+      const finishedMessage = ocrResult.llm_correction_cancelled
+        ? 'Text recognition is finished (the correction was cancelled).'
+        : 'Text recognition is finished (the extraction was cancelled).'
+      await this.#loadWhenFinished(started, finishedMessage, () => this.#services.load({ pdf: ocrResult.stable_id, xml: null }))
+      return
+    }
+
+    /** @type {ExtractionResult} */
+    const extracted = { xml: result.xml, pdf: result.pdf ?? null, language_conflict: result.language_conflict ?? null }
+    const loaded = await this.#loadWhenFinished(started,
+      ocrResult ? 'Text recognition and extraction are finished.' : 'The extraction is finished.',
+      () => this.#loadExtractionResult(extracted, options, fileId))
+    if (loaded && extracted.language_conflict) {
+      await this.#resolveLanguageConflict(extracted.language_conflict)
+    }
+  }
+
+  /**
+   * Loads the result of a process that ran in the background, see {@link loadWhenFinished}.
+   * @param {ShownDocuments} started - The documents shown when the process started
+   * @param {string} finishedMessage - Says which process is finished
+   * @param {() => Promise<void>} load - Loads the result
+   * @returns {Promise<boolean>} Whether the result was loaded
+   */
+  async #loadWhenFinished(started, finishedMessage, load) {
+    return loadWhenFinished({
+      started,
+      current: { pdf: this.state.pdf, xml: this.state.xml },
+      finishedMessage,
+      confirm: message => this.getDependency('dialog').confirm(message, 'Finished'),
+      refreshFileList: () => this.getDependency('file-selection').reload({ refresh: true }),
+      load
+    })
+  }
+
+  /**
+   * Shows the result of an extraction: updates the file list, switches to the extracted variant and
+   * loads the new document
+   * @param {ExtractionResult} result
+   * @param {ExtractionOptions} options - The extraction options
+   * @param {string} fileId - stable_id of the source file
+   * @returns {Promise<void>}
+   */
+  async #loadExtractionResult(result, options, fileId) {
+    await this.getDependency('file-selection').reload({ refresh: true })
+
+    if (options && options.variant_id) {
+      await this.dispatchStateChange({ variant: options.variant_id })
+    }
+
+    if (result && result.pdf === null) {
+      await this.dispatchStateChange({ pdf: null })
+    }
+    await this.#services.load(result)
+
+    testLog('EXTRACTION_COMPLETED', { resultHash: result.xml, sourceFileId: fileId })
   }
 
   /**
@@ -738,6 +827,12 @@ class ExtractionPlugin extends Plugin {
     /** @param {OcrEngineInfo} engine */
     const settingsFor = engine => chosen?.engine === engine.id ? chosen.settings : ocrPlugin.getSettings(engine, hints())
 
+    const updateLlmNote = () => {
+      const note = section.applyOcr.checked ? ocrPlugin.getLlmCorrectionNote() : ''
+      section.llmNote.textContent = note
+      section.llmNote.style.display = note ? '' : 'none'
+    }
+
     const render = () => {
       // Until the engine list is known, a placeholder shows that text recognition will be offered
       loading.style.display = wanted && !enginesLoaded ? '' : 'none'
@@ -749,6 +844,7 @@ class ExtractionPlugin extends Plugin {
       } else if (!userToggled && quality) {
         section.applyOcr.checked = quality.status === 'poor'
       }
+      updateLlmNote()
     }
 
     /** @param {OcrEngineInfo[]} list */
@@ -816,10 +912,14 @@ class ExtractionPlugin extends Plugin {
         .catch(showCheckError)
     }
 
-    section.applyOcr.addEventListener('sl-change', () => { userToggled = true }, { signal })
+    section.applyOcr.addEventListener('sl-change', () => {
+      userToggled = true
+      updateLlmNote()
+    }, { signal })
     section.ocrEngine.addEventListener('sl-change', () => {
       const engine = selectedEngine()
       if (engine) ocrPlugin.setPreferredEngine(engine.id)
+      updateLlmNote()
     }, { signal })
     section.configureOcr.addEventListener('click', async () => {
       const engine = selectedEngine()
@@ -827,6 +927,7 @@ class ExtractionPlugin extends Plugin {
       try {
         const settings = await ocrPlugin.configure(engine, settingsFor(engine))
         if (settings) chosen = { engine: engine.id, settings }
+        updateLlmNote()
       } catch (error) {
         this.getDependency('dialog').error(String(error))
       }
@@ -876,7 +977,7 @@ function renderTextQuality(container, report, message = '', pending = '') {
   }
   if (report.ocr_applied) {
     const date = new Date(report.ocr_applied.applied_at).toLocaleString()
-    details.push(`Text recognition was applied on ${date} (${report.ocr_applied.engine}, ${report.ocr_applied.languages.join(', ')}).`)
+    details.push(`Text recognition was applied on ${date} (${report.ocr_applied.engine}, ${(report.ocr_applied.models || report.ocr_applied.languages).join(', ')}).`)
     if (report.ocr_applied.method === 'force') {
       const reason = report.ocr_applied.fallback_reason ? `, since ${report.ocr_applied.fallback_reason}` : ''
       details.push(`The pages were converted to images${reason}.`)

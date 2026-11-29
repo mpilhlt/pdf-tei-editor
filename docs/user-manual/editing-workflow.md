@@ -138,11 +138,11 @@ The center of the statusbar contains node navigation controls. These are only sh
 
 Each time you navigate, the node is scrolled to the vertical center of the editor and highlighted. Your XPath selection is remembered per-variant across sessions.
 
-An expression that selects milestones, empty TEI elements that mark a position instead of enclosing text (`<pb/>`, `<cb/>`, `<gb/>`, `<lb/>`, `<milestone/>`), navigates by the text from one milestone to the next one of the same name, or to the end of `<text>` after the last one. With `//tei:pb` (**Page (`<pb>`)** for GROBID segmentation documents), you move from page to page, focus mode focuses the whole page, and **LLM Review** reviews that page. Moving the cursor selects the page it is on.
+An expression that selects milestones, empty TEI elements that mark a position instead of enclosing text (`<pb/>`, `<cb/>`, `<gb/>`, `<lb/>`, `<milestone/>`), navigates by the text from one milestone to the next one of the same name, or to the end of `<text>` after the last one. With `//tei:pb` (**Page (`<pb>`)** for GROBID segmentation documents), you move from page to page, focus mode focuses the whole page, and **Annotation auto-review** reviews that page. Moving the cursor selects the page it is on.
 
 Node navigation is on while an XPath expression is selected in the dropdown. The **×** button at the end of the navigation group turns it off: the node loses its highlight or focus, the XPath selection is cleared, the **‹** / **›** buttons and the focus toggle are disabled, and the node is removed from the URL. Selecting an XPath expression in the dropdown turns navigation on again.
 
-**Tools → Review document annotations** always reviews the whole document with the model selected in **Tools → Inference**. To review only the current node, use the **LLM Review** button in the bottom right corner of the focused node in focus mode. The suggestions of a review are kept for the browser tab: after an accidental reload, or when you return to the document, they are shown again without a new review, except those whose text you have changed in the meantime.
+**Tools → Review document annotations** always reviews the whole document with the model selected in **Tools → Inference**. To review only the current node, use the **Annotation auto-review** button in the bottom right corner of the focused node in focus mode. The suggestions of a review are kept for the browser tab: after an accidental reload, or when you return to the document, they are shown again without a new review, except those whose text you have changed in the meantime.
 
 The current node is part of the page URL, as the `xpath` parameter next to the open document, in the form `(expression)[n]` for the n-th node of the expression, e.g. `xpath=(//tei:listBibl/tei:bibl)[3]`. After reloading the page you continue at the same node, and a copied URL opens the same document at the same node once the recipient has logged in.
 
@@ -297,7 +297,7 @@ When a diff document is selected in the toolbar, the merge view activates: the c
 - Use **← diff / → diff** to jump between changed chunks.
 - Click **Current** (orange) in the context menu or toolbar to keep the editor text for a chunk.
 - Click **Incoming** (blue) to apply the diff version for a chunk.
-- Use **Reject all** / **Accept all** to resolve all chunks at once.
+- Use **Reject all** / **Accept all** to resolve all chunks at once. If you have not kept the editor text of any chunk, **Accept all** takes the incoming document as it is, including whitespace differences hidden by the whitespace-insensitive diff (e.g. the indentation added by Pretty-Print).
 - Click **Side-by-side diff** (split-layout icon) to compare both versions next to each other in a separate, read-only window. The window follows the merge view: it shows your edits and another selected version, and it closes when the merge view ends. Accepting and rejecting changes stays in the editor. While **Scroll with editor** is checked in the window's header, the window and the editor scroll together: the line at the top of one is shown at the top of the other (by the line numbers of the current document). The side you are working in leads, the other one follows. **Close** or Esc closes the window. If nothing opens, allow popups for the site in your browser.
 
 ![The merge view in the XML editor: a changed bibl element with the old text in blue, the new text in orange, and the buttons Current and Incoming](../images/extraction-workflow-merge-view.png)
@@ -326,6 +326,11 @@ Click the **XML / Visual** toggle switch in the bottom-left of the XML editor st
 
 - Raw XML tags are replaced by colored inline badges (e.g. `AUTHOR`, `TITLE[A]`).
 - Direct text editing is disabled — the editor is read-only for free-form changes. The cursor and the keyboard shortcuts that do not change the text, such as the [review shortcuts](unit-review.md#marking-units), still work.
+- Whitespace can still be changed by hand, unless the document is read-only. No text is deleted or overwritten:
+  - **Enter** inserts a line break at the cursor, and the new line gets the same indentation as the line it was split from. With a selection, Enter does nothing.
+  - **Backspace** deletes the space, tab or line break before the cursor, or a selection that contains only whitespace. Before other text, it does nothing.
+  - **Tab** indents the selected lines, or the line with the cursor, by one indentation level, **Shift+Tab** outdents them.
+  - **Ctrl+Z** undoes these changes like the annotations.
 - While node navigation is on, the **↑** and **↓** arrow keys go to the previous or next node, like **‹** and **›**, with or without focus mode, instead of moving the cursor.
 - The XPath navigation header is hidden to keep the view clean.
 - The editor scrolls to the start of the `<text>` element.

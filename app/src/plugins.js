@@ -22,12 +22,17 @@ import {
   ConfigEditorPlugin,
   ConfigPlugin,
   PluginAdminPlugin,
+  JobsAdminPlugin,
   DiagnosticsDrawerPlugin,
+  SyncPromptPlugin,
   DialogPlugin,
   DocumentActionsPlugin,
   DocumentRulesPlugin,
   ExtractionPlugin,
   OcrPlugin,
+  TextCorrectionsPlugin,
+  OcrReviewPlugin,
+  OcrCorrectionPlugin,
   FiledataPlugin,
   FileSelectionDrawerPlugin,
   FileSelectionPlugin,
@@ -40,6 +45,7 @@ import {
   MoveFilesPlugin,
   PdfViewerPlugin,
   ProgressPlugin,
+  JobsPlugin,
   RbacManagerPlugin,
   ServicesPlugin,
   SsePlugin,
@@ -91,6 +97,7 @@ const plugins = [
   RbacManagerPlugin,   // Manage Access & Projects
   ConfigEditorPlugin,  // Configuration Editor
   PluginAdminPlugin,   // Manage Plugins
+  JobsAdminPlugin,     // Jobs
 
   // Other plugins
   InfoPlugin,          // User Manual (first)
@@ -99,7 +106,7 @@ const plugins = [
   PdfViewerPlugin,
   XmlEditorPlugin,
   MergeViewPlugin,        // merge (diff) view buttons in the XML editor toolbar — depends on XmlEditorPlugin
-  EditorSyncPlugin,       // "Sync with editor" switch in the PDF viewer statusbar: syncs XML selection and PDF page
+  EditorSyncPlugin,       // "Locate in PDF" toggle button in the PDF viewer statusbar: syncs XML selection and PDF page
   XpathNavigationPlugin,  // node navigation in the XML editor statusbar — depends on XmlEditorPlugin
   XmlAnnotationPlugin,    // annotation mode — depends on XmlEditorPlugin
   UnitReviewPlugin,       // review marks in the XML editor gutter — depends on XmlEditorPlugin
@@ -117,13 +124,18 @@ const plugins = [
   OcrPlugin,              // text recognition (OCR) engines and options dialog, used by ExtractionPlugin
   ExtractionPlugin,
   ToolsPlugin,
+  TextCorrectionsPlugin,  // Tools menu — OCR section: write text corrections to the PDF
+  OcrReviewPlugin,        // Tools menu — OCR section: find OCR errors with an LLM
+  OcrCorrectionPlugin,    // Tools menu — OCR section: correct OCR errors of the PDF text layer with an LLM
   InferenceSettingsPlugin, // Tools menu — Inference section (default LLM model picker)
   DocumentRulesPlugin,     // Tools menu — Document rules section (edit prompts/schemas, refresh)
   TeiValidationPlugin,
   DiagnosticsDrawerPlugin, // lists editor diagnostics in a drawer over the PDF viewer
+  SyncPromptPlugin,        // asks reviewers to write text changes that put the TEI out of sync with the PDF into it
   MoveFilesPlugin,
   SsePlugin,
   ProgressPlugin,
+  JobsPlugin,           // job progress widgets, cancel, resume after reload — depends on ProgressPlugin
   AccessControlPlugin,
   HeartbeatPlugin,
   StartPlugin

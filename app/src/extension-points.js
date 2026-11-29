@@ -180,13 +180,13 @@ const extensionPoints = {
      * Locates the PDF region a node of the XML document was extracted from and highlights
      * it in the PDF viewer. Invoked by ServicesPlugin.searchNodeContentsInPdf(); handled by
      * EditorSyncPlugin, which also does the lookup itself when the XML selection changes
-     * while the "Sync with editor" switch is on.
+     * while the "Locate in PDF" toggle button is on.
      * Function signature: (node: Element) => Promise<void>
      */
     searchNode: "pdfSearch.searchNode",
     /**
-     * Fallback for the synchronization of the XML selection with the PDF ("Sync with
-     * editor" switch), invoked by EditorSyncPlugin when the text of the selected node was not found in
+     * Fallback for the synchronization of the XML selection with the PDF ("Locate in PDF"
+     * toggle button), invoked by EditorSyncPlugin when the text of the selected node was not found in
      * the PDF (e.g. because the PDF has no text layer) or when the node has no text at
      * all (e.g. an empty `<pb/>` selected via the navigation). Handlers return `{page}`
      * (1-based PDF page) to scroll the PDF to that page, or null/undefined if they do not
@@ -226,6 +226,16 @@ const extensionPoints = {
      * Function signature: (collectionId: string, name: string) => Promise<void>|void
      */
     collectionRelabeled: "rbac.collectionRelabeled"
+  },
+  jobs: {
+    /**
+     * Collected by JobsPlugin after login (also after a reload) to resume interrupted client jobs:
+     * those of this browser tab without asking, others after the user confirmed. Jobs of a type
+     * without a contribution are cancelled.
+     * Function signature: () => JobResumeContribution | JobResumeContribution[], where a contribution
+     * is `{ type: string, resume: (job: Job) => Promise<void> }` (see app/src/plugins/jobs.js)
+     */
+    resume: "jobs.resume"
   },
   title: {
     /**

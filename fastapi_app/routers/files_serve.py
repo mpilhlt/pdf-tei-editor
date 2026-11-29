@@ -11,7 +11,7 @@ Key features:
 - Proper MIME types
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pathlib import Path
 from typing import Optional
@@ -31,9 +31,28 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/files", tags=["files"])
 
 
+def is_initial_request(range_header: str | None) -> bool:
+    """
+    Returns whether a request fetches a file from its beginning, i.e. has no `Range` header or a range that starts at byte 0. PDF.js loads a PDF in range requests (chunks of `rangeChunkSize`, see `app/src/modules/pdfviewer.js`), of which only the first is logged at info level.
+
+    Args:
+        range_header: Value of the `Range` request header, if any
+
+    Returns:
+        True if the request has no range or the range starts at the first byte
+    """
+    if not range_header:
+        return True
+    spec = range_header.strip().lower()
+    if not spec.startswith("bytes="):
+        return True
+    return spec[len("bytes="):].lstrip().startswith("0-")
+
+
 @router.get("/{document_id}")
 def serve_file_by_id(
     document_id: str,
+    request: Request,
     repo: FileRepository = Depends(get_file_repository),
     storage: FileStorage = Depends(get_file_storage),
     current_user: Optional[dict] = Depends(get_current_user)
@@ -46,6 +65,7 @@ def serve_file_by_id(
 
     Args:
         document_id: stable_id or full hash (64 chars)
+        request: The request, whose `Range` header decides the log level
         repo: File repository (injected)
         storage: File storage (injected)
         current_user: Current user dict (injected)
@@ -74,7 +94,8 @@ def serve_file_by_id(
     logger.debug(f"Serving file: {document_id}")
 
     # Look up file by ID, stable_id, or doc_id (for schemas)
-    file_metadata = repo.get_file_by_id_or_stable_id(document_id)
+    # (by stable_id first: rows of different documents can share a content hash)
+    file_metadata = repo.get_file_by_stable_id(document_id) or repo.get_file_by_id_or_stable_id(document_id)
 
     # If not found and looks like a schema doc_id, try gold standard lookup
     if not file_metadata and document_id.startswith("schema-"):
@@ -86,7 +107,7 @@ def serve_file_by_id(
         logger.warning(f"File not in database: {document_id}")
         raise HTTPException(status_code=404, detail=f"File not found: {document_id}")
 
-    # Check read access
+    # Check read access (the PDFs of a document share its document fields, see #944)
     if not check_file_access(file_metadata, current_user, 'read'):
         logger.warning(
             f"Access denied for user {current_user.get('username') if current_user else 'anonymous'} "
@@ -115,7 +136,11 @@ def serve_file_by_id(
     }
     mime_type = mime_type_map.get(file_metadata.file_type, 'application/octet-stream')
 
-    logger.info(f"Serving file {document_id[:8]}... ({file_metadata.file_type})")
+    range_header = request.headers.get("range")
+    if is_initial_request(range_header):
+        logger.info(f"Serving file {document_id[:8]}... ({file_metadata.file_type})")
+    else:
+        logger.debug(f"Serving file {document_id[:8]}... ({file_metadata.file_type}), range {range_header}")
 
     # Set cache control headers to prevent browser caching of mutable content
     # This ensures users always get the latest version after saving changes

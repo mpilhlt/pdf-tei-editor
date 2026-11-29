@@ -20,7 +20,6 @@ from unittest.mock import patch
 from lxml import etree
 from PIL import Image
 
-from fastapi_app.lib.models.models_ocr import OcrProgress
 from fastapi_app.lib.ocr.progress import progress_reporter
 from fastapi_app.plugins.ocrmypdf import ocrmypdf_plugin
 from fastapi_app.plugins.ocrmypdf.engine import OcrmypdfEngine
@@ -353,17 +352,18 @@ class TestHocr(unittest.TestCase):
 class TestRepairDocument(unittest.TestCase):
     def test_progress_is_reported_per_repaired_page(self):
         repair = MarkerRepair("word_1_2", "tut?!?)", "tut312)")
-        reports: list[OcrProgress] = []
+        reports: list[dict[str, str | int | None]] = []
         with tempfile.TemporaryDirectory() as tmp:
             hocr_files = {page: Path(tmp) / f"{page:06d}.hocr" for page in range(3)}
             for path in hocr_files.values():
                 path.write_text(HOCR, encoding="utf-8")
+                ocrmypdf_plugin.analysis_path(path).write_text(PageAnalysis().to_json(), encoding="utf-8")
             # Pages 0 and 2 have markers to repair, page 1 has none
-            with patch.object(ocrmypdf_plugin, "plan_repairs", return_value=[[repair], [], [repair]]), progress_reporter(reports.append):
+            with patch.object(ocrmypdf_plugin, "plan_repairs", return_value=[[repair], [], [repair]]), progress_reporter(lambda **fields: reports.append(fields)):
                 count = ocrmypdf_plugin.repair_document(hocr_files)
             self.assertIn("tut312)", hocr_files[2].read_text(encoding="utf-8"))
         self.assertEqual(count, 2)
-        self.assertEqual([(r.phase, r.done, r.total, r.unit) for r in reports], [
+        self.assertEqual([(r["phase"], r["done"], r["total"], r["unit"]) for r in reports], [
             (ocrmypdf_plugin.REPAIR_PHASE, None, None, None),
             (ocrmypdf_plugin.REPAIR_PHASE, 0, 2, "page"),
             (ocrmypdf_plugin.REPAIR_PHASE, 1, 2, "page"),
@@ -371,13 +371,25 @@ class TestRepairDocument(unittest.TestCase):
         ])
 
     def test_no_counts_without_pages_to_repair(self):
-        reports: list[OcrProgress] = []
+        reports: list[dict[str, str | int | None]] = []
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "000000.hocr"
             path.write_text(HOCR, encoding="utf-8")
-            with patch.object(ocrmypdf_plugin, "plan_repairs", return_value=[[]]), progress_reporter(reports.append):
+            ocrmypdf_plugin.analysis_path(path).write_text(PageAnalysis().to_json(), encoding="utf-8")
+            with patch.object(ocrmypdf_plugin, "plan_repairs", return_value=[[]]), progress_reporter(lambda **fields: reports.append(fields)):
                 self.assertEqual(ocrmypdf_plugin.repair_document({0: path}), 0)
-        self.assertEqual([(r.phase, r.total) for r in reports], [(ocrmypdf_plugin.REPAIR_PHASE, None)])
+        self.assertEqual([(r["phase"], r["total"]) for r in reports], [(ocrmypdf_plugin.REPAIR_PHASE, None)])
+
+    def test_nothing_without_analyzed_pages(self):
+        # With the repair turned off, no page is analyzed and the repair is not reported
+        reports: list[dict[str, str | int | None]] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "000000.hocr"
+            path.write_text(HOCR, encoding="utf-8")
+            with patch.object(ocrmypdf_plugin, "plan_repairs") as plan, progress_reporter(lambda **fields: reports.append(fields)):
+                self.assertEqual(ocrmypdf_plugin.repair_document({0: path}), 0)
+            plan.assert_not_called()
+        self.assertEqual(reports, [])
 
 
 @unittest.skipUnless(shutil.which("tesseract") and shutil.which("pdftotext"), "Tesseract or pdftotext is not installed")
@@ -385,21 +397,32 @@ class TestRepairIntegration(unittest.TestCase):
     """The repair inside OCRmyPDF with the real tools (takes about 10 seconds)."""
 
     def test_markers_are_repaired_in_the_text_layer(self):
-        reports: list[OcrProgress] = []
+        reports: list[dict[str, str | int | None]] = []
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "out.pdf"
             # Run as the OCR router does: in a worker thread that inherits the progress reporter
-            with progress_reporter(reports.append):
+            with progress_reporter(lambda **fields: reports.append(fields)):
                 result = asyncio.run(asyncio.to_thread(OcrmypdfEngine().recognize, FIXTURES / "footnote-markers.pdf", output, ["de"], {"mode": "force"}))
             text = subprocess.run(["pdftotext", str(output), "-"], capture_output=True, text=True, check=True).stdout
         for word in ("Regel12)", "persönlich13)", "vorsieht14)"):
             self.assertIn(word, text)
         self.assertIn("3 misrecognized footnote markers were corrected", result.message or "")
         # The repair reports its progress per page, after the recognition
-        repair = [(r.done, r.total, r.unit) for r in reports if r.phase == ocrmypdf_plugin.REPAIR_PHASE]
+        repair = [(r["done"], r["total"], r["unit"]) for r in reports if r["phase"] == ocrmypdf_plugin.REPAIR_PHASE]
         self.assertEqual(repair, [(None, None, None), (0, 1, "page"), (1, 1, "page")])
-        phases = [r.phase for r in reports]
+        phases = [r["phase"] for r in reports]
         self.assertLess(phases.index("Recognizing text"), phases.index(ocrmypdf_plugin.REPAIR_PHASE))
+        # The uncounted work after the repair and before the optimization is reported as its own phase
+        text_layer = phases.index(ocrmypdf_plugin.TEXT_LAYER_PHASE)
+        optimize = phases.index(ocrmypdf_plugin.OPTIMIZE_PHASE)
+        self.assertLess(len(phases) - 1 - phases[::-1].index(ocrmypdf_plugin.REPAIR_PHASE), text_layer)
+        self.assertLess(text_layer, optimize)
+        self.assertEqual((reports[text_layer]["done"], reports[text_layer]["total"]), (None, None))
+        self.assertEqual((reports[optimize]["done"], reports[optimize]["total"]), (None, None))
+        # A counted step ends without its counts, since OCRmyPDF continues with uncounted work
+        last = reports[-1] if reports[-1]["phase"] == ocrmypdf_plugin.OPTIMIZE_PHASE else None
+        if last is not None:
+            self.assertEqual((last["done"], last["total"]), (None, None))
 
     def test_plain_markers_are_repaired_in_the_text_layer(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -413,6 +436,28 @@ class TestRepairIntegration(unittest.TestCase):
         # Quotation marks and apostrophes without a marker are left alone
         self.assertIn("„Haftung“ ist weit", text)
         self.assertIn("Müller's Ansicht", text)
+
+    def test_repair_can_be_turned_off(self):
+        reports: list[dict[str, str | int | None]] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "out.pdf"
+            with progress_reporter(lambda **fields: reports.append(fields)):
+                result = OcrmypdfEngine().recognize(FIXTURES / "footnote-markers.pdf", output, ["de"], {"mode": "force", "repair_footnote_markers": False})
+            text = subprocess.run(["pdftotext", str(output), "-"], capture_output=True, text=True, check=True).stdout
+        self.assertNotIn("Regel12)", text)
+        self.assertNotIn("footnote markers were corrected", result.message or "")
+        self.assertIn("Skipped: footnote marker repair.", result.message or "")
+        self.assertNotIn(ocrmypdf_plugin.REPAIR_PHASE, [r["phase"] for r in reports])
+
+    def test_image_optimization_can_be_turned_off(self):
+        reports: list[dict[str, str | int | None]] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "out.pdf"
+            with progress_reporter(lambda **fields: reports.append(fields)):
+                result = OcrmypdfEngine().recognize(FIXTURES / "footnote-markers.pdf", output, ["de"], {"mode": "force", "optimize_images": False})
+        self.assertIn("Skipped: image optimization.", result.message or "")
+        self.assertIn("3 misrecognized footnote markers were corrected", result.message or "")
+        self.assertNotIn("Optimizing images", [r["phase"] for r in reports])
 
 
 if __name__ == "__main__":

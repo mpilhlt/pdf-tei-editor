@@ -189,7 +189,7 @@ def main():
         with open(xml_file, 'rb') as f:
             xml_bytes = f.read()
 
-        parser = etree.XMLParser()
+        parser = etree.XMLParser(resolve_entities=False, no_network=True)
         validation_xmldoc = etree.XML(xml_bytes, parser)
 
         # Load schema based on type
@@ -463,7 +463,7 @@ def validate(
         from fastapi_app.config import get_settings
         cache_root = get_settings().schema_cache_dir
 
-    parser = etree.XMLParser()
+    parser = etree.XMLParser(resolve_entities=False, no_network=True)
     errors = []
 
     # First check for XML syntax errors

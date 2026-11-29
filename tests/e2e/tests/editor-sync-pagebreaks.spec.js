@@ -1,5 +1,5 @@
 /**
- * "Sync with editor" end-to-end tests for documents with page breaks
+ * "Locate in PDF" end-to-end tests for documents with page breaks
  *
  * Uses the page break fixtures (tests/e2e/fixtures/make-pagebreak-fixtures.js):
  * - `pagebreaks-n`: a cover page without `<pb/>`, then `<pb n="2"/>` .. `<pb n="4"/>`
@@ -86,11 +86,11 @@ async function editorScrolls(page) {
 }
 
 /**
- * Turns the "Sync with editor" switch on by clicking it.
+ * Turns the "Locate in PDF" toggle button on by clicking it.
  * @param {Page} page
  */
 async function enableSync(page) {
-  await page.locator('#pdf-viewer [name="syncSwitch"] sl-switch').click();
+  await page.locator('#pdf-viewer [name="syncToggle"]').click();
   await expect.poll(() => page.evaluate(() =>
     /** @type {any} */ (window).app.getDependency('editor-sync').isEnabled())).toBe(true);
 }
@@ -125,7 +125,7 @@ const CASES = [
   }
 ];
 
-test.describe('Sync with editor in documents with page breaks', () => {
+test.describe('Locate in PDF in documents with page breaks', () => {
   for (const c of CASES) {
     test(`syncs PDF pages and <pb/> elements in both directions (${c.docId})`, async ({ page }) => {
       const consoleLogs = setupTestConsoleCapture(page);
@@ -161,10 +161,10 @@ test.describe('Sync with editor in documents with page breaks', () => {
         await page.waitForTimeout(1000);
         expect(await editorScrolls(page)).toEqual([c.nextPagePb]);
 
-        // Turning the switch off removes the highlight (#903)
+        // Turning the toggle off removes the highlight (#903)
         await expect.poll(() => page.locator('#pdf-viewer .cluster-highlight, #pdf-viewer .span-highlight').count())
           .toBeGreaterThan(0);
-        await page.locator('#pdf-viewer [name="syncSwitch"] sl-switch').click();
+        await page.locator('#pdf-viewer [name="syncToggle"]').click();
         await expect.poll(() => page.locator('#pdf-viewer .cluster-highlight, #pdf-viewer .span-highlight').count())
           .toBe(0);
         expect(await page.evaluate(() =>

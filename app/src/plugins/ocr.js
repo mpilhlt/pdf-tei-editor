@@ -8,7 +8,7 @@
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { SlDialog, SlSelect, SlInput, SlCheckbox } from '../ui.js'
  * @import { ocrOptionsDialogPart } from '../templates/ocr-dialog.types.js'
- * @import { OcrEngineInfo, OcrJob, OcrJobStatus, OcrOptionInfo, OcrOptionValue, OcrResponse, TextQualityReport } from '../modules/api-client-v1.js'
+ * @import { Job, OcrEngineInfo, OcrOptionInfo, OcrOptionValue, OcrRequest, OcrResponse, TextQualityReport } from '../modules/api-client-v1.js'
  */
 
 import { Plugin } from '../modules/plugin-base.js'
@@ -16,17 +16,40 @@ import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system
 import { SlSelect as SlSelectClass, SlOption, SlInput as SlInputClass, SlCheckbox as SlCheckboxClass } from '../ui.js'
 import { setLanguageOptions, getSelectedLanguages, matchLanguages } from '../modules/language-chooser.js'
 import { testLog } from '../modules/test-log.js'
+import { notify } from '../modules/sl-utils.js'
+import { describeLlmCorrections } from '../modules/ocr-llm-corrections.js'
+import { JobCancelledError, JobFailedError } from '../modules/job-client.js'
 
 await registerTemplate('ocr-dialog', 'ocr-dialog.html')
 
-/** Interval in milliseconds at which the status of a running OCR job is requested */
-const OCR_POLL_INTERVAL_MS = 2000
+/** Where the user finds the standalone correction (see ocr-correction.js) */
+export const CORRECTION_MENU_PATH = 'Tools > OCR > Correct OCR errors in PDF without review (LLM)'
 
 /**
  * Parameters of an OCR run
  * @typedef {object} OcrSettings
  * @property {string[]} languages - Normalized language codes
  * @property {Record<string, OcrOptionValue>} options - Engine parameters
+ * @property {boolean} [llmCorrection] - Correct OCR errors with the default language model after recognition
+ */
+
+/**
+ * Thrown by {@link OcrPlugin#recognize} when the run was cancelled before its result was stored:
+ * the PDF is unchanged
+ */
+export class OcrCancelledError extends Error {
+  constructor() {
+    super('Text recognition was cancelled.')
+    this.name = 'OcrCancelledError'
+  }
+}
+
+/**
+ * Options of {@link OcrPlugin#recognize}
+ * @typedef {object} OcrRecognizeOptions
+ * @property {AbortSignal} [signal] - Cancels the job when aborted: the server stops it at the next
+ *   progress report. If the OCR result was already stored, only the LLM correction pass stops and
+ *   the result has `llm_correction_cancelled`
  */
 
 /**
@@ -34,13 +57,14 @@ const OCR_POLL_INTERVAL_MS = 2000
  * @property {string} engine - Id of the OCR engine
  * @property {string[]} languages - Normalized language codes
  * @property {Record<string, OcrOptionValue>} options - Engine parameters
+ * @property {boolean} [llmCorrection] - Correct OCR errors with the default language model after recognition; ignored if no default model is selected
  * @property {boolean} [rebuild] - The user explicitly asked to recreate the text layer, so a digital text layer is replaced even if it looks fine
  */
 
 class OcrPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'ocr', deps: ['client', 'logger'] })
+    super(context, { name: 'ocr', deps: ['client', 'logger', 'inference-settings', 'api-keys', 'jobs'] })
   }
 
   get #client() { return this.getDependency('client') }
@@ -160,7 +184,7 @@ class OcrPlugin extends Plugin {
     let languages = matchLanguages(suggestedLanguages, engine.languages).slice(0, 1)
     if (!languages.length) languages = matchLanguages(saved?.languages ?? [], engine.languages)
     if (!languages.length) languages = [...engine.default_languages]
-    return { languages, options }
+    return { languages, options, llmCorrection: this.uiStorage.get('llmCorrection', false) === true }
   }
 
   /**
@@ -176,6 +200,19 @@ class OcrPlugin extends Plugin {
   }
 
   /**
+   * Describe the LLM correction for display in the extraction dialog, if it will be applied to the
+   * next run: the user chose it earlier and a default model is selected.
+   * @returns {string} The note, or an empty string if the correction is off
+   */
+  getLlmCorrectionNote() {
+    if (this.uiStorage.get('llmCorrection', false) !== true) return ''
+    const inference = this.getDependency('inference-settings')
+    const model = inference.getDefaultModel()
+    if (!model) return ''
+    return `LLM correction of OCR errors is on (${inference.getModelLabel(model.providerId, model.modelId)}).`
+  }
+
+  /**
    * Show the dialog to configure the parameters of an engine. The result is stored as the
    * default for later runs (see {@link OcrPlugin#getSettings}).
    * @param {OcrEngineInfo} engine
@@ -188,6 +225,19 @@ class OcrPlugin extends Plugin {
     dialogUi.label = `Text recognition options: ${engine.name}`
     dialogUi.engineDescription.textContent = engine.description
     setLanguageOptions(dialogUi.languages, engine.languages, settings.languages)
+
+    const inference = this.getDependency('inference-settings')
+    const model = inference.getDefaultModel()
+    const llm = dialogUi.llmCorrection
+    llm.disabled = !model
+    llm.checked = Boolean(model) && settings.llmCorrection === true
+    if (model) {
+      llm.title = ''
+      llm.setAttribute('help-text', `Uses ${inference.getModelLabel(model.providerId, model.modelId)} to correct misread words, mainly footnote numbers, on pages that look poor. Changes the text without review; every correction is listed afterwards. Costs about one LLM call per two such pages.`)
+    } else {
+      llm.title = 'Select a default model in Tools > Inference first.'
+      llm.setAttribute('help-text', 'Select a default model in Tools > Inference first.')
+    }
 
     const optionsContainer = dialogUi.engineOptions
     optionsContainer.innerHTML = ''
@@ -227,8 +277,10 @@ class OcrPlugin extends Plugin {
         for (const { key, info, element } of fields) {
           options[key] = readOptionField(info, element)
         }
-        const result = { languages, options }
-        this.saveSettings(engine.id, result)
+        const llmCorrection = !llm.disabled && llm.checked
+        if (!llm.disabled) this.uiStorage.set('llmCorrection', llmCorrection)
+        const result = { languages, options, llmCorrection }
+        this.saveSettings(engine.id, { languages, options })
         testLog('OCR_OPTIONS_SAVED', { engine: engine.id, ...result })
         return result
       }
@@ -238,87 +290,154 @@ class OcrPlugin extends Plugin {
   }
 
   /**
-   * Apply OCR to a PDF. The stored PDF is replaced; its stable_id stays the same.
+   * Apply OCR to a PDF; the result is stored as a new PDF of the document (#944).
    *
-   * The server runs OCR in the background, since a long document can take longer than a reverse
-   * proxy waits for a response. This method starts the job and polls it until it is finished.
-   * Only one OCR run happens at a time on the server, so the job may first wait in the queue.
+   * The server runs OCR as a job (type `ocr`), since a long document can take longer than a
+   * reverse proxy waits for a response. The `jobs` plugin shows its progress widget, whose cancel
+   * button cancels it. Only one OCR run happens at a time on the server, so the job may first wait
+   * in the queue.
+   *
+   * The OCR result is stored before the optional LLM correction pass starts, so that it is kept if
+   * the pass fails or is cancelled (then the result has `llm_correction_cancelled`).
    * @param {string} stableId - stable_id of the PDF
    * @param {OcrRunOptions} run - Engine and parameters
-   * @param {(status: OcrJobStatus, message: string) => void} [onStatus] - Called with the initial status of
-   *   the job ('queued' or 'running') and whenever the status or the progress changes while it is not
-   *   finished, with a description for the user (see {@link describeOcrJob})
+   * @param {OcrRecognizeOptions} [recognizeOptions]
    * @returns {Promise<OcrResponse>}
-   * @throws {Error} An ApiError (invalid request, or 409 if OCR is already running for this PDF) or
+   * @throws {OcrCancelledError} If the run was cancelled before the OCR result was stored
+   * @throws {Error} An ApiError (invalid request, or 409 if a job already holds the PDF) or
    *   ServerError (failure of the engine or the server) if the run fails
    */
-  async recognize(stableId, run, onStatus) {
-    const logger = this.getDependency('logger')
-    logger.info(`Applying OCR (${run.engine}, ${run.languages.join(', ')}) to ${stableId}`)
+  async recognize(stableId, run, { signal } = {}) {
+    this.getDependency('logger').info(`Applying OCR (${run.engine}, ${run.languages.join(', ')}) to ${stableId}`)
     const client = this.#client
-    let job = await client.apiClient.ocr({
+    const request = this.createRequest(stableId, run)
+    const result = await this.#runJob(stableId, () => client.apiClient.ocr(request), signal)
+    this.reportResult(stableId, result, Boolean(request.llm_correction))
+    return result
+  }
+
+  /**
+   * The request of an OCR run, as `POST /api/v1/ocr` and the `ocr` step of an extraction job take
+   * it. With `run.llmCorrection`, the correction pass uses the default language model, if one is selected.
+   * @param {string} stableId - stable_id of the PDF
+   * @param {OcrRunOptions} run - Engine and parameters
+   * @returns {OcrRequest}
+   */
+  createRequest(stableId, run) {
+    const model = run.llmCorrection ? this.getDependency('inference-settings').getDefaultModel() : null
+    return {
       stable_id: stableId,
       engine: run.engine,
       languages: run.languages,
       options: run.options,
-      rebuild: Boolean(run.rebuild)
-    })
-    /** @type {OcrJobStatus|null} */
-    let reported = null
-    let described = ''
-    while (job.status === 'queued' || job.status === 'running') {
-      if (job.status !== reported) {
-        reported = job.status
-        testLog('OCR_JOB_STATUS', { stableId, status: job.status })
-      }
-      const message = describeOcrJob(job)
-      if (message !== described) {
-        described = message
-        onStatus?.(job.status, message)
-      }
-      await new Promise(resolve => setTimeout(resolve, OCR_POLL_INTERVAL_MS))
-      job = await client.apiClient.ocrJob(job.job_id)
+      rebuild: Boolean(run.rebuild),
+      ...(model ? { llm_correction: true, provider_id: model.providerId, model_id: model.modelId } : {})
     }
-    if (job.status === 'failed') {
-      const message = job.error || 'Text recognition failed'
-      const status = job.error_status ?? 500
-      testLog('OCR_FAILED', { stableId, error: message, status })
-      throw status < 500 ? new client.ApiError(message, status) : new client.ServerError(message, status)
-    }
-    const result = job.result
+  }
+
+  /**
+   * Log the result of a finished OCR run and tell the user what its LLM correction pass did; also
+   * for the OCR step of an extraction job.
+   * @param {string} stableId - stable_id of the PDF the run started from
+   * @param {OcrResponse} result
+   * @param {boolean} correctionRequested - Whether the LLM correction was requested
+   */
+  reportResult(stableId, result, correctionRequested) {
     testLog('OCR_COMPLETED', { stableId, changed: result.changed, status: result.quality.status, method: result.method ?? null })
+    this.#reportCorrections(result, correctionRequested)
+  }
+
+  /**
+   * Correct the OCR errors of the text layer of a stored PDF with the default language model, e.g.
+   * after the correction pass of a text recognition run was cancelled. The result is stored as a
+   * new PDF of the document if anything was corrected. Runs as a job (type `ocr.llm-correction`)
+   * like {@link recognize}.
+   * @param {string} stableId - stable_id of the PDF
+   * @param {OcrRecognizeOptions} [options]
+   * @returns {Promise<OcrResponse>}
+   * @throws {OcrCancelledError} If the run was cancelled: the PDF is unchanged
+   * @throws {Error} If no default model is selected, the request is invalid (409 if a job already
+   *   holds the PDF) or the run fails
+   */
+  async correct(stableId, { signal } = {}) {
+    const model = this.getDependency('inference-settings').getDefaultModel()
+    if (!model) {
+      throw new Error('No default model configured. Set one via Tools > Inference > Default Model.')
+    }
+    this.getDependency('logger').info(`Correcting the OCR errors of ${stableId} with ${model.providerId}/${model.modelId}`)
+    const client = this.#client
+    const result = await this.#runJob(stableId, () => client.apiClient.ocrLlmCorrection({
+      stable_id: stableId,
+      provider_id: model.providerId,
+      model_id: model.modelId
+    }), signal)
+    testLog('OCR_CORRECTION_COMPLETED', { stableId, changed: result.changed, corrections: (result.llm_corrections ?? []).length })
+    this.#reportCorrections(result, true)
     return result
   }
-}
 
-/**
- * Describe the state of an unfinished OCR job for the user, with the progress and the estimated
- * remaining time of the current phase if the server reports them.
- * @param {OcrJob} job
- * @returns {string} E.g. "Applying text recognition: Recognizing text, page 12 of 71, about 2 minutes left"
- */
-export function describeOcrJob(job) {
-  if (job.status === 'queued') {
-    return 'Waiting for another text recognition to finish'
-  }
-  const progress = job.progress
-  if (!progress) {
-    return 'Applying text recognition, this may take a while'
-  }
-  let message = `Applying text recognition: ${progress.phase}`
-  if (progress.total) {
-    message += progress.unit ? `, ${progress.unit} ${progress.done ?? 0} of ${progress.total}` : ` (${progress.done ?? 0} of ${progress.total})`
-  }
-  const eta = progress.eta_seconds
-  if (typeof eta === 'number' && eta > 0) {
-    if (eta < 60) {
-      message += ', less than a minute left'
-    } else {
-      const minutes = Math.round(eta / 60)
-      message += `, about ${minutes} minute${minutes === 1 ? '' : 's'} left`
+  /**
+   * Submit an OCR job through its route and wait until it is finished. The `jobs` plugin shows
+   * the job's progress widget.
+   * @param {string} stableId - stable_id of the PDF
+   * @param {() => Promise<Job>} submit - Submits the job
+   * @param {AbortSignal} [signal] - Cancels the job when aborted
+   * @returns {Promise<OcrResponse>} The result of the job
+   * @throws {OcrCancelledError} If the job was cancelled
+   * @throws {Error} An ApiError or ServerError if the job could not be submitted or failed
+   */
+  async #runJob(stableId, submit, signal) {
+    const logger = this.getDependency('logger')
+    const client = this.#client
+    const jobs = this.getDependency('jobs')
+    // 428 if the provider of the model needs an API key of the user: ask for it and submit again
+    const job = await this.getDependency('api-keys').withKeyPrompt(submit)
+    const waiting = jobs.wait(job.id)
+    testLog('OCR_JOB_SUBMITTED', { stableId, jobId: job.id, type: job.type })
+    const requestCancel = () => {
+      testLog('OCR_CANCEL_REQUESTED', { stableId, jobId: job.id })
+      jobs.cancel(job.id).catch(error => logger.warn(`Could not cancel OCR job ${job.id}: ${String(error)}`))
+    }
+    if (signal?.aborted) requestCancel()
+    signal?.addEventListener('abort', requestCancel, { once: true })
+    try {
+      return /** @type {OcrResponse} */ (await waiting)
+    } catch (error) {
+      if (error instanceof JobCancelledError) {
+        testLog('OCR_CANCELLED', { stableId })
+        throw new OcrCancelledError()
+      }
+      if (error instanceof JobFailedError) {
+        testLog('OCR_FAILED', { stableId, error: error.message, status: error.status })
+        throw error.status < 500 ? new client.ApiError(error.message, error.status) : new client.ServerError(error.message, error.status)
+      }
+      throw error
+    } finally {
+      signal?.removeEventListener('abort', requestCancel)
     }
   }
-  return message
+
+  /**
+   * Tell the user what the LLM correction pass of a finished job did.
+   * @param {OcrResponse} result
+   * @param {boolean} requested - Whether the correction was requested
+   */
+  #reportCorrections(result, requested) {
+    const corrections = result.llm_corrections ?? []
+    const error = result.llm_correction_error ?? null
+    testLog('OCR_LLM_CORRECTION', { requested, corrections: corrections.length, error, cancelled: Boolean(result.llm_correction_cancelled) })
+    if (corrections.length) {
+      notify(describeLlmCorrections(corrections), 'primary', 'info-circle', 15000)
+    }
+    if (result.llm_correction_cancelled) {
+      notify(`The correction with a language model was cancelled. The result of the text recognition was kept. To run the correction again, choose ${CORRECTION_MENU_PATH}.`, 'primary', 'info-circle', 10000)
+    } else if (error) {
+      notify(`The correction with a language model did not finish: ${error}`, 'warning', 'exclamation-triangle', 10000)
+    } else if (requested && !corrections.length && result.message) {
+      // Why nothing was corrected, e.g. "No OCR errors found on 3 reviewed pages."
+      notify(result.message, 'primary', 'info-circle', 10000)
+    }
+  }
 }
 
 /**

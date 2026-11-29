@@ -49,6 +49,7 @@ class FileMetadata(BaseModel):
     updated_at: datetime = Field(default_factory=datetime.now)
     created_by: Optional[str] = None  # Username of user who created this file
     parent_stable_id: Optional[str] = None  # stable_id of the version this file was copied from
+    pdf_stable_id: Optional[str] = None  # TEI: stable_id of the PDF the file is attached to (#944)
 
     @field_validator('file_type')
     @classmethod
@@ -95,6 +96,7 @@ class FileCreate(BaseModel):
     file_metadata: dict = Field(default_factory=dict)
     created_by: Optional[str] = None  # Username of user who created this file
     parent_stable_id: Optional[str] = None  # stable_id of the version this file was copied from
+    pdf_stable_id: Optional[str] = None  # TEI: stable_id of the PDF the file is attached to (#944)
 
     @field_validator('file_type')
     @classmethod
@@ -126,6 +128,7 @@ class FileUpdate(BaseModel):
     doc_collections: Optional[list[str]] = None
     doc_metadata: Optional[dict] = None
     file_metadata: Optional[dict] = None
+    pdf_stable_id: Optional[str] = None  # TEI: attach the file to another PDF of its document (#944)
 
 
 class FileWithDocMetadata(FileMetadata):

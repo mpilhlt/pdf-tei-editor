@@ -4,7 +4,7 @@ The PDF-TEI Editor features a two-panel layout designed for efficient comparison
 
 ![The main window: the toolbar at the top, the PDF viewer on the left with a highlighted footnote, and the XML editor on the right with the matching bibl element](../images/interface-overview.png)
 
-*The PDF viewer (left) and the XML editor (right). "Sync with editor" highlights the entry of the current `<bibl>` in the PDF.*
+*The PDF viewer (left) and the XML editor (right). "Locate in PDF" highlights the entry of the current `<bibl>` in the PDF.*
 
 ## Main Layout
 
@@ -24,7 +24,36 @@ The header bar of the PDF viewer provides the following information:
 
 Both values can be copied by single-click, in addition, administrators can change title and id by double-clicking.
 
-In the status bar of the PDF viewer, you can toggle the "Sync with editor" feature, which tries to automatically navigate to the position within the PDF that corresponds to the cursor position in the XML Editor. In documents with page markers (`<pb/>`), it also works the other way round: when you page through the PDF, the XML Editor scrolls to the page marker of that page, without moving the cursor. It works well on most documents; results can be less reliable when the PDF's underlying text extraction is poor (e.g. scanned pages or unusual layouts).
+In the status bar of the PDF viewer, the "Locate in PDF" button (crosshair icon) turns on a feature which tries to automatically navigate to the position within the PDF that corresponds to the cursor position in the XML Editor. In documents with page markers (`<pb/>`), it also works the other way round: when you page through the PDF, the XML Editor scrolls to the page marker of that page, without moving the cursor. Page markers also make the lookup itself more reliable: text is first searched only on the page that the preceding page marker points to, so that short or repeated text such as running heads, footers and page numbers is found on the right page. It works well on most documents; results can be less reliable when the PDF's underlying text extraction is poor (e.g. scanned pages or unusual layouts).
+
+#### PDF information
+
+The <sl-icon name="info-circle"></sl-icon> button in the toolbar of the PDF viewer, next to the download button, opens a dialog with the metadata of the PDF that is shown.
+
+![The toolbar of the PDF viewer with the tooltip "PDF information" over the info button, left of the download button](../images/pdf-info-button.png)
+
+*The "PDF information" button in the toolbar of the PDF viewer.*
+
+If the text layer of the PDF was made by [text recognition](extraction-workflow.md#text-recognition-ocr), the dialog starts with two highlighted sections:
+
+- **Text recognition (OCR)**: the engine, its method, the languages and recognition models, when and by whom it was applied.
+- **Text corrections in the text layer**: every run that wrote corrections into the text layer, either a language model during or after text recognition, or the corrections [written from the TEI document](extraction-workflow.md#writing-text-corrections-to-the-pdf), with the model, the pages, the user, and the list of corrections (page, text before and after). Click a run to see its corrections.
+
+![The PDF information dialog: a highlighted section "Text recognition (OCR)" with engine ocrmypdf, method, languages deu and eng, date and user, and a highlighted section "Text corrections in the text layer" with two runs, the first opened with the model and two corrections](../images/pdf-info-dialog.png)
+
+*Text recognition and text corrections of a PDF.*
+
+Below follow the metadata stored in the PDF file and in the editor:
+
+- **Document information**: the document information dictionary of the PDF (title, author, subject, keywords, creating application, producer, creation and modification date, custom entries) and properties such as the PDF version and the number of pages.
+- **XMP metadata**: the entries of the XMP metadata of the PDF, and the raw XMP packet under "Raw XMP".
+- **Stored file**: the file name, the name under which the PDF was uploaded, its size, the document id, the content hash, and when and by whom it was stored.
+
+Values that name a text recognition tool, such as the creating application "ocrmypdf … / Tesseract …" that OCRmyPDF writes, are highlighted in color.
+
+![The lower part of the PDF information dialog: the document information with the creating application "ocrmypdf 17.14.2 / Tesseract OCR-hOCR 5.5.0" highlighted, the XMP metadata, and the stored file](../images/pdf-info-dialog-metadata.png)
+
+*Document information, XMP metadata and stored file.*
 
 ### Right Panel: XML Editor  
 
@@ -71,6 +100,24 @@ The toolbar is organized into logical sections. The application itself provides 
 ### Added by Plugins
 
 Plugins add further functions to the interface, for example the GROBID plugin, which offers extraction with a GROBID server in the extraction dialog. Depending on the installed plugins, the toolbar also contains further buttons, for example the login dashboard or document search. Uploading and downloading XML and running the TEI Wizard are done in the XML editor toolbar. See [Plugins](plugins.md) for where plugins appear and where to find their documentation.
+
+## Progress of Long-Running Operations
+
+Operations that take longer, such as text recognition, extraction or writing text corrections to the PDF, run in the background and show their progress in a small window. Its header names the operation; above the bar you see the current step and the percentage done.
+
+![A progress window with the title "Write text corrections to PDF", the step "Page 3 of 12" and 25 percent above a progress bar, and the buttons Cancel and Run in background](../images/progress-widget.png)
+
+| Control | Effect |
+| --- | --- |
+| Header | Drag the window to another place on the screen. It returns there when you open it again from its ring, until you log out or close the tab |
+| **Minimize** (dash) or **Run in background** | Replaces the window with a progress ring in the lower left corner |
+| **Cancel** | Stops the operation |
+
+The ring shows the percentage done, or spins while the operation reports no percentage. Hold the mouse over a ring to see the name of the operation and its current step; click it to open the window again.
+
+![Two progress rings in the lower left corner, a spinning one and one at 70 percent with the tooltip "Text recognition (OCR)" and "Page 7 of 10"](../images/progress-widget-minimized.png)
+
+Several operations show one window or ring each. Administrators can see and cancel the operations of all users in the [jobs dialog](jobs-admin.md).
 
 ## Navigation Features
 
