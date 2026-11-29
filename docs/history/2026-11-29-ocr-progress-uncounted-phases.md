@@ -13,7 +13,7 @@ The progress dialog of OCR and "Extraction after OCR" jobs showed stale progress
 
 ## Changes
 
-- fastapi-jobqueue (`JobContext._apply`): a new phase resets `value`, `done`, `total`, `unit` and `eta_seconds` unless the report gives them; a report that clears `done` or `total` makes `value` None. The frontend then shows the phase as indeterminate.
+- fastapi-jobqueue v0.2.2 (`JobContext._apply`): a new phase resets `value`, `done`, `total`, `unit` and `eta_seconds` unless the report gives them; a report that clears `done` or `total` makes `value` None. The frontend then shows the phase as indeterminate.
 - OCRmyPDF plugin (`fastapi_app/plugins/ocrmypdf/ocrmypdf_plugin.py`):
   - After the OCR step and the footnote repair, the executor reports "Building the text layer".
   - After any other counted step, the executor reports the step's phase again without counts.
@@ -22,3 +22,7 @@ The progress dialog of OCR and "Extraction after OCR" jobs showed stale progress
 The footnote repair itself is quick (it reads the page analyses written during recognition and rewrites the hOCR files of the pages with repairs); it keeps its per-page counts.
 
 Measured on a synthetic 70-page scan (cloud session): text layer about 2.5 s, image extraction and saving about 1 to 2 s each. On real scans these steps take longer, which is why they need their own phase.
+
+## Lock release race (fastapi-jobqueue v0.2.3)
+
+The CI of the version bump failed in an OCR unit test that found the PDF still locked by the finished job. Cause: the job queue's run monitor polls the store and cancels a run that is no longer `active`; when it read the store right after the run stored the finished status, it cancelled the run before `hooks.release()` released the file locks. The race existed since the first version of the library (`tests/unit/fastapi/test_ocr.py` failed in about half of the local runs with v0.2.1 too). v0.2.3 stops the monitor before a run finishes; `pyproject.toml` pins v0.2.3.

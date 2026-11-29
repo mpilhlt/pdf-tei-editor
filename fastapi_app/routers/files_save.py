@@ -34,6 +34,7 @@ from ..lib.repository.file_repository import FileRepository
 from ..lib.storage.file_storage import FileStorage
 from ..lib.core.locking import acquire_lock, release_lock
 from ..lib.utils.revision_hash import stamp_revision_hashes
+from ..lib.utils.xml_utils import parse_untrusted_xml
 from ..lib.messages.standoff_merge import merge_foreign_standoff
 from ..lib.utils.logging_utils import get_logger
 from ..lib.permissions.user_utils import user_has_collection_access
@@ -79,7 +80,7 @@ def _extract_metadata_from_xml(xml_string: str, file_id_hint: Optional[str], log
         (file_id, variant): file_id from fileref or hint, variant from extractor metadata
     """
     try:
-        xml_root = etree.fromstring(xml_string.encode('utf-8'))
+        xml_root = parse_untrusted_xml(xml_string)
         ns = {"tei": "http://www.tei-c.org/ns/1.0"}
 
         # Extract file_id: primary is fileDesc/@xml:id, with a deprecated
@@ -132,7 +133,7 @@ def _update_fileref_in_xml_with_logging(xml_string: str, file_id: str, logger) -
     """
     try:
         # Check if fileref needs updating
-        xml_root = etree.fromstring(xml_string.encode('utf-8'))
+        xml_root = parse_untrusted_xml(xml_string)
         ns = {"tei": "http://www.tei-c.org/ns/1.0"}
         fileref_elem = xml_root.find('.//tei:idno[@type="fileref"]', ns)
 
@@ -190,7 +191,7 @@ async def save_file(
 
         # Validate XML is well-formed
         try:
-            etree.fromstring(xml_string.encode('utf-8'))
+            parse_untrusted_xml(xml_string)
         except etree.XMLSyntaxError as e:
             raise HTTPException(status_code=400, detail=f"Invalid XML: {str(e)}")
 
@@ -199,7 +200,7 @@ async def save_file(
 
         # Extract full TEI metadata including label, status and last_revision
         from ..lib.utils.tei_utils import extract_tei_metadata
-        xml_root = etree.fromstring(xml_string.encode('utf-8'))
+        xml_root = parse_untrusted_xml(xml_string)
         tei_metadata = extract_tei_metadata(xml_root)
         label = tei_metadata.get('edition_title')  # Extract edition title for label
         tei_status = tei_metadata.get('status')  # Extract status from last revision

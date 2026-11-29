@@ -15,6 +15,7 @@ from lxml import etree
 from fastapi_app.lib.services.metadata_extraction import BibliographicMetadata
 from fastapi_app.lib.utils.doi_utils import encode_for_xml_id, decode_from_xml_id
 from fastapi_app.lib.utils.annotation_rules_utils import AnnotationRuleRef
+from fastapi_app.lib.utils.xml_utils import parse_untrusted_xml
 
 
 class ExtractedTeiMetadata(BibliographicMetadata, total=False):
@@ -1118,7 +1119,7 @@ def extract_xpath_text(
     try:
         # Parse if bytes
         if isinstance(content, bytes):
-            root = etree.fromstring(content)
+            root = parse_untrusted_xml(content)
         else:
             root = content
 
@@ -1157,7 +1158,7 @@ def extract_fileref(content: bytes | etree._Element) -> Optional[str]:  # type: 
     """
     try:
         if isinstance(content, bytes):
-            root = etree.fromstring(content)
+            root = parse_untrusted_xml(content)
         else:
             root = content
 
@@ -1213,7 +1214,7 @@ def extract_revision_timestamp(content: bytes | etree._Element) -> Optional[str]
     try:
         # Parse if bytes
         if isinstance(content, bytes):
-            root = etree.fromstring(content)
+            root = parse_untrusted_xml(content)
         else:
             root = content
 
@@ -1244,7 +1245,7 @@ def extract_last_revision_status(content: bytes | etree._Element) -> Optional[st
     try:
         # Parse if bytes
         if isinstance(content, bytes):
-            root = etree.fromstring(content)
+            root = parse_untrusted_xml(content)
         else:
             root = content
 
@@ -1278,8 +1279,9 @@ def get_resp_stmt_by_id(root: etree._Element, pers_id: str) -> Optional[etree._E
 
     # Find persName with matching xml:id
     persNames = root.xpath(
-        f"//tei:titleStmt/tei:respStmt/tei:persName[@xml:id='{pers_id}']",
-        namespaces=ns
+        "//tei:titleStmt/tei:respStmt/tei:persName[@xml:id=$pers_id]",
+        namespaces=ns,
+        pers_id=pers_id
     )
 
     if isinstance(persNames, list) and len(persNames) > 0:
@@ -1443,7 +1445,7 @@ def extract_change_signatures(content: bytes | etree._Element) -> list[tuple[str
     """
     try:
         if isinstance(content, bytes):
-            root = etree.fromstring(content)
+            root = parse_untrusted_xml(content)
         else:
             root = content
 
@@ -1583,7 +1585,7 @@ def update_fileref_in_xml(xml_string: str | bytes, file_id: str) -> str:
         xml_string = xml_string.decode('utf-8')
 
     processing_instructions = extract_processing_instructions(xml_string)
-    xml_root = etree.fromstring(xml_string.encode('utf-8'))
+    xml_root = parse_untrusted_xml(xml_string)
     ns = {"tei": "http://www.tei-c.org/ns/1.0"}
     xml_ns = "http://www.w3.org/XML/1998/namespace"
 

@@ -1362,7 +1362,7 @@ def endpoint(current_user: dict = Depends(require_admin)):
 ## PDF Text Lookup Pipeline (pdf-match)
 
 The PDF text matcher (`app/src/modules/pdf-text-matcher.js`) — behind the PDF
-Viewer's "Sync with editor" switch — has a dedicated offline pipeline in
+Viewer's "Locate in PDF" toggle button — has a dedicated offline pipeline in
 `tests/pdf-match/` that runs it against real-PDF fixtures with
 human-confirmed gold locations. **Read
 [tests/pdf-match/README.md](../../tests/pdf-match/README.md) before touching

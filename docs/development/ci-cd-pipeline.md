@@ -220,7 +220,8 @@ The test workflow uses smart filtering to minimize test execution time:
 
 ### Timeouts
 
-- Test workflow: 30 minutes maximum
+- `test` job: 60 minutes maximum (PRs to `main` run the whole E2E suite)
+- `core-without-plugins` job: 45 minutes maximum
 
 ### Caching
 
