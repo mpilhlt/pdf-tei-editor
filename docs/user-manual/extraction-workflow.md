@@ -101,7 +101,7 @@ Applying a suggestion changes the TEI document only. To correct the text layer o
 
 #### Writing text corrections to the PDF
 
-If you corrected words in the TEI document that the text recognition got wrong, you can write these corrections back into the text layer of the PDF, so that Autosearch, the PDF viewer's text selection and new extractions use the corrected text. This is available to reviewers and administrators, in the menu "Tools > OCR > Write text corrections to PDF" for the whole document, and with the "Write text corrections to PDF" button of a node in focus mode for the pages of that node.
+If you corrected words in the TEI document that the text recognition got wrong, you can write these corrections back into the text layer of the PDF, so that "Locate in PDF", the PDF viewer's text selection and new extractions use the corrected text. This is available to reviewers and administrators, in the menu "Tools > OCR > Write text corrections to PDF" for the whole document, and with the "Write text corrections to PDF" button of a node in focus mode for the pages of that node.
 
 The action saves the document and compares its text with the text layer of the PDF it is attached to; a progress window shows the step and the page being compared. A dialog then lists the words that would be corrected and the differences that cannot be written. Only characters that were replaced by other characters are corrected; the position and size of the words in the layer do not change. Differences that are only a matter of splitting or joining words, of the order of text blocks, or of the form of dashes and quotation marks (the TEI often has `-` and `"` where the PDF has `—` and `„`) are ignored, and the PDF's dashes and quotation marks are kept. A word can be corrected even if the TEI splits or joins it differently from the text layer, as in "2021?) — es" corrected to "20212) -es", as long as no characters were added or removed.
 
@@ -143,11 +143,11 @@ Edits are always be done in copies, which merged by the reviewers into the "gold
 
 - Work on this document as instructed by the annotation rules until you are ready to submit it to a reviewer. 
 
-- By toggling "Sync with editor" (![The "Sync with editor" switch, turned on](../images/extraction-workflow-autosearch.png)) in the footer of the PDF Viewer, you can search the contents of the current entry (e.g. a `<bibl>` or `<biblStruct>`) in the PDF automatically, for any extraction. It works well in most documents; results can be off if the PDF's underlying text extraction is poor (e.g. scanned pages, unusual column layouts, or heavy OCR artifacts), so treat the highlighted region as a starting point and verify it against the page. If no sufficiently similar text is found, a message next to the switch says so for five seconds, or until a later search finds a match.
+- By turning on "Locate in PDF" (![The "Locate in PDF" button, turned on](../images/extraction-workflow-autosearch.png)) in the footer of the PDF Viewer, you can search the contents of the current entry (e.g. a `<bibl>` or `<biblStruct>`) in the PDF automatically, for any extraction. It works well in most documents; results can be off if the PDF's underlying text extraction is poor (e.g. scanned pages, unusual column layouts, or heavy OCR artifacts), so treat the highlighted region as a starting point and verify it against the page. If no sufficiently similar text is found, a message next to the button says so for five seconds, or until a later search finds a match.
 
 ![The PDF viewer with footnote 5 highlighted in yellow, next to the XML editor with the cursor in the matching bibl element](../images/extraction-workflow-autosearch-result.png)
 
-*"Sync with editor" highlights the text of the current entry in the PDF.*
+*"Locate in PDF" highlights the text of the current entry in the PDF.*
 
 
 - Use XML comments (`<!-- this is a comment -->`) only for remarks that must stay in the document permanently and become part of the published dataset, for example a note explaining an anomaly in the source that is preserved on purpose. For all other remarks, such as questions to the reviewer or notes on open issues, use [unit comments](unit-comments.md).

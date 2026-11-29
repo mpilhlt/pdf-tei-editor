@@ -11,7 +11,7 @@ You need:
 
 ## 1. Go to the first unit
 
-Choose the unit to work in with the node navigation in the statusbar of the XML editor (see [XPath Navigation](editing-workflow.md#xpath-navigation)). In a segmentation document, choose **Page (`<pb>`)** to go from page to page. In [focus mode](editing-workflow.md#focus-mode), the unit is in the centre, the rest of the document is dimmed, and the buttons of the language model are shown in the bottom right corner of the unit. The PDF viewer shows the page of the unit when **Sync with editor** is on.
+Choose the unit to work in with the node navigation in the statusbar of the XML editor (see [XPath Navigation](editing-workflow.md#xpath-navigation)). In a segmentation document, choose **Page (`<pb>`)** to go from page to page. In [focus mode](editing-workflow.md#focus-mode), the unit is in the centre, the rest of the document is dimmed, and the buttons of the language model are shown in the bottom right corner of the unit. The PDF viewer shows the page of the unit when **Locate in PDF** (crosshair icon) is on.
 
 ## 2. Annotate the unit
 
@@ -29,7 +29,7 @@ Each suggestion you take over is recorded in the revision history of the documen
 
 ## 4. Write the corrections into the PDF
 
-Once the model has found errors in the unit, its button changes from **OCR auto-corrections** to **Write text corrections to PDF**. The corrections are first only in the TEI document. Click the button to write the corrections on the pages of the unit into the text layer of the PDF, so that Autosearch, the text selection of the PDF viewer and new extractions use the corrected text.
+Once the model has found errors in the unit, its button changes from **OCR auto-corrections** to **Write text corrections to PDF**. The corrections are first only in the TEI document. Click the button to write the corrections on the pages of the unit into the text layer of the PDF, so that "Locate in PDF", the text selection of the PDF viewer and new extractions use the corrected text.
 
 ![The page after the two suggestions were applied: the text reads "user manuals" and "Public domain", and the button at the bottom right of the page reads "Write text corrections to PDF"](../images/llm-editing-write-button.png)
 
