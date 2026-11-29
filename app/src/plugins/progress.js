@@ -61,15 +61,20 @@
  *
  * ## Widget Behavior
  *
- * - Click on widget toggles between minimized/maximized states
- * - Multiple widgets stack vertically in two flex containers: minimized widgets
- *   bottom-left (growing upward), maximized widgets centered (scrolling when
- *   they exceed the viewport). Within each container, widgets keep the order
- *   in which they were created
- * - Widget state (minimized) is stored per progress_id in session storage
+ * - Maximized, a widget is a card: the title and a minimize button in the header, the label
+ *   (current status) and the percentage above the bar, and the buttons "Cancel" and "Run in
+ *   background" (minimizes) below it. A widget without a title shows its label in the header
+ * - Minimized, a widget is a progress ring (a spinner while the value is indeterminate) with
+ *   the title and the label in its tooltip. Clicking the ring shows the card again
+ * - Cards stack vertically in a centered container (scrolling when they exceed the viewport),
+ *   rings in a row bottom-left. Within each container, widgets keep the order in which they
+ *   were created
+ * - Dragging the header of a card moves it out of its stack to a fixed position, clamped to
+ *   the viewport, where it is shown again after it was minimized
+ * - Widget state (minimized, dragged position) is stored per progress_id in session storage
  *
  * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { SlIconButton, SlProgressBar } from '../ui.js'
+ * @import { SlButton, SlIconButton, SlProgressBar, SlProgressRing, SlTooltip } from '../ui.js'
  */
 
 import { Plugin } from '../modules/plugin-base.js'
@@ -100,6 +105,9 @@ class ProgressPlugin extends Plugin {
   /** Creation counter used to keep widgets in creation order within a container */
   #nextOrder = 0
 
+  /** Pointer movement in pixels after which a press on the header starts a drag */
+  static #DRAG_THRESHOLD = 3
+
   /** @param {PluginContext} context */
   constructor(context) {
     super(context, { name: 'progress', deps: ['sse'] })
@@ -125,6 +133,12 @@ class ProgressPlugin extends Plugin {
     sse.addEventListener('progressLabel', (e) => this.#handleProgressLabel(e))
     sse.addEventListener('progressTitle', (e) => this.#handleProgressTitle(e))
     sse.addEventListener('progressHide', (e) => this.#handleProgressHide(e))
+
+    window.addEventListener('resize', () => {
+      for (const widget of this.#activeWidgets.values()) {
+        if (widget.classList.contains('floating')) this.#placeFloating(widget, widget.offsetLeft, widget.offsetTop)
+      }
+    })
   }
 
   // ── Private helpers ──────────────────────────────────────────────────────
@@ -148,6 +162,91 @@ class ProgressPlugin extends Plugin {
 
   /**
    * @param {string} progressId
+   * @returns {{left: number, top: number}|null} The position the user dragged the card to
+   */
+  #getPosition(progressId) {
+    const stored = sessionStorage.getItem(`progress-widget-position-${progressId}`)
+    if (stored === null) return null
+    try {
+      const { left, top } = JSON.parse(stored)
+      return typeof left === 'number' && typeof top === 'number' ? { left, top } : null
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * @param {string} progressId
+   * @param {{left: number, top: number}} position
+   */
+  #setPosition(progressId, position) {
+    sessionStorage.setItem(`progress-widget-position-${progressId}`, JSON.stringify(position))
+  }
+
+  /**
+   * Takes the widget out of its stack and shows it at the given viewport position, clamped so
+   * that the whole widget stays visible.
+   * @param {HTMLElement} widget
+   * @param {number} left
+   * @param {number} top
+   * @returns {{left: number, top: number}} The clamped position
+   */
+  #placeFloating(widget, left, top) {
+    if (!widget.classList.contains('floating') || widget.parentElement !== document.body) {
+      widget.classList.add('floating')
+      document.body.appendChild(widget)
+    }
+    const clampedLeft = Math.round(Math.max(0, Math.min(left, window.innerWidth - widget.offsetWidth)))
+    const clampedTop = Math.round(Math.max(0, Math.min(top, window.innerHeight - widget.offsetHeight)))
+    widget.style.left = `${clampedLeft}px`
+    widget.style.top = `${clampedTop}px`
+    return { left: clampedLeft, top: clampedTop }
+  }
+
+  /**
+   * Lets the user drag the card by its header. Presses on the header buttons are ignored.
+   * @param {string} progressId
+   * @param {HTMLElement} widget
+   * @param {HTMLElement} header
+   */
+  #makeDraggable(progressId, widget, header) {
+    header.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || /** @type {Element} */ (event.target).closest('sl-icon-button')) return
+      const startX = event.clientX
+      const startY = event.clientY
+      const rect = widget.getBoundingClientRect()
+      let dragging = false
+
+      /** @param {PointerEvent} moveEvent */
+      const onMove = (moveEvent) => {
+        const dx = moveEvent.clientX - startX
+        const dy = moveEvent.clientY - startY
+        if (!dragging) {
+          if (Math.hypot(dx, dy) < ProgressPlugin.#DRAG_THRESHOLD) return
+          dragging = true
+          widget.classList.add('dragging')
+        }
+        this.#placeFloating(widget, rect.left + dx, rect.top + dy)
+      }
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove)
+        window.removeEventListener('pointerup', onUp)
+        window.removeEventListener('pointercancel', onUp)
+        if (!dragging) return
+        widget.classList.remove('dragging')
+        this.#setPosition(progressId, { left: widget.offsetLeft, top: widget.offsetTop })
+      }
+      // Listen on the window: moving the widget out of its stack re-parents the header, which
+      // would release a pointer capture
+      event.preventDefault()
+      window.addEventListener('pointermove', onMove)
+      window.addEventListener('pointerup', onUp)
+      window.addEventListener('pointercancel', onUp)
+    })
+  }
+
+  /**
+   * @param {string} progressId
    * @returns {HTMLElement}
    */
   #createWidgetInstance(progressId) {
@@ -162,7 +261,13 @@ class ProgressPlugin extends Plugin {
     widget.dataset.order = String(this.#nextOrder++)
 
     const progressBar = /** @type {SlProgressBar} */ (widget.querySelector('[name="progressBar"]'))
-    const cancelBtn = /** @type {SlIconButton} */ (widget.querySelector('[data-name="cancelBtn"]'))
+    const cancelBtn = /** @type {SlButton} */ (widget.querySelector('[data-name="cancelBtn"]'))
+    const backgroundBtn = /** @type {SlButton} */ (widget.querySelector('[data-name="backgroundBtn"]'))
+    const ringBtn = /** @type {HTMLButtonElement} */ (widget.querySelector('[data-name="ringBtn"]'))
+    const progressRing = /** @type {SlProgressRing} */ (widget.querySelector('[name="progressRing"]'))
+    const toggleBtn = /** @type {SlIconButton} */ (widget.querySelector('[data-name="toggleBtn"]'))
+    const header = /** @type {HTMLDivElement} */ (widget.querySelector('[name="header"]'))
+    const percent = /** @type {HTMLSpanElement} */ (widget.querySelector('[name="percent"]'))
     const labelRow = /** @type {HTMLDivElement} */ (widget.querySelector('[name="labelRow"]'))
     const titleRow = /** @type {HTMLDivElement} */ (widget.querySelector('[name="titleRow"]'))
 
@@ -170,11 +275,29 @@ class ProgressPlugin extends Plugin {
     widget._cancelBtn = cancelBtn
     widget._labelRow = labelRow
     widget._titleRow = titleRow
+    widget._percent = percent
+    widget._progressRing = progressRing
+    widget._ringPercent = /** @type {HTMLSpanElement} */ (widget.querySelector('[name="ringPercent"]'))
+    widget._ringBtn = ringBtn
+    widget._tooltip = /** @type {SlTooltip} */ (widget.querySelector('sl-tooltip'))
+    widget._tooltipTitle = /** @type {HTMLDivElement} */ (widget.querySelector('[name="tooltipTitle"]'))
+    widget._tooltipLabel = /** @type {HTMLDivElement} */ (widget.querySelector('[name="tooltipLabel"]'))
+    widget._title = ''
+    widget._label = ''
 
-    widget.addEventListener('click', (e) => {
-      if (e.target === cancelBtn || cancelBtn.contains(/** @type {Node} */ (e.target))) return
-      this.#toggleMinimized(progressId)
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      this.#setMinimized(progressId, true)
     })
+    backgroundBtn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      this.#setMinimized(progressId, true)
+    })
+    ringBtn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      this.#setMinimized(progressId, false)
+    })
+    this.#makeDraggable(progressId, widget, header)
 
     cancelBtn.addEventListener('click', (e) => {
       e.stopPropagation()
@@ -205,13 +328,16 @@ class ProgressPlugin extends Plugin {
     }
   }
 
-  /** @param {string} progressId */
-  #toggleMinimized(progressId) {
+  /**
+   * Minimizes or expands a widget at the user's request and remembers the choice.
+   * @param {string} progressId
+   * @param {boolean} minimized
+   */
+  #setMinimized(progressId, minimized) {
     const widget = this.#activeWidgets.get(progressId)
     if (!widget) return
-    const isMinimized = widget.classList.contains('minimized')
-    this.#setMinimizedState(progressId, !isMinimized)
-    this.#applyMinimizedState(widget, !isMinimized)
+    this.#setMinimizedState(progressId, minimized)
+    this.#applyMinimizedState(widget, minimized)
   }
 
   /**
@@ -219,8 +345,21 @@ class ProgressPlugin extends Plugin {
    * @param {boolean} minimized
    */
   #applyMinimizedState(widget, minimized) {
+    const changed = !widget.classList.contains(minimized ? 'minimized' : 'maximized')
     widget.classList.toggle('minimized', minimized)
     widget.classList.toggle('maximized', !minimized)
+    // the attribute also works before the tooltip is upgraded (the widget is not yet connected)
+    if (!minimized) widget._tooltip.removeAttribute('open')
+
+    if (!changed && widget.isConnected) return
+    const position = minimized ? null : this.#getPosition(/** @type {string} */ (widget.dataset.progressId))
+    if (position) {
+      this.#placeFloating(widget, position.left, position.top)
+      return
+    }
+    widget.classList.remove('floating')
+    widget.style.left = ''
+    widget.style.top = ''
     const stack = minimized ? this.#minimizedStack : this.#maximizedStack
     if (!stack) throw new Error('Progress widget containers not created')
     if (widget.parentElement === stack) return
@@ -358,11 +497,17 @@ class ProgressPlugin extends Plugin {
    */
   #setWidgetValue(widget, value) {
     const progressBar = widget._progressBar
-    if (value === null || value === undefined) {
-      progressBar.indeterminate = true
+    const indeterminate = value === null || value === undefined
+    widget.classList.toggle('indeterminate', indeterminate)
+    progressBar.indeterminate = indeterminate
+    if (indeterminate) {
+      widget._percent.textContent = ''
+      widget._ringPercent.textContent = ''
     } else {
-      progressBar.indeterminate = false
       progressBar.value = value
+      widget._progressRing.value = value
+      widget._percent.textContent = `${Math.round(value)}%`
+      widget._ringPercent.textContent = `${Math.round(value)}%`
     }
   }
 
@@ -381,7 +526,24 @@ class ProgressPlugin extends Plugin {
    * @param {string} label
    */
   #setWidgetLabel(widget, label) {
+    widget._label = label ?? ''
+    this.#renderText(widget)
+  }
+
+  /**
+   * Shows the title in the header and the label below the bar. Without a title, the label takes
+   * its place in the header.
+   * @param {HTMLElement} widget
+   */
+  #renderText(widget) {
+    const title = widget._title || widget._label
+    const label = widget._title ? widget._label : ''
+    widget._titleRow.textContent = title
+    widget._titleRow.title = title
     widget._labelRow.textContent = label
+    widget._tooltipTitle.textContent = title
+    widget._tooltipLabel.textContent = label
+    widget._ringBtn.setAttribute('aria-label', `${title}: show progress`)
   }
 
   /**
@@ -399,8 +561,8 @@ class ProgressPlugin extends Plugin {
    * @param {string} title
    */
   #setWidgetTitle(widget, title) {
-    widget._titleRow.textContent = title ?? ''
-    widget.title = title ?? ''
+    widget._title = title ?? ''
+    this.#renderText(widget)
   }
 
   /**

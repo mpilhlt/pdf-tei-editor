@@ -101,6 +101,24 @@ The toolbar is organized into logical sections. The application itself provides 
 
 Plugins add further functions to the interface, for example the GROBID plugin, which offers extraction with a GROBID server in the extraction dialog. Depending on the installed plugins, the toolbar also contains further buttons, for example the login dashboard or document search. Uploading and downloading XML and running the TEI Wizard are done in the XML editor toolbar. See [Plugins](plugins.md) for where plugins appear and where to find their documentation.
 
+## Progress of Long-Running Operations
+
+Operations that take longer, such as text recognition, extraction or writing text corrections to the PDF, run in the background and show their progress in a small window. Its header names the operation; above the bar you see the current step and the percentage done.
+
+![A progress window with the title "Write text corrections to PDF", the step "Page 3 of 12" and 25 percent above a progress bar, and the buttons Cancel and Run in background](../images/progress-widget.png)
+
+| Control | Effect |
+| --- | --- |
+| Header | Drag the window to another place on the screen. It returns there when you open it again from its ring, until you log out or close the tab |
+| **Minimize** (dash) or **Run in background** | Replaces the window with a progress ring in the lower left corner |
+| **Cancel** | Stops the operation |
+
+The ring shows the percentage done, or spins while the operation reports no percentage. Hold the mouse over a ring to see the name of the operation and its current step; click it to open the window again.
+
+![Two progress rings in the lower left corner, a spinning one and one at 70 percent with the tooltip "Text recognition (OCR)" and "Page 7 of 10"](../images/progress-widget-minimized.png)
+
+Several operations show one window or ring each. Administrators can see and cancel the operations of all users in the [jobs dialog](jobs-admin.md).
+
 ## Navigation Features
 
 ### XPath Navigation

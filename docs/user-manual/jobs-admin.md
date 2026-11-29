@@ -12,4 +12,4 @@ The dialog lists one job per row with its type, owner, status, progress, creatio
 | **Delete** (finished jobs) | Removes the job and its output files |
 | **Cancel all unfinished** | After a confirmation, cancels all unfinished jobs of all users, or only those of the chosen type |
 
-Users see and cancel only their own jobs, in the progress widgets of the editor.
+Users see and cancel only their own jobs, in the [progress windows](interface-overview.md#progress-of-long-running-operations) of the editor.

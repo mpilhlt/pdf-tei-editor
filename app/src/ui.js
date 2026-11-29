@@ -33,6 +33,8 @@ import SlDivider from '@shoelace-style/shoelace/dist/components/divider/divider.
 import SlSwitch from '@shoelace-style/shoelace/dist/components/switch/switch.js';
 import SlIconButton from '@shoelace-style/shoelace/dist/components/icon-button/icon-button.js';
 import SlProgressBar from '@shoelace-style/shoelace/dist/components/progress-bar/progress-bar.js';
+import SlProgressRing from '@shoelace-style/shoelace/dist/components/progress-ring/progress-ring.js';
+import SlSpinner from '@shoelace-style/shoelace/dist/components/spinner/spinner.js';
 import SlDrawer from '@shoelace-style/shoelace/dist/components/drawer/drawer.js';
 import SlTree from '@shoelace-style/shoelace/dist/components/tree/tree.js';
 import SlTreeItem from '@shoelace-style/shoelace/dist/components/tree-item/tree-item.js';
@@ -148,7 +150,7 @@ export {
   updateUi, createHtmlElements, registerTemplate, createFromTemplate, createSingleFromTemplate,
   SlDialog, SlButton, SlButtonGroup, SlTextarea, SlInput, SlOption, SlIcon, SlTooltip, SlMenu,
   SlMenuItem, SlSelect, SlDropdown, SlPopup, SlCheckbox, Spinner, SlDivider, SlSwitch, SlDrawer,
-  SlTree, SlTreeItem, SlIconButton, SlProgressBar, SlSplitPanel, SlBadge,
+  SlTree, SlTreeItem, SlIconButton, SlProgressBar, SlProgressRing, SlSpinner, SlSplitPanel, SlBadge,
   SlTabGroup, SlTab, SlTabPanel, SlRadioGroup, SlRadioButton
 }
 export default ui;
