@@ -158,7 +158,7 @@ test.describe('Text corrections', () => {
           reason: null
         }
       }));
-      // delayed, so that the dialog's busy state can be seen
+      // delayed, so that the closed dialog can be seen while the write runs
       await page.route('**/api/v1/ocr/text-corrections/apply', async route => {
         await new Promise(resolve => setTimeout(resolve, 1000));
         await route.fulfill({
@@ -176,10 +176,11 @@ test.describe('Text corrections', () => {
       await page.waitForTimeout(500);
       await dialog.locator('sl-button[name="write"]').click();
 
-      // the dialog stays open, with the Write button in loading state, while the request runs
+      // the dialog closes before the request is answered, and the job widget shows the write
       await waitForTestMessage(consoleLogs, 'TEXT_CORRECTIONS_WRITING', 10000);
-      await expect(dialog).toHaveAttribute('open', '');
-      await expect(dialog.locator('sl-button[name="write"]')).toHaveAttribute('loading', '');
+      await expect(dialog).not.toHaveAttribute('open', '');
+      expect(consoleLogs.some(log => log.message === 'TEXT_CORRECTIONS_APPLIED')).toBe(false);
+      await expect(page.locator('.progress-widget[data-progress-id^="job-"]')).not.toHaveCount(0);
 
       const applied = await waitForTestMessage(consoleLogs, 'TEXT_CORRECTIONS_APPLIED', 30000);
       expect(applied.value.newFileId).toBe(newVersionId);
@@ -244,6 +245,7 @@ test.describe('Text corrections', () => {
       await page.waitForTimeout(500);
       await dialog.locator('sl-button[name="write"]').click();
       await waitForTestMessage(consoleLogs, 'TEXT_CORRECTIONS_WRITING', 10000);
+      await expect(dialog).not.toHaveAttribute('open', '');
 
       // the jobs plugin shows the widget of the job
       // (the other tests mock the routes, so the jobs they submit are never taken and stay queued)
