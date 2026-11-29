@@ -13,7 +13,7 @@ The progress dialog of OCR and "Extraction after OCR" jobs showed stale progress
 
 ## Changes
 
-- fastapi-jobqueue (`JobContext._apply`): a new phase resets `value`, `done`, `total`, `unit` and `eta_seconds` unless the report gives them; a report that clears `done` or `total` makes `value` None. The frontend then shows the phase as indeterminate.
+- fastapi-jobqueue v0.2.2 (`JobContext._apply`, pinned in `pyproject.toml`): a new phase resets `value`, `done`, `total`, `unit` and `eta_seconds` unless the report gives them; a report that clears `done` or `total` makes `value` None. The frontend then shows the phase as indeterminate.
 - OCRmyPDF plugin (`fastapi_app/plugins/ocrmypdf/ocrmypdf_plugin.py`):
   - After the OCR step and the footnote repair, the executor reports "Building the text layer".
   - After any other counted step, the executor reports the step's phase again without counts.
