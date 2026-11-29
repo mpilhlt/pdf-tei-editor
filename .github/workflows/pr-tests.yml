@@ -17,7 +17,8 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # PRs to main run the whole E2E suite after the image build
+    timeout-minutes: 60
     permissions:
       # Explicit, because GitHub forces a read-only GITHUB_TOKEN on workflow
       # runs triggered by Dependabot unless permissions are declared here —
