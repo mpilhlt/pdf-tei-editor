@@ -662,7 +662,7 @@ class PdfViewerPlugin extends Plugin {
       if (state.zoom !== undefined) {
         await this.#pdfViewer.setZoom(state.zoom);
       }
-      // A search (e.g. by the "Sync with editor" switch) may already have positioned the view
+      // A search (e.g. by the "Locate in PDF" toggle button) may already have positioned the view
       // on a match in this document: don't jump away from it
       if (this.#pdfViewer._highlightMatch) {
         return;

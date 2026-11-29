@@ -1,9 +1,9 @@
 /**
  * Editor Sync Plugin
  *
- * Synchronizes the XML editor and the PDF viewer in both directions while the "Sync with
- * editor" switch, which the plugin contributes to the PDF viewer's statusbar (via
- * `pdfViewer.statusbarItems`), is on:
+ * Synchronizes the XML editor and the PDF viewer in both directions while the "Locate in PDF"
+ * toggle button (crosshair icon), which the plugin contributes to the PDF viewer's statusbar
+ * (via `pdfViewer.statusbarItems`), is on:
  *
  * - XML -> PDF: when another node is selected in the XML editor, the PDF region the node was
  *   extracted from is looked up and highlighted. Other plugins request such a lookup via the
@@ -24,7 +24,7 @@
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { RangeWithNode } from '../modules/xmleditor.js'
- * @import { StatusSwitch } from '../modules/panels/widgets/status-switch.js'
+ * @import { StatusToggleButton } from '../modules/panels/widgets/status-toggle-button.js'
  * @import { PDFJSViewer } from '../modules/pdfviewer.js'
  * @import { NavXmlEditor } from '../modules/navigatable-xmleditor.js'
  * @import PdfViewerPlugin from './pdfviewer.js'
@@ -43,11 +43,14 @@ import { PanelUtils } from '../modules/panels/index.js'
 import { UIStorage } from '../modules/ui-storage.js'
 import { isInTeiText, getPageBreakHint, findPageBreak, getPageBreakText, getPdfLookupNode } from '../modules/tei-utils.js'
 
-/** Storage key of the switch state */
+/** Storage key of the toggle state */
 const STORAGE_KEY = 'enabled'
 
 /** Minimum length of the text of a page for verifying that a `<pb/>` belongs to a PDF page */
 const MIN_VERIFY_TEXT_LENGTH = 20
+
+/** Tooltip of the "Locate in PDF" toggle button */
+const TOGGLE_TOOLTIP = 'Locate in PDF: highlight the selected XML element in the PDF, and scroll the XML editor along when paging the PDF'
 
 class EditorSyncPlugin extends Plugin {
   static extensionPoints = [ep.pdfViewer.statusbarItems, ep.pdfViewer.pageChanged, ep.pdfSearch.searchNode];
@@ -66,8 +69,8 @@ class EditorSyncPlugin extends Plugin {
   /** @returns {NavXmlEditor} */
   get #xmlEditor() { return /** @type {NavXmlEditor} */ (/** @type {unknown} */ (this.getDependency('xmleditor'))) }
 
-  /** @type {StatusSwitch|null} */
-  #switch = null
+  /** @type {StatusToggleButton|null} */
+  #toggle = null
 
   /** @type {Node|null} The node looked up last on a selection change */
   #lastNode = null
@@ -80,11 +83,11 @@ class EditorSyncPlugin extends Plugin {
   #pageOffsets = { n: null, ordinal: null }
 
   /**
-   * Whether the "Sync with editor" switch is on.
+   * Whether the "Locate in PDF" toggle button is on.
    * @returns {boolean}
    */
   isEnabled() {
-    return Boolean(/** @type {any} */ (this.#switch)?.checked)
+    return Boolean(this.#toggle?.checked)
   }
 
   /**
@@ -114,19 +117,19 @@ class EditorSyncPlugin extends Plugin {
   }
 
   /**
-   * Creates the "Sync with editor" switch, restoring its last state.
+   * Creates the "Locate in PDF" toggle button, restoring its last state.
    * @returns {Array<{element: HTMLElement, position: 'left', priority: number}>}
    */
   getStatusbarItems() {
-    const checked = this.#loadEnabled()
-    const widget = PanelUtils.createSwitch({
-      text: 'Sync with editor',
-      helpText: checked ? 'on' : 'off',
-      checked,
-      name: 'syncSwitch'
-    })
-    widget.addEventListener('widget-change', (evt) => this.#onSwitchChange(/** @type {CustomEvent} */ (evt)))
-    this.#switch = widget
+    const widget = /** @type {StatusToggleButton} */ (PanelUtils.createToggleButton({
+      icon: 'crosshair',
+      tooltip: TOGGLE_TOOLTIP,
+      appearance: 'flat',
+      checked: this.#loadEnabled(),
+      name: 'syncToggle'
+    }))
+    widget.addEventListener('widget-change', (evt) => this.#onToggleChange(/** @type {CustomEvent} */ (evt)))
+    this.#toggle = widget
     return [{ element: widget, position: 'left', priority: 10 }]
   }
 
@@ -259,7 +262,7 @@ class EditorSyncPlugin extends Plugin {
 
   /**
    * Scrolls the XML editor to the `<pb/>` of a PDF page that the user navigated to, if the
-   * switch is on. Does not change the selection, so that no lookup in the PDF follows.
+   * toggle button is on. Does not change the selection, so that no lookup in the PDF follows.
    * @param {number} page - 1-based page number
    * @param {{userInitiated: boolean}} info
    * @returns {Promise<void>}
@@ -339,7 +342,7 @@ class EditorSyncPlugin extends Plugin {
   }
 
   /**
-   * Looks up the newly selected node in the PDF if the switch is on.
+   * Looks up the newly selected node in the PDF if the toggle button is on.
    * @param {RangeWithNode[]} ranges
    * @returns {Promise<void>}
    */
@@ -373,14 +376,13 @@ class EditorSyncPlugin extends Plugin {
   }
 
   /**
-   * @param {CustomEvent} evt - `widget-change` event of the switch
+   * @param {CustomEvent} evt - `widget-change` event of the toggle button
    * @returns {Promise<void>}
    */
-  async #onSwitchChange(evt) {
+  async #onToggleChange(evt) {
     const checked = Boolean(evt.detail.checked)
-    evt.detail.widget?.setAttribute('help-text', checked ? 'on' : 'off')
     this.uiStorage.set(STORAGE_KEY, checked)
-    this.#logger.info(`Sync with editor is: ${checked}`)
+    this.#logger.info(`Locate in PDF is: ${checked}`)
     if (!checked) {
       this.#pdfViewer.clearHighlight()
       return
@@ -392,8 +394,7 @@ class EditorSyncPlugin extends Plugin {
   }
 
   /**
-   * The persisted switch state. Migrates the state saved by the PDF viewer plugin,
-   * which owned the switch before.
+   * The persisted toggle state. Migrates the state saved by the PDF viewer plugin.
    * @returns {boolean}
    */
   #loadEnabled() {
