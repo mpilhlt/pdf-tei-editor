@@ -21,72 +21,143 @@
   }
   .progress-stack-minimized {
     bottom: 50px;
-    left: 50px;
-    flex-direction: column-reverse;
-    gap: 6px;
+    left: 24px;
+    flex-direction: row;
+    flex-wrap: wrap-reverse;
+    max-width: calc(100vw - 48px);
+    gap: 8px;
   }
   .progress-widget {
     pointer-events: auto;
+  }
+  /* A card the user dragged leaves its stack and keeps its position */
+  .progress-widget.floating {
+    position: fixed;
+    z-index: 10000;
+  }
+  .progress-widget.dragging {
+    user-select: none;
+  }
+  .progress-widget.maximized .progress-ring-tooltip,
+  .progress-widget.minimized .progress-card {
+    display: none;
+  }
+
+  /* Card (maximized) */
+  .progress-widget .progress-card {
+    width: 360px;
+    max-width: 80vw;
+    padding-bottom: 14px;
     background: var(--sl-color-neutral-0);
     border-radius: 8px;
-    padding: 16px;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-    cursor: pointer;
   }
-  .progress-widget.maximized {
-    min-width: 300px;
-    max-width: min(600px, 80vw);
+  .progress-widget .progress-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 8px 0 14px;
+    cursor: grab;
+    touch-action: none;
   }
-  .progress-widget.minimized {
-    min-width: 120px;
-    width: 10vw;
-    padding: 6px 8px 8px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  .progress-widget.dragging .progress-header {
+    cursor: grabbing;
   }
-  .progress-widget .title-row,
+  .progress-widget .title-row {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--sl-color-neutral-900);
+  }
+  .progress-widget .progress-header sl-icon-button {
+    font-size: 1rem;
+  }
+  .progress-widget .progress-header sl-icon-button::part(base) {
+    padding: 4px;
+  }
+  .progress-widget .progress-body {
+    padding: 4px 14px 0;
+  }
+  .progress-widget .status-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.8125rem;
+    color: var(--sl-color-neutral-600);
+  }
   .progress-widget .label-row {
+    flex: 1;
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .progress-widget .title-row:empty {
-    display: none;
+  .progress-widget .percent {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
   }
-  .progress-widget .title-row {
-    margin-bottom: 8px;
-    font-size: 0.875rem;
-    font-weight: var(--sl-font-weight-semibold);
-    color: var(--sl-color-neutral-900);
+  .progress-widget .progress-body sl-progress-bar {
+    --height: 10px;
   }
-  .progress-widget.minimized .title-row {
-    margin-bottom: 3px;
-    font-size: 0.6875rem;
-    font-weight: var(--sl-font-weight-normal);
-    color: var(--sl-color-neutral-700);
+  .progress-widget .progress-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 14px 0;
   }
-  .progress-widget .progress-row {
+
+  /* Ring (minimized) */
+  .progress-widget .progress-ring-button {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--sl-color-neutral-0);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
   }
-  .progress-widget .progress-row sl-progress-bar {
-    flex-grow: 1;
+  .progress-widget .progress-ring-button:focus-visible {
+    outline: var(--sl-focus-ring);
+    outline-offset: 2px;
   }
-  .progress-widget.minimized .progress-row sl-progress-bar {
-    --height: 6px;
-  }
-  .progress-widget .progress-row sl-icon-button {
-    font-size: 1.25rem;
-  }
-  .progress-widget.minimized .progress-row sl-icon-button {
-    font-size: 0.875rem;
-  }
-  .progress-widget .label-row {
-    margin-top: 8px;
+  .progress-widget .progress-ring-button sl-progress-ring {
+    --size: 42px;
+    --track-width: 4px;
+    --indicator-width: 4px;
+    font-size: 11px;
+    font-weight: 600;
     color: var(--sl-color-neutral-700);
-    font-size: 0.875rem;
   }
-  .progress-widget.minimized .label-row {
+  .progress-widget .progress-ring-button sl-spinner {
+    font-size: 30px;
+    --track-width: 4px;
+  }
+  .progress-widget.indeterminate .progress-ring-button sl-progress-ring,
+  .progress-widget:not(.indeterminate) .progress-ring-button sl-spinner {
+    display: none;
+  }
+  .progress-ring-tooltip::part(body) {
+    max-width: 280px;
+  }
+  .progress-ring-tooltip .tooltip-title {
+    font-weight: 600;
+  }
+  .progress-ring-tooltip .tooltip-title,
+  .progress-ring-tooltip .tooltip-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .progress-ring-tooltip .tooltip-label:empty {
     display: none;
   }
 </style>
@@ -94,11 +165,32 @@
 <div class="progress-stack progress-stack-minimized"></div>
 <template id="progress-widget-template">
   <div class="progress-widget" data-progress-id="">
-    <div name="titleRow" class="title-row"></div>
-    <div class="progress-row">
-      <sl-progress-bar name="progressBar" value="0"></sl-progress-bar>
-      <sl-icon-button data-name="cancelBtn" name="x-circle" library="default" title="Cancel"></sl-icon-button>
+    <div class="progress-card">
+      <div name="header" class="progress-header">
+        <div name="titleRow" class="title-row"></div>
+        <sl-icon-button data-name="toggleBtn" name="dash-lg" library="default" label="Minimize" title="Minimize"></sl-icon-button>
+      </div>
+      <div class="progress-body">
+        <div class="status-row">
+          <span name="labelRow" class="label-row"></span>
+          <span name="percent" class="percent"></span>
+        </div>
+        <sl-progress-bar name="progressBar" value="0"></sl-progress-bar>
+      </div>
+      <div class="progress-footer">
+        <sl-button data-name="cancelBtn" size="small">Cancel</sl-button>
+        <sl-button data-name="backgroundBtn" size="small" variant="primary">Run in background</sl-button>
+      </div>
     </div>
-    <div name="labelRow" class="label-row"></div>
+    <sl-tooltip class="progress-ring-tooltip" placement="top-start" hoist>
+      <div slot="content">
+        <div name="tooltipTitle" class="tooltip-title"></div>
+        <div name="tooltipLabel" class="tooltip-label"></div>
+      </div>
+      <button data-name="ringBtn" class="progress-ring-button" type="button">
+        <sl-progress-ring name="progressRing" value="0"><span name="ringPercent"></span></sl-progress-ring>
+        <sl-spinner></sl-spinner>
+      </button>
+    </sl-tooltip>
   </div>
 </template>

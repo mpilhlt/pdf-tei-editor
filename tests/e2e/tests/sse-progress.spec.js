@@ -139,7 +139,7 @@ test.describe('SSE Progress Widget', () => {
     }
   });
 
-  test('should toggle minimized state on click', async ({ page }) => {
+  test('should minimize to a ring and expand from it', async ({ page }) => {
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
 
@@ -180,8 +180,14 @@ test.describe('SSE Progress Widget', () => {
       expect(widgetClasses).toContain('maximized');
       expect(widgetClasses).not.toContain('minimized');
 
-      // Click on widget to minimize (not on cancel button)
-      await page.click('.progress-widget [name="labelRow"]');
+      // Clicking the body does not toggle
+      await page.click('.progress-widget sl-progress-bar');
+      await page.waitForTimeout(100);
+      widgetClasses = await page.evaluate(() => Array.from(document.querySelector('.progress-widget')?.classList ?? []));
+      expect(widgetClasses).toContain('maximized');
+
+      // Minimize with the header button
+      await page.click('.progress-widget [data-name="toggleBtn"]');
       await page.waitForTimeout(100);
 
       // Verify minimized state
@@ -192,8 +198,13 @@ test.describe('SSE Progress Widget', () => {
       expect(widgetClasses).toContain('minimized');
       expect(widgetClasses).not.toContain('maximized');
 
-      // Click again to maximize
-      await page.click('.progress-widget');
+      // Only the ring is visible, the tooltip names the process
+      await expect(page.locator('.progress-widget .progress-card')).toBeHidden();
+      await expect(page.locator('.progress-widget [data-name="ringBtn"]')).toBeVisible();
+      await expect(page.locator('.progress-widget [name="tooltipTitle"]')).toHaveText('Progress test');
+
+      // Expand by clicking the ring
+      await page.click('.progress-widget [data-name="ringBtn"]');
       await page.waitForTimeout(100);
 
       // Verify maximized state
@@ -203,6 +214,12 @@ test.describe('SSE Progress Widget', () => {
       });
       expect(widgetClasses).toContain('maximized');
       expect(widgetClasses).not.toContain('minimized');
+
+      // "Run in background" minimizes too
+      await page.click('.progress-widget [data-name="backgroundBtn"]');
+      await page.waitForTimeout(100);
+      widgetClasses = await page.evaluate(() => Array.from(document.querySelector('.progress-widget')?.classList ?? []));
+      expect(widgetClasses).toContain('minimized');
 
       // Wait for progress to complete
       await page.waitForSelector('.progress-widget', { state: 'detached', timeout: 10000 });
@@ -259,7 +276,8 @@ test.describe('SSE Progress Widget', () => {
         // Get widget state
         const widget = document.querySelector('.progress-widget[data-progress-id="test-api-1"]');
         const progressBar = widget?.querySelector('sl-progress-bar');
-        const labelRow = widget?.querySelector('[name="labelRow"]');
+        // without a title, the label is shown in the header
+        const labelRow = widget?.querySelector('[name="titleRow"]');
 
         const widgetState = {
           value: progressBar ? /** @type {any} */(progressBar).value : null,
@@ -328,13 +346,18 @@ test.describe('SSE Progress Widget', () => {
           minimizedParent: ids.slice(3).map(id => widgetOf(id).parentElement?.classList.contains('progress-stack-minimized')),
           boxes: [...ids, 'stack-untitled'].map(id => box(widgetOf(id))),
           changedTitle: titleRow('stack-1').textContent,
-          minimizedTitleVisible: titleRow('stack-4').offsetHeight > 0,
-          minimizedTitleCropped: titleRow('stack-4').scrollWidth > titleRow('stack-4').clientWidth,
-          untitledTitleHidden: titleRow('stack-untitled').offsetHeight === 0
+          minimizedCardHidden: /** @type {HTMLElement} */ (widgetOf('stack-4').querySelector('.progress-card')).offsetHeight === 0,
+          // the tooltip renders its slot asynchronously, so check its display instead of the ring's size
+          minimizedRingVisible: getComputedStyle(/** @type {HTMLElement} */ (widgetOf('stack-4').querySelector('sl-tooltip'))).display !== 'none',
+          minimizedRingPercent: /** @type {HTMLElement} */ (widgetOf('stack-4').querySelector('[name="ringPercent"]')).textContent,
+          minimizedTooltipTitle: /** @type {HTMLElement} */ (widgetOf('stack-4').querySelector('[name="tooltipTitle"]')).textContent,
+          untitledTitle: titleRow('stack-untitled').textContent,
+          untitledLabelEmpty: /** @type {HTMLElement} */ (widgetOf('stack-untitled').querySelector('[name="labelRow"]')).textContent === ''
         };
 
         // toggling moves a widget to the other container, in creation order
-        widgetOf('stack-1').click();
+        // the icon button may not have rendered its inner button yet, so dispatch the event
+        /** @type {HTMLElement} */ (widgetOf('stack-1').querySelector('[data-name="toggleBtn"]')).dispatchEvent(new MouseEvent('click', { bubbles: true }));
         const minimizedOrder = Array.from(/** @type {HTMLElement} */ (widgetOf('stack-1').parentElement).children)
           .map(el => /** @type {HTMLElement} */ (el).dataset.progressId);
 
@@ -345,9 +368,12 @@ test.describe('SSE Progress Widget', () => {
       expect(result.maximizedParent).toEqual([true, true, true]);
       expect(result.minimizedParent).toEqual([true, true, true, true]);
       expect(result.changedTitle).toBe('Changed title');
-      expect(result.minimizedTitleVisible).toBe(true);
-      expect(result.minimizedTitleCropped).toBe(true);
-      expect(result.untitledTitleHidden).toBe(true);
+      expect(result.minimizedCardHidden).toBe(true);
+      expect(result.minimizedRingVisible).toBe(true);
+      expect(result.minimizedRingPercent).toBe('40%');
+      expect(result.minimizedTooltipTitle).toBe('Title 4 with a long name that is cropped when the widget is minimized');
+      expect(result.untitledTitle).toBe('No title');
+      expect(result.untitledLabelEmpty).toBe(true);
       expect(result.minimizedOrder).toEqual(['stack-1', 'stack-3', 'stack-4', 'stack-5', 'stack-6', 'stack-untitled']);
 
       // no two widgets overlap
@@ -359,6 +385,60 @@ test.describe('SSE Progress Widget', () => {
           expect(overlap, `widgets ${i} and ${j} overlap`).toBe(false);
         }
       }
+    } finally {
+      stopErrorMonitoring();
+    }
+  });
+  test('should drag a card by its header and restore the position after minimizing', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+
+    try {
+      await navigateAndLogin(page, 'testuser', 'testpass');
+      await page.waitForTimeout(1000);
+
+      await page.evaluate(() => /** @type {any} */(window).progress.show('drag-test', { title: 'Drag test', label: 'Step 1', value: 40 }));
+      const widget = page.locator('.progress-widget[data-progress-id="drag-test"]');
+      const header = widget.locator('[name="header"]');
+      await expect(widget.locator('[name="percent"]')).toHaveText('40%');
+
+      const start = /** @type {{x: number, y: number, width: number, height: number}} */ (await header.boundingBox());
+      await page.mouse.move(start.x + 40, start.y + start.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(start.x + 40 - 200, start.y + start.height / 2 - 100, { steps: 5 });
+      await page.mouse.up();
+
+      const dragged = await widget.evaluate(el => ({
+        floating: el.classList.contains('floating'),
+        maximized: el.classList.contains('maximized'),
+        left: el.getBoundingClientRect().left,
+        top: el.getBoundingClientRect().top
+      }));
+      expect(dragged.floating).toBe(true);
+      expect(dragged.maximized).toBe(true);
+      expect(Math.abs(dragged.left - (start.x - 200))).toBeLessThan(3);
+      expect(Math.abs(dragged.top - (start.y - 100))).toBeLessThan(3);
+
+      // minimizing puts the ring into the minimized stack
+      await widget.locator('[data-name="toggleBtn"]').click();
+      expect(await widget.evaluate(el => el.parentElement?.classList.contains('progress-stack-minimized'))).toBe(true);
+
+      // expanding restores the dragged position
+      await widget.locator('[data-name="ringBtn"]').click();
+      const restored = await widget.evaluate(el => ({ floating: el.classList.contains('floating'), left: el.getBoundingClientRect().left }));
+      expect(restored.floating).toBe(true);
+      expect(Math.abs(restored.left - dragged.left)).toBeLessThan(1);
+
+      // dragging far outside keeps the widget inside the viewport
+      const now = /** @type {{x: number, y: number, width: number, height: number}} */ (await header.boundingBox());
+      await page.mouse.move(now.x + 40, now.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(-500, -500, { steps: 5 });
+      await page.mouse.up();
+      const clamped = await widget.evaluate(el => ({ left: el.getBoundingClientRect().left, top: el.getBoundingClientRect().top }));
+      expect(clamped).toEqual({ left: 0, top: 0 });
+
+      await page.evaluate(() => /** @type {any} */(window).progress.hide('drag-test'));
     } finally {
       stopErrorMonitoring();
     }
