@@ -2,7 +2,8 @@
  * Tools action "Write text corrections to PDF": shows the corrections a reviewer made in the TEI
  * document compared with the OCR text layer of the PDF and writes them into the text layer through
  * the backend, which saves the updated TEI as a new version based on the corrected PDF. The new
- * version and the corrected PDF are then loaded.
+ * version and the corrected PDF are then loaded. The dialog closes when the user confirms; the
+ * write then runs in the background, shown by the progress widget of its job.
  *
  * {@link TextCorrectionsPlugin#writePages} writes only the corrections on some pages (the focus
  * action "Write text corrections to PDF" of the OCR review, see ocr-review.js): the open version is
@@ -144,7 +145,9 @@ class TextCorrectionsPlugin extends Plugin {
         unwritable: preview.unwritable.length,
         reason: preview.reason ?? null
       })
-      const result = await this.#showDialog(preview, stableId)
+      const choice = await this.#showDialog(preview, stableId)
+      if (!choice) return
+      const result = await this.#write(stableId, choice.skipUnwritable, null)
       if (result) await this.#loadResult(result)
     } finally {
       this.#busy = false
@@ -188,7 +191,9 @@ class TextCorrectionsPlugin extends Plugin {
         notify(summarizePreview(preview).text, 'warning', 'exclamation-triangle')
         return 'nothing'
       } else if (preview.unwritable.length) {
-        result = await this.#showDialog(preview, stableId, pages)
+        const choice = await this.#showDialog(preview, stableId, pages)
+        if (!choice) return 'failed'
+        result = await this.#write(stableId, choice.skipUnwritable, pages)
       } else {
         result = await this.#write(stableId, false, pages)
       }
@@ -291,14 +296,14 @@ class TextCorrectionsPlugin extends Plugin {
   }
 
   /**
-   * Fill and show the dialog. When the user confirms, the corrections are written while the dialog
-   * stays open with the Write button in loading state, and the write is a job (see `#write`).
+   * Fill and show the dialog, and wait until the user confirms or closes it. The dialog closes when
+   * the user confirms, so that the window is not blocked while the corrections are written; the
+   * caller then writes them as a job (see `#write`), whose progress widget shows the write.
    * @param {TextCorrectionsPreview} preview
    * @param {string} stableId
    * @param {number[]|null} [pages] - Only the corrections on these pages; null for the whole document
-   * @returns {Promise<TextCorrectionsResult|null>} The result of writing, or null if the user did
-   *   not confirm or cancelled the write
-   * @throws {Error} If writing failed
+   * @returns {Promise<{skipUnwritable: boolean}|null>} The user's choice, or null if the user did
+   *   not confirm
    */
   async #showDialog(preview, stableId, pages = null) {
     const dlg = this.#dialogUi
@@ -312,46 +317,28 @@ class TextCorrectionsPlugin extends Plugin {
     }))
     dlg.unwritableSection.style.display = preview.unwritable.length ? '' : 'none'
     dlg.unwritableSection.skipUnwritable.checked = false
-    dlg.unwritableSection.skipUnwritable.disabled = false
     dlg.unwritableSection.skipUnwritable.style.display = summary.needsSkip ? '' : 'none'
     dlg.write.style.display = summary.canApply ? '' : 'none'
     dlg.write.disabled = summary.needsSkip
-    dlg.write.loading = false
-    dlg.close.disabled = false
     dlg.versionNote.textContent = pages ? PAGES_NOTE : VERSION_NOTE
 
     const skipBox = dlg.unwritableSection.skipUnwritable
-    const onSkipChange = () => { dlg.write.disabled = !skipBox.checked }
-    skipBox.addEventListener('sl-change', onSkipChange)
+    const controller = new AbortController()
+    const { signal } = controller
+    skipBox.addEventListener('sl-change', () => { dlg.write.disabled = !skipBox.checked }, { signal })
     dlg.show()
     testLog('TEXT_CORRECTIONS_DIALOG_OPENED', { stableId, canApply: summary.canApply, needsSkip: summary.needsSkip })
-    const controller = new AbortController()
     try {
-      return await new Promise((resolve, reject) => {
-        let writing = false
-        dlg.addEventListener('sl-request-close', event => {
-          // the dialog stays open until the corrections are written
-          if (writing) event.preventDefault()
-          else resolve(null)
-        }, { signal: controller.signal })
-        dlg.close.addEventListener('click', () => { if (!writing) resolve(null) }, { signal: controller.signal })
+      return await new Promise(resolve => {
+        dlg.addEventListener('sl-request-close', () => resolve(null), { signal })
+        dlg.close.addEventListener('click', () => resolve(null), { signal })
         dlg.write.addEventListener('click', () => {
-          if (writing || dlg.write.disabled) return
-          writing = true
-          dlg.write.loading = true
-          dlg.close.disabled = true
-          skipBox.disabled = true
-          dlg.summary.textContent = pages
-            ? 'Writing the corrections to the PDF.'
-            : 'Writing the corrections to the PDF and updating the document. This can take a minute.'
-          this.#write(stableId, skipBox.checked, pages).then(resolve, reject)
-        }, { signal: controller.signal })
+          if (dlg.write.disabled) return
+          resolve({ skipUnwritable: skipBox.checked })
+        }, { signal })
       })
     } finally {
       controller.abort()
-      skipBox.removeEventListener('sl-change', onSkipChange)
-      dlg.write.loading = false
-      dlg.close.disabled = false
       dlg.hide()
     }
   }
