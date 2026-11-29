@@ -412,6 +412,17 @@ class TestRepairIntegration(unittest.TestCase):
         self.assertEqual(repair, [(None, None, None), (0, 1, "page"), (1, 1, "page")])
         phases = [r["phase"] for r in reports]
         self.assertLess(phases.index("Recognizing text"), phases.index(ocrmypdf_plugin.REPAIR_PHASE))
+        # The uncounted work after the repair and before the optimization is reported as its own phase
+        text_layer = phases.index(ocrmypdf_plugin.TEXT_LAYER_PHASE)
+        optimize = phases.index(ocrmypdf_plugin.OPTIMIZE_PHASE)
+        self.assertLess(len(phases) - 1 - phases[::-1].index(ocrmypdf_plugin.REPAIR_PHASE), text_layer)
+        self.assertLess(text_layer, optimize)
+        self.assertEqual((reports[text_layer]["done"], reports[text_layer]["total"]), (None, None))
+        self.assertEqual((reports[optimize]["done"], reports[optimize]["total"]), (None, None))
+        # A counted step ends without its counts, since OCRmyPDF continues with uncounted work
+        last = reports[-1] if reports[-1]["phase"] == ocrmypdf_plugin.OPTIMIZE_PHASE else None
+        if last is not None:
+            self.assertEqual((last["done"], last["total"]), (None, None))
 
     def test_plain_markers_are_repaired_in_the_text_layer(self):
         with tempfile.TemporaryDirectory() as tmp:
