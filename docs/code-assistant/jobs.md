@@ -53,7 +53,7 @@ async def run_import(ctx: JobContext, params: ImportParams) -> dict:
 
 ### The Handler
 
-- `await ctx.report(done=, total=, unit=, phase=, message=)` updates the progress; omitted fields keep their value. Writes are coalesced to one per second, a new phase or message is written at once.
+- `await ctx.report(done=, total=, unit=, phase=, message=)` updates the progress; omitted fields keep their value, except that a new phase starts without the counts of the previous one, so a phase reported without `done`/`total` is shown as indeterminate. Writes are coalesced to one per second, a new phase or message is written at once.
 - `ctx.report()`, `ctx.save_step()` and `ctx.check_cancelled()` raise `JobCancelled` when the user cancelled the job. It is a `BaseException`, so `except Exception` blocks do not swallow it; never catch it with `except BaseException` without re-raising.
 - Blocking work belongs in `asyncio.to_thread()`; from the thread, report with `ctx.report_threadsafe(...)` and check `ctx.check_cancelled()`.
 - An exception fails the job with its message (status 500, or the exception's integer `status_code`). The result must be JSON-serializable.
