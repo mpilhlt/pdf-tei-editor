@@ -120,9 +120,8 @@ async def get_enhancements_bundle():
             transformed = transform_to_registration(content, js_file.name, plugin_id)
             bundle_parts.append(transformed)
         except Exception as e:
-            bundle_parts.append(
-                f"// Error loading {js_file.name} from {plugin_id}: {e}\n"
-            )
+            logger.error(f"Error loading enhancement {js_file.name} from {plugin_id}: {e}")
+            bundle_parts.append(f"// Error loading {js_file.name} from {plugin_id}, see the server log\n")
 
     bundle = "\n\n".join(bundle_parts)
 

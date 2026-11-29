@@ -11,7 +11,9 @@ from fastapi_app.lib.utils.tei_utils import (
     serialize_tei_with_formatted_header,
     create_schema_processing_instruction,
     create_tei_header,
-    extract_tei_metadata
+    extract_tei_metadata,
+    extract_fileref,
+    get_resp_stmt_by_id
 )
 
 
@@ -1095,6 +1097,33 @@ class TestBiblStructPriorityExtraction(unittest.TestCase):
         self.assertEqual(doc_meta['publisher'], original_metadata['publisher'])
         self.assertEqual(doc_meta['doi'], "10.1234/complete.test")
         self.assertEqual(doc_meta['url'], original_metadata['url'])
+
+
+class TestUntrustedXmlInput(unittest.TestCase):
+    """XPath values and XML entities from user input are not interpreted."""
+
+    TEI = b"""<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><titleStmt>
+<respStmt><persName xml:id="alice">Alice</persName><resp>editor</resp></respStmt>
+</titleStmt></fileDesc></teiHeader></TEI>"""
+
+    def test_resp_stmt_found_by_id(self):
+        root = etree.fromstring(self.TEI)
+        self.assertIsNotNone(get_resp_stmt_by_id(root, "alice"))
+
+    def test_resp_stmt_id_with_quote_is_not_xpath(self):
+        root = etree.fromstring(self.TEI)
+        self.assertIsNone(get_resp_stmt_by_id(root, "x' or '1'='1"))
+
+    def test_external_entity_not_resolved(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+            f.write("SECRET")
+        xml = f"""<!DOCTYPE TEI [<!ENTITY ext SYSTEM "file://{f.name}">]>
+<TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:xml="http://www.w3.org/XML/1998/namespace">
+<teiHeader><fileDesc xml:id="&ext;"/></teiHeader></TEI>""".encode()
+        try:
+            self.assertNotEqual(extract_fileref(xml), "SECRET")
+        finally:
+            Path(f.name).unlink()
 
 
 if __name__ == '__main__':
