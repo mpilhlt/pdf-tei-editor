@@ -28,7 +28,8 @@ import { navigateAndLogin, releaseAllLocks } from './helpers/login-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',
-  'Failed to load resource.*502'
+  'Failed to load resource.*502',
+  'Failed to load resource.*403'
 ];
 
 const SCANNED_PDF = 'tests/e2e/fixtures/pdf/scanned-document.pdf';
@@ -211,20 +212,88 @@ async function reloadAndLogin(page, consoleLogs) {
 }
 
 test.describe('OCR review', () => {
-  test('a failing window keeps the findings of the earlier windows and is named', async ({ page }) => {
+  test('a window failing with a client error stops the run, keeps the earlier findings and is named', async ({ page }) => {
     test.setTimeout(90000);
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
     /** @type {string[]} */
     const created = [];
     try {
-      await mockRoutes(page, index => index === 0 ? okWindow(0) : { status: 502, json: { detail: 'The model gave an unusable answer' } });
+      await mockRoutes(page, index => index === 0 ? okWindow(0) : { status: 403, json: { detail: 'You may not use this model' } });
       await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
       const own = await createOwnDocument(page);
       created.push(own.stableId, own.pdfId);
       await runReview(page);
 
       await expect(page.locator('sl-dialog[name="dialog"][open]')).toContainText('page window 2', { timeout: 20000 });
+      await expect(page.locator('.cm-lintRange-info')).toHaveCount(1);
+    } finally {
+      stopErrorMonitoring();
+      await cleanUp(page, created);
+    }
+  });
+
+  test('a window the model does not answer is retried, then reviewed page by page, and its failed page skipped', async ({ page }) => {
+    test.setTimeout(90000);
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    /** @type {string[]} */
+    const created = [];
+    /** @type {Array<{window: number, page: number|null}>} */
+    const requests = [];
+    try {
+      // window 0 fails as a whole and on its second page; window 1 answers
+      await mockRoutes(page, () => ({ status: 500, json: {} }));
+      await page.route('**/api/v1/ocr/llm-review/plan', route => route.fulfill({ json: { window_count: 2, pages: [0, 1, 2], windows: [[0, 1], [2]] } }));
+      await page.route('**/api/v1/ocr/llm-review', route => {
+        const { window_index: index, page: part = null } = route.request().postDataJSON();
+        requests.push({ window: index, page: part });
+        if (index === 1 || part === 0) return route.fulfill(okWindow(0));
+        return route.fulfill({ status: 502, json: { detail: 'The model did not answer within 240 seconds' } });
+      });
+      await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
+      const own = await createOwnDocument(page);
+      created.push(own.stableId, own.pdfId);
+      await page.evaluate(() => { /** @type {any} */ (window).app.getDependency('ocr-review').retryDelays = [0, 0]; });
+      await runReview(page);
+
+      const done = await waitForTestMessage(consoleLogs, 'OCR_REVIEW_DONE', 20000);
+      expect(done.value.windows).toBe(2);
+      expect(done.value.skippedPages).toEqual([2]);
+      // the window three times, its pages twice each (the first page answers at once), then the next window
+      expect(requests).toEqual([
+        { window: 0, page: null }, { window: 0, page: null }, { window: 0, page: null },
+        { window: 0, page: 0 }, { window: 0, page: 1 }, { window: 0, page: 1 },
+        { window: 1, page: null }
+      ]);
+      await expect(page.locator('sl-alert:has-text("Page 2 could not be reviewed")')).toBeVisible({ timeout: 10000 });
+    } finally {
+      stopErrorMonitoring();
+      await cleanUp(page, created);
+    }
+  });
+
+  test('the run stops when the model fails on several windows in a row', async ({ page }) => {
+    test.setTimeout(90000);
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    /** @type {string[]} */
+    const created = [];
+    try {
+      await mockRoutes(page, index => index === 0
+        ? { status: 200, json: { ...okWindow(0).json, window_count: 5 } }
+        : { status: 502, json: { detail: 'LLM provider request failed' } });
+      await page.route('**/api/v1/ocr/llm-review/plan', route => route.fulfill({ json: { window_count: 5, pages: [0, 1, 2, 3, 4], windows: [[0], [1], [2], [3], [4]] } }));
+      await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
+      const own = await createOwnDocument(page);
+      created.push(own.stableId, own.pdfId);
+      await page.evaluate(() => { /** @type {any} */ (window).app.getDependency('ocr-review').retryDelays = [0, 0]; });
+      await runReview(page);
+
+      const failed = await waitForTestMessage(consoleLogs, 'OCR_REVIEW_FAILED', 20000);
+      expect(failed.value.window).toBe(4);
+      expect(failed.value.skippedPages).toEqual([2, 3, 4]);
+      await expect(page.locator('sl-dialog[name="dialog"][open]')).toContainText('3 page windows in a row', { timeout: 10000 });
       await expect(page.locator('.cm-lintRange-info')).toHaveCount(1);
     } finally {
       stopErrorMonitoring();

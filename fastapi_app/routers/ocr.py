@@ -102,11 +102,15 @@ from ..lib.ocr.languages import normalize_ocr_language
 from ..lib.ocr.layout_check import apply_layout_check, check_text_layout
 from ..lib.ocr.llm_review import (
     DEFAULT_MIN_LETTER_SIMILARITY,
+    DEFAULT_WINDOW_TIMEOUT,
+    Finding,
     MIN_LETTER_SIMILARITY_KEY,
+    WINDOW_TIMEOUT_KEY,
     MissingLayoutError,
     OcrReviewSource,
     prepare_source,
     review_window,
+    split_window,
     window_page_indices,
 )
 from ..lib.ocr.page_images import render_page_images
@@ -990,8 +994,9 @@ async def plan_ocr_llm_review(
     """
     tei = _get_tei(repo, body.stable_id, current_user)
     source = await asyncio.to_thread(_review_source, tei, body.xml, body.scope)
-    pages = sorted({page.number - 1 for window in source.windows for page in window})
-    return OcrReviewPlanResponse(window_count=len(source.windows), pages=pages)
+    windows = [sorted({page.number - 1 for page in window}) for window in source.windows]
+    pages = sorted({page for window in windows for page in window})
+    return OcrReviewPlanResponse(window_count=len(source.windows), pages=pages, windows=windows)
 
 
 @router.post("/llm-review", response_model=OcrReviewResponse)
@@ -1005,29 +1010,51 @@ async def ocr_llm_review(
     Review one page window of the given (possibly unsaved) content of a zone document for OCR
     errors with the given provider and model. If the model accepts images, it is also sent the
     images of the window's pages from the document's PDF (`page_images` in the response). The
-    response reports how many windows the document has; the client requests each `window_index` in turn. Refused with 422 if the document has no
-    line layout or is no zone document, 404 for an unknown provider, 428 if the provider needs a
-    secret of the user, 403 if the user may not use the model.
+    response reports how many windows the document has; the client requests each `window_index` in turn. With `page`, only that
+    page of the window is reviewed (the client's fallback for a window that failed as a whole).
+
+    The review of a window is given up after `ocr.llm-review.window-timeout` seconds (default 240)
+    with 502, so that the client gets this error rather than the timeout of a reverse proxy, and
+    can retry or skip the window. Refused with 422 if the document has no line layout or is no
+    zone document, 404 for an unknown provider, 428 if the provider needs a secret of the user, 403
+    if the user may not use the model.
     """
     tei = _get_tei(repo, body.stable_id, current_user)
     provider = _llm_provider(body.provider_id, current_user)
 
     source = await asyncio.to_thread(_review_source, tei, body.xml, body.scope)
-    if not 0 <= body.window_index < len(source.windows):
-        raise HTTPException(status_code=422, detail=f"Window {body.window_index} does not exist; the document has {len(source.windows)} windows")
-    min_similarity = float(get_config().get(MIN_LETTER_SIMILARITY_KEY, DEFAULT_MIN_LETTER_SIMILARITY))
-    try:
+    window_count = len(source.windows)
+    if not 0 <= body.window_index < window_count:
+        raise HTTPException(status_code=422, detail=f"Window {body.window_index} does not exist; the document has {window_count} windows")
+    index = body.window_index
+    if body.page is not None:
+        if not 0 <= body.page < len(source.windows[index]):
+            raise HTTPException(status_code=422, detail=f"Page {body.page} does not exist; window {index} has {len(source.windows[index])} pages")
+        source, index = split_window(source, index), index + body.page
+    config = get_config()
+    min_similarity = float(config.get(MIN_LETTER_SIMILARITY_KEY, DEFAULT_MIN_LETTER_SIMILARITY))
+    timeout = float(config.get(WINDOW_TIMEOUT_KEY, DEFAULT_WINDOW_TIMEOUT))
+
+    async def review() -> tuple[list[Finding], list[LLMImage] | None, int]:
         # may list the provider's models, so its connection errors are handled below
         check_model_access(provider, body.model_id, current_user)
-        images = await _review_images(tei, source, body.window_index, provider, body.model_id, repo, storage, current_user)
-        findings, window_count, discarded = await review_window(source, body.window_index, provider, body.model_id, min_similarity, images)
+        images = await _review_images(tei, source, index, provider, body.model_id, repo, storage, current_user)
+        findings, _, discarded = await review_window(source, index, provider, body.model_id, min_similarity, images)
+        return findings, images, discarded
+
+    try:
+        # the provider call goes on in its thread until its own read timeout, but its answer is no longer awaited
+        findings, images, discarded = await asyncio.wait_for(review(), timeout)
+    except TimeoutError as e:
+        logger.warning(f"LLM provider '{body.provider_id}' did not review window {body.window_index + 1} of {window_count} of {tei.stable_id} within {timeout:g} s")
+        raise HTTPException(status_code=502, detail=f"The model did not answer within {timeout:g} seconds") from e
     except Exception as e:
         http_error = llm_http_error(e, body.provider_id)
         if http_error is None:
             raise
         raise http_error from e
 
-    start, end = window_range(source.doc, source.xml, source.windows[body.window_index])
+    start, end = window_range(source.doc, source.xml, source.windows[index])
     return OcrReviewResponse(
         findings=[OcrReviewFinding(**f) for f in findings],
         window_count=window_count,
