@@ -179,10 +179,11 @@ class FootnoteMarkerExecutor(StandardExecutor):
         total_tasks = progress_kwargs.get("total")
         total = round(total_tasks * scale) if isinstance(total_tasks, (int, float)) else None
         finished = 0
+        cancelled: BaseException | None = None
         report_progress(phase, 0 if total else None, total or None, str(unit) if unit else None)
 
         def record(result: object, pbar: ProgressBar) -> None:
-            nonlocal finished
+            nonlocal finished, cancelled
             # Page results of the OCR step carry the hOCR file in `ocr`; other steps
             # (page analysis, optimization) use the executor too and are passed through
             hocr = getattr(result, "ocr", None)
@@ -192,17 +193,31 @@ class FootnoteMarkerExecutor(StandardExecutor):
             task_finished(result, pbar)
             finished += 1
             if total:
-                report_progress(phase, min(total, int(finished * scale)), total, str(unit) if unit else None)
+                try:
+                    report_progress(phase, min(total, int(finished * scale)), total, str(unit) if unit else None)
+                except (Exception, KeyboardInterrupt):
+                    raise
+                except BaseException as e:
+                    # A cancel (`JobCancelled`, a BaseException) would leave OCRmyPDF's loop
+                    # through the executor's `with` block, which waits for all queued pages.
+                    # OCRmyPDF drops the queued pages only on KeyboardInterrupt (and on errors).
+                    cancelled = e
+                    raise KeyboardInterrupt from e
 
-        super()._execute(
-            use_threads=use_threads,
-            max_workers=max_workers,
-            progress_kwargs=progress_kwargs,
-            worker_initializer=worker_initializer,
-            task=task,
-            task_arguments=task_arguments,
-            task_finished=record,
-        )
+        try:
+            super()._execute(
+                use_threads=use_threads,
+                max_workers=max_workers,
+                progress_kwargs=progress_kwargs,
+                worker_initializer=worker_initializer,
+                task=task,
+                task_arguments=task_arguments,
+                task_finished=record,
+            )
+        except KeyboardInterrupt:
+            if cancelled is not None:
+                raise cancelled from None
+            raise
         if not hocr_files:
             # What OCRmyPDF does after this step until its next one is not counted, so the
             # phase continues without the counts of the finished step
