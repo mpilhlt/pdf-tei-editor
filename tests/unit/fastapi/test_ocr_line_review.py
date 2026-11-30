@@ -8,6 +8,7 @@ import unittest
 
 from fastapi_app.lib.ocr.line_review import (
     ReviewLines,
+    build_system_prompt,
     build_user_prompt,
     parse_corrections,
     review_lines_window,
@@ -47,6 +48,15 @@ class LineReviewTest(unittest.TestCase):
         self.assertEqual([c.line for c in kept], [1])
         self.assertEqual(len(dropped), 1)
         self.assertIn("outside the lines to proofread", dropped[0])
+
+    def test_parse_replaces_superscript_digits(self) -> None:
+        lines = ReviewLines(texts=["die Regel’). Weiter", "Satz2 Ende"], windows=[range(0, 2)], languages=["de"])
+        kept, dropped = parse_corrections(answer(("1", "Regel’).", "Regel¹²)."), ("2", "Satz2", "Satz²")), lines, lines.windows[0], 0.5)
+        self.assertEqual([(c.line, c.new) for c in kept], [(0, "Regel12).")])
+        self.assertEqual(dropped, [])
+
+    def test_system_prompt_forbids_superscript_digits(self) -> None:
+        self.assertIn("never as Unicode superscript characters", build_system_prompt())
 
     def test_review_lines_window_retries(self) -> None:
         provider = FakeProvider([answer(("5", "fünf", "fuenf")), answer(("2", "zwie", "zwei"))])
