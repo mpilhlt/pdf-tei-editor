@@ -31,6 +31,9 @@ LOG_PREFIX = "ocr-review"
 MIN_LETTERS = 3
 """Corrections where `old` or `new` has fewer letters are not checked for letter similarity."""
 
+SUPERSCRIPT_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+"""Unicode superscript digits, which models sometimes write for footnote markers, mapped to plain digits."""
+
 
 @dataclass
 class ReviewLines:
@@ -78,6 +81,7 @@ def build_system_prompt(with_images: bool = False) -> str:
         + "Rules:\n"
         "- Correct only OCR misreadings, i.e. text that differs from what is printed on the page. Do not modernize spelling, fix the author's errors, normalize historical orthography, resolve hyphenation or change punctuation that is plausibly in the original.\n"
         "- Check that footnote numbers are consecutive, both the markers in the body text and the numbers at the start of the footnotes, across the pages of the window. Footnote markers in the body are usually superscript and often misread as punctuation or merged with the preceding word; the numbers at the start of the footnotes are usually recognized reliably. Use the sequence on one side to correct gaps and misreadings on the other. Body markers appear in the order of the footnotes on the page.\n"
+        "- Write footnote numbers as plain digits (`Regel12)`), never as Unicode superscript characters such as `¹`, `²` or `³`.\n"
         "- `old` must be the verbatim text of a whole word or run of words on that line; `new` the corrected form.\n"
         "- When unsure, don't suggest.\n\n"
         "Known OCR confusions: `rn`/`m`, `li`/`h`, `é`/`ö`, digits read as `?!>\"'®™`.\n\n"
@@ -163,8 +167,8 @@ def parse_corrections(
     """
     The plausible corrections of an answer and a description of each dropped one: unreadable
     entries, lines outside the window, `old` not occurring exactly once in the line, a different
-    number of words, and letters that differ too much. Corrections that change nothing (or only
-    whitespace) are ignored without a description.
+    number of words, and letters that differ too much. Superscript digits in `new` are replaced with plain
+    digits. Corrections that change nothing (or only whitespace) are ignored without a description.
 
     Raises:
         UnusableResponseError: the response contains no JSON list.
@@ -181,7 +185,7 @@ def parse_corrections(
         if index is None or not isinstance(old, str) or not isinstance(new, str):
             dropped.append(f"unreadable: {item!r}"[:200])
             continue
-        old, new = old.strip(), new.strip()
+        old, new = old.strip(), new.strip().translate(SUPERSCRIPT_DIGITS)
         if old.split() == new.split():
             continue
         label = f'line {line_id(index, width) if index >= 0 else item.get("line")}: "{old}" -> "{new}"'
