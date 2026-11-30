@@ -984,7 +984,7 @@ def update_pdf_metadata_from_tei(
         doc_collections: Optional collection list to sync to PDF
 
     Returns:
-        True if update was attempted, False if no updates needed
+        True if the PDF was updated, False if nothing differed from the stored values or the update failed
     """
     from fastapi_app.lib.models import FileUpdate
 
@@ -1014,24 +1014,21 @@ def update_pdf_metadata_from_tei(
         pdf_label = tei_metadata.get('doi') or tei_metadata.get('doc_id')
 
     # Update PDF file with extracted metadata and collection
-    # Only update if there's actual data to set (avoid overwriting with empty values)
-    has_metadata = bool(doc_metadata_clean)
-    has_updates = has_metadata or pdf_label or doc_collections
+    # Only set fields with actual data (avoid overwriting with empty values) that differ from the stored ones
+    updates = FileUpdate()
+    if doc_metadata_clean and doc_metadata != pdf_file.doc_metadata:
+        updates.doc_metadata = doc_metadata
+    if pdf_label and pdf_label != pdf_file.label:
+        updates.label = pdf_label
+    if doc_collections and doc_collections != pdf_file.doc_collections:
+        updates.doc_collections = doc_collections
 
-    if has_updates:
-        updates = FileUpdate()
-        if has_metadata:
-            updates.doc_metadata = doc_metadata
-        if pdf_label:
-            updates.label = pdf_label
-        if doc_collections:
-            updates.doc_collections = doc_collections
-
+    if updates.model_fields_set:
         try:
             file_repo.update_file(pdf_file.id, updates)
             logger.info(
                 f"Updated PDF metadata: {pdf_file.id[:8]}... "
-                f"label='{pdf_label}', collections={doc_collections}"
+                f"fields={sorted(updates.model_fields_set)}"
             )
             return True
         except Exception as e:

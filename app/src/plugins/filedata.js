@@ -24,6 +24,9 @@ import { standOffContributions, userIsAdmin } from '../modules/acl-utils.js'
 import { notify } from '../modules/sl-utils.js'
 import { sortCollections, sortProjectCollections } from '../modules/collection-utils.js'
 
+/** Delay of the file data reload after a `fileDataChanged` event, so that a burst of events causes one reload */
+const SSE_RELOAD_DEBOUNCE_MS = 1000;
+
 // Register templates
 await registerTemplate('gc-menu-item', 'gc-menu-item.html')
 await registerTemplate('gc-result-dialog', 'gc-result-dialog.html')
@@ -106,6 +109,8 @@ class FiledataPlugin extends Plugin {
   #reloadPending = false;
   /** Whether one of the reloads requested while one was running asked for a cache refresh */
   #reloadPendingRefresh = false;
+  /** @type {ReturnType<typeof setTimeout> | null} Timer of the debounced reload after `fileDataChanged` events */
+  #sseReloadTimer = null;
 
   // Cached dependencies
   #logger;
@@ -235,10 +240,19 @@ class FiledataPlugin extends Plugin {
         }
       }
 
+      // A save that changed neither label, status, lock nor PDF metadata leaves the file list as it is
+      if (data.reason === 'file_saved' && data.metadata_changed === false) {
+        return;
+      }
+
       this.#logger.debug(`File data changed (reason: ${data.reason}), reloading file data`);
 
-      // Reload file data when changes occur from other sessions
-      this.reload({ refresh: true });
+      // Reload file data when changes occur from other sessions, once per burst of events
+      if (this.#sseReloadTimer) clearTimeout(this.#sseReloadTimer);
+      this.#sseReloadTimer = setTimeout(() => {
+        this.#sseReloadTimer = null;
+        this.reload({ refresh: true });
+      }, SSE_RELOAD_DEBOUNCE_MS);
     });
   }
 
