@@ -224,7 +224,7 @@ test.describe('OCR review', () => {
       created.push(own.stableId, own.pdfId);
       await runReview(page);
 
-      await expect(page.locator('sl-alert[variant="danger"]')).toContainText('page window 2', { timeout: 20000 });
+      await expect(page.locator('sl-dialog[name="dialog"][open]')).toContainText('page window 2', { timeout: 20000 });
       await expect(page.locator('.cm-lintRange-info')).toHaveCount(1);
     } finally {
       stopErrorMonitoring();
