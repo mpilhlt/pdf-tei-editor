@@ -50,6 +50,22 @@ export class Application {
   #isUpdatingState = false;
 
   /**
+   * Maximum time in milliseconds that a state change dispatched while another propagation
+   * cycle is running waits for that cycle to end. Concurrent dispatches (e.g. a user click while
+   * a slow plugin handler awaits the network) are queued; if the wait exceeds this limit, the
+   * dispatch most likely comes from a handler of the running cycle awaiting its own nested
+   * state change, which can never complete, and an error is thrown instead.
+   * @type {number}
+   */
+  stateUpdateWaitTimeout = 15000;
+
+  /**
+   * Callbacks of dispatches waiting for the current propagation cycle to end
+   * @type {Set<() => void>}
+   */
+  #idleWaiters = new Set();
+
+  /**
    * State changes explicitly scheduled via scheduleStateChange() to run after the
    * current propagation cycle completes. Each entry is { changes, resolve, reject }.
    * @type {Array<{changes: Partial<ApplicationState>, resolve: (s: ApplicationState)=>void, reject: (e: Error)=>void}>}
@@ -170,10 +186,9 @@ export class Application {
    * @returns {Promise<ApplicationState>} New state after plugin notification
    */
   async updateState(changes = {}) {
-    // Prevent accidental re-entrant state changes during plugin notification.
-    // If you need to dispatch after async work triggered by onStateUpdate, use scheduleStateChange().
+    // A dispatch arriving while another cycle runs waits for it to end (see #waitForIdle)
     if (this.#isUpdatingState) {
-      throw new Error('State changes are not allowed during state update propagation. Plugin state.update endpoints must be reactive observers only, not state mutators. Use scheduleStateChange() to dispatch after async work.');
+      await this.#waitForIdle();
     }
 
     // Use current state as base for changes
@@ -191,7 +206,7 @@ export class Application {
         const results = await this.#pluginManager.invoke(ep.state.update, currentState, { result: 'full' });
         this.#checkForStateChangeErrors(results);
       } finally {
-        this.#isUpdatingState = false;
+        this.#endPropagation();
       }
       await this.#flushScheduledStateChanges();
       return currentState;
@@ -232,11 +247,45 @@ export class Application {
       this.#currentState = newState;
       stateToReturn = newState;
     } finally {
-      this.#isUpdatingState = false;
+      this.#endPropagation();
     }
 
     await this.#flushScheduledStateChanges();
     return stateToReturn;
+  }
+
+  /**
+   * Wait until no propagation cycle is running. Several waiters may be woken at once; the first
+   * to resume starts the next cycle and the others wait again.
+   * @throws {Error} If the wait exceeds `stateUpdateWaitTimeout`, which indicates a plugin
+   *   state handler awaiting a state change it dispatched during its own propagation cycle
+   * @returns {Promise<void>}
+   */
+  async #waitForIdle() {
+    const deadline = Date.now() + this.stateUpdateWaitTimeout;
+    while (this.#isUpdatingState) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        throw new Error(`State changes are not allowed during state update propagation. The state change waited ${this.stateUpdateWaitTimeout} ms for the running propagation cycle to end, which usually means that a plugin state handler awaits a state change dispatched from within its own propagation cycle. Plugin state.update endpoints must be reactive observers only, not state mutators. Use scheduleStateChange() to dispatch after async work.`);
+      }
+      await new Promise(resolve => {
+        const wake = () => {
+          clearTimeout(timer);
+          this.#idleWaiters.delete(wake);
+          resolve(undefined);
+        };
+        const timer = setTimeout(wake, remaining);
+        this.#idleWaiters.add(wake);
+      });
+    }
+  }
+
+  /**
+   * Release the propagation lock and wake dispatches waiting for it
+   */
+  #endPropagation() {
+    this.#isUpdatingState = false;
+    for (const wake of [...this.#idleWaiters]) wake();
   }
 
   /**
@@ -266,7 +315,7 @@ export class Application {
   /**
    * Flush state changes that were explicitly scheduled via scheduleStateChange().
    * Merges all pending changes into one update to avoid chained re-renders.
-   * Must be called only after #isUpdatingState has been set back to false.
+   * Must be called only after #endPropagation() has released the lock.
    */
   async #flushScheduledStateChanges() {
     if (this.#scheduledStateChanges.length === 0) return;
@@ -287,7 +336,7 @@ export class Application {
    */
   async updateStateExt(extChanges = {}) {
     if (this.#isUpdatingState) {
-      throw new Error('State changes are not allowed during state update propagation. Use scheduleStateChange() to dispatch after async work.');
+      await this.#waitForIdle();
     }
 
     // Use current state as base for changes
@@ -304,7 +353,7 @@ export class Application {
         const results = await this.#pluginManager.invoke(ep.state.update, currentState, { result: 'full' });
         this.#checkForStateChangeErrors(results);
       } finally {
-        this.#isUpdatingState = false;
+        this.#endPropagation();
       }
       await this.#flushScheduledStateChanges();
       return currentState;
@@ -320,7 +369,7 @@ export class Application {
       this.#currentState = newState;
       stateToReturn = newState;
     } finally {
-      this.#isUpdatingState = false;
+      this.#endPropagation();
     }
 
     await this.#flushScheduledStateChanges();

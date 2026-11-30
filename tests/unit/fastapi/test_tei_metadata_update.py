@@ -198,6 +198,43 @@ class TestUpdatePdfMetadataFromTei(unittest.TestCase):
         self.assertFalse(result)
         self.mock_file_repo.update_file.assert_not_called()
 
+    def test_no_update_when_metadata_unchanged(self):
+        """Skip the update and return False when the PDF already has the extracted values."""
+        tei_metadata = {'doc_metadata': {'title': 'Research Paper', 'date': '2023'}}
+        self.mock_pdf_file.doc_metadata = {'title': 'Research Paper', 'authors': None, 'date': '2023', 'journal': None, 'publisher': None, 'url': None}
+        self.mock_pdf_file.label = '(2023) Research Paper'
+        self.mock_pdf_file.doc_collections = ['col1']
+
+        result = update_pdf_metadata_from_tei(
+            self.mock_pdf_file,
+            tei_metadata,
+            self.mock_file_repo,
+            self.mock_logger,
+            doc_collections=['col1']
+        )
+
+        self.assertFalse(result)
+        self.mock_file_repo.update_file.assert_not_called()
+
+    def test_update_only_changed_fields(self):
+        """Only the fields that differ from the stored values are written."""
+        tei_metadata = {'doc_metadata': {'title': 'Research Paper', 'date': '2023'}}
+        self.mock_pdf_file.doc_metadata = {'title': 'Research Paper', 'authors': None, 'date': '2023', 'journal': None, 'publisher': None, 'url': None}
+        self.mock_pdf_file.label = '(2023) Research Paper'
+        self.mock_pdf_file.doc_collections = ['col1']
+
+        result = update_pdf_metadata_from_tei(
+            self.mock_pdf_file,
+            tei_metadata,
+            self.mock_file_repo,
+            self.mock_logger,
+            doc_collections=['col1', 'col2']
+        )
+
+        self.assertTrue(result)
+        file_update = self.mock_file_repo.update_file.call_args[0][1]
+        self.assertEqual(file_update.model_fields_set, {'doc_collections'})
+
     def test_handles_update_failure_gracefully(self):
         """Handle update failure gracefully."""
         self.mock_file_repo.update_file.side_effect = Exception("Database error")

@@ -79,6 +79,11 @@ def list_files(
 
     logger.debug(f"Found {len(all_files)} total files")
 
+    # The only PDF of a document in the list is its canonical PDF (see `listed_file_sql`).
+    # Both lookups replace per-document queries, which made the request take many seconds.
+    canonical_pdfs = {f.doc_id: f for f in all_files if f.file_type == 'pdf'}
+    document_pdfs = repo.get_all_document_pdfs()
+
     # Group files by doc_id
     documents_map: Dict[str, DocumentGroupModel] = {}
 
@@ -88,7 +93,7 @@ def list_files(
         # Initialize document group if not exists
         if doc_id not in documents_map:
             # Get PDF file for this document to get collections/metadata
-            pdf_file = repo.get_pdf_for_document(doc_id)
+            pdf_file = canonical_pdfs.get(doc_id)
 
             if pdf_file:
                 # Normal case: document has a PDF source
@@ -99,7 +104,7 @@ def list_files(
                     doc_metadata=pdf_file.doc_metadata or {},
                     source=source_item,
                     artifacts=[],
-                    pdfs=[_build_file_item(pdf) for pdf in repo.get_document_pdfs(doc_id)],
+                    pdfs=[_build_file_item(pdf) for pdf in document_pdfs.get(doc_id, [])],
                 )
             else:
                 # Standalone file case (e.g., RNG schema) - file is its own source

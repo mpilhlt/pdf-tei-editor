@@ -15,9 +15,11 @@ from pathlib import Path
 from unittest import mock
 
 import pikepdf
+from fastapi_jobqueue import JobCancelled
 
 from fastapi_app.lib.llm.base import LLMProviderError
 from fastapi_app.lib.ocr import llm_correction
+from fastapi_app.lib.ocr import progress as ocr_progress
 from fastapi_app.lib.ocr.line_review import LineCorrection, build_user_prompt, letters_similar
 from fastapi_app.lib.ocr.llm_correction import (
     REASON_FEW_LETTERS,
@@ -88,6 +90,20 @@ def words(path: Path, page: int) -> list[str]:
     """The words of the text layer of a page of `path`."""
     with pikepdf.open(path) as pdf:
         return [w.text for w in read_text_layer(pdf)[page].words]
+
+
+class HangingProvider:
+    """A provider whose answer never comes, like a slow model."""
+
+    def __init__(self) -> None:
+        self.called = asyncio.Event()
+
+    async def chat_completion(
+        self, model_id: str, system_prompt: str, user_prompt: str, temperature: float = 0.2
+    ) -> str | None:
+        self.called.set()
+        await asyncio.sleep(3600)
+        return None
 
 
 class CorrectTextLayerTest(unittest.TestCase):
@@ -188,6 +204,29 @@ class CorrectTextLayerTest(unittest.TestCase):
         self.assertEqual([c.new for c in run.corrections], ["Regel12)."])
         self.assertIn("Regel12).", words(path, 0))
         self.assertIn("Regel’).", words(path, 2))
+
+    def test_cancel_stops_waiting_for_the_model(self) -> None:
+        path = self.make_pdf()
+        before = path.read_bytes()
+        provider = HangingProvider()
+        cancelled = False
+
+        def check_cancelled() -> None:
+            if cancelled:
+                raise JobCancelled()
+
+        async def run() -> None:
+            nonlocal cancelled
+            with ocr_progress.progress_reporter(lambda **fields: None, check_cancelled):
+                task = asyncio.ensure_future(correct_text_layer(path, provider, "m", ["de"], 0.7, 50))  # type: ignore[arg-type]
+                await asyncio.wait_for(provider.called.wait(), 5)
+                cancelled = True
+                await asyncio.wait_for(task, 5)
+
+        with mock.patch.object(llm_correction, "pages_needing_review", return_value=[0]), mock.patch.object(ocr_progress, "CANCEL_POLL_INTERVAL", 0.01):
+            with self.assertRaises(JobCancelled):
+                asyncio.run(run())
+        self.assertEqual(path.read_bytes(), before)
 
     def test_page_patch_failure_skipped(self) -> None:
         path = self.make_pdf(fixture_pages=2)

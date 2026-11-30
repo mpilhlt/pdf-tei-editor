@@ -121,7 +121,7 @@ test.describe('Jobs progress widgets', () => {
     }
   });
 
-  test('error is notified', async ({ page }) => {
+  test('error is reported in a dialog', async ({ page }) => {
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
     try {
@@ -129,7 +129,7 @@ test.describe('Jobs progress widgets', () => {
       await waitForTestMessage(consoleLogs, 'JOBS_SUBSCRIBED', 15000);
       const jobId = await submitProgressJob(page, { steps: 2, delay_ms: 200, fail: true });
 
-      await expect(page.locator('sl-alert[variant="danger"]')).toContainText('Test failure', { timeout: 15000 });
+      await expect(page.locator('sl-dialog[name="dialog"][open]')).toContainText('Test failure', { timeout: 15000 });
       await expect(widget(page, jobId)).toHaveCount(0, { timeout: 10000 });
     } finally {
       stopErrorMonitoring();

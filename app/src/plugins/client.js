@@ -299,7 +299,7 @@ async function callApi(endpoint, method = 'GET', body = null, retryAttempts = 3,
         if (response.status && String(response.status)[0] === '4') {
           throw new ApiError(message, response.status, detail);
         }
-        throw new ServerError(message);
+        throw new ServerError(message, response.status);
     }
   }
 

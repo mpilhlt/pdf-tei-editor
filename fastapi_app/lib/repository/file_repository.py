@@ -15,7 +15,7 @@ All queries filter deleted = 0 by default unless explicitly requesting deleted f
 import json
 import re
 import sqlite3
-from typing import Optional, List
+from typing import Dict, Optional, List
 from datetime import datetime
 from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.storage.storage_references import StorageReferenceManager
@@ -37,12 +37,16 @@ def canonical_pdf_sql(doc_id_sql: str) -> str:
     SQL expression for the stable_id of the canonical PDF of a document: the PDF of its most
     recently changed gold version, else its most recently created PDF (non-deleted ones first).
 
+    The unary `+` on `is_gold_standard` keeps SQLite from searching the gold versions of all
+    documents through `idx_is_gold` instead of the versions of this document through
+    `idx_doc_id_type`, which made listing all files quadratic in the number of documents.
+
     Args:
         doc_id_sql: SQL expression for the doc_id, e.g. a column of the outer query
     """
     return f"""COALESCE(
         (SELECT g.pdf_stable_id FROM files g
-         WHERE g.doc_id = {doc_id_sql} AND g.file_type = 'tei' AND g.is_gold_standard = 1
+         WHERE g.doc_id = {doc_id_sql} AND g.file_type = 'tei' AND +g.is_gold_standard = 1
            AND g.deleted = 0 AND g.pdf_stable_id IS NOT NULL
          ORDER BY g.updated_at DESC, g.rowid DESC LIMIT 1),
         (SELECT p.stable_id FROM files p
@@ -828,6 +832,24 @@ class FileRepository:
                 (doc_id,),
             ).fetchall()
         return [self._row_to_model(row) for row in rows]
+
+    def get_all_document_pdfs(self) -> Dict[str, List[FileMetadata]]:
+        """
+        Get the non-deleted PDFs of all documents in one query, as `get_document_pdfs` returns
+        them for one document.
+
+        Returns:
+            Dict mapping doc_id to the document's PDFs, oldest first
+        """
+        with self.db.get_connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM files WHERE file_type = 'pdf' AND deleted = 0 ORDER BY created_at, rowid"
+            ).fetchall()
+        pdfs: Dict[str, List[FileMetadata]] = {}
+        for row in rows:
+            pdf = self._row_to_model(row)
+            pdfs.setdefault(pdf.doc_id, []).append(pdf)
+        return pdfs
 
     def create_pdf_version(
         self,

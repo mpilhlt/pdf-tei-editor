@@ -21,8 +21,15 @@
  * reviewed. A resume is discarded if the XML of the document is no longer the one reviewed
  * (`xml_file_id`, its content hash).
  *
+ * A page window whose request fails for a passing reason (the model does not answer in time, the
+ * provider or a proxy fails, the network is down) is requested again after the delays of
+ * {@link OcrReviewPlugin#retryDelays}, then page by page. Pages that still fail are skipped and
+ * named when the review ends, so that one slow answer does not lose the run. The run stops after
+ * {@link MAX_FAILED_WINDOWS_IN_A_ROW} windows failed in a row, since the provider is then likely
+ * down. Errors that a retry does not fix (4xx: no access, no key, rate limit) stop it at once.
+ *
  * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { Job } from '../modules/api-client-v1.js'
+ * @import { Job, OcrReviewRequest, OcrReviewResponse } from '../modules/api-client-v1.js'
  * @import { JobRun } from '../modules/job-client.js'
  * @import { JobResumeContribution } from './jobs.js'
  * @import { SlMenuItem } from '../ui.js'
@@ -54,6 +61,9 @@ const JOB_TYPE = 'ocr.llm-review'
 /** Milliseconds a resumed review waits for the reviewed document to be loaded */
 const RESUME_LOAD_TIMEOUT = 20000
 
+/** Page windows that may fail one after another before the review stops */
+const MAX_FAILED_WINDOWS_IN_A_ROW = 3
+
 /**
  * The parameters of an `ocr.llm-review` job. The XML is not among them: it is read from the
  * editor, also when the job is resumed.
@@ -71,6 +81,9 @@ const RESUME_LOAD_TIMEOUT = 20000
  * @typedef {Object} OcrReviewWindowResult
  * @property {Finding[]} findings
  * @property {number} [window_count]
+ * @property {number[]} [skipped_pages] - The pages (1-based) that could not be reviewed
+ * @property {boolean} [skipped] - Whether (part of) the window could not be reviewed
+ * @property {string} [error] - Why, if pages were skipped
  */
 
 /** A page window of a review failed */
@@ -103,6 +116,16 @@ const TOOLTIP = 'The language model suggests corrections in the TEI document, wh
 
 /** Added to the tooltip when the document has no layout */
 const NO_DOCUMENT_MESSAGE = 'Requires an open TEI document with a line layout.'
+
+/**
+ * "Page 5" or "Pages 5, 6", for the messages about skipped pages.
+ * @param {number[]} pages - 1-based page numbers
+ * @returns {string}
+ */
+function pageList(pages) {
+  const sorted = [...new Set(pages)].sort((a, b) => a - b)
+  return `${sorted.length === 1 ? 'Page' : 'Pages'} ${sorted.join(', ')}`
+}
 
 /**
  * Escape text for use in the dialog's HTML message.
@@ -153,6 +176,14 @@ class OcrReviewPlugin extends Plugin {
 
   /** True while a review runs */
   #busy = false
+
+  /**
+   * Milliseconds to wait before each repeated request of a page window that failed for a passing
+   * reason; a window is requested `retryDelays.length + 1` times, then page by page (each page
+   * twice). Tests shorten them.
+   * @type {number[]}
+   */
+  retryDelays = [10000, 30000]
 
   /**
    * The fix shown in the merge view: the document it was proposed for, its text before and the
@@ -586,6 +617,15 @@ class OcrReviewPlugin extends Plugin {
     let count = 0
     /** @type {number[]} */
     let pages = []
+    /** @type {number[]} The pages (1-based) that could not be reviewed */
+    const skippedPages = []
+    /** @type {number[]} The page windows (1-based) that could not be reviewed, if their pages are unknown */
+    const skippedWindows = []
+    let lastError = ''
+    const skippedText = () => [
+      skippedPages.length ? pageList(skippedPages) : '',
+      skippedWindows.length ? `Page window${skippedWindows.length === 1 ? '' : 's'} ${skippedWindows.join(', ')}` : ''
+    ].filter(Boolean).join(' and ')
 
     /**
      * The body of the job.
@@ -596,6 +636,10 @@ class OcrReviewPlugin extends Plugin {
       const plan = await this.#client.apiClient.ocrLlmReviewPlan({ stable_id: stableId, xml, ...scoped })
       total = plan.window_count
       pages = plan.pages ?? []
+      const windows = plan.windows ?? []
+      /** @type {Omit<OcrReviewRequest, 'window_index'>} */
+      const request = { stable_id: stableId, xml, ...scoped, provider_id: params.provider_id, model_id: params.model_id }
+      let failedInARow = 0
       for (let index = 0; index < total; index++) {
         // a review of another document is stopped
         if (documentChanged()) throw new JobCancelledError()
@@ -603,17 +647,25 @@ class OcrReviewPlugin extends Plugin {
         /** @type {OcrReviewWindowResult} */
         let result
         try {
-          result = await run.step(`window-${index}`, async () => {
-            const response = await this.#client.apiClient.ocrLlmReview({
-              stable_id: stableId, xml, ...scoped, provider_id: params.provider_id, model_id: params.model_id, window_index: index
-            })
-            return { findings: response.findings, window_count: response.window_count }
-          })
+          result = await run.step(`window-${index}`, () => this.#reviewWindow(run, request, index, total, windows[index] ?? [], heading))
         } catch (error) {
           throw new ReviewWindowError(error, index)
         }
         total = result.window_count ?? total
         windowsDone = index + 1
+        if (result.skipped) {
+          const failedPages = result.skipped_pages ?? []
+          if (failedPages.length) skippedPages.push(...failedPages)
+          else skippedWindows.push(index + 1)
+          lastError = result.error ?? lastError
+          // a window of which only some pages failed shows that the model answers
+          failedInARow = failedPages.length && failedPages.length < (windows[index]?.length ?? 1) ? 0 : failedInARow + 1
+          if (failedInARow >= MAX_FAILED_WINDOWS_IN_A_ROW) {
+            throw new ReviewWindowError(new Error(`the model failed on ${failedInARow} page windows in a row (${lastError})`), index)
+          }
+        } else {
+          failedInARow = 0
+        }
         // findings of another document must not attach to the one now open
         if (documentChanged()) throw new JobCancelledError()
         // the findings of the previous review are replaced by those of this one
@@ -636,8 +688,9 @@ class OcrReviewPlugin extends Plugin {
         notify(`Review cancelled after ${windowsDone} of ${total} page windows; ${count} possible OCR error(s) so far.`, 'warning', 'exclamation-triangle')
         testLog('OCR_REVIEW_CANCELLED', { windows: windowsDone, findings: count })
       } else if (error instanceof ReviewWindowError) {
-        notify(`Finding OCR errors failed in page window ${error.index + 1} of ${total}: ${error.message}. ${count} possible error(s) found before.`, 'danger', 'exclamation-octagon', 10000)
-        testLog('OCR_REVIEW_FAILED', { window: error.index + 1, message: error.message, findings: count })
+        const skipped = skippedText() ? ` ${skippedText()} could not be reviewed.` : ''
+        this.getDependency('dialog').error(`Finding OCR errors failed in page window ${error.index + 1} of ${total}: ${error.message}. ${count} possible error(s) found before.${skipped}`)
+        testLog('OCR_REVIEW_FAILED', { window: error.index + 1, message: error.message, findings: count, skippedPages, skippedWindows })
       } else {
         this.#fail(error)
       }
@@ -656,11 +709,106 @@ class OcrReviewPlugin extends Plugin {
     notify(
       count
         ? `Found ${count} possible OCR error${count === 1 ? '' : 's'}. Accept the ones you agree with, then ${writeHint}.`
-        : 'No OCR errors found.',
+        : skippedText() ? 'No OCR errors found on the reviewed pages.' : 'No OCR errors found.',
       count ? 'primary' : 'success',
       count ? 'info-circle' : 'check-circle'
     )
-    testLog('OCR_REVIEW_DONE', { findings: count, windows: windowsDone })
+    if (skippedText()) {
+      const again = xpath ? 'run the review again' : 'review a node on these pages in focus mode'
+      notify(
+        `${skippedText()} could not be reviewed: ${lastError}. To try again, ${again}.`,
+        'warning', 'exclamation-triangle', 30000
+      )
+    }
+    testLog('OCR_REVIEW_DONE', { findings: count, windows: windowsDone, skippedPages, skippedWindows })
+  }
+
+  /**
+   * Review a page window. A request that fails for a passing reason is repeated after the delays
+   * of {@link OcrReviewPlugin#retryDelays}; if it still fails, the pages of the window are
+   * reviewed one by one, and those that fail too are returned as skipped.
+   * @param {JobRun} run - Reports the retries; throws {@link JobCancelledError} on a cancel
+   * @param {Omit<OcrReviewRequest, 'window_index'>} request
+   * @param {number} index - The 0-based index of the window
+   * @param {number} total - The number of windows
+   * @param {number[]} windowPages - The 0-based PDF page indices of the window (from the plan)
+   * @param {string} heading - The phase of the progress reports
+   * @returns {Promise<OcrReviewWindowResult>}
+   * @throws {Error} the error of a request that a retry does not fix
+   */
+  async #reviewWindow(run, request, index, total, windowPages, heading) {
+    const api = this.#client.apiClient
+    const where = `page window ${index + 1} of ${total}`
+    let error = await this.#attempt(run, heading, where, this.retryDelays, () => api.ocrLlmReview({ ...request, window_index: index }))
+    if (!(error instanceof Error)) return { findings: error.findings, window_count: error.window_count }
+    const pageCount = Math.max(windowPages.length, 1)
+    // a window of one page is not split
+    if (pageCount === 1) {
+      return { findings: [], skipped: true, skipped_pages: windowPages.map(p => p + 1), error: error.message }
+    }
+    /** @type {Finding[]} */
+    const findings = []
+    /** @type {number[]} */
+    const skipped = []
+    let windowCount = total
+    for (let page = 0; page < pageCount; page++) {
+      const pageNumber = windowPages[page] + 1
+      const result = await this.#attempt(run, heading, `page ${pageNumber} (${where})`, this.retryDelays.slice(0, 1), () => api.ocrLlmReview({ ...request, window_index: index, page }))
+      if (result instanceof Error) {
+        error = result
+        skipped.push(pageNumber)
+        continue
+      }
+      // the display numbers the findings anew when it appends them
+      findings.push(...result.findings)
+      windowCount = result.window_count
+    }
+    return skipped.length
+      ? { findings, window_count: windowCount, skipped: true, skipped_pages: skipped, error: error.message }
+      : { findings, window_count: windowCount }
+  }
+
+  /**
+   * Send a review request, repeating it after each of `delays` while it fails for a passing reason.
+   * @param {JobRun} run
+   * @param {string} heading - The phase of the progress reports
+   * @param {string} where - What is reviewed, for the progress reports
+   * @param {number[]} delays - Milliseconds to wait before each repetition
+   * @param {() => Promise<OcrReviewResponse>} send
+   * @returns {Promise<OcrReviewResponse|Error>} The response, or the error of the last attempt
+   * @throws {Error} an error that a repetition does not fix, or {@link JobCancelledError}
+   */
+  async #attempt(run, heading, where, delays, send) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await send()
+      } catch (error) {
+        if (!this.#isPassing(error)) throw error
+        const message = /** @type {Error} */ (error).message
+        this.getDependency('logger').warn(`OCR review of ${where} failed: ${message}`)
+        testLog('OCR_REVIEW_RETRY', { where, attempt, message })
+        if (attempt >= delays.length) return /** @type {Error} */ (error)
+        const seconds = Math.round(delays[attempt] / 1000)
+        // reporting also stops the run if it was cancelled meanwhile
+        await run.report({ phase: `${heading}: ${where} failed, trying again in ${seconds} s` })
+        await new Promise(resolve => setTimeout(resolve, delays[attempt]))
+        await run.report({ phase: `${heading}: trying ${where} again` })
+      }
+    }
+  }
+
+  /**
+   * Whether a review request failed for a reason that may pass: a 5xx response (the model did
+   * not answer in time, the provider failed, a proxy timed out) or a network error. A 4xx response
+   * (no access, no key, rate limit, invalid request) fails again.
+   * @param {unknown} error
+   * @returns {boolean}
+   */
+  #isPassing(error) {
+    const { ApiError, ConnectionError } = this.#client
+    if (error instanceof JobCancelledError) return false
+    if (error instanceof ConnectionError) return true
+    return error instanceof Error && !(error instanceof ApiError)
   }
 
   /**
@@ -669,7 +817,7 @@ class OcrReviewPlugin extends Plugin {
    */
   #fail(error) {
     const message = error?.message ?? String(error)
-    notify(`Finding OCR errors failed: ${message}`, 'danger', 'exclamation-octagon', 10000)
+    this.getDependency('dialog').error(`Finding OCR errors failed: ${message}`)
     testLog('OCR_REVIEW_FAILED', { message })
   }
 }

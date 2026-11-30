@@ -17,7 +17,10 @@ tests/
 ## Quick Commands
 
 ```bash
-# Run tests for changed files only (use this most often)
+# Before pushing: run the tests for the branch's changes against devel (CI runs all tests)
+npm run test:changed -- $(git diff --name-only origin/devel...HEAD)
+
+# Run tests for uncommitted changes only
 npm run test:changed
 
 # Check which tests would run without executing them

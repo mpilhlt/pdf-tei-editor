@@ -21,6 +21,7 @@ Instances can also run from a git checkout as a systemd service, see [Git Checko
 `scripts/deploy/deploy.js` provides a simplified deployment interface using `.env` files:
 
 ```bash
+# .env.deploy.example.org is a copy of env-templates/deploy.example.org.env
 npm run deploy .env.deploy.example.org
 # Executes: node scripts/deploy/deploy.js .env.deploy.example.org
 ```
@@ -318,7 +319,7 @@ npm run container:start -- \
   --no-detach  # Run in foreground for debugging
 
 # 3. Test with deployment wrapper
-npm run deploy .env.deploy.demo.localhost
+npm run deploy env-templates/deploy.demo.localhost.env
 ```
 
 ### Production Release
