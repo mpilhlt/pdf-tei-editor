@@ -530,6 +530,7 @@
  * @typedef {Object} OcrReviewPlanResponse
  * @property {number} window_count - Number of windows; request each `window_index` below it in turn
  * @property {Array<number>=} pages - The pages of the windows (0-based page indices of the PDF); with a scope, the pages the node lies on
+ * @property {Array<Array<number>>=} windows - The pages of each window (0-based page indices of the PDF)
  */
 
 /**
@@ -540,6 +541,7 @@
  * @property {string} provider_id - Id of the LLM provider
  * @property {string} model_id - Id of the model
  * @property {number=} window_index - Index of the page window to review (0-based, default 0)
+ * @property {number|null=} page - Review only this page of the window (0-based within the window), e.g. after the whole window failed
  * @property {string|null=} scope - Raw XML of a node of `xml` to review instead of the whole text
  */
 
@@ -2681,9 +2683,10 @@ export class ApiClientV1 {
   }
 
   /**
-   * Review one page window of a zone document for OCR errors with an LLM. Rejected with 422 (no
-   * line layout, invalid window), 404 (unknown provider), 428 (the provider needs a secret),
-   * 403 (model not permitted), 429 (rate limit) or 502 (provider failure, unusable answer).
+   * Review one page window (or one page of it) of a zone document for OCR errors with an LLM.
+   * Rejected with 422 (no line layout, invalid window or page), 404 (unknown provider), 428 (the
+   * provider needs a secret), 403 (model not permitted), 429 (rate limit) or 502 (provider
+   * failure, unusable answer, no answer within `ocr.llm-review.window-timeout` seconds).
    *
    * @param {OcrReviewRequest} requestBody
    * @returns {Promise<OcrReviewResponse>}
