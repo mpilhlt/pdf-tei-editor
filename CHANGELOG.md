@@ -2,6 +2,13 @@
 
 Maintained automatically by [semantic-release](https://github.com/semantic-release/semantic-release) from Conventional Commit messages. Releases up to and including **v0.57.2** are listed only on the [GitHub Releases page](https://github.com/mpilhlt/pdf-tei-editor/releases).
 
+## [0.92.2](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.92.1...v0.92.2) (2026-11-30)
+
+### Bug Fixes
+
+* **ocr:** keep the OCR LLM review going when the model does not answer ([e5bebc0](https://github.com/mpilhlt/pdf-tei-editor/commit/e5bebc020a449e0fb4fb5dc6a6303acfe9428897))
+* **ocr:** plain digits for footnote numbers in LLM OCR corrections ([7a2c907](https://github.com/mpilhlt/pdf-tei-editor/commit/7a2c9071aaf84fcef2c43aa336343032951f638f))
+
 ## [0.92.1](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.92.0...v0.92.1) (2026-11-30)
 
 ### Bug Fixes
