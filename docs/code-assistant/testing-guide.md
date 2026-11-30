@@ -17,7 +17,7 @@ tests/
 ## Quick Commands
 
 ```bash
-# Before pushing: run the tests for the branch's changes against devel (what the PR's CI job runs)
+# Before pushing: run the tests for the branch's changes against devel (CI runs all tests)
 npm run test:changed -- $(git diff --name-only origin/devel...HEAD)
 
 # Run tests for uncommitted changes only

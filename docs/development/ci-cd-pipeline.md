@@ -17,17 +17,17 @@ The project uses GitHub Actions for continuous integration and deployment. The p
 
 | Event Type | Test Strategy | Environment |
 | --- | --- | --- |
-| PR to main/devel | Smart testing (changed files only) | Native or container (based on test type) |
-| PR to main/devel | Whole unit and API suites without plugins (`core-without-plugins`) | Native |
-| PR to main/devel | Whole E2E suite without plugins (`core-without-plugins`) | Container |
+| PR to main/devel | Whole unit, API and E2E suites with all plugins (`test`) | Container |
+| PR to main/devel | Whole unit, API and E2E suites without plugins (`core-without-plugins`) | Native (unit, API), container (E2E) |
 | Other pushes | No tests run | N/A |
 
 **Test Execution:**
 
-1. Analyzes changed files to determine which tests to run
-2. For unit/API tests: Runs natively (faster)
-3. For E2E tests: Builds Docker container and runs tests inside
-4. Comments on PRs with test results (success/failure)
+1. Builds the CI Docker image (`target: ci`)
+2. Runs all tests in it (`docker/entrypoint-ci.sh` without arguments runs `tests/smart-test-runner.js --all`)
+3. Comments on PRs with test results (success/failure)
+
+PRs into `devel` run the same suites as `devel -> main` PRs, so that the release PR does not fail on changes that already landed on `devel`. Locally, code assistants run only the tests for changed code (`npm run test:changed`, see [CLAUDE.md](../../CLAUDE.md)).
 
 **With all plugins**: the main test job and the CI container install the first-party plugins from [pte-plugins](https://github.com/mpilhlt/pte-plugins) with `uv sync --all-extras` (versions pinned in `uv.lock`), so the suites also check that the plugins still load. The plugins' own tests run in the CI of that repository, against core's `devel` branch.
 
@@ -147,7 +147,7 @@ The PR is opened with a fine-grained personal access token (secret `PDF_TEI_EDIT
 
 ```mermaid
 graph TD
-    A[Open PR: devel -> main] --> B[pr-tests.yml: full smart test suite]
+    A[Open PR: devel -> main] --> B[pr-tests.yml: full test suite]
     B --> C[release-preview job comments pending version]
     C --> D{Reviewer merges as a MERGE COMMIT}
     D --> E[push to main triggers release.yml]
@@ -178,19 +178,14 @@ graph TD
 ```mermaid
 graph TD
     A[PR Created/Updated] --> B[Tests Workflow]
-    B --> C[Analyze Changed Files]
-    C --> D{Tests Needed?}
-    D -->|Yes| E{E2E Required?}
-    D -->|No| F[Comment: No Tests Needed]
-    E -->|Yes| G[Run in Container]
-    E -->|No| H[Run Natively]
-    G --> I[Comment Results]
-    H --> I
+    B --> C[test: build CI image, run all suites with plugins]
+    B --> D[core-without-plugins: run all suites without plugins]
+    C --> E[Comment Results]
 ```
 
-1. Tests workflow analyzes changed files
-2. Runs only relevant tests (smart testing)
-3. Comments on PR with results
+1. `test` runs the whole unit, API and E2E suites with all first-party plugins
+2. `core-without-plugins` runs them with `fastapi_app/plugins/` emptied
+3. `test` comments on the PR with its result
 
 ### For Branch Pushes (to `main`)
 
@@ -203,13 +198,12 @@ If no commit since the last tag bumps the version, the run is a no-op.
 
 ## Test Filtering
 
-The test workflow uses smart filtering to minimize test execution time:
+CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tests/smart-test-runner.js) (`npm run test:changed`) is for local runs:
 
-- **Changed file analysis**: Uses `git diff` to identify modified files
-- **Test mapping**: [tests/smart-test-runner.js](../../tests/smart-test-runner.js) maps files to tests
-- **Always-run tests**: Some tests (marked with `alwaysRun: true`) run on every PR
+- **Changed file analysis**: Uses `git diff` to identify modified files, or takes them as arguments
+- **Test mapping**: maps files to the tests that cover them
+- **Always-run tests**: Some tests (marked with `alwaysRun: true`) run for any change
 - **Dependency changes**: a change to `pyproject.toml` or `uv.lock` selects all tests, since it can break any part of the app but matches no import
-- **E2E detection**: Automatically switches to container mode if E2E tests are needed
 
 ## Key Configuration
 
@@ -222,7 +216,7 @@ The test workflow uses smart filtering to minimize test execution time:
 
 ### Timeouts
 
-- `test` job: 60 minutes maximum (PRs to `main` run the whole E2E suite)
+- `test` job: 60 minutes maximum
 - `core-without-plugins` job: 45 minutes maximum
 
 ### Caching
@@ -244,7 +238,7 @@ The test workflow uses smart filtering to minimize test execution time:
 
 1. **Read this document** to understand current pipeline structure
 2. **Test locally** using the npm scripts that mirror CI behavior:
-   - `npm run test:changed` - Mirrors PR test logic
+   - `npm run test:changed` - Runs the tests for changed files
    - `npm run test:container` - Mirrors tag/E2E test logic
 3. **Consider impact** on release and deployment workflows
 
