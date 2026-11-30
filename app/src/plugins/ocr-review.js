@@ -636,7 +636,7 @@ class OcrReviewPlugin extends Plugin {
         notify(`Review cancelled after ${windowsDone} of ${total} page windows; ${count} possible OCR error(s) so far.`, 'warning', 'exclamation-triangle')
         testLog('OCR_REVIEW_CANCELLED', { windows: windowsDone, findings: count })
       } else if (error instanceof ReviewWindowError) {
-        notify(`Finding OCR errors failed in page window ${error.index + 1} of ${total}: ${error.message}. ${count} possible error(s) found before.`, 'danger', 'exclamation-octagon', 10000)
+        this.getDependency('dialog').error(`Finding OCR errors failed in page window ${error.index + 1} of ${total}: ${error.message}. ${count} possible error(s) found before.`)
         testLog('OCR_REVIEW_FAILED', { window: error.index + 1, message: error.message, findings: count })
       } else {
         this.#fail(error)
@@ -669,7 +669,7 @@ class OcrReviewPlugin extends Plugin {
    */
   #fail(error) {
     const message = error?.message ?? String(error)
-    notify(`Finding OCR errors failed: ${message}`, 'danger', 'exclamation-octagon', 10000)
+    this.getDependency('dialog').error(`Finding OCR errors failed: ${message}`)
     testLog('OCR_REVIEW_FAILED', { message })
   }
 }
