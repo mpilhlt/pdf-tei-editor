@@ -170,6 +170,7 @@ class OcrReviewPlanResponse(BaseModel):
 
     window_count: int = Field(..., description="Number of windows; request each `window_index` below it in turn")
     pages: list[int] = Field(default_factory=list, description="The pages of the windows (0-based page indices of the PDF); with a scope, the pages the node lies on")
+    windows: list[list[int]] = Field(default_factory=list, description="The pages of each window (0-based page indices of the PDF)")
 
 
 class OcrReviewRequest(BaseModel):
@@ -180,6 +181,7 @@ class OcrReviewRequest(BaseModel):
     provider_id: str = Field(..., min_length=1, description="Id of the LLM provider")
     model_id: str = Field(..., min_length=1, description="Id of the model")
     window_index: int = Field(0, description="Index of the page window to review (0-based)")
+    page: Optional[int] = Field(None, description="Review only this page of the window (0-based within the window), e.g. after the whole window failed")
     scope: Optional[str] = Field(None, description="Raw XML of a node of `xml` to review instead of the whole text")
 
 
