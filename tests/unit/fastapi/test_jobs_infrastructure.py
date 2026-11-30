@@ -190,6 +190,15 @@ class JobsTestCase(unittest.TestCase):
     def lock_of(self, stable_id: str) -> locking.LockStatus:
         return check_lock(stable_id, "other-session", self.db_dir, logger)
 
+    def wait_for_unlock(self, stable_id: str, timeout: float = 5.0) -> locking.LockStatus:
+        """The job queue writes the finished status before it releases the resources, so a client can see the status while the lock is still held for a moment."""
+        deadline = time.monotonic() + timeout
+        lock = self.lock_of(stable_id)
+        while lock["is_locked"] and time.monotonic() < deadline:
+            time.sleep(0.02)
+            lock = self.lock_of(stable_id)
+        return lock
+
 
 class TestJobsInfrastructure(JobsTestCase):
     def test_submit_and_finish_test_progress(self) -> None:
@@ -257,7 +266,7 @@ class TestJobsInfrastructure(JobsTestCase):
                     else:
                         finished = self.wait_for(client, job["id"], ("done", "error", "cancelled"))
                     self.assertEqual(finished["status"], expected)
-                    self.assertEqual(self.lock_of(stable_id), {"is_locked": False, "locked_by": None})
+                    self.assertEqual(self.wait_for_unlock(stable_id), {"is_locked": False, "locked_by": None})
 
     def test_lock_renewed_past_timeout(self) -> None:
         # The lock timestamps have a resolution of one second, so the timeout is 2 s rather than 1 s:

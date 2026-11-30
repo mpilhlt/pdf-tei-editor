@@ -37,7 +37,7 @@ from fastapi_app.lib.ocr.line_review import (
     review_lines_window,
 )
 from fastapi_app.lib.ocr.page_images import render_page_images
-from fastapi_app.lib.ocr.progress import report_progress
+from fastapi_app.lib.ocr.progress import await_cancellable, report_progress
 from fastapi_app.lib.ocr.text_layer import (
     LayerLine,
     LayerPage,
@@ -442,6 +442,10 @@ async def correct_text_layer(
     Returns:
         The applied corrections, the reviewed and skipped pages, the number of corrections not applied and
         the error that stopped the pass, if any.
+
+    Raises:
+        JobCancelled: (from the progress reporter of the caller) if the run was cancelled, also while
+            a window is being reviewed; the PDF is unchanged then
     """
     run = CorrectionRun(corrections=[], pages_reviewed=[], skipped=0, error=None, max_pages=max_pages)
     try:
@@ -471,7 +475,8 @@ async def correct_text_layer(
         pages = sorted({lines[i].page for i in window})
         images = await _window_images(pdf_path, pages) if run.page_images else None
         try:
-            found, _, _ = await review_lines_window(review, index, provider, model_id, min_letter_similarity, images)
+            # a cancel must not wait until the model answers, which can take minutes
+            found, _, _ = await await_cancellable(review_lines_window(review, index, provider, model_id, min_letter_similarity, images))
         except Exception as error:  # noqa: BLE001 - keep the corrections of the windows reviewed so far
             _log_failure(f"review stopped at window {index + 1} of {total}", error, PROVIDER_ERRORS)
             run.error = f"LLM review stopped at window {index + 1} of {total}: {error}"

@@ -2,7 +2,8 @@
  * Jobs plugin: the frontend of the job queue (`/api/v1/jobs`).
  *
  * Owns the {@link JobClient} of the logged-in session and shows every unfinished job of the user
- * as a progress widget (id `job-<job id>`), with a cancel button. Failed jobs are notified unless
+ * as a progress widget (id `job-<job id>`), with a cancel button. Failed and expired jobs are
+ * reported in an error dialog unless
  * this tab waits for them through {@link JobsPlugin#wait} or runs them through
  * {@link JobsPlugin#runClientJob}, in which case the caller reports the error.
  *
@@ -23,6 +24,7 @@
 import { Plugin } from '../modules/plugin-base.js'
 import { JobClient, JobCancelledError, formatJobProgress } from '../modules/job-client.js'
 import { JobTabChannel, resumeAction } from '../modules/job-tab-channel.js'
+import { workerTicker } from '../modules/worker-ticker.js'
 import { notify } from '../modules/sl-utils.js'
 import { testLog } from '../modules/test-log.js'
 import ep from '../extension-points.js'
@@ -36,7 +38,7 @@ import ep from '../extension-points.js'
  */
 
 const UNFINISHED = ['queued', 'active', 'interrupted']
-const FINISHED_QUIETLY = ['done', 'cancelled', 'expired']
+const FINISHED_QUIETLY = ['done', 'cancelled']
 
 class JobsPlugin extends Plugin {
   /** @type {JobClient|null} */
@@ -195,7 +197,9 @@ class JobsPlugin extends Plugin {
     const client = new JobClient({
       api: this.getDependency('client').apiClient,
       feed: this.#feed,
-      sessionStorage: window.sessionStorage
+      sessionStorage: window.sessionStorage,
+      // heartbeats of client jobs must not be throttled while the tab is hidden
+      ticker: workerTicker
     })
     this.#client = client
     this.#sessionId = sessionId
@@ -324,8 +328,15 @@ class JobsPlugin extends Plugin {
     this.#finished.add(jobId)
     this.#removeWidget(jobId)
     const waited = this.#waited.delete(jobId)
-    if (event.status === 'error') {
-      if (!waited) notify(event.error?.message ?? 'The job failed', 'danger', 'exclamation-octagon')
+    if (event.status === 'error' || event.status === 'expired') {
+      // an error dialog, not a toast: the widget disappears, and a toast is easily missed
+      if (!waited) {
+        const title = this.#titles.get(event.type) ?? event.type
+        const reason = event.status === 'error'
+          ? (event.error?.message ?? 'The job failed.')
+          : (event.message ?? 'The job was interrupted and not resumed in time.')
+        this.getDependency('dialog').error(`${title}: ${reason}`)
+      }
     } else if (!FINISHED_QUIETLY.includes(event.status)) {
       this.#logger.warn(`Unknown job status "${event.status}" of job ${jobId}`)
     }

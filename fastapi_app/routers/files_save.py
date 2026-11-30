@@ -32,7 +32,7 @@ from ..lib.core.dependencies import (
 )
 from ..lib.repository.file_repository import FileRepository
 from ..lib.storage.file_storage import FileStorage
-from ..lib.core.locking import acquire_lock, release_lock
+from ..lib.core.locking import acquire_lock, release_lock, get_all_active_locks
 from ..lib.utils.revision_hash import stamp_revision_hashes
 from ..lib.utils.xml_utils import parse_untrusted_xml
 from ..lib.messages.standoff_merge import merge_foreign_standoff
@@ -319,6 +319,8 @@ async def save_file(
                     detail="This version is superseded by a newer version and cannot be changed. Save a new version to edit it."
                 )
 
+            # A lock this save newly takes shows in the other sessions' file lists
+            lock_was_held = get_all_active_locks(settings.db_dir, logger_inst).get(existing_file.stable_id) == session_id
             if not acquire_lock(existing_file.stable_id, session_id, settings.db_dir, logger_inst):
                 raise HTTPException(status_code=423, detail="Failed to acquire lock")
 
@@ -381,12 +383,15 @@ async def save_file(
                     )
                 )
 
+        # Whether the save changed what the file list shows: other sessions only need to reload it then
+            metadata_changed = not lock_was_held or label != existing_file.label or tei_status != existing_file.status
+
         # Update PDF metadata from TEI (only for gold standard files)
             if existing_file.is_gold_standard and tei_metadata:
                 pdf_file = file_repo.get_pdf_for_document(doc_id)
                 if pdf_file:
                     from ..lib.utils.tei_utils import update_pdf_metadata_from_tei
-                    update_pdf_metadata_from_tei(
+                    metadata_changed |= update_pdf_metadata_from_tei(
                         pdf_file,
                         tei_metadata,
                         file_repo,
@@ -402,7 +407,8 @@ async def save_file(
                 event_type="fileDataChanged",
                 data={
                     "reason": "file_saved",
-                    "stable_id": existing_file.stable_id
+                    "stable_id": existing_file.stable_id,
+                    "metadata_changed": metadata_changed
                 },
                 logger=logger_inst
             )

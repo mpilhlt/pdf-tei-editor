@@ -470,6 +470,49 @@ describe('Application', () => {
   });
 
   describe('State Change Prevention During Propagation', () => {
+    beforeEach(() => {
+      // A nested dispatch awaited by its own handler fails once the wait times out
+      application.stateUpdateWaitTimeout = 50;
+    });
+
+    it('should queue a concurrent state change until the running propagation ends', async () => {
+      /** @type {(v?: unknown) => void} */
+      let releaseSlowHandler = () => {};
+      const slowHandlerReached = new Promise(resolve => {
+        const plugin = {
+          name: 'slow-plugin',
+          state: {
+            update: async (state) => {
+              if (state.pdf === 'slow.pdf' && state.xml === null) {
+                resolve(undefined);
+                await new Promise(r => { releaseSlowHandler = r; });
+              }
+            }
+          }
+        };
+        application.registerPlugins([plugin]);
+      });
+      application.initializeState(mockState, { enableStatePreservation: false });
+      application.stateUpdateWaitTimeout = 5000;
+
+      const first = application.updateState({ pdf: 'slow.pdf' });
+      await slowHandlerReached;
+      assert.strictEqual(application.isStateUpdating(), true);
+
+      // Independent dispatch (e.g. a user click) while the slow handler awaits
+      const second = application.updateState({ xml: 'clicked.xml' });
+      await new Promise(r => setTimeout(r, 20));
+      assert.strictEqual(application.getCurrentState().xml, null, 'second change must wait');
+
+      releaseSlowHandler();
+      const firstState = await first;
+      const secondState = await second;
+      assert.strictEqual(firstState.pdf, 'slow.pdf');
+      assert.strictEqual(secondState.pdf, 'slow.pdf');
+      assert.strictEqual(secondState.xml, 'clicked.xml');
+      assert.strictEqual(application.isStateUpdating(), false);
+    });
+
     it('should prevent nested state changes during state update propagation', async () => {
       let nestedUpdateAttempted = false;
       

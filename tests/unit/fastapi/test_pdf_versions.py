@@ -6,6 +6,8 @@ recently changed gold version, else its most recent PDF.
 @testCovers fastapi_app/lib/repository/file_repository.py::create_pdf_version
 @testCovers fastapi_app/lib/repository/file_repository.py::get_pdf_for_document
 @testCovers fastapi_app/lib/repository/file_repository.py::get_pdf_for_file
+@testCovers fastapi_app/lib/repository/file_repository.py::get_all_document_pdfs
+@testCovers fastapi_app/lib/repository/file_repository.py::canonical_pdf_sql
 @testCovers fastapi_app/lib/repository/file_repository.py::get_unreferenced_pdfs
 @testCovers fastapi_app/lib/storage/file_gc.py::purge_unreferenced_pdfs
 """
@@ -21,7 +23,7 @@ from unittest.mock import patch
 from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.core.gc_registry import GcContext
 from fastapi_app.lib.models.models import FileCreate, FileMetadata, FileUpdate
-from fastapi_app.lib.repository.file_repository import FileRepository
+from fastapi_app.lib.repository.file_repository import FileRepository, canonical_pdf_sql
 from fastapi_app.lib.storage.file_gc import purge_deleted_files, purge_unreferenced_pdfs
 from fastapi_app.lib.storage.file_storage import FileStorage
 
@@ -136,6 +138,26 @@ class TestPdfVersions(unittest.TestCase):
         self.assertEqual(pdf_ids(self.repo.get_files_by_collection("c1")), [new.stable_id])
         self.assertEqual(pdf_ids(self.repo.get_files_by_doc_id("doc1", include_all_pdfs=True)), sorted(["pdf1", new.stable_id]))
         self.assertEqual([p.stable_id for p in self.repo.get_document_pdfs("doc1")], ["pdf1", new.stable_id])
+
+    def test_all_document_pdfs_match_the_per_document_lookup(self):
+        new = self.ocr()
+        other = self.insert(self.save(b"%PDF other", "pdf"), "pdf", doc_id="doc2", stable_id="pdf2")
+        with self.db.transaction() as conn:
+            conn.execute("UPDATE files SET deleted = 1 WHERE stable_id = ?", (other.stable_id,))
+        pdfs = self.repo.get_all_document_pdfs()
+        self.assertEqual(list(pdfs), ["doc1"])
+        self.assertEqual([p.stable_id for p in pdfs["doc1"]], [p.stable_id for p in self.repo.get_document_pdfs("doc1")])
+        self.assertEqual([p.stable_id for p in pdfs["doc1"]], ["pdf1", new.stable_id])
+
+    def test_canonical_pdf_lookup_uses_the_document_index(self):
+        # Searching the gold versions of all documents through idx_is_gold made the file list
+        # quadratic in the number of documents (#994)
+        with self.db.get_connection() as conn:
+            plan = [row[3] for row in conn.execute(f"EXPLAIN QUERY PLAN SELECT {canonical_pdf_sql('?')}", ("doc1", "doc1"))]
+        searches = [step for step in plan if step.startswith("SEARCH")]
+        self.assertEqual(len(searches), 2, plan)
+        for step in searches:
+            self.assertIn("idx_doc_id_type", step)
 
     def test_document_fields_are_shared_by_the_pdfs(self):
         new = self.ocr()

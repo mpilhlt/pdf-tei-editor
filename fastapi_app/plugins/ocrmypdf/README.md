@@ -34,7 +34,7 @@ If the setup fails (Tesseract does not report its model folder, the shared direc
 | `TESSDATA_PREFIX` | Tesseract's model folder. Normally not set: Tesseract reports its system folder. If set at startup, its folder is used as the system folder that the link folder points to. The plugin then overwrites the variable in its process with the link folder `data/plugins/ocrmypdf/tessdata/`. | Tesseract's built-in folder |
 | `LOG_DIR` | Core setting: directory of `ocr-last-run.log` | `<project root>/log` |
 | `TESSERACT_LANGS` | Docker build argument, not a runtime variable: the fast models installed as Debian packages `tesseract-ocr-<lang>` | `eng deu fra ita spa por nld lat grc ell rus pol ces` |
-| `DEPLOY_SHARED_DIR` | `.env.deploy.*` files of `scripts/deploy/container.js` (`--shared-dir`): host directory mounted at `/app/shared`, sets `SHARED_DATA_DIR` in the container | none: data directory of the instance |
+| `DEPLOY_SHARED_DIR` | deployment env files (`env-templates/deploy.*.env`) of `scripts/deploy/container.js` (`--shared-dir`): host directory mounted at `/app/shared`, sets `SHARED_DATA_DIR` in the container | none: data directory of the instance |
 
 ### `.env` template
 
@@ -54,7 +54,7 @@ If the setup fails (Tesseract does not report its model folder, the shared direc
 # TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
 ```
 
-For a container deployed with `scripts/deploy/container.js`, set `DEPLOY_SHARED_DIR=/opt/pdf-tei-editor-shared` in the `.env.deploy.*` file instead of `SHARED_DATA_DIR`.
+For a container deployed with `scripts/deploy/container.js`, set `DEPLOY_SHARED_DIR=/opt/pdf-tei-editor-shared` in the deployment env file instead of `SHARED_DATA_DIR`.
 
 ## Parameters
 
