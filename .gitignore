@@ -1,10 +1,9 @@
 # Local files, secrets and caches
 .*
-!.env.development
-!.env.production
 !.env.test
-!.env.deploy.demo.localhost
-!.env.deploy.example.org
+# Env files named *.env may hold secrets; only the templates are tracked
+*.env
+!env-templates/*.env
 !.releaserc.json
 *.pyc
 

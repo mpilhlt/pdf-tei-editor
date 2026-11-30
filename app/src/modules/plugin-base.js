@@ -196,7 +196,10 @@ export class Plugin {
 
   /**
    * Dispatch state changes through the plugin context.
-   * Must NOT be called from within an onStateUpdate handler. Use scheduleStateChange()
+   * If another propagation cycle is running (e.g. a slow plugin handler awaits the network when
+   * the user clicks), the change waits for it to end.
+   * Must NOT be called from within an onStateUpdate handler: the handler would wait for its own
+   * cycle, which fails after `Application.stateUpdateWaitTimeout`. Use scheduleStateChange()
    * when dispatching is needed after async work triggered by onStateUpdate.
    * @param {Partial<ApplicationState>} changes
    * @returns {Promise<ApplicationState>} New state after changes applied

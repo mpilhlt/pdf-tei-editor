@@ -62,6 +62,12 @@ DEFAULT_MIN_LETTER_SIMILARITY = 0.5
 
 WINDOW_PAGES = 2
 
+WINDOW_TIMEOUT_KEY = "ocr.llm-review.window-timeout"
+"""Config key of the seconds the review of one page window may take before the route gives up."""
+
+DEFAULT_WINDOW_TIMEOUT = 240
+"""Below the 300 s read timeout common for reverse proxies, so that the client gets the route's own error instead of the proxy's 504."""
+
 FIRST_WORD_NOTE = " (This changes the first word of the line, so the sync check reports the line until the corrections are written to the PDF.)"
 """Suffix of the rationale of a correction that changes the first word of its line."""
 
@@ -296,6 +302,19 @@ def findings_from_corrections(source: OcrReviewSource, corrections: Sequence[Lin
 def window_page_indices(source: OcrReviewSource, index: int) -> list[int]:
     """The 0-based PDF page indices of window `index`, in page order."""
     return sorted({page.number - 1 for page in source.windows[index]})
+
+
+def split_window(source: OcrReviewSource, index: int) -> OcrReviewSource:
+    """
+    The source with window `index` replaced by one window per page, for reviewing the pages of a
+    window that failed one by one: page `n` of the window is window `index + n` of the result.
+
+    Raises:
+        IndexError: there is no window `index`.
+    """
+    window = source.windows[index]
+    windows = source.windows[:index] + [[page] for page in window] + source.windows[index + 1 :]
+    return OcrReviewSource(source.xml, source.doc, windows, source.languages)
 
 
 async def review_window(

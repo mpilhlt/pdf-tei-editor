@@ -33,6 +33,37 @@ export class JobCancelledError extends Error {
   }
 }
 
+/** Rejection of a client job run whose lease this tab lost and could not take back */
+export class JobLeaseLostError extends Error {
+  /** @param {string} reason - Why the job could not be claimed again */
+  constructor(reason) {
+    super(`The job was interrupted and could not be continued: ${reason}`)
+    this.name = 'JobLeaseLostError'
+  }
+}
+
+/**
+ * Whether an API error is a 409 Conflict (e.g. a lease that is no longer held)
+ * @param {unknown} error
+ * @returns {boolean}
+ */
+function isConflict(error) {
+  return typeof error === 'object' && error !== null && /** @type {{statusCode?: number}} */ (error).statusCode === 409
+}
+
+/**
+ * Runs `fn` every `ms` milliseconds; returns a function that stops it. The default uses
+ * `setInterval`; the jobs plugin passes one driven by a Web Worker, whose timers are not throttled
+ * in hidden tabs.
+ * @typedef {(fn: () => void, ms: number) => () => void} Ticker
+ */
+
+/** @type {Ticker} */
+const intervalTicker = (fn, ms) => {
+  const id = setInterval(fn, ms)
+  return () => clearInterval(id)
+}
+
 /**
  * @typedef {Object} JobRun
  * @property {Job} job - The claimed job, with its saved steps
@@ -58,6 +89,7 @@ export class JobCancelledError extends Error {
  * @property {number} [pollInterval] - Milliseconds between polls while the stream is in error (default 2000)
  * @property {number} [safetyPollInterval] - Milliseconds between polls of a waited job while the stream seems fine, in case events were missed anyway (default 30000)
  * @property {number} [reconnectBase] - First reconnect delay in milliseconds, doubled up to 30 s (default 1000)
+ * @property {Ticker} [ticker] - Drives the heartbeats of client jobs (default: `setInterval`)
  */
 
 export class JobClient {
@@ -72,6 +104,8 @@ export class JobClient {
   /** @type {Set<() => void>} Functions that fetch the state of a waited job again */
   #pendingWaits = new Set()
   #reconnectBase
+  /** @type {Ticker} */
+  #ticker
   /** @type {Set<(event: JobEvent) => void>} */
   #listeners = new Set()
   /** @type {EventSource|null} */
@@ -86,7 +120,7 @@ export class JobClient {
   #types = null
 
   /** @param {JobClientOptions} options */
-  constructor({ api, feed, eventSourceFactory, sessionStorage, eventsUrl, pollInterval = 2000, safetyPollInterval = 30000, reconnectBase = 1000 }) {
+  constructor({ api, feed, eventSourceFactory, sessionStorage, eventsUrl, pollInterval = 2000, safetyPollInterval = 30000, reconnectBase = 1000, ticker = intervalTicker }) {
     if (!feed && (!eventSourceFactory || !eventsUrl)) throw new Error('JobClient needs a feed, or an eventSourceFactory and an eventsUrl')
     this.#api = api
     this.#feed = feed ?? null
@@ -97,6 +131,7 @@ export class JobClient {
     this.#safetyPollInterval = safetyPollInterval
     this.#reconnectBase = reconnectBase
     this.#reconnectDelay = reconnectBase
+    this.#ticker = ticker
   }
 
   /**
@@ -338,6 +373,11 @@ export class JobClient {
   /**
    * Run a client job: submit it (or resume `jobId`), claim it, keep its lease with heartbeats and
    * finish it with the result of `body`. Steps saved by an earlier run are not run again.
+   *
+   * If the lease expired meanwhile (the server answers 409, e.g. because a hidden tab's heartbeats
+   * were delayed and the job became `interrupted`), the job is claimed again with the same holder
+   * and the call is repeated. If that fails too (the job expired, finished or another tab took
+   * it), the run fails with {@link JobLeaseLostError}.
    * @template T
    * @param {string} type
    * @param {*} params
@@ -351,12 +391,39 @@ export class JobClient {
     const job = await this.#api.jobsClaim(submitted.id, { holder })
     const steps = { ...(job.steps ?? {}) }
     let cancelRequested = false
-    const heartbeat = setInterval(async () => {
+    /** @type {JobLeaseLostError|null} */
+    let lost = null
+
+    /**
+     * Call `fn`; if the lease was lost, claim the job again and call it once more.
+     * @template R
+     * @param {() => Promise<R>} fn
+     * @returns {Promise<R>}
+     */
+    const withLease = async (fn) => {
+      if (lost) throw lost
       try {
-        const current = await this.#api.jobsHeartbeat(job.id, { holder })
+        return await fn()
+      } catch (error) {
+        if (!isConflict(error)) throw error
+        try {
+          await this.#api.jobsClaim(job.id, { holder })
+        } catch (claimError) {
+          lost = new JobLeaseLostError(claimError instanceof Error ? claimError.message : String(claimError))
+          throw lost
+        }
+        return await fn()
+      }
+    }
+
+    const stopHeartbeat = this.#ticker(async () => {
+      if (lost) return
+      try {
+        const current = await withLease(() => this.#api.jobsHeartbeat(job.id, { holder }))
         if (current?.cancel_requested) cancelRequested = true
       } catch {
-        // a failed heartbeat is retried; the lease expires only after several missed ones
+        // a failed heartbeat is retried; the lease expires only after several missed ones, and a
+        // lost lease is reported by the next call of the body
       }
     }, HEARTBEAT_INTERVAL)
 
@@ -365,13 +432,14 @@ export class JobClient {
       job,
       step: async (key, fn) => {
         if (key in steps) return steps[key].result
+        if (lost) throw lost
         const result = await fn()
-        await this.#api.jobsSaveStep(job.id, key, { holder, result })
+        await withLease(() => this.#api.jobsSaveStep(job.id, key, { holder, result }))
         steps[key] = { result, at: new Date().toISOString() }
         return result
       },
       report: async (progress) => {
-        const current = await this.#api.jobsReport(job.id, { holder, progress })
+        const current = await withLease(() => this.#api.jobsReport(job.id, { holder, progress }))
         if (current?.cancel_requested || cancelRequested) throw new JobCancelledError()
       }
     }
@@ -382,17 +450,17 @@ export class JobClient {
         result = await body(run)
       } catch (error) {
         if (error instanceof JobCancelledError) {
-          await this.#api.jobsFinish(job.id, { holder, cancelled: true }).catch(() => {})
+          await withLease(() => this.#api.jobsFinish(job.id, { holder, cancelled: true })).catch(() => {})
         } else {
           const message = error instanceof Error ? error.message : String(error)
-          await this.#api.jobsFinish(job.id, { holder, error: { message, status: 500 } }).catch(() => {})
+          await withLease(() => this.#api.jobsFinish(job.id, { holder, error: { message, status: 500 } })).catch(() => {})
         }
         throw error
       }
-      await this.#api.jobsFinish(job.id, { holder, result })
+      await withLease(() => this.#api.jobsFinish(job.id, { holder, result }))
       return result
     } finally {
-      clearInterval(heartbeat)
+      stopHeartbeat()
     }
   }
 }

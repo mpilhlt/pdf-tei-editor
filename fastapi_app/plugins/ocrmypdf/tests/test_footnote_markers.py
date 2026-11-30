@@ -11,13 +11,16 @@ import asyncio
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 from unittest.mock import patch
 
+from fastapi_jobqueue import JobCancelled
 from lxml import etree
+from ocrmypdf._progressbar import NullProgressBar
 from PIL import Image
 
 from fastapi_app.lib.ocr.progress import progress_reporter
@@ -347,6 +350,29 @@ class TestHocr(unittest.TestCase):
         self.assertEqual([(s.text, s.readings) for s in analysis.footnote_starts], [("»", ["12"])])
         left, _top, right, _bottom = regions[0]
         self.assertTrue(70 <= left <= 80 and 95 <= right <= 100, regions[0])
+
+
+class TestExecutorCancel(unittest.TestCase):
+    def test_cancel_drops_the_queued_pages(self):
+        """A cancel raised in a progress report does not wait until every queued page is recognized."""
+        started: list[int] = []
+        reports = 0
+
+        def task(page: int) -> int:
+            started.append(page)
+            time.sleep(0.2)
+            return page
+
+        def check_cancelled() -> None:
+            nonlocal reports
+            reports += 1
+            if reports > 2:  # the initial report and the first finished page
+                raise JobCancelled()
+
+        executor = ocrmypdf_plugin.FootnoteMarkerExecutor(pbar_class=NullProgressBar)
+        with progress_reporter(lambda **fields: None, check_cancelled), self.assertRaises(JobCancelled):
+            executor(use_threads=True, max_workers=2, progress_kwargs={"total": 20, "desc": "OCR", "unit": "page"}, worker_initializer=lambda: None, task=task, task_arguments=[(page,) for page in range(20)], task_finished=lambda result, pbar: None)
+        self.assertLess(len(started), 20)
 
 
 class TestRepairDocument(unittest.TestCase):

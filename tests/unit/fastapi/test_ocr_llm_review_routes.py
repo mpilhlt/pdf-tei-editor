@@ -6,6 +6,7 @@ Unit tests for the routes of the LLM review of OCR errors (#931 Part A).
 @testCovers fastapi_app/lib/models/models_ocr.py
 """
 
+import asyncio
 import gc
 import json
 import shutil
@@ -39,8 +40,10 @@ USER = {"username": "ann", "roles": ["annotator"], "groups": []}
 
 
 class FakeConfig:
+    values: dict[str, Any] = {}
+
     def get(self, key: str, default: Any = None) -> Any:
-        return default
+        return self.values.get(key, default)
 
 
 class FakeProvider(LLMProvider):
@@ -52,6 +55,7 @@ class FakeProvider(LLMProvider):
         self.uses_user_key = True
         self.response: str | Exception = "[]"
         self.calls = 0
+        self.delay = 0.0
         self.vision = False
         self.image_counts: list[int] = []
 
@@ -65,6 +69,8 @@ class FakeProvider(LLMProvider):
 
     async def chat_completion(self, model_id: str, system_prompt: str, user_prompt: str, temperature: float = 0.2) -> str:
         self.calls += 1
+        if self.delay:
+            await asyncio.sleep(self.delay)
         if isinstance(self.response, Exception):
             raise self.response
         return self.response
@@ -105,6 +111,7 @@ class TestOcrLlmReviewRoutes(unittest.TestCase):
         self.client = TestClient(app, headers={"X-Session-ID": "s1"})
 
     def tearDown(self) -> None:
+        FakeConfig.values = {}
         self.access.stop()
         LLMProviderRegistry.reset_instance()
         unregister_layout_provider(VARIANT)
@@ -122,12 +129,12 @@ class TestOcrLlmReviewRoutes(unittest.TestCase):
     def test_plan_counts_windows(self):
         response = self.plan()
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(response.json(), {"window_count": 1, "pages": [0, 1]})
+        self.assertEqual(response.json(), {"window_count": 1, "pages": [0, 1], "windows": [[0, 1]]})
 
     def test_plan_reports_the_pages_of_a_scope(self):
         response = self.plan(scope=LINES[2])
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(response.json(), {"window_count": 1, "pages": [1]})
+        self.assertEqual(response.json(), {"window_count": 1, "pages": [1], "windows": [[1]]})
 
     def test_review_returns_findings_and_range(self):
         self.provider.response = json.dumps([{"line": "0001", "old": "Regel’).", "new": "Regel12).", "rationale": "OCR"}])
@@ -138,6 +145,26 @@ class TestOcrLlmReviewRoutes(unittest.TestCase):
         self.assertEqual((result["window_count"], result["discarded"]), (1, 0))
         self.assertEqual(result["window_start"], XML.index("Die Gesellschaft"))
         self.assertEqual(result["window_end"], XML.index("</body>"))
+
+    def test_page_reviews_one_page_of_the_window(self):
+        response = self.review(page=1)
+        self.assertEqual(response.status_code, 200, response.text)
+        result = response.json()
+        self.assertEqual(result["window_count"], 1)
+        self.assertEqual(result["window_start"], XML.index("Seite zwei"))
+        self.assertEqual(result["window_end"], XML.index("</body>"))
+
+    def test_page_out_of_range_is_422(self):
+        self.assertEqual(self.review(page=2).status_code, 422)
+        self.assertEqual(self.provider.calls, 0)
+
+    def test_slow_model_is_502_after_the_window_timeout(self):
+        FakeConfig.values = {"ocr.llm-review.window-timeout": 0.05}
+        self.provider.delay = 1.0
+        with self.assertLogs("fastapi_app.routers.ocr", level="WARNING"):
+            response = self.review()
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("did not answer within 0.05 seconds", response.json()["detail"])
 
     def two_page_pdf(self) -> Path:
         import pikepdf

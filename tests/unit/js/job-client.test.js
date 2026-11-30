@@ -8,7 +8,7 @@
 
 import { test, describe } from 'node:test'
 import assert from 'node:assert'
-import { JobClient, JobFailedError, JobCancelledError, formatJobProgress } from '../../../app/src/modules/job-client.js'
+import { JobClient, JobFailedError, JobCancelledError, JobLeaseLostError, formatJobProgress } from '../../../app/src/modules/job-client.js'
 
 const PROGRESS = { value: null, done: null, total: null, unit: null, phase: null, eta_seconds: null }
 
@@ -37,7 +37,7 @@ class FakeEventSource {
   fail() { this.onerror?.(new Event('error')) }
 }
 
-function setup({ jobs = {}, api = {}, feed, safetyPollInterval = 60000 } = {}) {
+function setup({ jobs = {}, api = {}, feed, safetyPollInterval = 60000, ticker } = {}) {
   const sources = []
   const calls = []
   const store = new Map()
@@ -62,7 +62,8 @@ function setup({ jobs = {}, api = {}, feed, safetyPollInterval = 60000 } = {}) {
     eventsUrl: '/api/v1/jobs/events?mine=true&sessionId=abc',
     pollInterval: 10,
     safetyPollInterval,
-    reconnectBase: 10
+    reconnectBase: 10,
+    ticker
   })
   return { client, sources, calls, store }
 }
@@ -344,6 +345,51 @@ describe('JobClient.runClientJob', () => {
     await client.runClientJob('demo', {}, async () => 1, { jobId: 'old' })
     assert.ok(!calls.some(c => c[0] === 'jobsSubmit'))
     assert.strictEqual(calls.find(c => c[0] === 'jobsClaim')[1], 'old')
+  })
+  test('runClientJob claims the job again after a lost lease and repeats the call', async () => {
+    let saves = 0
+    const { client, calls } = setup({
+      api: {
+        jobsSaveStep: async (id, key, body) => {
+          calls.push(['jobsSaveStep', id, key, body])
+          if (saves++ === 0) throw Object.assign(new Error('The lease is not held by this holder'), { statusCode: 409 })
+        }
+      }
+    })
+    const result = await client.runClientJob('demo', {}, async (run) => run.step('a', async () => 'a'))
+    assert.strictEqual(result, 'a')
+    assert.strictEqual(calls.filter(c => c[0] === 'jobsClaim').length, 2)
+    assert.strictEqual(calls.filter(c => c[0] === 'jobsSaveStep').length, 2)
+  })
+
+  test('runClientJob fails with JobLeaseLostError if the job cannot be claimed again', async () => {
+    let claims = 0
+    const conflict = (message) => Object.assign(new Error(message), { statusCode: 409 })
+    const { client, calls } = setup({
+      api: {
+        jobsClaim: async (id, body) => { calls.push(['jobsClaim', id, body]); if (claims++ > 0) throw conflict('The job is expired'); return makeJob({ id, steps: {} }) },
+        jobsReport: async () => { throw conflict('The lease is not held by this holder') }
+      }
+    })
+    await assert.rejects(client.runClientJob('demo', {}, async (run) => { await run.report({ done: 0 }) }), (error) => {
+      assert.ok(error instanceof JobLeaseLostError)
+      assert.match(error.message, /could not be continued: The job is expired/)
+      return true
+    })
+  })
+
+  test('runClientJob drives the heartbeat with the given ticker', async () => {
+    /** @type {(() => void)[]} */
+    const ticks = []
+    let stopped = false
+    const { client, calls } = setup({ ticker: (fn) => { ticks.push(fn); return () => { stopped = true } } })
+    await client.runClientJob('demo', {}, async () => {
+      ticks[0]()
+      await tick()
+      return 1
+    })
+    assert.strictEqual(calls.filter(c => c[0] === 'jobsHeartbeat').length, 1)
+    assert.ok(stopped)
   })
 })
 

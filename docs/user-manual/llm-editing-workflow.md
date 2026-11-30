@@ -21,6 +21,8 @@ Annotate the unit by hand first, or click **Annotation auto-review** right away:
 
 If you spot errors of the text recognition, such as misread letters or garbled footnote numbers, click **OCR auto-corrections**. The model looks for OCR errors on the pages of the unit, and its suggestions appear in the Diagnostics drawer. The review starts right away; only **Tools > OCR > Find OCR errors (LLM)**, which reviews the whole document, asks for confirmation. Each suggestion shows the old and the new text and why the model thinks it is an error. Accept the suggestions you agree with and dismiss the others. You can also correct words by hand.
 
+If the model does not answer for a page in time, the review tries it again, then goes on with the next pages. When it ends, a notification names the pages that could not be reviewed. To try again, click **OCR auto-corrections** on a unit on one of these pages.
+
 ![The XML editor in focus mode with page 3 of a segmentation document in focus. The Diagnostics drawer lists two OCR errors found by the model, "dornain" for "domain" and "manuaIs" for "manuals", each with Propose fix and Apply fix. A notification says that 2 possible OCR errors were found and that the corrections are written with "Write text corrections to PDF". The button at the bottom right of the page reads "Write text corrections to PDF"](../images/llm-editing-ocr-findings.png)
 
 *The model found two OCR errors on the page. The button of the page now writes the corrections into the PDF.*

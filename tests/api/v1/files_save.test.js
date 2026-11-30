@@ -18,6 +18,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert';
 import { login, authenticatedApiCall } from '../helpers/test-auth.js';
 import { logger } from '../helpers/test-logger.js';
+import { createEventSource } from 'eventsource-client';
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 
@@ -973,6 +974,58 @@ describe('Files Save API E2E Tests', () => {
       { files: [teiFileId, pdfFileId] },
       BASE_URL
     );
+  });
+
+  // Test: file_saved events tell other sessions whether the file list changed
+  test('POST /api/files/save should flag file_saved events with metadata_changed', { timeout: 20000 }, async () => {
+    const docId = `test-save-sse-${testRunId}`;
+    const listenerSession = await login('reviewer', 'reviewer', BASE_URL);
+    /** @type {{reason: string, stable_id: string, metadata_changed?: boolean}[]} */
+    const events = [];
+    const eventSource = createEventSource({
+      url: `${BASE_URL}/api/v1/sse/subscribe`,
+      headers: { 'X-Session-Id': listenerSession.sessionId },
+      onMessage: (message) => {
+        if (message.event === 'fileDataChanged') events.push(JSON.parse(message.data));
+      }
+    });
+    /** @param {string} fileId @returns {Promise<{reason: string, stable_id: string, metadata_changed?: boolean}>} */
+    const nextSavedEvent = async (fileId) => {
+      const deadline = Date.now() + 5000;
+      while (Date.now() < deadline) {
+        const index = events.findIndex(e => e.reason === 'file_saved' && e.stable_id === fileId);
+        if (index >= 0) return events.splice(index, 1)[0];
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      throw new Error(`No file_saved event for ${fileId}`);
+    };
+    /** @param {string} fileId @param {string} xml */
+    const save = (fileId, xml) => authenticatedApiCall(reviewerSession.sessionId, '/files/save', 'POST', { file_id: fileId, xml_string: xml, new_version: false }, BASE_URL);
+
+    let fileId = null;
+    try {
+      await new Promise(resolve => setTimeout(resolve, 500)); // let the SSE connection open
+      fileId = (await save(docId, createTeiXmlWithStatus(docId, 'draft', 'v1'))).file_id;
+
+      // Content-only change while holding the lock: the file list is unaffected
+      await save(fileId, createTeiXmlWithStatus(docId, 'draft', 'v2'));
+      assert.strictEqual((await nextSavedEvent(fileId)).metadata_changed, false, 'Content-only save should not flag a metadata change');
+
+      // Status change
+      await save(fileId, createTeiXmlWithStatus(docId, 'published', 'v2'));
+      assert.strictEqual((await nextSavedEvent(fileId)).metadata_changed, true, 'Status change should flag a metadata change');
+
+      // Lock newly acquired by the save
+      await authenticatedApiCall(reviewerSession.sessionId, '/files/release_lock', 'POST', { file_id: fileId }, BASE_URL);
+      await save(fileId, createTeiXmlWithStatus(docId, 'published', 'v3'));
+      assert.strictEqual((await nextSavedEvent(fileId)).metadata_changed, true, 'Save that acquires the lock should flag a metadata change');
+    } finally {
+      eventSource.close();
+      if (fileId) {
+        await authenticatedApiCall(reviewerSession.sessionId, '/files/release_lock', 'POST', { file_id: fileId }, BASE_URL);
+        await authenticatedApiCall(reviewerSession.sessionId, '/files/delete', 'POST', { files: [fileId] }, BASE_URL);
+      }
+    }
   });
 
   // Cleanup: Release all locks and delete test files
