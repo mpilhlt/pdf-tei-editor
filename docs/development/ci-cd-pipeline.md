@@ -16,8 +16,10 @@ The project uses GitHub Actions for continuous integration and deployment. The p
 **Behavior:**
 
 | Event Type | Test Strategy | Environment |
-|------------|---------------|-------------|
+| --- | --- | --- |
 | PR to main/devel | Smart testing (changed files only) | Native or container (based on test type) |
+| PR to main/devel | Whole unit and API suites without plugins (`core-without-plugins`) | Native |
+| PR to main | Whole E2E suite without plugins (`core-without-plugins`) | Container |
 | Other pushes | No tests run | N/A |
 
 **Test Execution:**
