@@ -11,14 +11,21 @@ The OCR jobs (`fastapi_app/lib/ocr/job_types.py`) pass the job's `ctx.report_thr
 `ctx.check_cancelled`. A run is cancelled through its progress reports: once the job is
 cancelled, the next report raises `JobCancelled`, which stops the engine at the point where it
 reports. Engines that do not report progress run to the end; the caller checks for a cancel again
-afterwards.
+afterwards. Code on the event loop that awaits a long call between two reports (e.g. a request
+to an LLM) awaits it through `await_cancellable()`, which stops waiting once the run is cancelled.
 """
 
+import asyncio
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Optional, Protocol
+from typing import Optional, Protocol, TypeVar
+
+_T = TypeVar("_T")
+
+CANCEL_POLL_INTERVAL = 1.0
+"""Seconds between the checks for a cancel while `await_cancellable()` waits."""
 
 
 class ProgressReport(Protocol):
@@ -108,3 +115,29 @@ def report_progress(phase: str, done: Optional[int] = None, total: Optional[int]
     tracker = _reporter.get()
     if tracker is not None:
         tracker.report(phase, done, total, unit)
+
+
+async def await_cancellable(awaitable: Awaitable[_T], poll_interval: Optional[float] = None) -> _T:
+    """
+    Await `awaitable`, checking every `poll_interval` seconds (default `CANCEL_POLL_INTERVAL`)
+    whether the run was cancelled.
+
+    Without a progress reporter that checks for a cancel, `awaitable` is simply awaited.
+
+    Raises:
+        JobCancelled: (from `check_cancelled`) if the run was cancelled meanwhile; `awaitable`
+            is cancelled then
+    """
+    tracker = _reporter.get()
+    if tracker is None or tracker._check_cancelled is None:
+        return await awaitable
+    task = asyncio.ensure_future(awaitable)
+    try:
+        while True:
+            done, _ = await asyncio.wait({task}, timeout=CANCEL_POLL_INTERVAL if poll_interval is None else poll_interval)
+            if done:
+                return task.result()
+            tracker.check_cancelled()
+    finally:
+        if not task.done():
+            task.cancel()
