@@ -8,19 +8,20 @@ The easiest way to deploy PDF TEI Editor is using deployment configuration files
 
 ```bash
 # Local demo (no persistence, localhost only)
-npm run deploy .env.deploy.demo.localhost
+npm run deploy env-templates/deploy.demo.localhost.env
 
-# Production deployment with SSL and persistent data
+# Production deployment with SSL and persistent data: copy the template, then edit the copy
+cp env-templates/deploy.example.org.env .env.deploy.example.org
 sudo npm run deploy .env.deploy.example.org
 ```
 
 ## Deployment Configuration Files
 
-Deployment is configured using `.env` files that contain both deployment options (`DEPLOY_*`) and container environment variables.
+Deployment is configured using `.env` files that contain both deployment options (`DEPLOY_*`) and container environment variables. Templates are in `env-templates/`. Copy a template to a file named `.env.deploy.<host>` and edit the copy: such files are ignored by git, so passwords and keys in them are not committed.
 
 ### Demo Deployment (Local Testing)
 
-Example: `.env.deploy.demo.localhost`
+Template: `env-templates/deploy.demo.localhost.env`
 
 ```bash
 # Deployment Configuration
@@ -38,7 +39,7 @@ LOG_LEVEL=INFO
 Run with:
 
 ```bash
-npm run deploy .env.deploy.demo.localhost
+npm run deploy env-templates/deploy.demo.localhost.env
 ```
 
 Access at: **<http://localhost:8080>**
@@ -49,7 +50,7 @@ Access at: **<http://localhost:8080>**
 
 ### Production Deployment
 
-Example: `.env.deploy.example.org`
+Template: `env-templates/deploy.example.org.env`, copied to `.env.deploy.example.org`
 
 ```bash
 # Deployment Configuration
@@ -139,7 +140,7 @@ API keys of inference providers (Anthropic, Gemini, KISSKI, ...) are not set as 
 | `PTE_PLUGIN_INSTALL_DEPENDENCIES` | Install the missing Python packages of a plugin with it (from PyPI, or from the URL a plugin names, e.g. a Git repository) |
 | `GITHUB_TOKEN` | Raises the GitHub API rate limit for plugin discovery |
 
-See [Plugins in the image](#plugins-in-the-image). `.env.production` documents the plugin system variables. The settings of individual plugins (such as `GROBID_SERVER_URL`) are described in each plugin's README.
+See [Plugins in the image](#plugins-in-the-image). `env-templates/production.env` documents the plugin system variables. The settings of individual plugins (such as `GROBID_SERVER_URL`) are described in each plugin's README.
 
 #### Application Settings
 
@@ -155,7 +156,7 @@ See [Plugins in the image](#plugins-in-the-image). `.env.production` documents t
 | `SHARED_DATA_DIR` | Host-wide directory for downloaded data shared by all instances, e.g. OCR models (see [Shared Data Directory](#shared-data-directory)) | `<DATA_ROOT>/shared` |
 | `TESSERACT_BEST_LANGS` | Languages whose `tessdata_best` OCR models are downloaded at startup (see [OCR Languages](#ocr-languages)) | none |
 
-See `.env.production` for complete list.
+See `env-templates/production.env` for complete list.
 
 ### Plugins in the image
 
@@ -349,14 +350,14 @@ echo "APP_DEMO_PASSWORD=$DEMO_PASSWORD" >> .env.deploy.mysite
 
 ```bash
 # Quick demo on localhost
-npm run deploy .env.deploy.demo.localhost
+npm run deploy env-templates/deploy.demo.localhost.env
 ```
 
 ### Production Server
 
 ```bash
 # Create production config
-cp .env.deploy.example.org .env.deploy.mycompany
+cp env-templates/deploy.example.org.env .env.deploy.mycompany
 
 # Edit configuration
 nano .env.deploy.mycompany

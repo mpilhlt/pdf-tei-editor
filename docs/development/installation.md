@@ -59,7 +59,7 @@ git clone https://github.com/mpilhlt/pdf-tei-editor.git
 cd pdf-tei-editor
 
 # Configure environment for development
-cp .env.development .env
+cp env-templates/development.env .env
 
 # Install Python dependencies, with the default plugins from the pte-plugins repository
 # (see "Plugins" below; plain `uv sync` installs the editor without plugins)
@@ -121,7 +121,7 @@ File uploads are validated using the libmagic package to prevent malicious conte
 ### Development vs Production
 
 - **Development mode**: Access to source files and node_modules for debugging
-- **Production mode**: Set `FASTAPI_APPLICATION_MODE=production` in `.env` (as in `.env.production`) or `"application.mode": "production"` in `data/db/config.json` to disable development file access
+- **Production mode**: Set `FASTAPI_APPLICATION_MODE=production` in `.env` (as in `env-templates/production.env`) or `"application.mode": "production"` in `data/db/config.json` to disable development file access
 
 For comprehensive security considerations in deployment scenarios, see the [**→ Deployment Guide**](deployment.md#security-considerations).
 

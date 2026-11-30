@@ -1422,7 +1422,7 @@ async function handleDeploy(options) {
   console.log(`[INFO]   Shared data: ${options.sharedDir || '(in the data root)'}`);
 
   console.log();
-  console.log('[INFO] See .env.production for available environment variables');
+  console.log('[INFO] See env-templates/production.env for available environment variables');
   console.log('[INFO] Key variables: LOG_LEVEL; plugins document their own variables in their READMEs');
   console.log();
 
@@ -1773,7 +1773,7 @@ Examples:
     --yes
 
 Environment Variables:
-  See .env.production for all available environment variables.
+  See env-templates/production.env for all available environment variables.
   Use --env to pass variables to the container:
     --env FOO         Transfer FOO from host environment
     --env FOO=bar     Set FOO to "bar" in container

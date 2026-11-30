@@ -40,7 +40,7 @@ git clone https://github.com/mpilhlt/pdf-tei-editor.git
 cd pdf-tei-editor
 
 # Deploy demo container (builds and starts automatically)
-npm run deploy .env.deploy.demo.localhost
+npm run deploy env-templates/deploy.demo.localhost.env
 ```
 
 Then visit: **<http://localhost:8080>**
@@ -65,7 +65,7 @@ git clone https://github.com/mpilhlt/pdf-tei-editor.git
 cd pdf-tei-editor
 
 # Configure environment
-cp .env.development .env
+cp env-templates/development.env .env
 
 # Install dependencies
 npm install
