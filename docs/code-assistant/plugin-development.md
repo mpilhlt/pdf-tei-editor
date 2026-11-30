@@ -101,7 +101,7 @@ The application uses **immutable state management**:
 - **React to changes**: `onStateUpdate(changedKeys, state)` or per-key handlers (see below)
 - **Read current state**: `this.state` — read-only property
 - **Plugin-specific state**: store in `state.ext[this.name]` to avoid key collisions
-- **Never call `dispatchStateChange` inside `onStateUpdate`** — state propagation is locked during observer notification; doing so throws an error. Use `scheduleStateChange` when async work triggered by `onStateUpdate` produces a result that must be written back to state (see below).
+- **Never call `dispatchStateChange` inside `onStateUpdate`** — state propagation is locked during observer notification. Dispatches arriving while a cycle runs (e.g. a user click while a handler awaits the network) are queued until it ends; a handler that awaits its own nested dispatch blocks the cycle, so after `Application.stateUpdateWaitTimeout` (15 s) the dispatch throws. Use `scheduleStateChange` when async work triggered by `onStateUpdate` produces a result that must be written back to state (see below).
 
 ## Per-Key State Handlers
 
