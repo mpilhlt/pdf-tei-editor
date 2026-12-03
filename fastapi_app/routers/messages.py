@@ -8,6 +8,7 @@ only. Lists and counts only include messages from files the user can view at req
 
 import logging
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -33,6 +34,7 @@ from ..lib.messages.service import (
 )
 from ..lib.messages.store import DIRECT_KEY_PREFIX, MessageRow, MessageStore
 from ..lib.models.models_messages import (
+    DeleteMessagesRequest,
     DirectMessageRequest,
     DirectMessageResponse,
     MarkReadRequest,
@@ -91,6 +93,7 @@ def get_message_count(
 def list_messages(
     status: Literal["unread", "all"] = Query("all"),
     kind: Literal["review", "comment", "direct"] | None = Query(None),
+    older_than_days: int | None = Query(None, ge=1, le=36500, description="Only messages created more than this many days ago"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     user: dict = Depends(require_authenticated_user),
@@ -99,7 +102,10 @@ def list_messages(
 ) -> MessageListResponse:
     """The messages of the current user, newest first."""
     cache = AccessCache(file_repo, user)
-    rows = visible_messages(store, cache, unread_only=status == "unread", kind=kind)
+    created_before = None
+    if older_than_days is not None:
+        created_before = (datetime.now(timezone.utc) - timedelta(days=older_than_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = visible_messages(store, cache, unread_only=status == "unread", kind=kind, created_before=created_before)
     unread = len(visible_messages(store, cache, unread_only=True))
     labels = DocLabels(file_repo)
     items = [_to_item(row, cache, labels) for row in rows[offset:offset + limit]]
@@ -131,6 +137,23 @@ def mark_all_read(
     """Marks all unread messages of the current user as read."""
     keys = [row.key for row in store.list_messages(user["username"], unread_only=True)]
     store.set_read(user["username"], keys, True)
+    return MessageCountResponse(unread=_notify_own_sessions(user, store, file_repo, sse_service, session_manager))
+
+
+@router.post("/delete", response_model=MessageCountResponse)
+def delete_messages(
+    request: DeleteMessagesRequest,
+    user: dict = Depends(require_authenticated_user),
+    store: MessageStore = Depends(get_store),
+    file_repo: FileRepository = Depends(get_file_repository),
+    sse_service: SSEService = Depends(get_sse_service),
+    session_manager: SessionManager = Depends(get_session_manager),
+) -> MessageCountResponse:
+    """
+    Deletes messages from the current user's list; returns the new unread count. Direct messages
+    are removed, reviews and comments stay in their documents and are only hidden from the list.
+    """
+    store.delete_messages(user["username"], request.keys)
     return MessageCountResponse(unread=_notify_own_sessions(user, store, file_repo, sse_service, session_manager))
 
 

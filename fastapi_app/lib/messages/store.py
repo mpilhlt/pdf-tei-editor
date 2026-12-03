@@ -12,10 +12,12 @@ Tables:
 - `message`: one row per message key and recipient, taken from its newest occurrence (the file
   with the latest `updated_at`).
 - `read_state`: which recipient has read which message.
+- `deleted_message`: messages derived from files that a recipient deleted from their list. The
+  source stays in the file, so the key is kept to hide the message after a re-index or rebuild.
 
 Direct messages (`d:` keys), which a user sends to a person of a document (see
 docs/user-manual/document-people.md), are not in the file: they are stored as `message` rows
-without occurrences and survive a rebuild of the index.
+without occurrences and survive a rebuild of the index. Deleting one removes its row.
 """
 
 import logging
@@ -86,7 +88,17 @@ CREATE TABLE IF NOT EXISTS read_state (
     read_at    TEXT NOT NULL,
     PRIMARY KEY (key, recipient)
 );
+
+CREATE TABLE IF NOT EXISTS deleted_message (
+    key         TEXT NOT NULL,
+    recipient   TEXT NOT NULL,
+    deleted_at  TEXT NOT NULL,
+    PRIMARY KEY (key, recipient)
+);
 """
+
+# Tables with rows per recipient
+_RECIPIENT_TABLES = ("occurrence", "message", "read_state", "deleted_message")
 
 # Columns that an occurrence and a message share
 _DATA_COLUMNS = (
@@ -255,10 +267,27 @@ class MessageStore:
             )
             return True
 
-    def list_messages(self, recipient: str, unread_only: bool = False, kind: MessageKind | None = None) -> list[MessageRow]:
-        """The messages of a recipient, newest first (unpaged; access filtering and paging happen in the caller)."""
-        conditions = ["m.recipient = ?"]
+    def list_messages(
+        self, recipient: str, unread_only: bool = False, kind: MessageKind | None = None, created_before: str | None = None
+    ) -> list[MessageRow]:
+        """
+        The messages of a recipient that they have not deleted, newest first (unpaged; access
+        filtering and paging happen in the caller).
+
+        Args:
+            recipient: User name
+            unread_only: Only unsettled messages that are not read
+            kind: `review` (review marks and requests), `comment`, `direct` or a message kind
+            created_before: Only messages created before this ISO timestamp (UTC, `Z` suffix)
+        """
+        conditions = [
+            "m.recipient = ?",
+            "NOT EXISTS (SELECT 1 FROM deleted_message d WHERE d.key = m.key AND d.recipient = m.recipient)",
+        ]
         params: list[str] = [recipient]
+        if created_before is not None:
+            conditions.append("m.created_at < ?")
+            params.append(created_before)
         if unread_only:
             conditions.append("m.settled = 0 AND r.read_at IS NULL")
         if kind == "review":
@@ -309,10 +338,25 @@ class MessageStore:
                 (key, recipient, doc_id, stable_id, author, author_name, text, created_at, created_at),
             )
 
+    def delete_messages(self, recipient: str, keys: list[str]) -> None:
+        """
+        Deletes messages from a recipient's list. Direct messages are removed; messages derived
+        from files are hidden, since their source stays in the file.
+        """
+        direct = [key for key in keys if key.startswith(DIRECT_KEY_PREFIX)]
+        derived = [key for key in keys if not key.startswith(DIRECT_KEY_PREFIX)]
+        with transaction(self.db_path) as conn:
+            conn.executemany("DELETE FROM message WHERE key = ? AND recipient = ?", [(key, recipient) for key in direct])
+            conn.executemany("DELETE FROM read_state WHERE key = ? AND recipient = ?", [(key, recipient) for key in direct])
+            conn.executemany(
+                "INSERT OR IGNORE INTO deleted_message (key, recipient, deleted_at) VALUES (?, ?, ?)",
+                [(key, recipient, now_iso()) for key in derived],
+            )
+
     def delete_recipient(self, recipient: str) -> None:
         """Removes all rows of a recipient (when the user account is deleted)."""
         with transaction(self.db_path) as conn:
-            for table in ("occurrence", "message", "read_state"):
+            for table in _RECIPIENT_TABLES:
                 conn.execute(f"DELETE FROM {table} WHERE recipient = ?", (recipient,))
 
     def rename_user(self, old_username: str, new_username: str) -> int:
@@ -324,7 +368,7 @@ class MessageStore:
         """
         changed = 0
         with transaction(self.db_path) as conn:
-            for table in ("occurrence", "message", "read_state"):
+            for table in _RECIPIENT_TABLES:
                 conn.execute(f"DELETE FROM {table} WHERE recipient = ?", (new_username,))
                 changed += conn.execute(
                     f"UPDATE {table} SET recipient = ? WHERE recipient = ?", (new_username, old_username)
@@ -340,7 +384,7 @@ class MessageStore:
     def recipients(self) -> set[str]:
         """All recipients that have rows in any table."""
         rows = get_connection(self.db_path).execute(
-            "SELECT recipient FROM occurrence UNION SELECT recipient FROM message UNION SELECT recipient FROM read_state"
+            " UNION ".join(f"SELECT recipient FROM {table}" for table in _RECIPIENT_TABLES)
         ).fetchall()
         return {row["recipient"] for row in rows}
 
@@ -349,7 +393,7 @@ class MessageStore:
         conn = get_connection(self.db_path)
         return sum(
             conn.execute(f"SELECT COUNT(*) FROM {table} WHERE recipient = ?", (recipient,)).fetchone()[0]
-            for table in ("occurrence", "message", "read_state")
+            for table in _RECIPIENT_TABLES
         )
 
     def direct_message_stable_ids(self) -> set[str]:
@@ -398,8 +442,22 @@ class MessageStore:
         with transaction(self.db_path) as conn:
             return conn.execute(f"DELETE {self._ORPHANED_READ_STATE}").rowcount
 
+    _ORPHANED_DELETIONS = (
+        "FROM deleted_message WHERE NOT EXISTS "
+        "(SELECT 1 FROM message m WHERE m.key = deleted_message.key AND m.recipient = deleted_message.recipient)"
+    )
+
+    def count_orphaned_deletions(self) -> int:
+        """The number of deleted-message rows whose message no longer exists."""
+        return get_connection(self.db_path).execute(f"SELECT COUNT(*) {self._ORPHANED_DELETIONS}").fetchone()[0]
+
+    def delete_orphaned_deletions(self) -> int:
+        """Deletes the deleted-message rows whose message no longer exists; returns their number."""
+        with transaction(self.db_path) as conn:
+            return conn.execute(f"DELETE {self._ORPHANED_DELETIONS}").rowcount
+
     def clear_index(self) -> None:
-        """Removes all occurrences and messages derived from files, keeping the read state and the direct messages (before a rebuild)."""
+        """Removes all occurrences and messages derived from files, keeping the read state, the deletions and the direct messages (before a rebuild)."""
         with transaction(self.db_path) as conn:
             conn.execute("DELETE FROM occurrence")
             conn.execute("DELETE FROM message WHERE key NOT LIKE 'd:%'")

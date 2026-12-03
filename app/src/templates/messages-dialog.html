@@ -10,9 +10,29 @@
       <sl-option value="comment">Comments</sl-option>
       <sl-option value="direct">Direct messages</sl-option>
     </sl-select>
+    <sl-select name="ageFilter" size="small" value="any" style="width: 190px;">
+      <sl-option value="any">Any date</sl-option>
+      <sl-option value="month">Older than 1 month</sl-option>
+    </sl-select>
     <sl-button name="markAllBtn" size="small">
       <sl-icon slot="prefix" name="envelope-open"></sl-icon>
       Mark all as read
+    </sl-button>
+  </div>
+  <div class="messages-selection">
+    <sl-checkbox name="selectAllMessages" size="small" data-testid="messages-select-all">Select all</sl-checkbox>
+    <span name="selectionCount" class="messages-selection-count"></span>
+    <sl-button name="markReadBtn" size="small" data-testid="messages-mark-read">
+      <sl-icon slot="prefix" name="envelope-open"></sl-icon>
+      Mark as read
+    </sl-button>
+    <sl-button name="markUnreadBtn" size="small" data-testid="messages-mark-unread">
+      <sl-icon slot="prefix" name="envelope"></sl-icon>
+      Mark as unread
+    </sl-button>
+    <sl-button name="deleteBtn" size="small" data-testid="messages-delete">
+      <sl-icon slot="prefix" name="trash"></sl-icon>
+      Delete
     </sl-button>
   </div>
   <div name="messageList" class="messages-list" data-testid="messages-list"></div>

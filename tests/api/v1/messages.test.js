@@ -274,6 +274,39 @@ describe('Messages API tests', () => {
     assert.strictEqual(long.status, 422);
   });
 
+  test('older_than_days lists only messages created before the cutoff', async () => {
+    const all = await authenticatedApiCall(annotator.sessionId, '/messages', 'GET', null, BASE_URL);
+    const old = await authenticatedApiCall(annotator.sessionId, '/messages?older_than_days=30', 'GET', null, BASE_URL);
+    const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+    assert.ok(old.items.some(m => m.key === `c:${docId}:uc-msg001`), 'the comment of 2026-10-24 is old');
+    assert.ok(old.items.every(m => Date.parse(m.created_at) < cutoff));
+    assert.ok(!old.items.some(m => m.key.startsWith('d:')), 'direct messages sent now are not old');
+    assert.ok(old.total < all.total);
+    const invalid = await authenticatedRequest(annotator.sessionId, '/messages?older_than_days=0', 'GET', null, BASE_URL);
+    assert.strictEqual(invalid.status, 422);
+  });
+
+  test('deleted messages leave the list of the user only and stay deleted after a rebuild', async () => {
+    const commentKey = `c:${docId}:uc-msg001`;
+    const before = await authenticatedApiCall(annotator.sessionId, '/messages', 'GET', null, BASE_URL);
+    const direct = before.items.find(m => m.key.startsWith('d:'));
+    assert.ok(direct, 'a direct message to delete');
+    await authenticatedApiCall(annotator.sessionId, '/messages/read', 'POST', { keys: [commentKey, direct.key], read: false }, BASE_URL);
+    const unreadBefore = (await authenticatedApiCall(annotator.sessionId, '/messages/count', 'GET', null, BASE_URL)).unread;
+    const result = await authenticatedApiCall(annotator.sessionId, '/messages/delete', 'POST', { keys: [commentKey, direct.key] }, BASE_URL);
+    assert.strictEqual(result.unread, unreadBefore - 2);
+    const after = await authenticatedApiCall(annotator.sessionId, '/messages', 'GET', null, BASE_URL);
+    assert.ok(!after.items.some(m => m.key === commentKey || m.key === direct.key));
+    assert.strictEqual(after.total, before.total - 2);
+
+    const admin = await login('admin', 'admin', BASE_URL);
+    await authenticatedApiCall(admin.sessionId, '/messages/rebuild', 'POST', {}, BASE_URL);
+    const rebuilt = await authenticatedApiCall(annotator.sessionId, '/messages', 'GET', null, BASE_URL);
+    assert.ok(!rebuilt.items.some(m => m.key === commentKey || m.key === direct.key), 'still deleted after a rebuild');
+    const xml = await authenticatedApiCall(annotator.sessionId, `/api/files/${state.fileId}`, 'GET', null, BASE_URL);
+    assert.ok(xml.includes('please check the year'), 'the comment stays in the document');
+  });
+
   test('read-all marks everything read', async () => {
     const result = await authenticatedApiCall(reviewer.sessionId, '/messages/read-all', 'POST', {}, BASE_URL);
     assert.strictEqual(result.unread, 0);

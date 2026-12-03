@@ -3,7 +3,8 @@
  * marks on documents they own, comments that mention them or answer their threads, review
  * requests) and the direct messages other users sent them about a document, shows the
  * number of unread messages on the toolbar menu button, and opens a message's document with the
- * review or comment focused. See docs/user-manual/messages.md.
+ * review or comment focused. Selected messages can be marked read or unread, or deleted. See
+ * docs/user-manual/messages.md.
  *
  * The messages come from the server's message index (`/api/v1/messages`); the unread count is
  * updated live by the SSE event `messagesChanged`, or polled when SSE is disabled.
@@ -11,7 +12,7 @@
  * @import { ApplicationState } from '../state.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { MessageItem } from '../modules/api-client-v1.js'
- * @import { SlDialog, SlMenuItem, SlBadge, SlRadioGroup } from '../ui.js'
+ * @import { SlDialog, SlMenuItem, SlBadge, SlRadioGroup, SlCheckbox } from '../ui.js'
  * @import { messagesDialogPart } from '../templates/messages-dialog.types.js'
  */
 
@@ -29,6 +30,9 @@ await registerTemplate('messages-menu-item', 'messages-menu-item.html')
 /** Messages per page */
 const PAGE_SIZE = 50
 
+/** Age of the messages that the "Older than 1 month" filter shows, in days */
+const MONTH_DAYS = 30
+
 /** Polling interval for the count when SSE is disabled */
 const POLL_INTERVAL_MS = 60000
 
@@ -44,12 +48,17 @@ const SETTLED_NOTES = {
 const CSS = `
 .messages-dialog .messages-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .messages-dialog .messages-toolbar sl-button { margin-left: auto; }
+.messages-dialog .messages-selection { display: flex; gap: 8px; align-items: center; padding: 4px 6px;
+  border-bottom: 1px solid var(--sl-color-neutral-200); }
+.messages-dialog .messages-selection sl-checkbox { margin-right: auto; }
+.messages-dialog .messages-selection-count { font-size: 12px; color: var(--sl-color-neutral-500); }
 .messages-dialog .messages-list { display: flex; flex-direction: column; max-height: 60vh; overflow: auto; }
 .messages-dialog .messages-empty { color: var(--sl-color-neutral-500); padding: 12px 0; }
 .messages-dialog .messages-more { margin-top: 8px; }
-.message-row { display: grid; grid-template-columns: 12px 18px 1fr auto; gap: 8px; align-items: start; padding: 8px 6px;
+.message-row { display: grid; grid-template-columns: 18px 12px 18px 1fr auto; gap: 8px; align-items: start; padding: 8px 6px;
   border-bottom: 1px solid var(--sl-color-neutral-200); cursor: pointer; }
 .message-row:hover { background: var(--sl-color-neutral-50); }
+.message-row .message-select { margin-top: 2px; }
 .message-row .message-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; }
 .message-row.unread .message-dot { background: var(--sl-color-primary-600); }
 .message-row .message-kind { font-size: 15px; line-height: 1.2; }
@@ -67,7 +76,7 @@ const CSS = `
 .message-row .message-actions { display: flex; gap: 2px; }
 .message-row.settled .message-main, .message-row.settled .message-kind { opacity: .55; }
 .message-row .message-note { font-size: 11px; font-style: italic; }
-.message-row .message-reply { grid-column: 3 / 5; display: flex; gap: 6px; }
+.message-row .message-reply { grid-column: 4 / 6; display: flex; gap: 6px; }
 .message-row .message-reply sl-input { flex: 1; }
 `
 
@@ -76,7 +85,7 @@ class MessagesPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'messages',
-      deps: ['client', 'toolbar', 'sse', 'config', 'services', 'unit-review', 'unit-comments', 'logger']
+      deps: ['client', 'toolbar', 'sse', 'config', 'services', 'unit-review', 'unit-comments', 'logger', 'dialog']
     })
   }
 
@@ -108,6 +117,13 @@ class MessagesPlugin extends Plugin {
 
   #total = 0
 
+  /** Number of the latest list request; responses of earlier ones are ignored */
+  #listRequest = 0
+
+  /** Keys of the selected messages
+   * @type {Set<string>} */
+  #selected = new Set()
+
   /** @type {ReturnType<typeof setInterval>|undefined} */
   #pollTimer = undefined
 
@@ -127,6 +143,18 @@ class MessagesPlugin extends Plugin {
     this.#dialogUi.closeBtn.addEventListener('click', () => this.#dialogUi.hide())
     this.#dialogUi.statusFilter.addEventListener('sl-change', () => this.#reload())
     this.#dialogUi.kindFilter.addEventListener('sl-change', () => this.#reload())
+    this.#dialogUi.ageFilter.addEventListener('sl-change', () => this.#reload())
+    this.#dialogUi.selectAllMessages.addEventListener('sl-change', () => {
+      if (/** @type {SlCheckbox} */ (this.#dialogUi.selectAllMessages).checked) {
+        this.#items.forEach(item => this.#selected.add(item.key))
+      } else {
+        this.#selected.clear()
+      }
+      this.#render()
+    })
+    this.#dialogUi.markReadBtn.addEventListener('click', () => this.#setSelectedRead(true))
+    this.#dialogUi.markUnreadBtn.addEventListener('click', () => this.#setSelectedRead(false))
+    this.#dialogUi.deleteBtn.addEventListener('click', () => this.#deleteSelected())
     this.#dialogUi.markAllBtn.addEventListener('click', () => this.#markAllRead())
     this.#dialogUi.loadMoreBtn.addEventListener('click', () => this.#loadMore())
 
@@ -193,6 +221,7 @@ class MessagesPlugin extends Plugin {
    */
   async show() {
     /** @type {SlRadioGroup} */ (this.#dialogUi.statusFilter).value = this.#unread > 0 ? 'unread' : 'all'
+    this.#selected.clear()
     await this.#reload()
     this.#dialogUi.show()
   }
@@ -238,20 +267,31 @@ class MessagesPlugin extends Plugin {
 
   // ── List ────────────────────────────────────────────────────────────
 
-  /** @returns {{status: 'unread'|'all', kind?: 'review'|'comment'|'direct'}} */
+  /** @returns {{status: 'unread'|'all', kind?: 'review'|'comment'|'direct', older_than_days?: number}} */
   #filter() {
     const status = /** @type {SlRadioGroup} */ (this.#dialogUi.statusFilter).value === 'all' ? 'all' : 'unread'
     const kind = String(this.#dialogUi.kindFilter.value)
-    return kind === 'review' || kind === 'comment' || kind === 'direct' ? { status, kind } : { status }
+    /** @type {{status: 'unread'|'all', kind?: 'review'|'comment'|'direct', older_than_days?: number}} */
+    const filter = { status }
+    if (kind === 'review' || kind === 'comment' || kind === 'direct') filter.kind = kind
+    if (String(this.#dialogUi.ageFilter.value) === 'month') filter.older_than_days = MONTH_DAYS
+    return filter
   }
 
   async #reload() {
+    const request = ++this.#listRequest
     try {
       const response = await this.#client.apiClient.messagesList({ ...this.#filter(), limit: PAGE_SIZE, offset: 0 })
+      // a later reload (e.g. after another filter change) has been started meanwhile
+      if (request !== this.#listRequest) return
       this.#items = response.items
       this.#total = response.total
       this.#setUnread(response.unread)
+      // keep the selection of messages that are still listed
+      const keys = new Set(this.#items.map(item => item.key))
+      this.#selected.forEach(key => { if (!keys.has(key)) this.#selected.delete(key) })
     } catch (error) {
+      if (request !== this.#listRequest) return
       notify(`Cannot load the messages: ${String(error)}`, 'danger', 'exclamation-octagon')
       this.#items = []
       this.#total = 0
@@ -260,7 +300,9 @@ class MessagesPlugin extends Plugin {
   }
 
   async #loadMore() {
+    const request = ++this.#listRequest
     const response = await this.#client.apiClient.messagesList({ ...this.#filter(), limit: PAGE_SIZE, offset: this.#items.length })
+    if (request !== this.#listRequest) return
     this.#items = [...this.#items, ...response.items]
     this.#total = response.total
     this.#render()
@@ -273,6 +315,23 @@ class MessagesPlugin extends Plugin {
     this.#dialogUi.emptyNote.textContent = this.#filter().status === 'unread' ? 'No unread messages.' : 'No messages.'
     this.#dialogUi.loadMoreBtn.style.display = this.#items.length < this.#total ? '' : 'none'
     this.#dialogUi.markAllBtn.disabled = this.#unread === 0
+    this.#renderSelection()
+  }
+
+  /**
+   * Updates the "Select all" checkbox, the count and the buttons for the selected messages.
+   */
+  #renderSelection() {
+    const count = this.#selected.size
+    const selectAll = /** @type {SlCheckbox} */ (this.#dialogUi.selectAllMessages)
+    selectAll.checked = count > 0 && count === this.#items.length
+    selectAll.indeterminate = count > 0 && count < this.#items.length
+    selectAll.disabled = this.#items.length === 0
+    this.#dialogUi.selectionCount.textContent = count ? `${count} selected` : ''
+    const selectedItems = this.#items.filter(item => this.#selected.has(item.key))
+    this.#dialogUi.markReadBtn.disabled = !selectedItems.some(item => !item.read)
+    this.#dialogUi.markUnreadBtn.disabled = !selectedItems.some(item => item.read)
+    this.#dialogUi.deleteBtn.disabled = count === 0
   }
 
   /**
@@ -288,6 +347,18 @@ class MessagesPlugin extends Plugin {
     row.className = `message-row${unread ? ' unread' : ''}${item.settled ? ' settled' : ''}`
     row.dataset.testid = 'message-row'
     row.dataset.key = item.key
+
+    const select = /** @type {SlCheckbox} */ (document.createElement('sl-checkbox'))
+    select.className = 'message-select'
+    select.size = 'small'
+    select.checked = this.#selected.has(item.key)
+    select.dataset.testid = 'message-select'
+    select.addEventListener('click', event => event.stopPropagation())
+    select.addEventListener('sl-change', () => {
+      if (select.checked) this.#selected.add(item.key)
+      else this.#selected.delete(item.key)
+      this.#renderSelection()
+    })
 
     const dot = document.createElement('span')
     dot.className = 'message-dot'
@@ -364,7 +435,7 @@ class MessagesPlugin extends Plugin {
     }
     side.appendChild(actions)
 
-    row.append(dot, kind, main, side)
+    row.append(select, dot, kind, main, side)
     row.addEventListener('click', () => this.open(item))
     return row
   }
@@ -466,6 +537,42 @@ class MessagesPlugin extends Plugin {
     } catch (error) {
       notify(`Cannot change the message: ${String(error)}`, 'danger', 'exclamation-octagon')
     }
+  }
+
+  /**
+   * Marks the selected messages as read or unread.
+   * @param {boolean} read
+   */
+  async #setSelectedRead(read) {
+    const keys = this.#items.filter(item => this.#selected.has(item.key) && item.read !== read).map(item => item.key)
+    if (!keys.length) return
+    await this.#setRead(keys, read)
+    testLog('MESSAGES_MARKED', { count: keys.length, read })
+    await this.#reload()
+  }
+
+  /**
+   * Deletes the selected messages after confirmation.
+   */
+  async #deleteSelected() {
+    const keys = [...this.#selected]
+    if (!keys.length) return
+    const what = keys.length === 1 ? 'the selected message' : `the ${keys.length} selected messages`
+    const confirmed = await this.getDependency('dialog').confirm(
+      `Delete ${what}? Reviews and comments stay in their documents, only the messages are removed.`,
+      'Delete messages', 'warning'
+    )
+    if (!confirmed) return
+    try {
+      const { unread } = await this.#client.apiClient.messagesDelete({ keys })
+      this.#setUnread(unread)
+    } catch (error) {
+      notify(`Cannot delete the messages: ${String(error)}`, 'danger', 'exclamation-octagon')
+      return
+    }
+    this.#selected.clear()
+    testLog('MESSAGES_DELETED', { count: keys.length })
+    await this.#reload()
   }
 
   async #markAllRead() {
