@@ -19,6 +19,9 @@ Settling: a resolved thread settles its comments. A not-OK mark that disappears 
 is saved again (unit edited, mark changed to OK), and a review request whose status was changed,
 stay in the index as settled occurrences, so the message stays in the recipient's list.
 
+Withdrawing: a not-OK mark that the reviewer removed without marking the unit OK (the unit is still
+in the file and the reviewer has no mark on it) is dropped, and so is its message, including its read state.
+
 The same comment or mark in several files (copies of a document) is one message, whose newest
 occurrence decides its data.
 """
@@ -42,6 +45,7 @@ from .standoff_reader import (
     COMMENT_LIST_TYPE,
     REVIEW_LIST_TYPE,
     TEI_NS,
+    ReviewData,
     Reviewer,
     build_threads,
     element_by_path,
@@ -300,6 +304,28 @@ def _settle(occurrence: Occurrence, file_time: str, reviewer_ok: set[tuple[str, 
     return occurrence
 
 
+def _withdrawn(gone: list[Occurrence], root: etree._Element, file: FileMetadata, review: ReviewData) -> list[Occurrence]:  # type: ignore[name-defined]
+    """
+    The unsettled not-OK mark occurrences among `gone` whose reviewer removed the mark from a unit
+    that is still in the file, without marking it OK (LLM runs excluded).
+    """
+    candidates = [
+        o for o in gone
+        if not o.settled and o.key.startswith("r:") and o.fingerprint
+        and not o.key.rsplit(":", 1)[-1].startswith(LLM_RUN_PREFIX)
+    ]
+    if not candidates:
+        return []
+    order, _excerpts = _unit_order_and_excerpts(root, file, review.unit_path)
+    withdrawn: list[Occurrence] = []
+    for o in candidates:
+        reviewer_id = o.key.rsplit(":", 2)[1]
+        reviewer = review.reviewers.get(reviewer_id)
+        if o.fingerprint in order and (reviewer is None or o.fingerprint not in reviewer.marks):
+            withdrawn.append(o)
+    return withdrawn
+
+
 @dataclass
 class MessageGcStats:
     """What `MessageIndexer.collect_garbage` deleted (or would delete in a dry run)."""
@@ -384,15 +410,17 @@ class MessageIndexer:
         review = read_review_data(find_standoff_list(root, REVIEW_LIST_TYPE))
         reviewer_ok = {(r.id, fp) for r in review.reviewers.values() for fp, m in r.marks.items() if m.state == "ok"}
         previous = self.store.occurrences_of_file(stable_id)
-        kept = [
-            _settle(o, _file_time(file), reviewer_ok)
-            for o in previous
-            if (o.key, o.recipient) not in current_ids and o.key.startswith(("r:", "q:"))
-        ]
+        gone = [o for o in previous if (o.key, o.recipient) not in current_ids and o.key.startswith(("r:", "q:"))]
+        withdrawn = _withdrawn(gone, root, file, review)
+        kept = [_settle(o, _file_time(file), reviewer_ok) for o in gone if o not in withdrawn]
         self.store.replace_file_occurrences(stable_id, current + kept)
 
         touched = current_ids | {(o.key, o.recipient) for o in previous}
-        return self._refresh(touched)
+        changed = self._refresh(touched)
+        for o in withdrawn:
+            if self.store.get_message(o.key, o.recipient) is None:
+                self.store.set_read(o.recipient, [o.key], False)
+        return changed
 
     def _lineage_owners(self, file: FileMetadata) -> list[str]:
         """Owners of the file and its ancestors (`parent_stable_id`), nearest first, without repeats."""

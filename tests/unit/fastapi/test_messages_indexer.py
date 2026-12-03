@@ -241,6 +241,8 @@ class TestCopiesAndSettling(IndexerTestCase):
         changed = self.xml.replace(b'<note type="ok">1f14d510</note>', b'<note type="ok">1f14d510 de7bf13a</note>')
         changed = changed.replace(b'<note type="not-ok" n="de7bf13a">@jdoe the year is missing &amp; the title</note>', b"")
         changed = changed.replace(b'<note type="not-ok" n="a5cc5d33.2"/>', b"")
+        head, _sep, tail = changed.rpartition(b"<bibl>Doe 2020</bibl>")
+        changed = head + b"<bibl>Doe 2021</bibl>" + tail
         self.files.put("f1", changed, minutes=10)
         changed_recipients = self.indexer.index_file("f1")
         self.assertIn("owner", changed_recipients)
@@ -254,6 +256,27 @@ class TestCopiesAndSettling(IndexerTestCase):
         mention = self.store.get_message("r:doc1:grobid:asmith:de7bf13a", "jdoe")
         assert mention is not None
         self.assertTrue(mention.settled)
+
+    def test_removed_not_ok_mark_of_an_unchanged_unit_is_withdrawn(self) -> None:
+        self.files.put("f1", self.xml, minutes=0)
+        self.indexer.index_file("f1")
+        key = "r:doc1:grobid:asmith:de7bf13a"
+        self.store.set_read("owner", [key], True)
+        # the reviewer removes the not-OK mark without marking the unit OK
+        changed = self.xml.replace(b'<note type="not-ok" n="de7bf13a">@jdoe the year is missing &amp; the title</note>', b"")
+        self.files.put("f1", changed, minutes=10)
+        changed_recipients = self.indexer.index_file("f1")
+        self.assertTrue({"owner", "jdoe"} <= changed_recipients)
+        self.assertIsNone(self.store.get_message(key, "owner"))
+        self.assertIsNone(self.store.get_message(key, "jdoe"))
+        self.assertEqual(self.store.occurrences_of_message(key, "owner"), [])
+        # the other marks are untouched; marking the unit not OK again is a new, unread message
+        self.assertIsNotNone(self.store.get_message("r:doc1:grobid:asmith:a5cc5d33.2", "owner"))
+        self.files.put("f1", self.xml, minutes=20)
+        self.indexer.index_file("f1")
+        message = self.store.get_message(key, "owner")
+        assert message is not None
+        self.assertFalse(message.read or message.settled)
 
     def test_review_occurrences_only_for_files_of_the_recipient(self) -> None:
         self.files.put("f1", self.xml, created_by="owner", minutes=0)
@@ -322,11 +345,14 @@ class TestDirectMessages(IndexerTestCase):
 
 class TestGarbageCollection(IndexerTestCase):
     def settle_marks(self) -> None:
-        """Index f1, then remove its human not-OK marks so that they settle (at BASE_TIME + 10 min)."""
+        """Index f1, then settle its human not-OK marks (one changed to OK, one unit edited) at BASE_TIME + 10 min."""
         self.files.put("f1", self.xml, minutes=0)
         self.indexer.index_file("f1")
-        changed = self.xml.replace(b'<note type="not-ok" n="de7bf13a">@jdoe the year is missing &amp; the title</note>', b"")
+        changed = self.xml.replace(b'<note type="ok">1f14d510</note>', b'<note type="ok">1f14d510 de7bf13a</note>')
+        changed = changed.replace(b'<note type="not-ok" n="de7bf13a">@jdoe the year is missing &amp; the title</note>', b"")
         changed = changed.replace(b'<note type="not-ok" n="a5cc5d33.2"/>', b"")
+        head, _sep, tail = changed.rpartition(b"<bibl>Doe 2020</bibl>")
+        changed = head + b"<bibl>Doe 2021</bibl>" + tail
         self.files.put("f1", changed, minutes=10)
         self.indexer.index_file("f1")
 
