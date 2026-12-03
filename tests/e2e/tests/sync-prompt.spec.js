@@ -79,7 +79,7 @@ async function registerSyncSource(page) {
     const render = () => {
       const text = xmleditor.getView().state.doc.toString();
       const own = Array.from(text.matchAll(/SYNC(\d+)/g)).map(m => ({
-        from: m.index, to: m.index + m[0].length, severity: 'warning', message: `Sync: unexpected token "${m[0]}"`, page: Number(m[1]) - 1, replacement: ''
+        from: m.index, to: m.index + m[0].length, severity: 'warning', message: `Sync: unexpected token \`${m[0]}\``, page: Number(m[1]) - 1, replacement: ''
       }));
       rendering = true;
       try {
@@ -117,7 +117,7 @@ async function typeBeforeBody(page, text) {
  */
 async function typeSync(page, n) {
   await typeBeforeBody(page, `SYNC${n} `);
-  await expect.poll(async () => (await drawer(page)).sync).toContain(`Sync: unexpected token "SYNC${n}"`);
+  await expect.poll(async () => (await drawer(page)).sync).toContain(`Sync: unexpected token SYNC${n}`);
 }
 
 /**
@@ -193,7 +193,7 @@ test.describe('Sync prompt', () => {
         const at = view.state.doc.toString().indexOf('<body');
         view.dispatch({ changes: { from: at, insert: 'SYNC9 ' } });
       });
-      await expect.poll(async () => (await drawer(page)).sync).toEqual(['Sync: unexpected token "SYNC9"']);
+      await expect.poll(async () => (await drawer(page)).sync).toEqual(['Sync: unexpected token SYNC9']);
       // in their own section, unchecked, with a fix that reverts the change
       expect((await drawer(page)).messages).toContain('not a sync diagnostic');
       expect(await syncEntries(page)).toEqual([{ checked: false, fix: 'Revert to PDF text' }]);
@@ -229,7 +229,7 @@ test.describe('Sync prompt', () => {
       expect(await shown).toBe('show');
       await expect.poll(() => drawer(page)).toEqual({
         messages: [],
-        sync: ['Sync: unexpected token "SYNC9"', 'Sync: unexpected token "SYNC2"', 'Sync: unexpected token "SYNC4"'],
+        sync: ['Sync: unexpected token SYNC9', 'Sync: unexpected token SYNC2', 'Sync: unexpected token SYNC4'],
         filtered: true
       });
       // Write to PDF writes the pages of all listed sync diagnostics
