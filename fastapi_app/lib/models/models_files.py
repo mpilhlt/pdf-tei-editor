@@ -193,6 +193,8 @@ class GetLocksResponse(BaseModel):
 class AcquireLockRequest(BaseModel):
     """Request for POST /api/files/acquire_lock"""
     file_id: str
+    # Take the lock over if another session of the same user holds it; that session gets a `lockTakenOver` event
+    take_over: bool = False
 
 
 # Note: acquire_lock returns plain string "OK" to match Flask API

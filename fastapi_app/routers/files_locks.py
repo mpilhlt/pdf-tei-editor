@@ -4,7 +4,7 @@ File locks API router for FastAPI.
 Implements lock management endpoints:
 - GET /api/files/locks - List all active locks
 - POST /api/files/check_lock - Check lock status for a file
-- POST /api/files/acquire_lock - Acquire lock for editing
+- POST /api/files/acquire_lock - Acquire lock for editing, or take it over from another session of the same user
 - POST /api/files/release_lock - Release lock
 
 Key changes from Flask:
@@ -16,7 +16,9 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from ..lib.core.locking import acquire_lock, release_lock, check_lock, get_locked_file_ids, get_lock_holder_notice
+import json
+
+from ..lib.core.locking import acquire_lock, release_lock, check_lock, get_locked_file_ids, get_lock_holder_notice, take_over_lock
 from ..lib.repository.file_repository import FileRepository
 from ..lib.models.models_files import (
     GetLocksResponse,
@@ -77,7 +79,7 @@ def describe_lock_holder(
             return LockedDetail(
                 holder="own_session",
                 username=username,
-                message="You have this document open for editing in another window or session, so it opens read-only here"
+                message="You have this document open for editing in another window or session"
             )
         if username:
             return LockedDetail(holder="user", username=username, message=f"This document is being edited by {username}")
@@ -144,10 +146,11 @@ def acquire_lock_endpoint(
     session_manager: SessionManager = Depends(get_session_manager)
 ) -> str:
     """
-    Acquire a lock for editing.
+    Acquire a lock for editing. With `take_over`, a lock held by another session of the same user
+    is transferred to this session, and the other session receives a `lockTakenOver` event.
 
     Args:
-        request: AcquireLockRequest with file_id (stable_id or full hash)
+        request: AcquireLockRequest with file_id (stable_id or full hash) and take_over
         repo: File repository (injected)
         session_id: Current session ID (injected)
         current_user: Current user dict (injected)
@@ -186,9 +189,28 @@ def acquire_lock_endpoint(
             detail="This version is superseded by a newer version and cannot be changed"
         )
 
-    # Acquire lock
+    # Acquire lock, or take it over from another session of the same user
     settings = get_settings()
-    if acquire_lock(file_metadata.stable_id, session_id, settings.db_dir, logger):
+    current_username = current_user.get("username") if current_user else None
+    acquired = acquire_lock(file_metadata.stable_id, session_id, settings.db_dir, logger)
+    holder_id: Optional[str] = None
+    if not acquired:
+        holder_id = check_lock(file_metadata.stable_id, session_id, settings.db_dir, logger)["locked_by"]
+        detail = describe_lock_holder(holder_id, current_username, session_manager)
+        if request.take_over and holder_id and detail.holder == "own_session":
+            acquired = take_over_lock(file_metadata.stable_id, session_id, holder_id, settings.db_dir, logger)
+            if acquired:
+                # The window of the other session makes the document read-only
+                sse_service.send_message(
+                    client_id=holder_id,
+                    event_type="lockTakenOver",
+                    data=json.dumps({"stable_id": file_metadata.stable_id})
+                )
+            else:
+                # The lock was released or changed hands meanwhile
+                acquired = acquire_lock(file_metadata.stable_id, session_id, settings.db_dir, logger)
+
+    if acquired:
         logger.info(f"[LOCK API] Session {session_id_short}... successfully acquired lock for file {file_metadata.stable_id}...")
 
         # Notify all other sessions about the lock acquisition
@@ -213,7 +235,6 @@ def acquire_lock_endpoint(
     logger.warning(
         f"[LOCK API] Session {session_id_short}... FAILED to acquire lock (423) for file {file_metadata.stable_id}..., held by {holder_id[:8] if holder_id else 'unknown'}..."
     )
-    current_username = current_user.get("username") if current_user else None
     detail = describe_lock_holder(holder_id, current_username, session_manager)
     raise HTTPException(status_code=423, detail=detail.model_dump())
 

@@ -218,6 +218,39 @@ describe('File Locks API E2E Tests', { concurrency: 1 }, () => {
     }
   });
 
+  test('POST /api/files/acquire_lock with take_over transfers the lock only from a session of the same user', async () => {
+    // file 1 is locked by the global reviewer session (previous tests)
+    const session = await getSession();
+    const ownSecondSession = await login('reviewer', 'reviewer', BASE_URL);
+    const otherUserSession = await login('admin', 'admin', BASE_URL);
+    try {
+      const otherResponse = await authenticatedRequest(otherUserSession.sessionId, '/files/acquire_lock', 'POST', {
+        file_id: testState.testFileHash, take_over: true
+      }, BASE_URL);
+      assert.strictEqual(otherResponse.status, 423, 'Another user cannot take over the lock');
+
+      const result = await authenticatedApiCall(ownSecondSession.sessionId, '/files/acquire_lock', 'POST', {
+        file_id: testState.testFileHash, take_over: true
+      }, BASE_URL);
+      assert.strictEqual(result, 'OK', 'Another session of the same user takes over the lock');
+
+      const ownLocks = await authenticatedApiCall(ownSecondSession.sessionId, '/files/locks', 'GET', null, BASE_URL);
+      assert.strictEqual(ownLocks.locked_files.length, 1, 'The second session holds the lock');
+      const previousLocks = await authenticatedApiCall(session.sessionId, '/files/locks', 'GET', null, BASE_URL);
+      assert.strictEqual(previousLocks.locked_files.length, 0, 'The previous session no longer holds the lock');
+
+      // give the lock back to the global session for the following tests
+      const back = await authenticatedApiCall(session.sessionId, '/files/acquire_lock', 'POST', {
+        file_id: testState.testFileHash, take_over: true
+      }, BASE_URL);
+      assert.strictEqual(back, 'OK');
+      logger.success('Lock taken over by another session of the same user');
+    } finally {
+      await logout(ownSecondSession.sessionId, BASE_URL);
+      await logout(otherUserSession.sessionId, BASE_URL);
+    }
+  });
+
   test('POST /api/files/release_lock should successfully release lock', async () => {
     const session = await getSession();
 

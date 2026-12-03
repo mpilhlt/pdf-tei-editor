@@ -615,13 +615,15 @@ async function checkLock(fileId) {
 /**
  * Acquires a lock on a file
  * @param {string} fileId
+ * @param {{takeOver?: boolean}} [options] - `takeOver`: take the lock over if another session of
+ *   the same user holds it
  * @returns {Promise<Object>}
  */
-async function acquireLock(fileId) {
+async function acquireLock(fileId, { takeOver = false } = {}) {
   if (!fileId) {
     throw new Error("File ID is required to acquire lock");
   }
-  return await apiClient.filesAcquireLock({ file_id: fileId });
+  return await apiClient.filesAcquireLock(takeOver ? { file_id: fileId, take_over: true } : { file_id: fileId });
 }
 
 /**

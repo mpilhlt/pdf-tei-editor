@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 
 from fastapi_app.api import auth
 from fastapi_app.lib.core.db_utils import close_all_connections, get_connection
-from fastapi_app.lib.core.locking import acquire_lock, check_lock, get_locked_file_ids, release_session_locks
+from fastapi_app.lib.core.locking import acquire_lock, check_lock, get_locked_file_ids, release_session_locks, take_over_lock
 from fastapi_app.lib.core.sessions import SessionManager
 from fastapi_app.lib.utils.logging_utils import get_logger
 
@@ -45,6 +45,28 @@ class SessionLocksTestCase(unittest.TestCase):
 
     def _locks_of(self, session_id: str) -> list[str]:
         return get_locked_file_ids(self.db_dir, logger, session_id=session_id)
+
+
+class TestTakeOverLock(SessionLocksTestCase):
+    """take_over_lock(): another session of the user continues editing a document (#1022)."""
+
+    def test_transfers_the_lock_from_the_holder(self) -> None:
+        second = self.session_mgr.create_session("alice")
+        self.assertTrue(acquire_lock("file-a", self.session_id, self.db_dir, logger))
+        self.assertFalse(acquire_lock("file-a", second, self.db_dir, logger))
+
+        self.assertTrue(take_over_lock("file-a", second, self.session_id, self.db_dir, logger))
+        self.assertEqual(self._locks_of(second), ["file-a"])
+        self.assertEqual(self._locks_of(self.session_id), [])
+        self.assertFalse(acquire_lock("file-a", self.session_id, self.db_dir, logger))
+
+    def test_refuses_when_the_session_does_not_hold_the_lock(self) -> None:
+        second = self.session_mgr.create_session("alice")
+        third = self.session_mgr.create_session("alice")
+        self.assertTrue(acquire_lock("file-a", self.session_id, self.db_dir, logger))
+        self.assertFalse(take_over_lock("file-a", third, second, self.db_dir, logger))
+        self.assertFalse(take_over_lock("file-b", third, self.session_id, self.db_dir, logger))
+        self.assertEqual(self._locks_of(self.session_id), ["file-a"])
 
 
 class TestReleaseSessionLocks(SessionLocksTestCase):
