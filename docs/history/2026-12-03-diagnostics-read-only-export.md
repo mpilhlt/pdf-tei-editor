@@ -12,7 +12,7 @@ Concepts: `/mnt/project-files/superseded-diagnostics-export/concepts.png`.
 
 - Export is a debugging aid: a small download icon in the drawer header (concept 1B), not a footer button.
 - Read-only state: a "Read-only" pill in the drawer header, entries muted (concept 2B), no extra notice.
-- The section checkbox checks all sync diagnostics, and Apply reverts them: it is the way to revert all changes at once. The footer's "Select all" still leaves them out.
+- The section checkbox checks all sync diagnostics and unchecks all other diagnostics, and Apply reverts them: it is the way to revert all changes at once, without applying other fixes by accident. The footer's "Select all" still leaves them out.
 
 ## Implementation
 

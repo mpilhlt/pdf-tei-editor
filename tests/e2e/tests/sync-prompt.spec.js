@@ -277,7 +277,8 @@ test.describe('Sync prompt', () => {
       await typeSync(page, 3);
       const sectionCheckbox = page.locator('sl-drawer[name="diagnosticsDrawer"] sl-checkbox[name="syncSelectAll"]');
 
-      // the section's checkbox checks all differences, but not the other diagnostics
+      // the section's checkbox checks all differences and unchecks the other diagnostics
+      await page.locator('sl-drawer[name="diagnosticsDrawer"] sl-checkbox[name="selectAll"]').click();
       await sectionCheckbox.click();
       expect(await syncEntries(page)).toEqual([
         { checked: true, fix: 'Revert to PDF text' },

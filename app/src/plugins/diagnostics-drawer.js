@@ -30,7 +30,8 @@
  * "Differences from the PDF", below the others. Their fix undoes the change ("Revert to PDF text"),
  * so they are never checked automatically and "Select all" leaves them out: applying the checked
  * fixes must not revert intended corrections along with the fixes that improve the document. The
- * section has its own checkbox that checks all of them, so that Apply reverts all changes, and a
+ * section has its own checkbox that checks all of them and unchecks the other diagnostics, so that
+ * Apply reverts all changes and nothing else, and a
  * button for writing the changes into the PDF if a plugin provides it
  * ({@link DiagnosticsDrawerPlugin#setSyncAction}, see sync-prompt.js).
  *
@@ -235,7 +236,8 @@ class DiagnosticsDrawerPlugin extends Plugin {
     })
     this.#ui.syncGroup.syncSelectAll.addEventListener('sl-change', () => {
       const syncKeys = this.#entries.filter(e => e.sync).map(e => e.key)
-      if (this.#ui.syncGroup.syncSelectAll.checked) for (const key of syncKeys) this.#checked.add(key)
+      // reverting all changes and applying other fixes in one go is unlikely to be intended
+      if (this.#ui.syncGroup.syncSelectAll.checked) this.#checked = new Set(syncKeys)
       else for (const key of syncKeys) this.#checked.delete(key)
       this.#render()
     })
