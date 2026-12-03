@@ -309,6 +309,37 @@ def _acquire_lock_impl(file_id: str, session_id: str, db_dir: Path, logger: logg
             raise
 
 
+def take_over_lock(file_id: str, session_id: str, holder_session_id: str, db_dir: Path, logger: logging.Logger) -> bool:
+    """
+    Transfers the lock of a file from the session holding it to another session, e.g. when a user
+    continues to edit a document in another window or at another location. The caller checks that
+    both sessions belong to the same user.
+
+    Args:
+        file_id: The file's stable_id
+        session_id: The session ID that takes over the lock
+        holder_session_id: The session ID that currently holds the lock
+        db_dir: Directory containing locks.db
+        logger: Logger instance
+
+    Returns:
+        bool: True if the lock was transferred, False if `holder_session_id` no longer holds it
+    """
+    init_locks_db(db_dir, logger)
+    with get_db_connection(db_dir, logger) as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            UPDATE locks
+            SET session_id = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE file_id = ? AND session_id = ?
+        """, (session_id, file_id, holder_session_id))
+        conn.commit()
+        taken_over = cursor.rowcount == 1
+    if taken_over:
+        logger.info(f"[LOCK] Session {session_id[:8]}... took over lock for file {file_id[:8]}... from session {holder_session_id[:8]}...")
+    return taken_over
+
+
 _REMOTE_LOCK_TTL_SECONDS = 90 + 360  # local timeout + one sync-cycle buffer
 
 

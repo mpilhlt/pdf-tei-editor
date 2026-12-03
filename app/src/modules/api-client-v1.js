@@ -23,6 +23,8 @@
 /**
  * @typedef {Object} AcquireLockRequest
  * @property {string} file_id
+ * @property {boolean=} take_over - Take the lock over if another session of the same user holds it;
+ *   that session receives a `lockTakenOver` event
  */
 
 /**
@@ -3468,9 +3470,10 @@ export class ApiClientV1 {
   }
 
   /**
-   * Acquire a lock for editing.
+   * Acquire a lock for editing. With `take_over`, a lock held by another session of the same user
+   * is transferred to this session, and the other session receives a `lockTakenOver` event.
    * Args:
-   * request: AcquireLockRequest with file_id (stable_id or full hash)
+   * request: AcquireLockRequest with file_id (stable_id or full hash) and take_over
    * repo: File repository (injected)
    * session_id: Current session ID (injected)
    * current_user: Current user dict (injected)
