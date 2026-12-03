@@ -2,6 +2,21 @@
 
 Maintained automatically by [semantic-release](https://github.com/semantic-release/semantic-release) from Conventional Commit messages. Releases up to and including **v0.57.2** are listed only on the [GitHub Releases page](https://github.com/mpilhlt/pdf-tei-editor/releases).
 
+# [0.93.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.92.2...v0.93.0) (2026-12-03)
+
+### Bug Fixes
+
+* **editor-sync:** show a statusbar message while Locate in PDF searches ([a80a7f9](https://github.com/mpilhlt/pdf-tei-editor/commit/a80a7f98a321a699fbc2b6c18d9d1c7fdc8c4640)), closes [#1015](https://github.com/mpilhlt/pdf-tei-editor/issues/1015)
+
+### Features
+
+* **diagnostics-drawer:** checking all differences unchecks the other diagnostics ([30e7fdf](https://github.com/mpilhlt/pdf-tei-editor/commit/30e7fdf44a55298a476e294bd420ade1e72d4480)), closes [#1016](https://github.com/mpilhlt/pdf-tei-editor/issues/1016)
+* **diagnostics-drawer:** read-only listing, section select-all and export ([dd88c60](https://github.com/mpilhlt/pdf-tei-editor/commit/dd88c6030478c8d1ef565790ea06489cf2bf0a61)), closes [#1016](https://github.com/mpilhlt/pdf-tei-editor/issues/1016)
+* **diagnostics:** show quoted text in diagnostic messages as boxed inline code ([cd76153](https://github.com/mpilhlt/pdf-tei-editor/commit/cd76153482e7e6d599052a77ffadd8413d1072cd)), closes [#1020](https://github.com/mpilhlt/pdf-tei-editor/issues/1020)
+* **jobs:** resume OCR, extraction and backup jobs after a worker restart ([2fe4bf5](https://github.com/mpilhlt/pdf-tei-editor/commit/2fe4bf501236e0550679307fda7d4e923bc139af)), closes [#1018](https://github.com/mpilhlt/pdf-tei-editor/issues/1018)
+* **ocr:** write inserted and deleted characters of text corrections ([5cb2d68](https://github.com/mpilhlt/pdf-tei-editor/commit/5cb2d68ea014d8e6f1fa3c3345e31f4c314e96d3)), closes [mpilhlt/pte-plugins#95](https://github.com/mpilhlt/pte-plugins/issues/95)
+* take over the editing of a document from another session of the same user ([8de5725](https://github.com/mpilhlt/pdf-tei-editor/commit/8de5725e35d17f877d180f78da303915a53c1dc8)), closes [#1022](https://github.com/mpilhlt/pdf-tei-editor/issues/1022)
+
 ## [0.92.2](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.92.1...v0.92.2) (2026-11-30)
 
 ### Bug Fixes
