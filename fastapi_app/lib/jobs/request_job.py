@@ -27,6 +27,9 @@ from .manager import get_job_manager
 
 logger = get_logger(__name__)
 
+REQUEST_HOLDER_PREFIX = "request:"
+"""Prefix of the lease holder of a client job that a route runs (`run_request_job`)."""
+
 
 class RequestJobCancelled(Exception):
     """Raised in the request when the user cancelled its job."""
@@ -244,7 +247,7 @@ async def run_request_job(job_id: str, principal: Principal) -> AsyncIterator[Re
         HTTPException: 404 if the job does not exist or is not visible, 409 if it cannot be claimed
     """
     manager = get_job_manager()
-    holder = f"request:{uuid.uuid4()}"
+    holder = f"{REQUEST_HOLDER_PREFIX}{uuid.uuid4()}"
     await _claim(manager, job_id, holder, principal)
     job = RequestJob(manager, job_id, holder, principal, asyncio.get_running_loop())
     job._heartbeats_task = asyncio.create_task(job._heartbeats(), name=f"request-job-{job_id}")

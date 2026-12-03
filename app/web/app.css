@@ -1018,6 +1018,17 @@ sl-drawer.diagnostics-drawer.read-only .diagnostics-drawer-message {
   overflow-wrap: anywhere;
 }
 
+/* inline code in diagnostic messages (message-format.js): boxed, so quotes, dashes and spaces of the text stay visible */
+.message-code {
+  font-family: var(--sl-font-mono);
+  font-size: 0.9em;
+  white-space: pre-wrap;
+  padding: 0 0.25em;
+  border: 1px solid var(--sl-color-neutral-300);
+  border-radius: var(--sl-border-radius-small);
+  background: var(--sl-color-neutral-100);
+}
+
 /* source on the left, actions on the right */
 .diagnostics-drawer-meta {
   display: flex;

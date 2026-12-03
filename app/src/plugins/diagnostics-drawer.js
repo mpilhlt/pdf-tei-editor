@@ -62,7 +62,7 @@ import { Plugin } from '../modules/plugin-base.js'
 import ep from '../extension-points.js'
 import ui, { registerTemplate, createFromTemplate } from '../ui.js'
 import { notify } from '../modules/sl-utils.js'
-import { linkifyNodes } from '../modules/linkify.js'
+import { messageNodes } from '../modules/message-format.js'
 import { userHasRole } from '../modules/acl-utils.js'
 import { getFileDataById } from '../modules/file-data-utils.js'
 import {
@@ -692,7 +692,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
     body.className = 'diagnostics-drawer-item-body'
     const message = document.createElement('span')
     message.className = 'diagnostics-drawer-message'
-    message.replaceChildren(...linkifyNodes(diagnostic.message))
+    message.replaceChildren(...messageNodes(diagnostic.message))
     body.append(message)
 
     // source on the left, actions on the right

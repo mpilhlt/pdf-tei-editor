@@ -9,6 +9,7 @@ imply both).
 
 import asyncio
 import logging
+import shutil
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
@@ -76,6 +77,8 @@ async def run_backup(ctx: JobContext, params: Any) -> dict[str, Any]:
     pte_version = get_pte_version()
     if pte_version is None:
         logger.warning("Cannot determine the application version; the backup cannot be restored without editing its manifest")
+    # a run interrupted by a worker restart may have left a partial ZIP: start over in an empty directory
+    shutil.rmtree(job_output_dir(ctx.job_id), ignore_errors=True)
     out_dir = job_output_dir(ctx.job_id)
     progress, _ = thread_callbacks(ctx.report_threadsafe, ctx.check_cancelled)
     try:
@@ -101,7 +104,7 @@ async def run_backup(ctx: JobContext, params: Any) -> dict[str, Any]:
 
 def register_job_types() -> None:
     """Register the `backup-restore.backup` job type (idempotent: registering again replaces it)."""
-    job_type(BACKUP_JOB_TYPE, title="Backup", roles=["admin", "backup"], max_concurrent=1)(run_backup)
+    job_type(BACKUP_JOB_TYPE, title="Backup", roles=["admin", "backup"], max_concurrent=1, resumable=True)(run_backup)
 
 
 class BackupRestorePlugin(Plugin):
