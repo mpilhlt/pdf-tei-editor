@@ -1055,6 +1055,12 @@ sl-drawer.diagnostics-drawer.read-only .diagnostics-drawer-message {
   cursor: pointer;
 }
 
+.diagnostics-drawer-icon-action {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4px;
+}
+
 .diagnostics-drawer-action:hover:not(:disabled) {
   background: var(--sl-color-primary-100);
 }

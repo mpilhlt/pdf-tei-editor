@@ -17,7 +17,7 @@
  * A diagnostic may carry a `replacement` string: the text that replaces its
  * range when the user applies its fix from the drawer.
  *
- * @import { Diagnostic } from '@codemirror/lint'
+ * @import { Diagnostic, Action } from '@codemirror/lint'
  * @import { StateEffectType, Extension, Range, ChangeSet, Text } from '@codemirror/state'
  * @import { EditorView, ViewUpdate } from '@codemirror/view'
  */
@@ -32,6 +32,12 @@ export { inlineCode } from './message-format.js';
 /**
  * A diagnostic that may carry an automatically applicable fix.
  * @typedef {Diagnostic & {replacement?: string}} FixableDiagnostic
+ */
+
+/**
+ * A diagnostic action that the diagnostics drawer shows as an icon button (e.g. deleting the
+ * user's own review or comment), with `name` as its tooltip.
+ * @typedef {Action & {icon?: string}} DrawerAction
  */
 
 /**

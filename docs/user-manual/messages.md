@@ -37,7 +37,7 @@ Open it with **Messages** in the user menu.
 
 Click a message to open its document at the source: a comment opens with its thread popover, a review opens with review mode on and the unit's review popover, a review request opens the document with review mode on, a direct message opens the document. Opening a message marks it as read.
 
-A message with a grey note is **settled**: the comment thread was resolved, the not-OK mark was changed to OK, the unit was edited after the review, a newer LLM review replaced the earlier one, or the status of a document under review changed from in-review. Settled messages are kept, so you can still look them up. An administrator can have settled review messages deleted after some time (see [For administrators](#for-administrators)).
+A message with a grey note is **settled**: the comment thread was resolved, the not-OK mark was changed to OK, the unit was edited after the review, a newer LLM review replaced the earlier one, or the status of a document under review changed from in-review. Settled messages are kept, so you can still look them up. If the reviewer removes their not-OK mark without marking the unit OK (**Remove my review**, or deleting the review diagnostic), the review is withdrawn and its message is deleted once the document is saved. An administrator can have settled review messages deleted after some time (see [For administrators](#for-administrators)).
 
 ### Replying
 

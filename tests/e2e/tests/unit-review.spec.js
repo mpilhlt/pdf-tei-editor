@@ -286,12 +286,18 @@ test.describe('Unit review', () => {
 
       // the drawer's actions open the review and mark the unit
       const drawerItem = page.locator('.diagnostics-drawer-item', { hasText: 'wrong year' });
-      await drawerItem.locator('.diagnostics-drawer-action', { hasText: 'Open review' }).click();
+      await drawerItem.locator('.diagnostics-drawer-action', { hasText: 'View' }).click();
       await expect(page.getByTestId('unit-review-popover')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('unit-review-popover')).toHaveCount(0);
       await drawerItem.locator('.diagnostics-drawer-action', { hasText: 'OK' }).first().click();
       await expect(page.getByTestId('unit-review-meter')).toContainText('2 OK · 0 not OK · 1 not reviewed');
+      await cursorTo(page, 'Gamma');
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(page.getByTestId('unit-review-meter')).toContainText('1 OK · 1 not OK · 1 not reviewed');
+      // the trash button deletes the reviewer's own review
+      await page.locator('.diagnostics-drawer-item', { hasText: 'wrong year' }).locator('.diagnostics-drawer-icon-action[title="Delete my review"]').click();
+      await expect(page.getByTestId('unit-review-meter')).toContainText('1 OK · 0 not OK · 2 not reviewed');
       await cursorTo(page, 'Gamma');
       await page.keyboard.press('ControlOrMeta+z');
       await expect(page.getByTestId('unit-review-meter')).toContainText('1 OK · 1 not OK · 1 not reviewed');
@@ -432,7 +438,8 @@ test.describe('Unit review', () => {
       await page.keyboard.press('Escape');
       // the diagnostic offers annotators only to open the review
       const entry = page.locator('.diagnostics-drawer-list', { hasText: 'Marked not OK' });
-      await expect(entry.getByText('Open review')).toHaveCount(1);
+      await expect(entry.getByRole('button', { name: 'View', exact: true })).toHaveCount(1);
+      await expect(entry.locator('.diagnostics-drawer-icon-action[title="Delete my review"]')).toHaveCount(0);
       await expect(entry.getByText('✓ OK')).toHaveCount(0);
       await expect(entry.getByText('✕ Not OK')).toHaveCount(0);
       // its stripe has the not-OK color of the review gutter
