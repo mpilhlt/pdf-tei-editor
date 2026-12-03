@@ -21,6 +21,7 @@
  * @import { EditorView, BlockInfo, ViewUpdate } from '@codemirror/view'
  * @import { ChangeSet } from '@codemirror/state'
  * @import { Diagnostic } from '@codemirror/lint'
+ * @import { DrawerAction } from '../modules/lint-utils.js'
  * @import { UnitComment, CommentThread, ThreadStatus } from '../modules/unit-comments.js'
  * @import { AnchoredElement } from '../modules/node-anchor.js'
  * @import { CommentLineMark } from '../modules/codemirror/unit-comment-gutter.js'
@@ -662,6 +663,8 @@ class UnitCommentsPlugin extends Plugin {
     const doc = view.state.doc
     /** @type {Diagnostic[]} */
     const own = []
+    const me = this.state?.user?.username
+    const canWrite = this.#canWrite(true)
     for (const { thread, element } of this.#placed) {
       if (thread.status !== 'open') continue
       if (element && element.tagTo > doc.length) continue
@@ -676,13 +679,17 @@ class UnitCommentsPlugin extends Plugin {
         message,
         // for #onDeleted()
         threadId: id,
-        actions: [
+        actions: /** @type {DrawerAction[]} */ ([
           { name: 'Reply', apply: () => { this.openThread(id) } },
-          { name: 'Resolve', apply: () => { this.#change(comments => { setThreadStatus(comments, id, 'resolved', { who: this.state?.user?.username ?? '' }) }, id) } }
-        ]
+          { name: 'Resolve', apply: () => { this.#change(comments => { setThreadStatus(comments, id, 'resolved', { who: this.state?.user?.username ?? '' }) }, id) } },
+          // the user's own comment, with its replies (as in the thread popover)
+          ...(canWrite && me && thread.root.author === me
+            ? [{ name: 'Delete my comment', icon: 'trash', apply: () => { this.#change(comments => deleteComment(comments, id), id) } }]
+            : [])
+        ])
       }))
     }
-    const key = own.map(d => `${d.from}:${d.to}:${d.message}`).join('|')
+    const key = own.map(d => `${d.from}:${d.to}:${d.message}:${d.actions?.length}`).join('|')
     if (key === this.#diagnosticsKey) return
     this.#diagnosticsKey = key
     // not from inside a dispatch

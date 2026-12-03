@@ -25,7 +25,7 @@
  * @import { EditorView, BlockInfo, ViewUpdate } from '@codemirror/view'
  * @import { ChangeSet, EditorState } from '@codemirror/state'
  * @import { Diagnostic } from '@codemirror/lint'
- * @import { FixableDiagnostic } from '../modules/lint-utils.js'
+ * @import { FixableDiagnostic, DrawerAction } from '../modules/lint-utils.js'
  * @import { Unit, UnitScan, ReviewData, CombinedUnit, ReviewSummary, MarkState, Mark, Reviewer } from '../modules/unit-review.js'
  * @import { LineMark, LineMarkState } from '../modules/codemirror/unit-review-gutter.js'
  * @import { PopoverReview } from '../modules/unit-review-popover.js'
@@ -1335,6 +1335,7 @@ class UnitReviewPlugin extends Plugin {
     /** @type {Diagnostic[]} */
     const own = []
     const reviewer = this.#isReviewer()
+    const me = this.state?.user?.username
     for (const unit of this.#scan.units) {
       if (unit.to > state.doc.length) continue
       const combined = this.#combined.get(unit.fingerprint)
@@ -1352,6 +1353,17 @@ class UnitReviewPlugin extends Plugin {
       const fp = unit.fingerprint
       const message = `${what} (${comments.join('; ')})${recheck ? ', please check again' : ''}`
       if (this.#dismissed.has(`${fp}\u0000${message}`)) continue
+      const ownNotOk = reviewer && !recheck && combined.reviews.some(r => r.reviewer.id === me && r.mark.state === 'not-ok')
+      /** @type {DrawerAction[]} */
+      const actions = [
+        // only reviewers can mark units
+        ...(reviewer ? [
+          { name: '✓ OK', apply: () => { this.markUnits([fp], 'ok') } },
+          { name: '✕ Not OK', apply: () => { this.markUnits([fp], 'not-ok') } }
+        ] : []),
+        { name: 'View', apply: (/** @type {EditorView} */ v, /** @type {number} */ from) => { this.openReview(v.state.doc.lineAt(from).number) } },
+        ...(ownNotOk ? [{ name: 'Delete my review', icon: 'trash', apply: () => { this.markUnits([fp], null) } }] : [])
+      ]
       own.push(/** @type {Diagnostic & {unitFingerprint: string}} */ ({
         from: unit.from,
         to: Math.min(unit.to, line.to),
@@ -1360,20 +1372,13 @@ class UnitReviewPlugin extends Plugin {
         message,
         // for #onDeleted()
         unitFingerprint: fp,
-        // only reviewers can mark units
-        actions: [
-          ...(reviewer ? [
-            { name: '✓ OK', apply: () => { this.markUnits([fp], 'ok') } },
-            { name: '✕ Not OK', apply: () => { this.markUnits([fp], 'not-ok') } }
-          ] : []),
-          { name: 'Open review', apply: (/** @type {EditorView} */ v, /** @type {number} */ from) => { this.openReview(v.state.doc.lineAt(from).number) } }
-        ]
+        actions
       }))
     }
     // empty without diagnostics: #onEditorUpdate() re-merges only while the key is set, and
     // re-merging an empty set after every replacement by another source would make plugins that
     // always re-merge (e.g. the LLM review) and this one replace the diagnostics in turn forever
-    const key = own.length ? `${reviewer}|` + own.map(d => `${d.from}:${d.to}:${d.message}`).join('|') : ''
+    const key = own.length ? `${reviewer}|` + own.map(d => `${d.from}:${d.to}:${d.message}:${d.actions?.length}`).join('|') : ''
     if (key === this.#diagnosticsKey) return
     this.#diagnosticsKey = key
     this.#updateMeterHint()

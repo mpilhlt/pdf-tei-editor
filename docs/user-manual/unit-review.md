@@ -71,9 +71,9 @@ The keyboard shortcuts act on the unit at the cursor (also when other units shar
 
 *The review popover, opened by clicking the strip.*
 
-Units marked not OK by the combined result are also listed in the diagnostics drawer, with buttons to open the review and, for reviewers, to mark them OK or not OK. So are units that were edited after a not-OK review ("Changed after a not-OK review … please check again"): these are usually the corrections of the annotator, which the reviewer should confirm or mark not OK again.
+Units marked not OK by the combined result are also listed in the diagnostics drawer, with the button **View**, which opens the review, and, for reviewers, buttons to mark them OK or not OK. If one of the not-OK marks is your own, a trash button deletes your review; the unit is then unreviewed by you, and the message the review sent is deleted. So are units that were edited after a not-OK review ("Changed after a not-OK review … please check again"): these are usually the corrections of the annotator, which the reviewer should confirm or mark not OK again.
 
-![The diagnostics drawer as the annotator sees it: the entry "Marked not OK" with the reviewer's comment and the button Open review, and an open comment with the buttons Reply and Resolve](../images/unit-review-diagnostics.png)
+![The diagnostics drawer as the annotator sees it: the entry "Marked not OK" with the reviewer's comment and the button View, and an open comment with the buttons Reply and Resolve](../images/unit-review-diagnostics.png)
 
 *A not-OK mark and an open comment in the diagnostics drawer.*
 
