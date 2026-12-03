@@ -25,6 +25,9 @@
 import { forEachDiagnostic, setDiagnostics, setDiagnosticsEffect, linter, lintGutter } from '@codemirror/lint';
 import { EditorState, StateEffect, StateField, Facet, RangeSet } from '@codemirror/state';
 import { GutterMarker, gutterLineClass } from '@codemirror/view';
+import { hasInlineCode, messageNodes } from './message-format.js';
+
+export { inlineCode } from './message-format.js';
 
 /**
  * A diagnostic that may carry an automatically applicable fix.
@@ -55,11 +58,49 @@ const withoutDrawerOnly = (diagnostics, state) => {
   return hidden.size ? diagnostics.filter(d => !hidden.has(d.source ?? '')) : [...diagnostics];
 };
 
+/**
+ * Renders the inline code markup of a diagnostic message (see message-format.js)
+ * @this {Diagnostic}
+ * @returns {Node}
+ */
+function renderMessageWithCode() {
+  const span = document.createElement('span');
+  span.append(...messageNodes(this.message));
+  return span;
+}
+
+/**
+ * The diagnostics shown in a hover tooltip: those not listed in the drawer only, with the inline
+ * code markup in their messages rendered. The renderer is set on the diagnostic objects themselves
+ * (not enumerable), since CodeMirror finds the diagnostic of a tooltip action by identity.
+ * @param {readonly Diagnostic[]} diagnostics
+ * @param {EditorState} state
+ * @returns {Diagnostic[]}
+ */
+const tooltipDiagnostics = (diagnostics, state) => {
+  const shown = withoutDrawerOnly(diagnostics, state);
+  for (const d of shown) {
+    if (d.renderMessage || !hasInlineCode(d.message) || !Object.isExtensible(d)) continue;
+    Object.defineProperty(d, 'renderMessage', { value: renderMessageWithCode, configurable: true, writable: true });
+  }
+  return shown;
+};
+
 // one shared instance: lint gutter configurations with filters cannot be combined
-const drawerOnlyConfig = [
-  linter(null, { tooltipFilter: withoutDrawerOnly }),
-  lintGutter({ markerFilter: withoutDrawerOnly, tooltipFilter: withoutDrawerOnly })
+const tooltipConfig = [
+  linter(null, { tooltipFilter: tooltipDiagnostics }),
+  lintGutter({ markerFilter: withoutDrawerOnly, tooltipFilter: tooltipDiagnostics })
 ];
+
+/**
+ * Editor extension that renders the inline code markup of diagnostic messages in the hover
+ * tooltips of the text and the lint gutter, and leaves out the diagnostics of drawer-only sources
+ * (see {@link drawerOnlyDiagnostics}). Installed by the tei-validation plugin.
+ * @returns {Extension}
+ */
+export function diagnosticTooltips() {
+  return tooltipConfig;
+}
 
 /**
  * Editor extension that lists the diagnostics of a source in the diagnostics drawer only: no hover
@@ -69,7 +110,7 @@ const drawerOnlyConfig = [
  * @returns {Extension}
  */
 export function drawerOnlyDiagnostics(source) {
-  return [drawerOnlySources.of(source), drawerOnlyConfig];
+  return [drawerOnlySources.of(source), tooltipConfig];
 }
 
 /** @type {Map<string, GutterMarker>} */

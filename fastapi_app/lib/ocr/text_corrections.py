@@ -10,8 +10,9 @@ Dashes and quotation marks are compared in a folded form (`_fold()`): the TEI of
 services such as GROBID has ASCII hyphens and quotes where the layer has typographic ones, which is
 no error of the text recognition. A correction keeps the layer's characters wherever they only
 differ in this way. A difference with another number of words is still written if, apart from the
-whitespace, it only replaces characters within words of the layer (`_respell()`), such as
-"2021?) — es" corrected to "20212) -es".
+whitespace, it only replaces, inserts or deletes characters within words of the layer
+(`_respell()`), such as "2021?) — es" corrected to "20212) -es", or "Anderson 142)." corrected to
+'Anderson"142).'.
 """
 
 from __future__ import annotations
@@ -22,8 +23,10 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from fastapi_app.lib.ocr.text_layer import LayerPage, LayerWord, PageCallback
-from fastapi_app.lib.tei.layout import LineLayout, get_zone_labels
+import pikepdf
+
+from fastapi_app.lib.ocr.text_layer import LayerPage, LayerWord, PageCallback, read_text_layer
+from fastapi_app.lib.tei.layout import LineLayout, get_line_layout, get_zone_labels
 from fastapi_app.lib.tei.zone_lines import read_zone_document
 
 DIFFERENT_WORD_COUNT = "different number of words"
@@ -34,7 +37,10 @@ _FOLD = str.maketrans({c: "-" for c in "\u2010\u2011\u2012\u2013\u2014\u2015\u22
 """Dashes and the minus sign to '-', typographic double quotes to '"', single quotes to "'" (one character each)."""
 
 MIN_RESPELL_SIMILARITY = 0.75
-"""A difference with another number of words is respelled only if its texts without whitespace are at least this similar."""
+"""A difference with another number of words is respelled if its texts without whitespace are at least this similar, ..."""
+
+MAX_RESPELL_EDITS = 2
+"""... or differ by at most this many characters, fewer than half of the TEI's (short words, such as "- gäbe." corrected to "gabe.")."""
 
 MIN_BLOCK_SIMILARITY = 0.5
 """Replaced blocks of two or more words in which every pair of words is less similar than this are not corrected (unrelated text)."""
@@ -51,7 +57,7 @@ class TeiWord:
 
 @dataclass(frozen=True)
 class WordCorrection:
-    """A word of the text layer (`old`, located by `word`) to be replaced by the TEI's `new`."""
+    """A word of the text layer (`old`, located by `word`) to be replaced by the TEI's `new`; an empty `new` removes the word (see `patch_text_layer()`)."""
 
     page: int
     line: int
@@ -129,35 +135,44 @@ def _merge(old: str, new: str) -> str:
 def _respell(old: Sequence[LayerWord], new: Sequence[TeiWord]) -> list[tuple[LayerWord, str]] | None:
     """
     New texts for the layer words `old` if the TEI words `new` differ from them, apart from the
-    whitespace and folding, only by characters replaced within single layer words; None otherwise.
-    Inserted or deleted characters (such as a removed hyphen) are not respelled.
+    whitespace and folding, only by characters replaced, inserted or deleted within single layer
+    words; None otherwise. Characters inserted between two layer words are appended to the first;
+    a layer word whose characters are all deleted gets the empty text (see `WordCorrection`).
+    A dash deleted at the end of a word with other characters (a line-break hyphen) is not
+    respelled. The texts without whitespace must be at least MIN_RESPELL_SIMILARITY similar, or
+    differ by at most MAX_RESPELL_EDITS characters, fewer than half of the TEI's.
     """
     if not old or not new:
         return None
     layer = _nfc("".join(w.text for w in old))
     tei = _nfc("".join(w.text for w in new))
     matcher = difflib.SequenceMatcher(None, _fold(layer), _fold(tei), autojunk=False)
-    if matcher.ratio() < MIN_RESPELL_SIMILARITY:
+    opcodes = [op for op in matcher.get_opcodes() if op[0] != "equal"]
+    if not opcodes:
         return None
-    ends: list[int] = []
-    for w in old:
-        ends.append((ends[-1] if ends else 0) + len(_nfc(w.text)))
+    edits = sum(max(i2 - i1, j2 - j1) for _, i1, i2, j1, j2 in opcodes)
+    if matcher.ratio() < MIN_RESPELL_SIMILARITY and (edits > MAX_RESPELL_EDITS or 2 * edits >= len(tei)):
+        return None
     texts = [_nfc(w.text) for w in old]
-    replaced = False
-    for op, i1, i2, j1, j2 in matcher.get_opcodes():
-        if op == "equal":
-            continue
-        if op != "replace":
-            return None
-        word = next(k for k, end in enumerate(ends) if i1 < end)
-        start = ends[word] - len(texts[word])
-        if i2 > ends[word]:
-            return None  # the replaced characters span a word boundary of the layer
-        texts[word] = texts[word][: i1 - start] + tei[j1:j2] + texts[word][i2 - start :]
-        ends = [end + (j2 - j1) - (i2 - i1) if k >= word else end for k, end in enumerate(ends)]
-        replaced = True
-    if not replaced:
-        return None
+    starts: list[int] = []
+    position = 0
+    for text in texts:
+        starts.append(position)
+        position += len(text)
+    ends = [start + len(text) for start, text in zip(starts, texts)]
+    # right to left, so that the offsets of the edits still to do stay valid
+    for op, i1, i2, j1, j2 in reversed(opcodes):
+        if op == "insert":
+            # into the word that contains or ends at the position, else the first word
+            word = next((k for k in range(len(texts)) if starts[k] < i1 <= ends[k]), 0)
+        else:
+            word = next(k for k in range(len(texts)) if starts[k] <= i1 < ends[k])
+            if i2 > ends[word]:
+                return None  # the edited characters span a word boundary of the layer
+            if op == "delete" and i2 == ends[word] and i1 > starts[word] and _fold(layer[i1:i2]) == "-":
+                return None  # a line-break hyphen
+        offset = starts[word]
+        texts[word] = texts[word][: i1 - offset] + tei[j1:j2] + texts[word][i2 - offset :]
     return [(w, t) for w, t in zip(old, texts) if t != _nfc(w.text)]
 
 
@@ -235,6 +250,22 @@ def derive_corrections(tei: Mapping[int, Sequence[TeiWord]], layer: Sequence[Lay
         plan.corrections.extend(corrections)
         plan.unwritable.extend(unwritable)
     return plan
+
+
+def derive_document_corrections(xml: str, doc_id: str, variant_id: str, pdf_path: Path) -> CorrectionPlan | None:
+    """
+    The corrections of a zone document (`xml` of variant `variant_id`) for the text layer of its PDF
+    at `pdf_path`, and the differences that cannot be written, as "Write text corrections to PDF"
+    derives them; None if the document has no line layout. Blocking: reads the whole text layer.
+    Raises ValueError if the variant has no zone labels.
+    """
+    layout = get_line_layout(xml, doc_id, variant_id)
+    if layout is None:
+        return None
+    words = tei_words(xml, variant_id, layout)
+    with pikepdf.open(pdf_path) as pdf:
+        layer = read_text_layer(pdf)
+    return derive_corrections(words, layer)
 
 
 CorrectedPdfHandler = Callable[[str, str, Path, str, frozenset[int]], str]

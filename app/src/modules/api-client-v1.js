@@ -573,7 +573,7 @@
  * @property {number} page - Page index (0-based)
  * @property {number} line - Index of the TEI line
  * @property {string} old - Word of the text layer
- * @property {string} new - Word of the TEI
+ * @property {string} new - Word of the TEI; empty if the layer word is removed
  */
 
 /**
@@ -1423,6 +1423,20 @@
 /**
  * @typedef {Object} RestartResult
  * @property {boolean} restarting
+ */
+
+/**
+ * @typedef {Object} RestartJobInfo
+ * @property {string} id
+ * @property {string} type
+ * @property {string} title
+ * @property {string} owner
+ * @property {boolean} resumes - Whether the job is resumed after the restart; otherwise it fails
+ */
+
+/**
+ * @typedef {Object} RestartJobsResponse
+ * @property {RestartJobInfo[]} jobs
  */
 
 /**
@@ -3904,6 +3918,16 @@ export class ApiClientV1 {
   async pluginsAdminRestart() {
     const endpoint = `/plugins/admin/restart`
     return this.callApi(endpoint, 'POST');
+  }
+
+  /**
+   * List the running jobs of all users that a restart of the worker processes interrupts, and whether each is resumed afterwards.
+   *
+   * @returns {Promise<RestartJobsResponse>}
+   */
+  async pluginsAdminRestartJobs() {
+    const endpoint = `/plugins/admin/restart/jobs`
+    return this.callApi(endpoint, 'GET');
   }
 
   /**

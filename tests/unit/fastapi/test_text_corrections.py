@@ -14,6 +14,7 @@ from fastapi_app.lib.ocr.text_corrections import (
     CorrectionPlan,
     TeiWord,
     derive_corrections,
+    derive_document_corrections,
     get_corrected_pdf_handler,
     register_corrected_pdf_handler,
     tei_words,
@@ -100,6 +101,25 @@ class TestDeriveCorrections(unittest.TestCase):
         plan = derive_corrections(tei(0, "x Rechtswissenschaft -y"), layer(0, "x Rechts- wissenschaft — y"))
         self.assertEqual([u.reason for u in plan.unwritable], ["different number of words"])
 
+    def test_inserted_characters_between_layer_words_go_to_the_first(self):
+        plan = derive_corrections(tei(0, 'x Anderson"142). y'), layer(0, "x Anderson 142). y"))
+        self.assertEqual([(c.old, c.new) for c in plan.corrections], [("Anderson", 'Anderson"')])
+        self.assertEqual(plan.unwritable, [])
+
+    def test_inserted_characters_within_a_word_are_corrected(self):
+        plan = derive_corrections(tei(0, "x §§ 12 y"), layer(0, "x § 12 y"))
+        self.assertEqual([(c.old, c.new) for c in plan.corrections], [("§", "§§")])
+
+    def test_deleted_layer_word_gets_the_empty_text(self):
+        plan = derive_corrections(tei(0, "Ab gabe. Text"), layer(0, "Ab - gäbe. Text"))
+        self.assertEqual([(c.old, c.new) for c in plan.corrections], [("-", ""), ("gäbe.", "gabe.")])
+        self.assertEqual(plan.unwritable, [])
+
+    def test_deleted_line_break_hyphen_stays_unwritable(self):
+        plan = derive_corrections(tei(0, "x Rechtswissenschaft y"), layer(0, "x Rechts- wissenschaft y"))
+        self.assertEqual(plan.corrections, [])
+        self.assertEqual([u.reason for u in plan.unwritable], ["different number of words"])
+
     def test_replacement_across_a_layer_word_boundary_stays_unwritable(self):
         plan = derive_corrections(tei(0, "x abXY z"), layer(0, "x ab cd z"))
         self.assertEqual(plan.corrections, [])
@@ -120,6 +140,21 @@ class TestTeiWords(unittest.TestCase):
         with patch("fastapi_app.lib.ocr.text_corrections.get_zone_labels", return_value=None):
             with self.assertRaises(ValueError):
                 tei_words("<TEI/>", "v", LineLayout(pages=[]))
+
+
+class TestDeriveDocumentCorrections(unittest.TestCase):
+    FIXTURE = Path(__file__).parent / "fixtures" / "ocr-text-layer.pdf"
+    XML = '<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><lb/>Die Gesellschaft haftet nach der alten Regel’). Weitere Ausführungen<lb/></body></text></TEI>'
+
+    def test_compares_the_document_with_the_text_layer_of_its_pdf(self):
+        with patch("fastapi_app.lib.ocr.text_corrections.get_line_layout", return_value=LineLayout(pages=[0, 0])), patch("fastapi_app.lib.ocr.text_corrections.get_zone_labels", return_value=[ZoneLabel("body", "body")]):
+            plan = derive_document_corrections(self.XML, "doc", "v", self.FIXTURE)
+        assert plan is not None
+        self.assertEqual([(c.old, c.new) for c in plan.corrections], [("neuen", "alten")])
+
+    def test_document_without_line_layout(self):
+        with patch("fastapi_app.lib.ocr.text_corrections.get_line_layout", return_value=None):
+            self.assertIsNone(derive_document_corrections(self.XML, "doc", "v", self.FIXTURE))
 
 
 class TestCorrectedPdfHandlers(unittest.TestCase):
@@ -155,6 +190,9 @@ class TestCorrectedPdfHandlers(unittest.TestCase):
             "register_corrected_pdf_handler",
             "unregister_corrected_pdf_handler",
             "get_corrected_pdf_handler",
+            "derive_document_corrections",
+            "CorrectionPlan",
+            "UnwritableChange",
         ):
             with self.subTest(name=name):
                 self.assertTrue(hasattr(plugin_api, name))

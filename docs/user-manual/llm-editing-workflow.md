@@ -57,7 +57,7 @@ Since their fix reverts your change, these entries are never checked automatical
 
 If you have the reviewer role, the editor asks whether to write intended changes into the PDF, about two seconds after the edit:
 
-![The dialog "Synchronize text changes?" over the editor. It says that the text of the document was changed and that, if the changes are intentional, the PDF text layer and the GROBID training data need to be updated to match, and that unintended changes are undone with "Revert to PDF text" in the diagnostics panel, followed by a "Show changes" link. Below is the checkbox "Don't ask again for this document. I will run Tools › OCR › Write text corrections to PDF myself." and the buttons "Not now" and "Synchronize". The Diagnostics drawer on the left lists the entry 'Sync: unexpected token "SYNC2"' in the section "Differences from the PDF", with a "Revert to PDF text" button](../images/sync-prompt-dialog.png)
+![The dialog "Synchronize text changes?" over the editor. It says that the text of the document was changed and that, if the changes are intentional, the PDF text layer and the GROBID training data need to be updated to match, and that unintended changes are undone with "Revert to PDF text" in the diagnostics panel, followed by a "Show changes" link. Below is the checkbox "Don't ask again for this document. I will run Tools › OCR › Write text corrections to PDF myself." and the buttons "Not now" and "Synchronize". The Diagnostics drawer on the left lists the entry 'Sync: unexpected token SYNC2', with the token in a box, in the section "Differences from the PDF", with a "Revert to PDF text" button](../images/sync-prompt-dialog.png)
 
 *The prompt after a change of the text*
 
@@ -68,7 +68,7 @@ If you have the reviewer role, the editor asks whether to write intended changes
 
 If a document already differs from the PDF when you open it, for example because corrections were saved without writing them into the PDF, the editor asks once, before your first edit: "The text of this document differs from the PDF in … places". The choices are the same. It asks again for this version only after the browser page is reloaded.
 
-![The Diagnostics drawer with the button "Sync changes ×" in its header, listing only the section "Differences from the PDF" with its "Write to PDF" button and the entries 'Sync: unexpected token' with "Revert to PDF text" buttons](../images/sync-prompt-show-changes.png)
+![The Diagnostics drawer with the button "Sync changes ×" in its header, listing only the section "Differences from the PDF" with its "Write to PDF" button and the entries 'Sync: unexpected token', each followed by the token in a box, with "Revert to PDF text" buttons](../images/sync-prompt-show-changes.png)
 
 *The Diagnostics drawer after Show changes*
 

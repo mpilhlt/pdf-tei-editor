@@ -436,6 +436,12 @@ class OcrJobsHarness:
         """Cancel a job; called from the engine's worker thread or the test thread."""
         self.client.portal.call(self.manager.cancel, job_id)
 
+    def restart_worker(self) -> None:
+        """Stop the job manager like a worker that shuts down, and start it again like its replacement."""
+        self.manager.maintenance_interval = 0.05
+        self.client.portal.call(self.manager.stop)
+        self.client.portal.call(self.manager.start)
+
 
 class TestOcrRouter(OcrJobsHarness, unittest.TestCase):
     def setUp(self):
@@ -713,6 +719,65 @@ class TestOcrRouter(OcrJobsHarness, unittest.TestCase):
             self.assertTrue(any("still runs" in line for line in logs.output), logs.output)
         finally:
             release.set()
+
+    def test_job_interrupted_by_a_worker_restart_runs_again(self):
+        # the engine reports progress until the run is stopped or released
+        started, release = threading.Event(), threading.Event()
+        stopped: list[bool] = []
+
+        def during_recognize() -> None:
+            if started.is_set():
+                return  # the run after the restart
+            started.set()
+            try:
+                while not release.wait(0.02):
+                    report_progress("Recognizing text", 1, 4, "page")
+            except JobCancelled:
+                stopped.append(True)
+                raise
+
+        self.engine.during_recognize = during_recognize
+        try:
+            job = self.start({"stable_id": "pdf1", "engine": "fake"})
+            self.assertTrue(started.wait(10))
+            # stopping the worker stops the engine at its next progress report, without storing anything
+            self.restart_worker()
+            self.assertEqual(stopped, [True])
+            self.assertEqual(self.storage.saved, [])
+            job = self.wait_for(self.get_job(job["id"]))
+        finally:
+            release.set()
+        self.assertEqual(job["status"], "done", job.get("error"))
+        self.assertEqual(len(self.engine.calls), 2)
+        self.assertEqual(job["result"]["stable_id"], "pdf1-new")
+        self.assertEqual(len(self.storage.saved), 1)
+
+    def test_resumed_job_does_not_run_the_engine_again_after_the_result_was_stored(self):
+        # the worker stops while the job checks the stored text layer
+        checking, release = threading.Event(), threading.Event()
+
+        def blocking_analysis(path: Path) -> TextQualityReport:
+            if not checking.is_set():
+                checking.set()
+                release.wait(10)
+            return analyze_text_layer(path)
+
+        self.enterContext(patch.object(ocr_job_types, "analyze_text_layer", blocking_analysis))
+        try:
+            job = self.start({"stable_id": "pdf1", "engine": "fake"})
+            self.assertTrue(checking.wait(10))
+            self.assertEqual(len(self.storage.saved), 1)
+            self.restart_worker()
+            job = self.wait_for(self.get_job(job["id"]))
+        finally:
+            release.set()
+        self.assertEqual(job["status"], "done", job.get("error"))
+        # the engine ran once, and the result was stored once
+        self.assertEqual(len(self.engine.calls), 1)
+        self.assertEqual(len(self.storage.saved), 1)
+        self.assertEqual((job["result"]["stable_id"], job["result"]["source_stable_id"]), ("pdf1-new", "pdf1"))
+        self.assertEqual(job["result"]["message"], "done")
+        self.assertEqual(job["result"]["quality"]["ocr_applied"]["engine"], "fake")
 
     def test_queued_job_is_cancelled_at_once(self):
         started, release = self.block_engine()

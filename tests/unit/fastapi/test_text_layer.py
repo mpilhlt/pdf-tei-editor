@@ -280,6 +280,12 @@ class TestPatchTextLayer(unittest.TestCase):
         self.assertIn("neuen Regel12). Weitere", pymupdf.open(out)[0].get_text())
         self.assertIn("neuen Regel12). Weitere", pdfminer.high_level.extract_text(out))
 
+    def test_patch_with_empty_text_removes_the_word(self):
+        out = self.patched(FIXTURE, {"neuen": ""})
+        self.assertNotIn("neuen", pymupdf.open(out)[0].get_text())
+        self.assertNotIn("neuen", [w.text for w in read_text_layer(pikepdf.open(out))[0].words])
+        self.assertAlmostEqual(char_end(FIXTURE, "Regel’). "), char_end(out, "Regel’). "), delta=0.01)
+
     def test_patched_word_keeps_its_width(self):
         out = self.patched(FIXTURE, {"Regel’).": "Regel12)."})
         old = word_box(FIXTURE, "Regel’).")
