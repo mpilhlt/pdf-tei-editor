@@ -30,8 +30,18 @@
  * "Differences from the PDF", below the others. Their fix undoes the change ("Revert to PDF text"),
  * so they are never checked automatically and "Select all" leaves them out: applying the checked
  * fixes must not revert intended corrections along with the fixes that improve the document. The
- * section has a button for writing the changes into the PDF if a plugin provides it
+ * section has its own checkbox that checks all of them and unchecks the other diagnostics, so that
+ * Apply reverts all changes and nothing else, and a
+ * button for writing the changes into the PDF if a plugin provides it
  * ({@link DiagnosticsDrawerPlugin#setSyncAction}, see sync-prompt.js).
+ *
+ * In read-only documents (e.g. a version whose text corrections were written into a new PDF, which
+ * is frozen), the diagnostics are listed for reference: the header shows "Read-only", and fixes,
+ * the section's button and the footer's Apply, Dismiss and Delete are hidden. Actions of the
+ * sources (e.g. replying to a comment) stay, since their sources decide whether they apply.
+ *
+ * The export button in the header saves the checked diagnostics, or all listed ones if none is
+ * checked, as a JSON file ({@link DiagnosticsDrawerPlugin#exportDiagnostics}), for debugging.
  *
  * {@link DiagnosticsDrawerPlugin#showSources} lists only the diagnostics of some sources (e.g. the
  * sync diagnostics, see sync-prompt.js), with a button in the header that removes the filter. The
@@ -54,6 +64,7 @@ import ui, { registerTemplate, createFromTemplate } from '../ui.js'
 import { notify } from '../modules/sl-utils.js'
 import { messageNodes } from '../modules/message-format.js'
 import { userHasRole } from '../modules/acl-utils.js'
+import { getFileDataById } from '../modules/file-data-utils.js'
 import {
   collectDiagnostics,
   deleteDiagnostics,
@@ -83,6 +94,31 @@ import {
  * @property {(diagnostics: SyncDiagnostic[]) => (void|Promise<void>)} run - Called with the listed sync diagnostics
  */
 
+/**
+ * A diagnostic as exported by {@link DiagnosticsDrawerPlugin#exportDiagnostics}
+ * @typedef {object} ExportedDiagnostic
+ * @property {string|null} source
+ * @property {string} severity
+ * @property {string} message
+ * @property {number} line - 1-based line of the diagnostic's start
+ * @property {number} from - Offset of the start in the document
+ * @property {number} to - Offset of the end in the document
+ * @property {string} text - The text the diagnostic covers
+ * @property {boolean} sync - Whether it is a difference from the PDF (diagnostic of a sync source)
+ * @property {number} [page] - 0-based PDF page, if the source names one
+ * @property {string} [replacement] - Text its fix puts in place of `text`, if it has a fix
+ */
+
+/**
+ * The file saved by {@link DiagnosticsDrawerPlugin#exportDiagnostics}
+ * @typedef {object} DiagnosticsExport
+ * @property {string|null} xml - stable_id of the document
+ * @property {string|null} pdf - stable_id of its PDF
+ * @property {boolean} read_only - Whether the document was read-only
+ * @property {string} exported - ISO time of the export
+ * @property {ExportedDiagnostic[]} diagnostics
+ */
+
 /** Label of the fix button of sync diagnostics, whose fix undoes a change of the text */
 export const REVERT_FIX_LABEL = 'Revert to PDF text'
 
@@ -91,6 +127,25 @@ const SEVERITY_ORDER = { error: 0, warning: 1, info: 2, hint: 3 }
 
 /** Delay before the list is refreshed after the diagnostics changed */
 const REFRESH_DELAY_MS = 100
+
+/** Help text of the "Differences from the PDF" section */
+const SYNC_HELP = 'The text differs from the PDF here, for example because it was corrected. If the changes are intended, write them into the PDF. "Revert to PDF text" undoes one change.'
+
+/** Help text of the "Differences from the PDF" section in read-only documents */
+const SYNC_HELP_READ_ONLY = 'The text differs from the PDF this version is attached to.'
+
+/**
+ * Sets a checkbox that checks a group of entries: checked if all are checked, indeterminate if
+ * some are, disabled if the group is empty.
+ * @param {SlCheckbox} checkbox
+ * @param {number} checked - Number of checked entries of the group
+ * @param {number} total - Number of entries of the group
+ */
+function setGroupCheckbox(checkbox, checked, total) {
+  checkbox.checked = checked > 0 && checked === total
+  checkbox.indeterminate = checked > 0 && checked < total
+  checkbox.disabled = total === 0
+}
 
 await registerTemplate('diagnostics-drawer', 'diagnostics-drawer.html')
 
@@ -174,10 +229,20 @@ class DiagnosticsDrawerPlugin extends Plugin {
     // sync diagnostics are only checked one by one
     this.#ui.footer.selectAll.addEventListener('sl-change', () => {
       const checked = this.#ui.footer.selectAll.checked
-      this.#checked = checked ? new Set([...this.#checked, ...this.#entries.filter(e => !e.sync).map(e => e.key)]) : new Set()
+      const keys = this.#entries.filter(e => !e.sync).map(e => e.key)
+      if (checked) for (const key of keys) this.#checked.add(key)
+      else for (const key of keys) this.#checked.delete(key)
+      this.#render()
+    })
+    this.#ui.syncGroup.syncSelectAll.addEventListener('sl-change', () => {
+      const syncKeys = this.#entries.filter(e => e.sync).map(e => e.key)
+      // reverting all changes and applying other fixes in one go is unlikely to be intended
+      if (this.#ui.syncGroup.syncSelectAll.checked) this.#checked = new Set(syncKeys)
+      else for (const key of syncKeys) this.#checked.delete(key)
       this.#render()
     })
     this.#ui.syncGroup.syncAction.addEventListener('click', () => this.#runSyncAction())
+    this.#ui.header.exportButton.addEventListener('click', () => this.exportDiagnostics())
     this.#ui.header.filterButton.addEventListener('click', () => this.showSources(null))
     this.#ui.footer.applyBtn.addEventListener('click', () => this.applyChecked())
     this.#ui.footer.dismissBtn.addEventListener('click', () => this.dismissChecked())
@@ -309,6 +374,59 @@ class DiagnosticsDrawerPlugin extends Plugin {
     dismissDiagnostics(view, this.#checkedDiagnostics(view))
     this.#checked.clear()
     this.#scheduleRefresh()
+  }
+
+  /**
+   * Saves the checked diagnostics, or all listed ones if none is checked, as a JSON file
+   * `<doc id>-diagnostics.json` (see {@link DiagnosticsExport}).
+   * @returns {DiagnosticsExport} The exported data
+   */
+  exportDiagnostics() {
+    const data = this.getExportData()
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${getFileDataById(data.xml ?? '')?.file?.doc_id ?? data.xml ?? 'document'}-diagnostics.json`
+    document.body.append(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    return data
+  }
+
+  /**
+   * The data {@link DiagnosticsDrawerPlugin#exportDiagnostics} saves: the checked diagnostics, or
+   * all listed ones if none is checked, with the document and PDF they belong to.
+   * @returns {DiagnosticsExport}
+   */
+  getExportData() {
+    const doc = this.#xmlEditor.getView().state.doc
+    const checked = this.#entries.filter(e => this.#checked.has(e.key))
+    const entries = checked.length ? checked : this.#entries
+    return {
+      xml: this.state?.xml ?? null,
+      pdf: this.state?.pdf ?? null,
+      read_only: Boolean(this.state?.editorReadOnly),
+      exported: new Date().toISOString(),
+      diagnostics: entries.map(({ diagnostic, line, sync }) => {
+        /** @type {ExportedDiagnostic} */
+        const record = {
+          source: diagnostic.source ?? null,
+          severity: diagnostic.severity,
+          message: diagnostic.message,
+          line,
+          from: diagnostic.from,
+          to: diagnostic.to,
+          text: doc.sliceString(diagnostic.from, diagnostic.to),
+          sync
+        }
+        const page = /** @type {SyncDiagnostic} */ (diagnostic).page
+        if (typeof page === 'number') record.page = page
+        if (typeof diagnostic.replacement === 'string') record.replacement = diagnostic.replacement
+        return record
+      })
+    }
   }
 
   /**
@@ -519,16 +637,19 @@ class DiagnosticsDrawerPlugin extends Plugin {
       count.setAttribute('variant', variant)
     }
     this.#updateButton()
+    const readOnly = Boolean(this.state?.editorReadOnly)
+    this.#ui.classList.toggle('read-only', readOnly)
+    this.#ui.header.readOnlyBadge.hidden = !readOnly
     this.#ui.list.replaceChildren(...this.#entries.filter(e => !e.sync).map(entry => this.#renderEntry(entry)))
     const sync = this.#entries.filter(e => e.sync)
     const { syncGroup } = this.#ui
     syncGroup.hidden = sync.length === 0
     syncGroup.syncList.replaceChildren(...sync.map(entry => this.#renderEntry(entry)))
     const action = this.#syncAction
-    syncGroup.syncAction.hidden = !action
+    syncGroup.syncAction.hidden = !action || readOnly
     syncGroup.syncAction.textContent = action?.label ?? ''
     syncGroup.syncAction.title = action?.title ?? ''
-    syncGroup.syncAction.disabled = Boolean(this.state?.editorReadOnly)
+    syncGroup.syncHelp.textContent = readOnly ? SYNC_HELP_READ_ONLY : SYNC_HELP
     this.#updateFooter()
   }
 
@@ -595,14 +716,13 @@ class DiagnosticsDrawerPlugin extends Plugin {
       })
       meta.append(button)
     }
-    // one-click alternative to checking the diagnostic and clicking Apply
-    if (typeof diagnostic.replacement === 'string') {
+    // one-click alternative to checking the diagnostic and clicking Apply; not in read-only documents
+    if (typeof diagnostic.replacement === 'string' && !this.state?.editorReadOnly) {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'diagnostics-drawer-action diagnostics-drawer-apply-fix'
       button.textContent = entry.sync ? REVERT_FIX_LABEL : 'Apply fix'
       button.title = entry.sync ? 'Undo this change: restore the text the PDF has here' : 'Apply this fix without confirmation'
-      button.disabled = Boolean(this.state?.editorReadOnly)
       button.addEventListener('click', event => {
         event.stopPropagation()
         this.applyFix(key)
@@ -621,18 +741,21 @@ class DiagnosticsDrawerPlugin extends Plugin {
    */
   #updateFooter() {
     const { selectAll, applyBtn, dismissBtn, deleteBtn } = this.#ui.footer
+    const readOnly = Boolean(this.state?.editorReadOnly)
     const count = this.#entries.filter(e => this.#checked.has(e.key)).length
-    // "Select all" checks all but the sync diagnostics
-    const selectable = this.#entries.filter(e => !e.sync)
-    const selected = selectable.filter(e => this.#checked.has(e.key)).length
-    selectAll.checked = selected > 0 && selected === selectable.length
-    selectAll.indeterminate = count > 0 && !selectAll.checked
-    selectAll.disabled = selectable.length === 0
+    // "Select all" checks all but the sync diagnostics, the sync section's checkbox only these
+    const others = this.#entries.filter(e => !e.sync)
+    const sync = this.#entries.filter(e => e.sync)
+    setGroupCheckbox(selectAll, others.filter(e => this.#checked.has(e.key)).length, others.length)
+    setGroupCheckbox(this.#ui.syncGroup.syncSelectAll, sync.filter(e => this.#checked.has(e.key)).length, sync.length)
     const fixable = this.#entries.some(e => this.#checked.has(e.key) && typeof e.diagnostic.replacement === 'string')
-    applyBtn.disabled = !fixable || Boolean(this.state?.editorReadOnly)
+    applyBtn.disabled = !fixable || readOnly
     dismissBtn.disabled = count === 0
-    // not `hidden`, which the button's own display style overrides
-    deleteBtn.style.display = userHasRole(this.state?.user ?? null, ['reviewer', 'admin']) ? '' : 'none'
+    // read-only documents list the diagnostics for reference only
+    // not `hidden`, which the buttons' own display style overrides
+    applyBtn.style.display = readOnly ? 'none' : ''
+    dismissBtn.style.display = readOnly ? 'none' : ''
+    deleteBtn.style.display = userHasRole(this.state?.user ?? null, ['reviewer', 'admin']) && !readOnly ? '' : 'none'
     deleteBtn.disabled = count === 0 || !this.#canDelete()
   }
 

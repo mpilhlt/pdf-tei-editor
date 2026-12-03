@@ -2,16 +2,23 @@
   <div name="header" class="diagnostics-drawer-header">
     <sl-icon name="exclamation-triangle"></sl-icon>
     <span class="diagnostics-drawer-title">Diagnostics</span>
+    <sl-tooltip content="The document is read-only: the diagnostics are shown for reference, without their actions">
+      <span name="readOnlyBadge" class="diagnostics-drawer-read-only" hidden><sl-icon name="lock"></sl-icon>Read-only</span>
+    </sl-tooltip>
+    <sl-tooltip content="Export the checked diagnostics (all listed ones if none is checked) as a JSON file">
+      <sl-icon-button data-name="exportButton" name="download" label="Export diagnostics" class="diagnostics-drawer-export"></sl-icon-button>
+    </sl-tooltip>
     <sl-badge name="count" variant="neutral" pill>0</sl-badge>
     <button name="filterButton" type="button" class="diagnostics-drawer-filter" title="Show all diagnostics" hidden><span name="filterLabel"></span><sl-icon name="x-lg"></sl-icon></button>
   </div>
   <div name="list" class="diagnostics-drawer-list" role="list"></div>
   <div name="syncGroup" class="diagnostics-drawer-sync-group" hidden>
     <div class="diagnostics-drawer-sync-heading">
+      <sl-checkbox name="syncSelectAll" size="small" title="Check all differences, e.g. to revert them all with Apply"></sl-checkbox>
       <span class="diagnostics-drawer-sync-title">Differences from the PDF</span>
       <button name="syncAction" type="button" class="diagnostics-drawer-action" hidden></button>
     </div>
-    <p class="diagnostics-drawer-sync-help">The text differs from the PDF here, for example because it was corrected. If the changes are intended, write them into the PDF. "Revert to PDF text" undoes one change.</p>
+    <p name="syncHelp" class="diagnostics-drawer-sync-help">The text differs from the PDF here, for example because it was corrected. If the changes are intended, write them into the PDF. "Revert to PDF text" undoes one change.</p>
     <div name="syncList" class="diagnostics-drawer-sync-list" role="list"></div>
   </div>
   <div slot="footer" name="footer" class="diagnostics-drawer-footer">
