@@ -309,7 +309,7 @@ class TextCorrectionsPlugin extends Plugin {
     const dlg = this.#dialogUi
     const summary = summarizePreview(preview)
     dlg.summary.textContent = summary.text
-    fillList(dlg.correctionsSection.corrections, preview.corrections.map(c => `Page ${c.page + 1} · ${c.old} → ${c.new}`))
+    fillList(dlg.correctionsSection.corrections, preview.corrections.map(c => `Page ${c.page + 1} · ${c.old} → ${c.new || "(removed)"}`))
     dlg.correctionsSection.style.display = preview.corrections.length ? '' : 'none'
     fillList(dlg.unwritableSection.unwritable, preview.unwritable.map(u => {
       const tei = u.tei_text ? ` → ${u.tei_text}` : ''

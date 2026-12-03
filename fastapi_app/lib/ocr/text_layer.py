@@ -324,7 +324,7 @@ BFCHAR_LIMIT = 100  # entries per beginbfchar section allowed by the CMap specif
 
 @dataclass(frozen=True)
 class WordPatch:
-    """Replace the text of a word of the text layer with `new_text`."""
+    """Replace the text of a word of the text layer with `new_text`; an empty `new_text` removes the word (it is written as a space)."""
 
     word: LayerWord
     new_text: str
@@ -593,7 +593,8 @@ def _patch_operator(
     old_prefix_width = _width(prefix, font, state)
     for patch in group:
         first, last = positions[patch.word.start], positions[patch.word.end - 1]
-        prefix[first : last + 1] = font.encode(patch.new_text)
+        # an empty text removes the word: a space keeps the width of the operator and is no word
+        prefix[first : last + 1] = font.encode(patch.new_text or " ")
     new_prefix_width = _width(prefix, font, state)
     rest_width = _width(rest, font, state)
     old_scale = float(state.scale)
@@ -691,7 +692,7 @@ def _plan(pdf: pikepdf.Pdf, patches: Sequence[WordPatch]) -> tuple[list[tuple[pi
 def patch_text_layer(pdf: pikepdf.Pdf, patches: Sequence[WordPatch]) -> None:
     """
     Replace the text of words of the OCR text layer in place, keeping the boxes of the patched words and the
-    width of each patched operator.
+    width of each patched operator. A patch with an empty text removes its word.
 
     Characters the font does not map yet get new codes in its ToUnicode CMap and /W array. Nothing is changed
     if any patch cannot be applied.
