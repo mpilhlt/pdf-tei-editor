@@ -76,7 +76,7 @@
         "dompurify": "^3.5.0",
         "dotenv": "^18.0.10",
         "entities": "^9.0.0",
-        "glob": "^14.0.6",
+        "glob": "^14.0.7",
         "highlight.js": "^11.12.0",
         "js-plugin": "^1.1.0",
         "markdown-it": "^15.0.3",
