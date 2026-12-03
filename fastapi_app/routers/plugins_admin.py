@@ -10,10 +10,12 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
+from fastapi_jobqueue import JobManager
 from pydantic import BaseModel
 
 from fastapi_app.lib.core.dependencies import require_admin_user
 from fastapi_app.lib.core.worker_recycle import can_recycle_workers
+from fastapi_app.lib.jobs import RestartJobInfo, get_job_manager, jobs_interrupted_by_restart
 from fastapi_app.lib.plugins.plugin_info import build_plugin_info
 from fastapi_app.lib.plugins.plugin_install import InstallError
 from fastapi_app.lib.plugins.plugin_install_policy import install_enabled, trusted_only, trusted_owners
@@ -171,6 +173,12 @@ class RestartResult(BaseModel):
     restarting: bool
 
 
+class RestartJobsResponse(BaseModel):
+    """The running jobs that a restart of the worker processes interrupts."""
+
+    jobs: list[RestartJobInfo]
+
+
 @router.get("", response_model=PluginAdminListResponse)
 async def plugins_admin_list(
     _admin: dict[str, Any] = Depends(require_admin_user),
@@ -274,6 +282,15 @@ async def plugins_admin_remove(
     except PluginChangeError as e:
         raise HTTPException(status_code=e.status_code, detail=e.detail)
     return InstallResult(**result)
+
+
+@router.get("/restart/jobs", response_model=RestartJobsResponse)
+async def plugins_admin_restart_jobs(
+    admin: dict[str, Any] = Depends(require_admin_user),
+    job_manager: JobManager = Depends(get_job_manager),
+) -> RestartJobsResponse:
+    """List the running jobs of all users that a restart of the worker processes interrupts, and whether each is resumed afterwards."""
+    return RestartJobsResponse(jobs=await jobs_interrupted_by_restart(job_manager))
 
 
 @router.post("/restart", response_model=RestartResult)
