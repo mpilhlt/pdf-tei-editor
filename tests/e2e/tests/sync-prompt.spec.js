@@ -272,6 +272,12 @@ test.describe('Sync prompt', () => {
       await loadEditableVersion(page);
       // no prompt in this test
       await page.evaluate(() => { /** @type {any} */ (window).app.getDependency('sync-prompt').check = async () => null; });
+      // the loaded document may be a version with the tokens of another test
+      await page.evaluate(() => {
+        const view = /** @type {any} */ (window).app.getDependency('xmleditor').getView();
+        const changes = Array.from(view.state.doc.toString().matchAll(/SYNC\d+ ?/g)).map(m => ({ from: m.index, to: m.index + m[0].length }));
+        if (changes.length) view.dispatch({ changes });
+      });
       await registerSyncSource(page);
       await typeSync(page, 2);
       await typeSync(page, 3);
