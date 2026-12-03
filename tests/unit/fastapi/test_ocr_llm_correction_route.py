@@ -10,6 +10,7 @@ Unit tests for the optional LLM correction pass of OCR runs (#931 Part C).
 import json
 import shutil
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -82,6 +83,8 @@ class _RouteTestCase(OcrJobsHarness, unittest.TestCase):
 
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp())
+        # a cleanup registered first runs last: after the app and its jobs stopped
+        self.addCleanup(shutil.rmtree, self.tmp)
         make_image_only_pdf(self.tmp / "oldhash.pdf")
         self.pdf = SimpleNamespace(id="oldhash", stable_id="pdf1", file_type="pdf", file_metadata={"text_corrections": [{"source": "earlier"}]})
         self.repo = FakeRepo({"pdf1": self.pdf})
@@ -101,7 +104,6 @@ class _RouteTestCase(OcrJobsHarness, unittest.TestCase):
     def tearDown(self) -> None:
         OcrEngineRegistry.reset_instance()
         LLMProviderRegistry.reset_instance()
-        shutil.rmtree(self.tmp)
 
     def start(self, **body: Any) -> Any:
         return self.client.post("/ocr", json={"stable_id": "pdf1", "engine": "fake", "languages": ["de"], **body})
@@ -153,6 +155,33 @@ class TestOcrLlmCorrectionRoute(_RouteTestCase):
         self.assertEqual((record["provider_id"], record["model_id"], record["applied_by"]), ("fake", "m", "alice"))
         self.assertIn("applied_at", record)
         self.assertEqual(record["corrections"], [{"page": 0, "old": "Regel’).", "new": "Regel12)."}])
+
+    def test_resumed_job_does_not_run_ocr_or_correct_again_after_the_results_were_stored(self) -> None:
+        # the worker stops while the job checks the stored text layer
+        checking, release = threading.Event(), threading.Event()
+        analyze = ocr_job_types.analyze_text_layer
+
+        def blocking_analysis(path: Path) -> Any:
+            if not checking.is_set():
+                checking.set()
+                release.wait(10)
+            return analyze(path)
+
+        self.enterContext(patch.object(ocr_job_types, "analyze_text_layer", blocking_analysis))
+        response = self.start(llm_correction=True, provider_id="fake", model_id="m")
+        self.assertEqual(response.status_code, 202, response.text)
+        try:
+            self.assertTrue(checking.wait(10))
+            self.restart_worker()
+            job = self.wait_for(self.get_job(response.json()["id"]))
+        finally:
+            release.set()
+        self.assertEqual(job["status"], "done", job.get("error"))
+        self.assertEqual((len(self.engine.calls), self.provider.calls, len(self.storage.saved)), (1, 1, 2))
+        result = job["result"]
+        self.assertEqual(result["message"], "done Corrected 1 OCR error with m.")
+        self.assertEqual(result["llm_corrections"], [{"page": 0, "old": "Regel’).", "new": "Regel12).", "rationale": "OCR"}])
+        self.assertEqual(result["quality"]["ocr_applied"]["engine"], "fake")
 
     def test_no_correction_needed(self) -> None:
         self.provider.response = "[]"
@@ -267,6 +296,33 @@ class TestStandaloneLlmCorrectionRoute(_RouteTestCase):
         self.assertEqual((records[1]["source"], records[1]["model_id"]), ("llm-correction", "m"))
         # the OCR record is kept
         self.assertEqual(self.stored_metadata()["ocr"]["engine"], "fake")
+
+    def test_resumed_job_does_not_correct_again_after_the_result_was_stored(self) -> None:
+        # the worker stops while the job checks the stored text layer
+        checking, release = threading.Event(), threading.Event()
+        analyze = ocr_job_types.analyze_text_layer
+
+        def blocking_analysis(path: Path) -> Any:
+            if not checking.is_set():
+                checking.set()
+                release.wait(10)
+            return analyze(path)
+
+        self.enterContext(patch.object(ocr_job_types, "analyze_text_layer", blocking_analysis))
+        response = self.client.post("/ocr/llm-correction", json={"stable_id": "pdf2", "provider_id": "fake", "model_id": "m"})
+        self.assertEqual(response.status_code, 202, response.text)
+        try:
+            self.assertTrue(checking.wait(10))
+            self.restart_worker()
+            job = self.wait_for(self.get_job(response.json()["id"]))
+        finally:
+            release.set()
+        self.assertEqual(job["status"], "done", job.get("error"))
+        self.assertEqual((self.provider.calls, len(self.storage.saved)), (1, 1))
+        result = job["result"]
+        self.assertTrue(result["changed"])
+        self.assertEqual(result["message"], "Corrected 1 OCR error with m.")
+        self.assertEqual(result["llm_corrections"], [{"page": 0, "old": "Regel’).", "new": "Regel12).", "rationale": "OCR"}])
 
     def test_nothing_to_correct_leaves_the_pdf_unchanged(self) -> None:
         self.provider.response = "[]"

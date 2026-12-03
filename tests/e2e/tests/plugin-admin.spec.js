@@ -220,6 +220,14 @@ test.describe('Plugin manager', () => {
         restartRequests++;
         await route.fulfill({ json: { status: 'ok' } });
       });
+      await page.route('**/api/v1/plugins/admin/restart/jobs', route => route.fulfill({
+        json: {
+          jobs: [
+            { id: 'j1', type: 'ocr.text-corrections', title: 'Text corrections', owner: 'alice', resumes: false },
+            { id: 'j2', type: 'extract', title: 'Extraction', owner: 'bob', resumes: true }
+          ]
+        }
+      }));
       await page.route('**/api/v1/plugins/admin/available*', route => route.fulfill({
         json: {
           fetched_at: Date.now() / 1000,
@@ -276,6 +284,9 @@ test.describe('Plugin manager', () => {
       const confirm = page.locator('sl-dialog[name="pluginAdminConfirmDialog"]');
       await expect(confirm).toHaveAttribute('open', '');
       await expect(confirm).toContainText('demo-plugin v1.0.0 → v1.1.0');
+      // The jobs that the restart interrupts are listed
+      await expect(confirm).toContainText('This running job fails and must be started again: Text corrections (alice).');
+      await expect(confirm).toContainText('This running job is resumed after the restart: Extraction (bob).');
       const okBtn = confirm.locator('sl-button[name="okBtn"]');
       await expect(okBtn).not.toHaveAttribute('disabled', '');
       await page.waitForTimeout(500);

@@ -1424,6 +1424,20 @@
  */
 
 /**
+ * @typedef {Object} RestartJobInfo
+ * @property {string} id
+ * @property {string} type
+ * @property {string} title
+ * @property {string} owner
+ * @property {boolean} resumes - Whether the job is resumed after the restart; otherwise it fails
+ */
+
+/**
+ * @typedef {Object} RestartJobsResponse
+ * @property {RestartJobInfo[]} jobs
+ */
+
+/**
  * @typedef {Object} ReleaseLockRequest
  * @property {string} file_id
  */
@@ -3901,6 +3915,16 @@ export class ApiClientV1 {
   async pluginsAdminRestart() {
     const endpoint = `/plugins/admin/restart`
     return this.callApi(endpoint, 'POST');
+  }
+
+  /**
+   * List the running jobs of all users that a restart of the worker processes interrupts, and whether each is resumed afterwards.
+   *
+   * @returns {Promise<RestartJobsResponse>}
+   */
+  async pluginsAdminRestartJobs() {
+    const endpoint = `/plugins/admin/restart/jobs`
+    return this.callApi(endpoint, 'GET');
   }
 
   /**

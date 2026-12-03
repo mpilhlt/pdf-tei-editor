@@ -192,7 +192,7 @@ async def _recognize(ctx: JobContext, params: OcrJobParams, user: dict[str, Any]
     return result
 
 
-@job_type(EXTRACT_JOB_TYPE, title="Extraction", roles=None, params_model=ExtractJobParams)
+@job_type(EXTRACT_JOB_TYPE, title="Extraction", roles=None, params_model=ExtractJobParams, resumable=True)
 async def run_extract(ctx: JobContext, params: ExtractJobParams) -> dict[str, JsonValue]:
     """Run the extraction (with text recognition first if `params.ocr`); the result is the `ExtractJobResult`."""
     user = job_user(ctx.job)

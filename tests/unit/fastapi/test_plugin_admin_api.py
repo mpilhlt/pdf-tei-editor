@@ -73,6 +73,20 @@ class TestPluginAdminApi(unittest.TestCase):
         prop = self.client.get("/api/v1/plugins/admin").json()["propagation"]
         self.assertEqual(prop, {"generation": 1, "workers": 2, "pending": 1, "restart_pending": 0})
 
+    def test_restart_jobs_lists_the_interrupted_jobs(self):
+        from fastapi_app.lib.jobs import RestartJobInfo, get_job_manager
+
+        job = RestartJobInfo(id="j1", type="ocr", title="Text recognition", owner="alice", resumes=True)
+
+        async def interrupted(manager: object) -> list[RestartJobInfo]:
+            return [job]
+
+        self.app.dependency_overrides[get_job_manager] = lambda: object()
+        with patch.object(plugins_admin, "jobs_interrupted_by_restart", interrupted):
+            r = self.client.get("/api/v1/plugins/admin/restart/jobs")
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json(), {"jobs": [job.model_dump()]})
+
     def test_disable_without_cascade_returns_409(self):
         r = self.client.post("/api/v1/plugins/admin/wizard/disable", json={"cascade": False})
         self.assertEqual(r.status_code, 409)

@@ -17,7 +17,7 @@
  * @import { pluginAdminDialogPart } from '../templates/plugin-admin-dialog.types.js'
  * @import { pluginAdminConfirmDialogPart } from '../templates/plugin-admin-confirm-dialog.types.js'
  * @import { pluginUpdateAlertPart } from '../templates/plugin-admin-update-alert.types.js'
- * @import { AvailablePlugin, AvailablePluginsResponse, ChangeResult, InstallErrorDetail, PluginAdminInfo, PropagationInfo } from '../modules/api-client-v1.js'
+ * @import { AvailablePlugin, AvailablePluginsResponse, ChangeResult, InstallErrorDetail, PluginAdminInfo, PropagationInfo, RestartJobInfo } from '../modules/api-client-v1.js'
  */
 
 import { Plugin } from '../modules/plugin-base.js'
@@ -81,6 +81,26 @@ function installKey(p) {
  */
 function upgradablePlugins(available) {
   return available ? available.plugins.filter(p => p.update_available && p.installable && p.installed_version && p.latest_version) : []
+}
+
+/**
+ * The sentences about the running jobs that a restart of the server processes interrupts
+ * @param {RestartJobInfo[]} jobs
+ * @returns {string}
+ */
+function restartJobsText(jobs) {
+  /** @param {RestartJobInfo[]} list */
+  const names = list => list.map(j => `${j.title} (${j.owner})`).join(', ')
+  const failing = jobs.filter(j => !j.resumes)
+  const resuming = jobs.filter(j => j.resumes)
+  const sentences = []
+  if (failing.length) {
+    sentences.push(`${failing.length === 1 ? 'This running job fails' : `These ${failing.length} running jobs fail`} and must be started again: ${names(failing)}.`)
+  }
+  if (resuming.length) {
+    sentences.push(`${resuming.length === 1 ? 'This running job is' : `These ${resuming.length} running jobs are`} resumed after the restart: ${names(resuming)}.`)
+  }
+  return sentences.join(' ')
 }
 
 class PluginAdminPlugin extends Plugin {
@@ -698,15 +718,16 @@ class PluginAdminPlugin extends Plugin {
    * Ask for confirmation and upgrade all installed plugins that have a newer release.
    * Upgrades of plugins of untrusted owners require typing "upgrade".
    */
-  #confirmUpgradeAll() {
+  async #confirmUpgradeAll() {
     const updates = upgradablePlugins(this.#available)
     if (!updates.length || this.#upgradingAll) return
+    const jobs = this.#restartSupported ? await this.#restartJobsText() : ''
     const untrusted = updates.filter(p => !p.trusted)
     const versions = updates.map(p => `${p.id} v${p.installed_version} → v${p.latest_version}`).join(', ')
     const packages = [...new Set(updates.flatMap(p => p.install_packages ?? []))]
     const text = `Upgrade ${updates.length === 1 ? 'this plugin' : `these ${updates.length} plugins`} to the latest release (${versions})?`
       + (this.#restartSupported
-        ? ' Plugins in use take the new version when the server processes restart, which happens once after all upgrades are installed. Jobs running in a restarting process (for example a batch extraction) are interrupted.'
+        ? ' Plugins in use take the new version when the server processes restart, which happens once after all upgrades are installed.' + (jobs ? ` ${jobs}` : '')
         : ' Plugins in use take the new version after the server is restarted.')
       + (packages.length ? ` The packages ${packages.join(', ')} and their dependencies are installed from PyPI with them.` : '')
       + (untrusted.length ? ` ${untrusted.map(p => p.repository).join(', ')} ${untrusted.length === 1 ? 'does' : 'do'} not belong to a trusted owner. Type "upgrade" to confirm.` : '')
@@ -801,10 +822,25 @@ class PluginAdminPlugin extends Plugin {
   }
 
   /** Ask for confirmation and restart the server's worker processes */
-  #confirmRestart() {
+  async #confirmRestart() {
+    const jobs = await this.#restartJobsText()
     this.#confirm('Apply plugin changes?',
-      'The server processes restart one after the other. Requests are still answered during the restart, but jobs running in a restarting process (for example a batch extraction) are interrupted, and open pages reconnect.',
+      'The server processes restart one after the other. Requests are still answered during the restart, and open pages reconnect.' + (jobs ? ` ${jobs}` : ''),
       [], 'Restart', 'danger', () => this.#restart())
+  }
+
+  /**
+   * The sentences about the running jobs that a restart interrupts: an empty string if none
+   * runs, a general warning if the list cannot be loaded
+   * @returns {Promise<string>}
+   */
+  async #restartJobsText() {
+    try {
+      return restartJobsText((await this.#api.pluginsAdminRestartJobs()).jobs)
+    } catch (error) {
+      this.#logger.warn('Could not list the running jobs: ' + String(error))
+      return 'Running jobs that cannot resume fail.'
+    }
   }
 
   /** Restart the worker processes and wait until none runs the previous plugin code */
