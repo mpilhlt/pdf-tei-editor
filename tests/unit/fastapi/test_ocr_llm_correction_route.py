@@ -82,6 +82,8 @@ class _RouteTestCase(OcrJobsHarness, unittest.TestCase):
 
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp())
+        # removed after the cleanups of start_app(), which stop the job queue writing into it
+        self.addCleanup(shutil.rmtree, self.tmp)
         make_image_only_pdf(self.tmp / "oldhash.pdf")
         self.pdf = SimpleNamespace(id="oldhash", stable_id="pdf1", file_type="pdf", file_metadata={"text_corrections": [{"source": "earlier"}]})
         self.repo = FakeRepo({"pdf1": self.pdf})
@@ -101,7 +103,6 @@ class _RouteTestCase(OcrJobsHarness, unittest.TestCase):
     def tearDown(self) -> None:
         OcrEngineRegistry.reset_instance()
         LLMProviderRegistry.reset_instance()
-        shutil.rmtree(self.tmp)
 
     def start(self, **body: Any) -> Any:
         return self.client.post("/ocr", json={"stable_id": "pdf1", "engine": "fake", "languages": ["de"], **body})
