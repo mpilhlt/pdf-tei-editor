@@ -117,6 +117,9 @@ class MessagesPlugin extends Plugin {
 
   #total = 0
 
+  /** Number of the latest list request; responses of earlier ones are ignored */
+  #listRequest = 0
+
   /** Keys of the selected messages
    * @type {Set<string>} */
   #selected = new Set()
@@ -276,8 +279,11 @@ class MessagesPlugin extends Plugin {
   }
 
   async #reload() {
+    const request = ++this.#listRequest
     try {
       const response = await this.#client.apiClient.messagesList({ ...this.#filter(), limit: PAGE_SIZE, offset: 0 })
+      // a later reload (e.g. after another filter change) has been started meanwhile
+      if (request !== this.#listRequest) return
       this.#items = response.items
       this.#total = response.total
       this.#setUnread(response.unread)
@@ -285,6 +291,7 @@ class MessagesPlugin extends Plugin {
       const keys = new Set(this.#items.map(item => item.key))
       this.#selected.forEach(key => { if (!keys.has(key)) this.#selected.delete(key) })
     } catch (error) {
+      if (request !== this.#listRequest) return
       notify(`Cannot load the messages: ${String(error)}`, 'danger', 'exclamation-octagon')
       this.#items = []
       this.#total = 0
@@ -293,7 +300,9 @@ class MessagesPlugin extends Plugin {
   }
 
   async #loadMore() {
+    const request = ++this.#listRequest
     const response = await this.#client.apiClient.messagesList({ ...this.#filter(), limit: PAGE_SIZE, offset: this.#items.length })
+    if (request !== this.#listRequest) return
     this.#items = [...this.#items, ...response.items]
     this.#total = response.total
     this.#render()
