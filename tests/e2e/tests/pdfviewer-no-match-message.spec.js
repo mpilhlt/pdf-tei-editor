@@ -3,10 +3,12 @@
  *
  * Checks that a PDF text search without a match shows its message in the PDF
  * viewer statusbar next to the "Locate in PDF" toggle button, not as a toast, and that the
- * message is removed again after 5 seconds.
+ * message is removed again after 5 seconds. Also checks the message shown while a search takes
+ * longer than a moment, e.g. the first one in a document while the PDF text is extracted.
  *
  * @testCovers app/src/plugins/pdfviewer.js
  * @testCovers app/src/plugins/services.js
+ * @testCovers app/src/plugins/editor-sync.js
  */
 
 /**
@@ -117,6 +119,55 @@ test.describe('PDF viewer no-match message', () => {
       await searchText(page, await pickPdfText(page));
       await expect(message).toHaveCount(0, { timeout: 1000 });
       expect(Date.now() - shownAt).toBeLessThan(5000);
+    } finally {
+      stopErrorMonitoring();
+      await releaseAllLocks(page);
+      await performLogout(page);
+    }
+  });
+
+  test('shows a message while a slow search runs and removes it when the match is found', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+
+    try {
+      await navigateAndLogin(page, 'testannotator', 'annotatorpass');
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+
+      const text = await pickPdfText(page);
+
+      // Simulate the slow extraction of the PDF text before the first search of a document
+      /** @type {(() => void)} */
+      let release = () => {};
+      await page.exposeFunction('waitForTestRelease', () => new Promise(resolve => { release = () => resolve(undefined); }));
+      await page.evaluate((text) => {
+        /** @type {any} */
+        const viewer = /** @type {any} */ (window).app.getDependency('pdfviewer');
+        const models = viewer._pageModels;
+        viewer._pageModels = null;
+        viewer._searchCache.clear();
+        const original = viewer._getPageModels.bind(viewer);
+        viewer._getPageModels = async () => {
+          await /** @type {any} */ (window).waitForTestRelease();
+          viewer._getPageModels = original;
+          viewer._pageModels = models;
+          return models;
+        };
+        const ns = 'http://www.tei-c.org/ns/1.0';
+        const doc = document.implementation.createDocument(ns, 'TEI', null);
+        const p = doc.createElementNS(ns, 'p');
+        p.textContent = text;
+        doc.documentElement.appendChild(doc.createElementNS(ns, 'text')).appendChild(p);
+        /** @type {any} */ (window).testSearch = /** @type {any} */ (window).app.getDependency('services').searchNodeContentsInPdf(p);
+      }, text);
+
+      const message = page.locator('#pdf-viewer status-bar status-text[name="statusMessage"]');
+      await expect(message).toHaveAttribute('text', 'Searching for the selection in the PDF, please wait...');
+
+      release();
+      await page.evaluate(() => /** @type {any} */ (window).testSearch);
+      await expect(message).toHaveCount(0, { timeout: 1000 });
     } finally {
       stopErrorMonitoring();
       await releaseAllLocks(page);

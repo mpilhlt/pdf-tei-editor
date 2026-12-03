@@ -48,7 +48,7 @@ async def run_import(ctx: JobContext, params: ImportParams) -> dict:
 - `title` is shown in the jobs list (`GET /api/v1/jobs/types` returns `JobTypeInfo` with `name`, `title`, `driver`, `roles`).
 - `roles`: a user needs one of them to submit the type through the REST API (403 otherwise); `None` allows all users. Server code that calls `submit()` directly is not checked.
 - `max_concurrent` limits the active jobs of the type across all workers; further jobs wait as `queued`.
-- `resumable=True` runs the handler again after a worker restart, with the steps saved so far; steps must therefore be idempotent. Without it, an interrupted job fails.
+- `resumable=True` runs the handler again after a worker restart, with the steps saved so far; steps must therefore be idempotent. Without it, an interrupted job fails. Save a step right after the handler stores a result (a new file version, an output file), so that a resumed run does not store it twice; see [Worker Restarts](#worker-restarts).
 - Client jobs: `register_client_type("my-plugin.review", title="Review", roles=None, resume_window=600)`.
 
 ### The Handler
@@ -63,12 +63,12 @@ async def run_import(ctx: JobContext, params: ImportParams) -> dict:
 
 | Type | Driver | Defined in | Notes |
 | --- | --- | --- | --- |
-| `ocr` | server | `fastapi_app/lib/ocr/job_types.py` | Text recognition; `max_concurrent=1`, not resumable, takes the OCR engine lock |
-| `ocr.llm-correction` | server | `fastapi_app/lib/ocr/job_types.py` | LLM correction of a text layer |
+| `ocr` | server | `fastapi_app/lib/ocr/job_types.py` | Text recognition; `max_concurrent=1`, resumable, takes the OCR engine lock |
+| `ocr.llm-correction` | server | `fastapi_app/lib/ocr/job_types.py` | LLM correction of a text layer; resumable |
 | `ocr.text-corrections` | client | `fastapi_app/lib/ocr/job_types.py` | Written through a route inside `run_request_job` |
 | `ocr.llm-review` | client | `fastapi_app/lib/ocr/job_types.py` | One step per page window, resumed through `jobs.resume` |
-| `extract` | server | `fastapi_app/lib/extraction/job_types.py` | Extraction, including the `ocr` step |
-| `backup-restore.backup` | server | `fastapi_app/plugins/backup_restore/plugin.py` | See below |
+| `extract` | server | `fastapi_app/lib/extraction/job_types.py` | Extraction, including the `ocr` step; resumable |
+| `backup-restore.backup` | server | `fastapi_app/plugins/backup_restore/plugin.py` | Resumable (starts over); see below |
 | `test.progress` | server | `fastapi_app/lib/jobs/core_types.py` | For E2E tests of the job UI |
 
 The type names are constants in the modules above (`OCR_JOB_TYPE`, `LLM_CORRECTION_JOB_TYPE`, `TEXT_CORRECTIONS_JOB_TYPE`, `LLM_REVIEW_JOB_TYPE`, `EXTRACT_JOB_TYPE`, `BACKUP_JOB_TYPE`).
@@ -96,8 +96,25 @@ Only one OCR engine run happens at a time on the server, whichever job runs it (
 - A busy engine means waiting, never 409. The job retries every `OCR_ENGINE_POLL_INTERVAL` (1 s), reports the phase `OCR_ENGINE_WAIT_PHASE` ("Waiting for another text recognition to finish") and can be cancelled while it waits; it then ends `cancelled` without running the engine.
 - While the engine runs, the lock is renewed every `OCR_ENGINE_RENEW_INTERVAL` (30 s, well below `LOCK_TIMEOUT_SECONDS`). It is released when the run ends, also after a cancel or an error. The lock of a worker that died becomes stale and is taken over.
 - OCRmyPDF waits for all queued pages when its executor loop ends with an exception other than `KeyboardInterrupt` or an `Exception`, and `JobCancelled` is neither. `FootnoteMarkerExecutor` (`fastapi_app/plugins/ocrmypdf/ocrmypdf_plugin.py`) therefore turns a cancel raised in a page's progress report into a `KeyboardInterrupt`, on which OCRmyPDF drops the queued pages, and raises the `JobCancelled` again afterwards; only the pages already being recognized finish.
-- The engine runs in a thread through the `OcrEngineRun` that `ocr_engine_lock()` yields (`await run_engine(engine.recognize, ...)`), not through a bare `asyncio.to_thread()`. A thread cannot be stopped: if the job's task is cancelled while the engine runs (worker stop, lost lease, deletion of an active job), the lock is kept and renewed until the thread returns, at most `OCR_ENGINE_STOP_TIMEOUT` (30 min), so that no second engine run starts meanwhile. A cancel through the progress reports ends the thread first and does not wait.
+- The engine runs in a thread through the `OcrEngineRun` that `ocr_engine_lock()` yields (`await run_engine(engine.recognize, ...)`), not through a bare `asyncio.to_thread()`, and its progress reporter checks for a cancel with `run_engine.check_cancelled`. A thread cannot be stopped from outside: if the job's task is cancelled while the engine runs (worker stop, lost lease, deletion of an active job), `OcrEngineRun.stop()` makes the engine's next progress report raise `JobCancelled`, and the lock is kept and renewed until the thread returns, at most `OCR_ENGINE_STOP_TIMEOUT` (30 min), so that no second engine run starts meanwhile. An engine that reports progress per page therefore lets a stopping worker exit after the current page. A cancel through the progress reports ends the thread first and does not wait.
 - Ids with the prefix `LOCAL_LOCK_PREFIX` (`local:`, `fastapi_app/lib/core/locking.py`) lock resources of this instance, not files: `get_all_active_locks()` leaves them out, so neither the file list nor the lock sync with other instances (webdav-sync) sees them, and acquiring them ignores the locks of remote instances.
+
+## Worker Restarts
+
+Plugin upgrades ("Apply plugin changes", "Upgrade installed") and data restores restart the worker processes (`fastapi_app/lib/core/worker_recycle.py`). A stopping worker cancels its running server jobs and releases their leases; the maintenance of the next worker queues a resumable job again (at most `MAX_ATTEMPTS` times) and fails any other one with "The job was interrupted: its worker restarted or stopped responding." Client jobs that a browser tab drives are claimed again by the tab; a client job that a route runs (`run_request_job`, lease holder prefix `REQUEST_HOLDER_PREFIX`) fails with its request.
+
+The editor's server job types are resumable. Their handlers save a step once they stored a result, and skip the work of a saved step when they run again:
+
+| Step | Saved by | Holds |
+| --- | --- | --- |
+| `ocr:stored` (`OCR_STORED_STEP`) | `ocr`, `extract` with OCR | `OcrStoredStep`: the PDF with the OCR result and the engine's report; the engine is not run again |
+| `ocr:llm-correction` (`OCR_LLM_STEP`) | `ocr`, `extract` with OCR and LLM correction | `LlmCorrectionStep`: the corrected PDF and the outcome of the pass |
+| `llm-correction:stored` (`LLM_CORRECTION_STEP`) | `ocr.llm-correction` | `LlmCorrectionStep` |
+| `extract` | `extract` | The extraction response |
+
+These steps are saved with `_save_stored_step()`, which ignores a requested cancel (`ctx.save_step()` raises `JobCancelled`), since the result is stored already. Work that is cut off before its step is saved runs again from the start: OCRmyPDF cannot continue a file, so a recognition starts over; the backup removes the partial ZIP from its output directory and starts over.
+
+`GET /api/v1/plugins/admin/restart/jobs` (admins) lists the running jobs that a restart interrupts, with `resumes` for each (`jobs_interrupted_by_restart()`, `fastapi_app/lib/jobs/restart.py`): active server jobs and client jobs run by a route, those that fail first. The plugin manager dialog lists them in the confirmation of "Apply plugin changes" and "Upgrade all".
 
 ## Files a Job Produces
 

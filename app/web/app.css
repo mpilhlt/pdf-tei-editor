@@ -877,6 +877,42 @@ sl-drawer.diagnostics-drawer::part(footer) {
   display: none;
 }
 
+/* shown in read-only documents, whose diagnostics are listed for reference only */
+.diagnostics-drawer-read-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid var(--sl-color-neutral-400);
+  border-radius: var(--sl-border-radius-pill);
+  background: var(--sl-color-neutral-0);
+  color: var(--sl-color-neutral-700);
+  font-size: var(--sl-font-size-x-small);
+  font-weight: var(--sl-font-weight-normal);
+}
+
+.diagnostics-drawer-read-only[hidden] {
+  display: none;
+}
+
+/* debugging aid, kept inconspicuous */
+.diagnostics-drawer-export {
+  font-size: var(--sl-font-size-medium);
+}
+
+.diagnostics-drawer-export::part(base) {
+  padding: 2px;
+  color: var(--sl-color-neutral-600);
+}
+
+sl-drawer.diagnostics-drawer.read-only .diagnostics-drawer-item {
+  background: var(--sl-color-neutral-50);
+}
+
+sl-drawer.diagnostics-drawer.read-only .diagnostics-drawer-message {
+  color: var(--sl-color-neutral-700);
+}
+
 .diagnostics-drawer-list {
   padding: 6px;
 }
@@ -900,6 +936,11 @@ sl-drawer.diagnostics-drawer::part(footer) {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* aligned with the checkboxes of the entries (border and padding of .diagnostics-drawer-item) */
+.diagnostics-drawer-sync-heading sl-checkbox {
+  margin-left: 13px;
 }
 
 .diagnostics-drawer-sync-title {
@@ -975,6 +1016,17 @@ sl-drawer.diagnostics-drawer::part(footer) {
 .diagnostics-drawer-message {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* inline code in diagnostic messages (message-format.js): boxed, so quotes, dashes and spaces of the text stay visible */
+.message-code {
+  font-family: var(--sl-font-mono);
+  font-size: 0.9em;
+  white-space: pre-wrap;
+  padding: 0 0.25em;
+  border: 1px solid var(--sl-color-neutral-300);
+  border-radius: var(--sl-border-radius-small);
+  background: var(--sl-color-neutral-100);
 }
 
 /* source on the left, actions on the right */

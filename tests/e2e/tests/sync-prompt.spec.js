@@ -7,7 +7,9 @@
  * the sync diagnostics in the diagnostics drawer, and "Don't ask again" turns the prompt off for
  * the document. Diagnostics there before the first edit are asked about once, with another text.
  * The drawer lists the sync diagnostics in their own section, unchecked, with "Revert to PDF text"
- * and a "Write to PDF" button.
+ * and a "Write to PDF" button. The section's checkbox checks all of them, so that Apply reverts
+ * them; the export button saves the checked diagnostics as JSON; in read-only documents, the
+ * drawer lists them without fixes and actions (#1016).
  *
  * @testCovers app/src/plugins/sync-prompt.js
  * @testCovers app/src/modules/sync-prompt.js
@@ -23,6 +25,7 @@ import { test, expect } from '../fixtures/debug-on-failure.js';
 import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from './helpers/test-logging.js';
 import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
 import { selectFirstDocuments } from './helpers/extraction-helper.js';
+import fs from 'node:fs/promises';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',
@@ -79,7 +82,7 @@ async function registerSyncSource(page) {
     const render = () => {
       const text = xmleditor.getView().state.doc.toString();
       const own = Array.from(text.matchAll(/SYNC(\d+)/g)).map(m => ({
-        from: m.index, to: m.index + m[0].length, severity: 'warning', message: `Sync: unexpected token "${m[0]}"`, page: Number(m[1]) - 1, replacement: ''
+        from: m.index, to: m.index + m[0].length, severity: 'warning', message: `Sync: unexpected token \`${m[0]}\``, page: Number(m[1]) - 1, replacement: ''
       }));
       rendering = true;
       try {
@@ -117,7 +120,7 @@ async function typeBeforeBody(page, text) {
  */
 async function typeSync(page, n) {
   await typeBeforeBody(page, `SYNC${n} `);
-  await expect.poll(async () => (await drawer(page)).sync).toContain(`Sync: unexpected token "SYNC${n}"`);
+  await expect.poll(async () => (await drawer(page)).sync).toContain(`Sync: unexpected token SYNC${n}`);
 }
 
 /**
@@ -193,7 +196,7 @@ test.describe('Sync prompt', () => {
         const at = view.state.doc.toString().indexOf('<body');
         view.dispatch({ changes: { from: at, insert: 'SYNC9 ' } });
       });
-      await expect.poll(async () => (await drawer(page)).sync).toEqual(['Sync: unexpected token "SYNC9"']);
+      await expect.poll(async () => (await drawer(page)).sync).toEqual(['Sync: unexpected token SYNC9']);
       // in their own section, unchecked, with a fix that reverts the change
       expect((await drawer(page)).messages).toContain('not a sync diagnostic');
       expect(await syncEntries(page)).toEqual([{ checked: false, fix: 'Revert to PDF text' }]);
@@ -229,7 +232,7 @@ test.describe('Sync prompt', () => {
       expect(await shown).toBe('show');
       await expect.poll(() => drawer(page)).toEqual({
         messages: [],
-        sync: ['Sync: unexpected token "SYNC9"', 'Sync: unexpected token "SYNC2"', 'Sync: unexpected token "SYNC4"'],
+        sync: ['Sync: unexpected token SYNC9', 'Sync: unexpected token SYNC2', 'Sync: unexpected token SYNC4'],
         filtered: true
       });
       // Write to PDF writes the pages of all listed sync diagnostics
@@ -252,6 +255,70 @@ test.describe('Sync prompt', () => {
       expect(await page.evaluate(() => /** @type {any} */ (window).writtenPages)).toEqual([[1], [1, 3, 8]]);
     } finally {
       await page.evaluate(() => /** @type {any} */ (window).app.getDependency('sync-prompt').uiStorage.remove('dontAskDocuments')).catch(() => {});
+      await releaseAllLocks(page);
+      await performLogout(page);
+      stopErrorMonitoring();
+    }
+  });
+
+  test('checks, reverts and exports all differences, and lists them read-only (#1016)', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+
+    try {
+      await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+      await loadEditableVersion(page);
+      // no prompt in this test
+      await page.evaluate(() => { /** @type {any} */ (window).app.getDependency('sync-prompt').check = async () => null; });
+      // the loaded document may be a version with the tokens of another test
+      await page.evaluate(() => {
+        const view = /** @type {any} */ (window).app.getDependency('xmleditor').getView();
+        const changes = Array.from(view.state.doc.toString().matchAll(/SYNC\d+ ?/g)).map(m => ({ from: m.index, to: m.index + m[0].length }));
+        if (changes.length) view.dispatch({ changes });
+      });
+      await registerSyncSource(page);
+      await typeSync(page, 2);
+      await typeSync(page, 3);
+      const sectionCheckbox = page.locator('sl-drawer[name="diagnosticsDrawer"] sl-checkbox[name="syncSelectAll"]');
+
+      // the section's checkbox checks all differences and unchecks the other diagnostics
+      await page.locator('sl-drawer[name="diagnosticsDrawer"] sl-checkbox[name="selectAll"]').click();
+      await sectionCheckbox.click();
+      expect(await syncEntries(page)).toEqual([
+        { checked: true, fix: 'Revert to PDF text' },
+        { checked: true, fix: 'Revert to PDF text' }
+      ]);
+      await expect(page.locator('sl-drawer[name="diagnosticsDrawer"] sl-checkbox[name="selectAll"]')).toHaveJSProperty('checked', false);
+
+      // the export button saves the checked diagnostics
+      const downloadPromise = page.waitForEvent('download');
+      await page.locator('sl-drawer[name="diagnosticsDrawer"] [data-name="exportButton"]').click();
+      const download = await downloadPromise;
+      expect(download.suggestedFilename()).toMatch(/-diagnostics\.json$/);
+      const exported = JSON.parse(await fs.readFile(await download.path(), 'utf-8'));
+      expect(exported.read_only).toBe(false);
+      expect(exported.diagnostics.map((/** @type {any} */ d) => [d.message, d.text, d.page, d.sync])).toEqual([
+        ['Sync: unexpected token `SYNC2`', 'SYNC2', 1, true],
+        ['Sync: unexpected token `SYNC3`', 'SYNC3', 2, true]
+      ]);
+
+      // read-only: listed for reference, without fixes, the section's button, Apply and Dismiss
+      await page.evaluate(() => /** @type {any} */ (window).app.updateState({ editorReadOnly: true }));
+      await expect(page.locator('sl-drawer[name="diagnosticsDrawer"] [name="readOnlyBadge"]')).toBeVisible();
+      expect(await syncEntries(page)).toEqual([{ checked: true, fix: null }, { checked: true, fix: null }]);
+      await expect(page.locator('sl-drawer[name="diagnosticsDrawer"] [name="syncAction"]')).toBeHidden();
+      await expect(page.locator('sl-drawer[name="diagnosticsDrawer"] sl-button[name="applyBtn"]')).toBeHidden();
+      await expect(page.locator('sl-drawer[name="diagnosticsDrawer"] sl-button[name="dismissBtn"]')).toBeHidden();
+      await page.evaluate(() => /** @type {any} */ (window).app.updateState({ editorReadOnly: false }));
+      await expect(page.locator('sl-drawer[name="diagnosticsDrawer"] [name="readOnlyBadge"]')).toBeHidden();
+
+      // Apply reverts all checked differences
+      await page.locator('sl-drawer[name="diagnosticsDrawer"] sl-button[name="applyBtn"]').click();
+      await expect.poll(async () => (await drawer(page)).sync).toEqual([]);
+      expect(await page.evaluate(() => /** @type {any} */ (window).app.getDependency('xmleditor').getView().state.doc.toString().includes('SYNC'))).toBe(false);
+    } finally {
       await releaseAllLocks(page);
       await performLogout(page);
       stopErrorMonitoring();

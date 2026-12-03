@@ -53,11 +53,17 @@ Go to the next unit with **›** or the **↓** arrow key and repeat steps 2 to 
 
 If you change the text of a GROBID document, for example to correct an OCR error by hand, the document no longer matches the text layer of the PDF and GROBID's training data for it. The Diagnostics drawer then lists the differences as `Sync:` entries of the source `grobid-sync`, in their own section **Differences from the PDF** below the other entries. Where the original text is known, an entry has a **Revert to PDF text** button that undoes the change. In segmentation documents, this is only the case for the first word of a line, since GROBID's data only contains the first words of each line. The **Write to PDF** button of the section writes the changes on the pages of its entries into the PDF (reviewers only).
 
-Since their fix reverts your change, these entries are never checked automatically, and **Select all** leaves them out: **Apply** in the footer of the drawer applies the fixes of other entries, such as OCR corrections suggested by the model, without undoing your corrections. Entries you dismiss stay hidden until you load another document or change the text they cover.
+Since their fix reverts your change, these entries are never checked automatically, and **Select all** leaves them out: **Apply** in the footer of the drawer applies the fixes of other entries, such as OCR corrections suggested by the model, without undoing your corrections. To revert all changes at once, check the box in the heading of the section, which checks all its entries and unchecks all other entries, and click **Apply**. Entries you dismiss stay hidden until you load another document or change the text they cover.
+
+After the corrections were written into the PDF with **Tools > OCR > Write text corrections to PDF**, the new version matches the corrected PDF. The previous version stays attached to the PDF it was made from and is read-only: its drawer lists the differences from that PDF for reference, without **Revert to PDF text**, **Write to PDF**, **Apply** and **Dismiss**.
+
+![The Diagnostics drawer of a read-only version: "Read-only" in its header, the section "Differences from the PDF" with the help text "The text differs from the PDF this version is attached to." and the entries 'Sync: unexpected token', each followed by the token in a box, without buttons; the footer has only "Select all"](../images/sync-read-only.png)
+
+*The differences of a read-only version*
 
 If you have the reviewer role, the editor asks whether to write intended changes into the PDF, about two seconds after the edit:
 
-![The dialog "Synchronize text changes?" over the editor. It says that the text of the document was changed and that, if the changes are intentional, the PDF text layer and the GROBID training data need to be updated to match, and that unintended changes are undone with "Revert to PDF text" in the diagnostics panel, followed by a "Show changes" link. Below is the checkbox "Don't ask again for this document. I will run Tools › OCR › Write text corrections to PDF myself." and the buttons "Not now" and "Synchronize". The Diagnostics drawer on the left lists the entry 'Sync: unexpected token "SYNC2"' in the section "Differences from the PDF", with a "Revert to PDF text" button](../images/sync-prompt-dialog.png)
+![The dialog "Synchronize text changes?" over the editor. It says that the text of the document was changed and that, if the changes are intentional, the PDF text layer and the GROBID training data need to be updated to match, and that unintended changes are undone with "Revert to PDF text" in the diagnostics panel, followed by a "Show changes" link. Below is the checkbox "Don't ask again for this document. I will run Tools › OCR › Write text corrections to PDF myself." and the buttons "Not now" and "Synchronize". The Diagnostics drawer on the left lists the entries 'Sync: unexpected token SYNC9' and 'Sync: unexpected token SYNC2', with the tokens in boxes, in the section "Differences from the PDF", each with a "Revert to PDF text" button](../images/sync-prompt-dialog.png)
 
 *The prompt after a change of the text*
 
@@ -68,7 +74,7 @@ If you have the reviewer role, the editor asks whether to write intended changes
 
 If a document already differs from the PDF when you open it, for example because corrections were saved without writing them into the PDF, the editor asks once, before your first edit: "The text of this document differs from the PDF in … places". The choices are the same. It asks again for this version only after the browser page is reloaded.
 
-![The Diagnostics drawer with the button "Sync changes ×" in its header, listing only the section "Differences from the PDF" with its "Write to PDF" button and the entries 'Sync: unexpected token' with "Revert to PDF text" buttons](../images/sync-prompt-show-changes.png)
+![The Diagnostics drawer with the button "Sync changes ×" in its header, listing only the section "Differences from the PDF" with a checkbox in its heading, its "Write to PDF" button and the entries 'Sync: unexpected token', each followed by the token in a box, with "Revert to PDF text" buttons](../images/sync-prompt-show-changes.png)
 
 *The Diagnostics drawer after Show changes*
 

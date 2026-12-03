@@ -23,6 +23,8 @@
 /**
  * @typedef {Object} AcquireLockRequest
  * @property {string} file_id
+ * @property {boolean=} take_over - Take the lock over if another session of the same user holds it;
+ *   that session receives a `lockTakenOver` event
  */
 
 /**
@@ -571,7 +573,7 @@
  * @property {number} page - Page index (0-based)
  * @property {number} line - Index of the TEI line
  * @property {string} old - Word of the text layer
- * @property {string} new - Word of the TEI
+ * @property {string} new - Word of the TEI; empty if the layer word is removed
  */
 
 /**
@@ -1421,6 +1423,20 @@
 /**
  * @typedef {Object} RestartResult
  * @property {boolean} restarting
+ */
+
+/**
+ * @typedef {Object} RestartJobInfo
+ * @property {string} id
+ * @property {string} type
+ * @property {string} title
+ * @property {string} owner
+ * @property {boolean} resumes - Whether the job is resumed after the restart; otherwise it fails
+ */
+
+/**
+ * @typedef {Object} RestartJobsResponse
+ * @property {RestartJobInfo[]} jobs
  */
 
 /**
@@ -3454,9 +3470,10 @@ export class ApiClientV1 {
   }
 
   /**
-   * Acquire a lock for editing.
+   * Acquire a lock for editing. With `take_over`, a lock held by another session of the same user
+   * is transferred to this session, and the other session receives a `lockTakenOver` event.
    * Args:
-   * request: AcquireLockRequest with file_id (stable_id or full hash)
+   * request: AcquireLockRequest with file_id (stable_id or full hash) and take_over
    * repo: File repository (injected)
    * session_id: Current session ID (injected)
    * current_user: Current user dict (injected)
@@ -3901,6 +3918,16 @@ export class ApiClientV1 {
   async pluginsAdminRestart() {
     const endpoint = `/plugins/admin/restart`
     return this.callApi(endpoint, 'POST');
+  }
+
+  /**
+   * List the running jobs of all users that a restart of the worker processes interrupts, and whether each is resumed afterwards.
+   *
+   * @returns {Promise<RestartJobsResponse>}
+   */
+  async pluginsAdminRestartJobs() {
+    const endpoint = `/plugins/admin/restart/jobs`
+    return this.callApi(endpoint, 'GET');
   }
 
   /**

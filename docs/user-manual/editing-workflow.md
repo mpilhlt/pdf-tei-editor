@@ -208,10 +208,14 @@ Click the **Validate** button to run a full schema validation against the TEI sc
 
 While the document has diagnostics, they are listed in a drawer on the left side, over the PDF. The drawer is shown when a document is loaded. When you click into the PDF viewer it slides out so the whole PDF is visible, leaving a **Diagnostics** button with the number of diagnostics in the top-left corner. It stays retracted while you edit the XML. To show it again, click the **Diagnostics** button, or the review progress meter or the open comments counter in the XML editor's status bar.
 
+Text that a message quotes from the document, such as the expected and the found word of a difference from the PDF, is shown in a box in a monospace font, in the drawer and in the editor tooltip, so that quotation marks, dashes and spaces in it are visible.
+
 - Click a diagnostic to select the text it applies to in the XML editor.
 - **Propose fix** (on annotation review suggestions) shows the change in the merge view, as in the editor tooltip.
 - **Apply fix** (on diagnostics with a fix, such as annotation review suggestions) applies only this fix, without confirmation and without checking the diagnostic first. Like **Apply**, it closes the merge view.
 - Check diagnostics, or use **Select all**, then click **Apply** to apply their fixes at once, without confirmation, or **Dismiss** to remove them. Both close the merge view. Diagnostics without a fix (such as validation errors) are kept by Apply. For reviewers (and admins), Dismiss also removes review entries (*Marked not OK*, *Review disputed*, *Changed after a not-OK review*) and open comments from the list, without changing the marks or comments themselves. They stay hidden until the document is loaded again or the entry changes, e.g. after a new mark or a reply. For annotators, these entries come back, since they are the reviewers' feedback. To remove them for good, reviewers and admins click **Delete** instead: it deletes the not-OK marks of the checked review entries (of all reviewers, including the LLM Reviewer; OK marks stay, so a disputed unit becomes OK) and the checked comment threads with their replies. Other checked diagnostics are dismissed. Delete is an edit of the document, so **Ctrl+Z** undoes it.
+- In a read-only document, for example an older version or one that someone else is editing, the header of the drawer shows **Read-only**. The diagnostics are listed for reference: without **Apply fix**, **Apply**, **Dismiss** and **Delete**. Actions such as **Reply** on comments stay where the document allows them.
+- The download icon in the header of the drawer saves the checked diagnostics, or all listed ones if none is checked, as a JSON file, for example to report a problem.
 - When diagnostics are added, for example by a validation run or an LLM review, the list scrolls to show them. Added diagnostics that have a fix (such as LLM review suggestions) are checked, so that you can apply them right away; diagnostics without a fix (validation errors, comments, disputed reviews) are not checked, and the checks you set yourself stay as they are. Diagnostics that reappear after a re-validation, and those whose text you edited, do not count as added.
 
 ---
@@ -236,8 +240,13 @@ Auto-save keeps the document up to date silently. To record a named checkpoint i
 Only one window can edit a document at a time. When the document is already open for editing elsewhere, it opens read-only, and a notice says why:
 
 - *This document is being edited by &lt;user&gt;*: another user has it open.
-- *You have this document open for editing in another window or session*: you have it open yourself, in another tab, browser or after logging in again.
 - A notice of a plugin, e.g. while a background job changes the document.
+
+When you have the document open for editing yourself, in another tab, browser, on another computer or after logging in again, a dialog asks *You have this document open for editing in another window or session. Edit here instead?*. **Confirm** continues the editing in this window: the other window becomes read-only and says *You continued editing this document in another window or session, so it is read-only here*. If it had changes that were not saved yet, a dialog says so instead; save them to a new version to keep them. **Cancel** opens the document read-only.
+
+![The dialog "Document open for editing" with the question "You have this document open for editing in another window or session. Edit here instead?" and the buttons Cancel and Confirm](../images/editing-workflow-take-over-dialog.png)
+
+*Continuing to edit a document that is open in another window.*
 
 When the other window closes the document, or its user logs out, it becomes editable here and *You can now edit this document* appears.
 
