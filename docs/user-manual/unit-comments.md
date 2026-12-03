@@ -24,7 +24,7 @@ Web addresses starting with `http://` or `https://` become clickable links in th
 
 - A **speech bubble** left of the line numbers marks the first line of each commented element: blue while the comment is open, grey when it is resolved. A small number shows how many comments start on that line. Hover over the bubble to read them.
 - The **status bar** shows the number of open comments next to a speech bubble (💬). Click it to show the open comments in the diagnostics drawer.
-- Open comments are listed in the **diagnostics drawer**, with the buttons **Reply** and **Resolve**. `F8` jumps to the next entry there.
+- Open comments are listed in the **diagnostics drawer**, with the buttons **Reply** and **Resolve**, and for comments you wrote a trash button that deletes the comment with its replies. `F8` jumps to the next entry there.
 
 ![A blue speech bubble in the gutter of the XML editor next to a commented bibl element](../images/unit-comments-gutter.png)
 

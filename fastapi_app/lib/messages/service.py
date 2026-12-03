@@ -128,6 +128,7 @@ def collect_message_garbage(ctx: GcContext) -> GcResult:
             "removed_user_rows": stats.removed_recipient_rows,
             "expired_settled_occurrences": stats.expired_occurrences,
             "orphaned_read_state": stats.orphaned_read_state,
+            "orphaned_deletions": stats.orphaned_deletions,
         },
     )
 
@@ -161,9 +162,12 @@ class AccessCache:
         return self._access[stable_id]
 
 
-def visible_messages(store: MessageStore, cache: AccessCache, unread_only: bool = False, kind: str | None = None) -> list[MessageRow]:
+def visible_messages(
+    store: MessageStore, cache: AccessCache, unread_only: bool = False, kind: str | None = None,
+    created_before: str | None = None,
+) -> list[MessageRow]:
     """The messages of the cache's user in files the user can view, newest first."""
-    rows = store.list_messages(cache.user["username"], unread_only=unread_only, kind=kind)  # type: ignore[arg-type]
+    rows = store.list_messages(cache.user["username"], unread_only=unread_only, kind=kind, created_before=created_before)  # type: ignore[arg-type]
     return [row for row in rows if cache.can_view(row.stable_id)]
 
 

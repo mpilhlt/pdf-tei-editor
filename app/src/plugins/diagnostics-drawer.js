@@ -20,7 +20,9 @@
  * (e.g. after a re-validation) and those whose text was edited count as known, not as added.
  *
  * Clicking a diagnostic selects the text it applies to in the editor. Each
- * diagnostic shows its actions (e.g. "Propose fix") as buttons, and diagnostics with a fix an
+ * diagnostic shows its actions (e.g. "Propose fix") as buttons; actions with an `icon`
+ * ({@link DrawerAction}, e.g. deleting the user's own review or comment) as icon buttons at the
+ * end of the row, with their name as tooltip. Diagnostics with a fix show an
  * "Apply fix" button that applies only that fix. The footer
  * applies the fixes (`replacement`, see lint-utils.js) of, or dismisses, the
  * checked diagnostics; both switch off the merge view first.
@@ -53,7 +55,7 @@
  * @import { ApplicationState } from '../state.js'
  * @import { SlDrawer, SlCheckbox } from '../ui.js'
  * @import { ViewUpdate } from '@codemirror/view'
- * @import { FixableDiagnostic, SyncDiagnostic } from '../modules/lint-utils.js'
+ * @import { FixableDiagnostic, SyncDiagnostic, DrawerAction } from '../modules/lint-utils.js'
  * @import { diagnosticsDrawerPart, diagnosticsButtonPart } from '../templates/diagnostics-drawer.types.js'
  */
 
@@ -703,18 +705,30 @@ class DiagnosticsDrawerPlugin extends Plugin {
     info.textContent = [`Line ${entry.line}`, diagnostic.source].filter(Boolean).join(' · ')
     meta.append(info)
 
-    for (const action of diagnostic.actions ?? []) {
+    /** @type {HTMLButtonElement[]} */
+    const iconButtons = []
+    for (const action of /** @type {readonly DrawerAction[]} */ (diagnostic.actions ?? [])) {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'diagnostics-drawer-action'
-      button.textContent = action.name
+      if (action.icon) {
+        button.classList.add('diagnostics-drawer-icon-action')
+        button.title = action.name
+        button.setAttribute('aria-label', action.name)
+        const icon = document.createElement('sl-icon')
+        icon.setAttribute('name', action.icon)
+        button.append(icon)
+        iconButtons.push(button)
+      } else {
+        button.textContent = action.name
+        meta.append(button)
+      }
       button.addEventListener('click', event => {
         event.stopPropagation()
         const current = this.#findCurrent(key)
         if (!current) return
         action.apply(this.#xmlEditor.getView(), current.from, current.to)
       })
-      meta.append(button)
     }
     // one-click alternative to checking the diagnostic and clicking Apply; not in read-only documents
     if (typeof diagnostic.replacement === 'string' && !this.state?.editorReadOnly) {
@@ -729,6 +743,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
       })
       meta.append(button)
     }
+    meta.append(...iconButtons)
     body.append(meta)
 
     item.append(checkbox, body)

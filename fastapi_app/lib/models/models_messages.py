@@ -49,6 +49,12 @@ class MarkReadRequest(BaseModel):
     read: bool = True
 
 
+class DeleteMessagesRequest(BaseModel):
+    """Messages to delete from the current user's list."""
+
+    keys: Annotated[list[str], Field(max_length=1000)]
+
+
 class DirectMessageRequest(BaseModel):
     """A short message to a user about a document, which is not stored in the document."""
 

@@ -241,6 +241,8 @@ class TestCopiesAndSettling(IndexerTestCase):
         changed = self.xml.replace(b'<note type="ok">1f14d510</note>', b'<note type="ok">1f14d510 de7bf13a</note>')
         changed = changed.replace(b'<note type="not-ok" n="de7bf13a">@jdoe the year is missing &amp; the title</note>', b"")
         changed = changed.replace(b'<note type="not-ok" n="a5cc5d33.2"/>', b"")
+        head, _sep, tail = changed.rpartition(b"<bibl>Doe 2020</bibl>")
+        changed = head + b"<bibl>Doe 2021</bibl>" + tail
         self.files.put("f1", changed, minutes=10)
         changed_recipients = self.indexer.index_file("f1")
         self.assertIn("owner", changed_recipients)
@@ -254,6 +256,27 @@ class TestCopiesAndSettling(IndexerTestCase):
         mention = self.store.get_message("r:doc1:grobid:asmith:de7bf13a", "jdoe")
         assert mention is not None
         self.assertTrue(mention.settled)
+
+    def test_removed_not_ok_mark_of_an_unchanged_unit_is_withdrawn(self) -> None:
+        self.files.put("f1", self.xml, minutes=0)
+        self.indexer.index_file("f1")
+        key = "r:doc1:grobid:asmith:de7bf13a"
+        self.store.set_read("owner", [key], True)
+        # the reviewer removes the not-OK mark without marking the unit OK
+        changed = self.xml.replace(b'<note type="not-ok" n="de7bf13a">@jdoe the year is missing &amp; the title</note>', b"")
+        self.files.put("f1", changed, minutes=10)
+        changed_recipients = self.indexer.index_file("f1")
+        self.assertTrue({"owner", "jdoe"} <= changed_recipients)
+        self.assertIsNone(self.store.get_message(key, "owner"))
+        self.assertIsNone(self.store.get_message(key, "jdoe"))
+        self.assertEqual(self.store.occurrences_of_message(key, "owner"), [])
+        # the other marks are untouched; marking the unit not OK again is a new, unread message
+        self.assertIsNotNone(self.store.get_message("r:doc1:grobid:asmith:a5cc5d33.2", "owner"))
+        self.files.put("f1", self.xml, minutes=20)
+        self.indexer.index_file("f1")
+        message = self.store.get_message(key, "owner")
+        assert message is not None
+        self.assertFalse(message.read or message.settled)
 
     def test_review_occurrences_only_for_files_of_the_recipient(self) -> None:
         self.files.put("f1", self.xml, created_by="owner", minutes=0)
@@ -320,13 +343,62 @@ class TestDirectMessages(IndexerTestCase):
             self.store.add_direct_message("c:doc1:abc", "jdoe", "doc1", "f1", "asmith", None, "Hi")
 
 
+class TestDeletion(IndexerTestCase):
+    def test_deleted_messages_stay_hidden_after_reindex_and_rebuild(self) -> None:
+        self.files.put("f1", self.xml)
+        self.indexer.index_file("f1")
+        self.store.add_direct_message("d:doc1:abc", "jdoe", "doc1", "f1", "asmith", None, "Hi")
+        self.store.delete_messages("jdoe", ["c:doc1:uc-aaa111", "d:doc1:abc"])
+        keys = [m.key for m in self.store.list_messages("jdoe")]
+        self.assertNotIn("c:doc1:uc-aaa111", keys)
+        self.assertNotIn("d:doc1:abc", keys)
+        self.assertIsNone(self.store.get_message("d:doc1:abc", "jdoe"))
+        self.indexer.index_file("f1")
+        self.indexer.rebuild()
+        self.assertNotIn("c:doc1:uc-aaa111", [m.key for m in self.store.list_messages("jdoe")])
+        self.assertNotIn("c:doc1:uc-aaa111", [m.key for m in self.store.list_messages("jdoe", unread_only=True)])
+
+    def test_deletion_is_per_recipient(self) -> None:
+        self.files.put("f1", self.xml)
+        self.indexer.index_file("f1")
+        shared = set(m.key for m in self.store.list_messages("jdoe")) & set(m.key for m in self.store.list_messages("asmith"))
+        self.assertTrue(shared)
+        key = sorted(shared)[0]
+        self.store.delete_messages("jdoe", [key])
+        self.assertIn(key, [m.key for m in self.store.list_messages("asmith")])
+
+    def test_created_before_filter(self) -> None:
+        self.files.put("f1", self.xml)
+        self.indexer.index_file("f1")
+        self.store.add_direct_message("d:doc1:new", "jdoe", "doc1", "f1", "asmith", None, "Hi")
+        self.assertEqual(self.store.list_messages("jdoe", created_before="2000-01-01T00:00:00Z"), [])
+        old = [m.key for m in self.store.list_messages("jdoe", created_before="2100-01-01T00:00:00Z")]
+        self.assertIn("d:doc1:new", old)
+        message = self.store.get_message("d:doc1:new", "jdoe")
+        assert message is not None
+        self.assertNotIn("d:doc1:new", [m.key for m in self.store.list_messages("jdoe", created_before=message.created_at)])
+
+    def test_gc_removes_deletions_of_vanished_messages(self) -> None:
+        self.files.put("f1", self.xml)
+        self.indexer.index_file("f1")
+        self.store.delete_messages("jdoe", ["c:doc1:uc-aaa111", "c:doc1:gone"])
+        self.assertEqual(self.store.count_orphaned_deletions(), 1)
+        stats = self.indexer.collect_garbage(set(USERS))
+        self.assertEqual(stats.orphaned_deletions, 1)
+        self.assertEqual(self.store.count_orphaned_deletions(), 0)
+        self.assertNotIn("c:doc1:uc-aaa111", [m.key for m in self.store.list_messages("jdoe")])
+
+
 class TestGarbageCollection(IndexerTestCase):
     def settle_marks(self) -> None:
-        """Index f1, then remove its human not-OK marks so that they settle (at BASE_TIME + 10 min)."""
+        """Index f1, then settle its human not-OK marks (one changed to OK, one unit edited) at BASE_TIME + 10 min."""
         self.files.put("f1", self.xml, minutes=0)
         self.indexer.index_file("f1")
-        changed = self.xml.replace(b'<note type="not-ok" n="de7bf13a">@jdoe the year is missing &amp; the title</note>', b"")
+        changed = self.xml.replace(b'<note type="ok">1f14d510</note>', b'<note type="ok">1f14d510 de7bf13a</note>')
+        changed = changed.replace(b'<note type="not-ok" n="de7bf13a">@jdoe the year is missing &amp; the title</note>', b"")
         changed = changed.replace(b'<note type="not-ok" n="a5cc5d33.2"/>', b"")
+        head, _sep, tail = changed.rpartition(b"<bibl>Doe 2020</bibl>")
+        changed = head + b"<bibl>Doe 2021</bibl>" + tail
         self.files.put("f1", changed, minutes=10)
         self.indexer.index_file("f1")
 

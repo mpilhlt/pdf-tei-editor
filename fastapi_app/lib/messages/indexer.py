@@ -19,6 +19,9 @@ Settling: a resolved thread settles its comments. A not-OK mark that disappears 
 is saved again (unit edited, mark changed to OK), and a review request whose status was changed,
 stay in the index as settled occurrences, so the message stays in the recipient's list.
 
+Withdrawing: a not-OK mark that the reviewer removed without marking the unit OK (the unit is still
+in the file and the reviewer has no mark on it) is dropped, and so is its message, including its read state.
+
 The same comment or mark in several files (copies of a document) is one message, whose newest
 occurrence decides its data.
 """
@@ -42,6 +45,7 @@ from .standoff_reader import (
     COMMENT_LIST_TYPE,
     REVIEW_LIST_TYPE,
     TEI_NS,
+    ReviewData,
     Reviewer,
     build_threads,
     element_by_path,
@@ -300,6 +304,28 @@ def _settle(occurrence: Occurrence, file_time: str, reviewer_ok: set[tuple[str, 
     return occurrence
 
 
+def _withdrawn(gone: list[Occurrence], root: etree._Element, file: FileMetadata, review: ReviewData) -> list[Occurrence]:  # type: ignore[name-defined]
+    """
+    The unsettled not-OK mark occurrences among `gone` whose reviewer removed the mark from a unit
+    that is still in the file, without marking it OK (LLM runs excluded).
+    """
+    candidates = [
+        o for o in gone
+        if not o.settled and o.key.startswith("r:") and o.fingerprint
+        and not o.key.rsplit(":", 1)[-1].startswith(LLM_RUN_PREFIX)
+    ]
+    if not candidates:
+        return []
+    order, _excerpts = _unit_order_and_excerpts(root, file, review.unit_path)
+    withdrawn: list[Occurrence] = []
+    for o in candidates:
+        reviewer_id = o.key.rsplit(":", 2)[1]
+        reviewer = review.reviewers.get(reviewer_id)
+        if o.fingerprint in order and (reviewer is None or o.fingerprint not in reviewer.marks):
+            withdrawn.append(o)
+    return withdrawn
+
+
 @dataclass
 class MessageGcStats:
     """What `MessageIndexer.collect_garbage` deleted (or would delete in a dry run)."""
@@ -315,13 +341,15 @@ class MessageGcStats:
     expired_occurrences: int = 0
     """Settled review-mark and review-request occurrences older than the retention period."""
     orphaned_read_state: int = 0
+    orphaned_deletions: int = 0
+    """Deletions of messages that are gone."""
     changed_recipients: set[str] = field(default_factory=set)
     """Recipients whose messages changed (to be notified)."""
 
     @property
     def rows_deleted(self) -> int:
         return (self.dead_file_occurrences + self.dead_file_direct_messages + self.removed_recipient_rows
-                + self.expired_occurrences + self.orphaned_read_state)
+                + self.expired_occurrences + self.orphaned_read_state + self.orphaned_deletions)
 
 
 def _parse_time(value: str) -> datetime | None:
@@ -384,15 +412,17 @@ class MessageIndexer:
         review = read_review_data(find_standoff_list(root, REVIEW_LIST_TYPE))
         reviewer_ok = {(r.id, fp) for r in review.reviewers.values() for fp, m in r.marks.items() if m.state == "ok"}
         previous = self.store.occurrences_of_file(stable_id)
-        kept = [
-            _settle(o, _file_time(file), reviewer_ok)
-            for o in previous
-            if (o.key, o.recipient) not in current_ids and o.key.startswith(("r:", "q:"))
-        ]
+        gone = [o for o in previous if (o.key, o.recipient) not in current_ids and o.key.startswith(("r:", "q:"))]
+        withdrawn = _withdrawn(gone, root, file, review)
+        kept = [_settle(o, _file_time(file), reviewer_ok) for o in gone if o not in withdrawn]
         self.store.replace_file_occurrences(stable_id, current + kept)
 
         touched = current_ids | {(o.key, o.recipient) for o in previous}
-        return self._refresh(touched)
+        changed = self._refresh(touched)
+        for o in withdrawn:
+            if self.store.get_message(o.key, o.recipient) is None:
+                self.store.set_read(o.recipient, [o.key], False)
+        return changed
 
     def _lineage_owners(self, file: FileMetadata) -> list[str]:
         """Owners of the file and its ancestors (`parent_stable_id`), nearest first, without repeats."""
@@ -434,12 +464,12 @@ class MessageIndexer:
         2. All rows of recipients that are not in `usernames`
         3. Settled review-mark and review-request occurrences whose `file_updated_at` (the time
            they were settled) is older than `settled_retention_days` (0 keeps them forever)
-        4. Read-state rows whose message is gone (after steps 1-3)
+        4. Read-state and deleted-message rows whose message is gone (after steps 1-3)
 
         Args:
             usernames: The current user accounts; must not be empty
             settled_retention_days: Retention period of settled review messages; 0 = keep forever
-            dry_run: Only count; step 4 then counts the read state that is orphaned already
+            dry_run: Only count; step 4 then counts the rows that are orphaned already
             now: Current time (tests)
 
         Returns:
@@ -489,9 +519,12 @@ class MessageIndexer:
                 self.store.delete_occurrences(expired)
                 stats.changed_recipients |= self._refresh({(o.key, o.recipient) for o in expired})
 
-        # 4. orphaned read state
+        # 4. orphaned read state and deletions
         stats.orphaned_read_state = (
             self.store.count_orphaned_read_state() if dry_run else self.store.delete_orphaned_read_state()
+        )
+        stats.orphaned_deletions = (
+            self.store.count_orphaned_deletions() if dry_run else self.store.delete_orphaned_deletions()
         )
         stats.changed_recipients &= usernames
         return stats

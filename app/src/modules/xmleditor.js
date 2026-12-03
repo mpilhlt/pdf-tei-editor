@@ -1946,6 +1946,18 @@ export class XMLEditor extends EventEmitter {
   async #onSelectionChange(ranges) {
     // wait for any editor operations to finish
     await this.whenReady()
+    // The DOM tree and its position maps are synced 1 s after a change. A cursor that leaves the
+    // focused node before (e.g. a review shortcut that writes its mark into the header and moves
+    // to the next unit) would be resolved with positions the change has shifted, and the focus
+    // would not follow it: sync first. Cursor moves within the focused node, e.g. while typing,
+    // do not need the DOM tree and keep the delayed sync.
+    const focus = this.#view.state.field(focusRangeField, false)
+    const head = ranges[0]?.from
+    if (focus && head !== undefined && (head < focus.from || head > focus.to)) {
+      await this.syncIfChanged()
+      // a later selection change is reported on its own
+      if (this.#view.state.selection.main.from !== head) return
+    }
     /** @type {RangeWithNode[]} */
     let rangesWithNode = []
     // add the selected node in the XML-DOM tree to each range
