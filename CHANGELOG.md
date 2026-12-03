@@ -2,6 +2,20 @@
 
 Maintained automatically by [semantic-release](https://github.com/semantic-release/semantic-release) from Conventional Commit messages. Releases up to and including **v0.57.2** are listed only on the [GitHub Releases page](https://github.com/mpilhlt/pdf-tei-editor/releases).
 
+# [0.94.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.93.0...v0.94.0) (2026-12-03)
+
+### Bug Fixes
+
+* **messages:** delete the message of a withdrawn not-OK review ([083c777](https://github.com/mpilhlt/pdf-tei-editor/commit/083c777f304a382bc907498e4b22fe3621c3c9e2))
+* **messages:** ignore list responses of superseded requests ([20b8ba9](https://github.com/mpilhlt/pdf-tei-editor/commit/20b8ba9ee56d97091e0135743a3f28064d36cba1))
+* **messages:** rename the Select all checkbox, which clashed with the diagnostics drawer's ([fcf7ff5](https://github.com/mpilhlt/pdf-tei-editor/commit/fcf7ff5b294059b2aa83aea450cc61cbd2e95d77))
+* move the focus along when a review shortcut moves the cursor to the next unit ([71324fe](https://github.com/mpilhlt/pdf-tei-editor/commit/71324fe500065140def23b82df17bcbc19a4128c)), closes [#1042](https://github.com/mpilhlt/pdf-tei-editor/issues/1042)
+
+### Features
+
+* **diagnostics-drawer:** delete own reviews and comments with a trash button ([40ff9e4](https://github.com/mpilhlt/pdf-tei-editor/commit/40ff9e4735f39c12a8ab997f8fb80406b53e584e)), closes [#1041](https://github.com/mpilhlt/pdf-tei-editor/issues/1041)
+* **messages:** select, bulk mark and delete messages, "Older than 1 month" filter ([38c5b1e](https://github.com/mpilhlt/pdf-tei-editor/commit/38c5b1e09beebc18e49e747514121dc349a05c15)), closes [#1011](https://github.com/mpilhlt/pdf-tei-editor/issues/1011)
+
 # [0.93.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.92.2...v0.93.0) (2026-12-03)
 
 ### Bug Fixes
