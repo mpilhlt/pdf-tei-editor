@@ -26,18 +26,35 @@ Open it with **Messages** in the user menu.
 | --- | --- |
 | Unread / All | Show only unread messages, or all of them |
 | Kind | Reviews (including review requests), comments, direct messages, or all of them |
+| Date | Any date, or only messages older than one month |
 | Mark all as read | Marks every message as read |
+| Checkbox on a row | Selects the message |
+| Select all | Selects all listed messages, or clears the selection |
+| Mark as read / Mark as unread | Marks the selected messages as read or unread |
+| Delete | Deletes the selected messages after you confirm |
 | Envelope button on a row | Mark this message as read or unread |
 | Reply | Reply without leaving the dialog |
 | Load more | Shows the next 50 messages |
 
-![The Messages dialog with two unread messages from Rita Klein: a mention in a comment and a unit marked not OK, each with the document, the unit and the comment](../images/messages-dialog.png)
+![The Messages dialog showing all messages: two unread messages from Rita Klein, a direct message from the Administrator and a resolved comment. The first and the third message are selected, and the toolbar above the list shows "2 selected" with the buttons Mark as read, Mark as unread and Delete](../images/messages-dialog.png)
 
 *The Messages dialog.*
 
 Click a message to open its document at the source: a comment opens with its thread popover, a review opens with review mode on and the unit's review popover, a review request opens the document with review mode on, a direct message opens the document. Opening a message marks it as read.
 
 A message with a grey note is **settled**: the comment thread was resolved, the not-OK mark was changed to OK, the unit was edited after the review, a newer LLM review replaced the earlier one, or the status of a document under review changed from in-review. Settled messages are kept, so you can still look them up. An administrator can have settled review messages deleted after some time (see [For administrators](#for-administrators)).
+
+### Selecting and deleting messages
+
+Tick the checkbox of a message to select it, or **Select all** to select every message in the list (only the loaded ones, see **Load more**). The buttons next to it act on the selection: **Mark as read**, **Mark as unread** and **Delete**. The selection is kept when the list is updated, as long as the messages are still listed.
+
+To clean up old messages, choose **Older than 1 month** in the date filter, click **Select all** and **Delete**.
+
+![The Messages dialog with the filter "Older than 1 month": two messages older than a month, both selected](../images/messages-dialog-older.png)
+
+*Messages older than a month, selected for deletion.*
+
+Deleting a message only removes it from your own list. Reviews and comments stay in their documents, and other recipients keep their messages. A deleted review or comment does not come back when the document is saved again or the message index is rebuilt. A deleted direct message is gone for good.
 
 ### Replying
 
@@ -67,9 +84,9 @@ The messages are kept in an index (`messages.db` in the database directory) that
 npm run manage-remote -- maintenance rebuild-messages
 ```
 
-Read states and direct messages are kept across a rebuild.
+Read states, deleted messages and direct messages are kept across a rebuild.
 
-Garbage collection (**Tools > Administration > Garbage Collection**, or `npm run manage-remote -- maintenance gc`) also cleans up the index: it removes the messages of deleted documents (including direct messages about them) and of users that no longer exist, and read states whose message is gone. Settled review messages (fixed or superseded review marks, finished review requests) are kept forever by default. To delete them a number of days after they were settled, set the configuration key `messages.settled-retention-days`, for example:
+Garbage collection (**Tools > Administration > Garbage Collection**, or `npm run manage-remote -- maintenance gc`) also cleans up the index: it removes the messages of deleted documents (including direct messages about them) and of users that no longer exist, and read states and deletions whose message is gone. Settled review messages (fixed or superseded review marks, finished review requests) are kept forever by default. To delete them a number of days after they were settled, set the configuration key `messages.settled-retention-days`, for example:
 
 ```bash
 npm run manage-remote -- config set messages.settled-retention-days 180

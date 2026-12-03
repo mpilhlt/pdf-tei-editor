@@ -1208,6 +1208,11 @@
  */
 
 /**
+ * @typedef {Object} DeleteMessagesRequest
+ * @property {Array<string>} keys
+ */
+
+/**
  * @typedef {Object} DirectMessageRequest
  * @property {string} stable_id - The file the message is about
  * @property {string} recipient - User name of the recipient
@@ -3044,7 +3049,7 @@ export class ApiClientV1 {
   /**
    * The messages of the current user (reviews and comments addressed to them), newest first.
    *
-   * @param {{status?: 'unread'|'all', kind?: 'review'|'comment'|'direct', limit?: number, offset?: number}} [params]
+   * @param {{status?: 'unread'|'all', kind?: 'review'|'comment'|'direct', older_than_days?: number, limit?: number, offset?: number}} [params]
    * @returns {Promise<MessageListResponse>}
    */
   async messagesList(params = {}) {
@@ -3071,6 +3076,18 @@ export class ApiClientV1 {
   async messagesMarkAllRead() {
     const endpoint = `/messages/read-all`
     return this.callApi(endpoint, 'POST');
+  }
+
+  /**
+   * Deletes messages from the current user's list. Direct messages are removed, reviews and
+   * comments stay in their documents and are only hidden from the list.
+   *
+   * @param {DeleteMessagesRequest} requestBody
+   * @returns {Promise<MessageCountResponse>}
+   */
+  async messagesDelete(requestBody) {
+    const endpoint = `/messages/delete`
+    return this.callApi(endpoint, 'POST', requestBody);
   }
 
   /**

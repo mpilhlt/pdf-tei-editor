@@ -315,13 +315,15 @@ class MessageGcStats:
     expired_occurrences: int = 0
     """Settled review-mark and review-request occurrences older than the retention period."""
     orphaned_read_state: int = 0
+    orphaned_deletions: int = 0
+    """Deletions of messages that are gone."""
     changed_recipients: set[str] = field(default_factory=set)
     """Recipients whose messages changed (to be notified)."""
 
     @property
     def rows_deleted(self) -> int:
         return (self.dead_file_occurrences + self.dead_file_direct_messages + self.removed_recipient_rows
-                + self.expired_occurrences + self.orphaned_read_state)
+                + self.expired_occurrences + self.orphaned_read_state + self.orphaned_deletions)
 
 
 def _parse_time(value: str) -> datetime | None:
@@ -434,12 +436,12 @@ class MessageIndexer:
         2. All rows of recipients that are not in `usernames`
         3. Settled review-mark and review-request occurrences whose `file_updated_at` (the time
            they were settled) is older than `settled_retention_days` (0 keeps them forever)
-        4. Read-state rows whose message is gone (after steps 1-3)
+        4. Read-state and deleted-message rows whose message is gone (after steps 1-3)
 
         Args:
             usernames: The current user accounts; must not be empty
             settled_retention_days: Retention period of settled review messages; 0 = keep forever
-            dry_run: Only count; step 4 then counts the read state that is orphaned already
+            dry_run: Only count; step 4 then counts the rows that are orphaned already
             now: Current time (tests)
 
         Returns:
@@ -489,9 +491,12 @@ class MessageIndexer:
                 self.store.delete_occurrences(expired)
                 stats.changed_recipients |= self._refresh({(o.key, o.recipient) for o in expired})
 
-        # 4. orphaned read state
+        # 4. orphaned read state and deletions
         stats.orphaned_read_state = (
             self.store.count_orphaned_read_state() if dry_run else self.store.delete_orphaned_read_state()
+        )
+        stats.orphaned_deletions = (
+            self.store.count_orphaned_deletions() if dry_run else self.store.delete_orphaned_deletions()
         )
         stats.changed_recipients &= usernames
         return stats
