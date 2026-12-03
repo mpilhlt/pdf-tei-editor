@@ -49,6 +49,12 @@ const STORAGE_KEY = 'enabled'
 /** Minimum length of the text of a page for verifying that a `<pb/>` belongs to a PDF page */
 const MIN_VERIFY_TEXT_LENGTH = 20
 
+/** Delay in milliseconds after which a running lookup shows {@link SEARCHING_MESSAGE} */
+const SEARCHING_MESSAGE_DELAY = 300
+
+/** Statusbar message shown while a lookup takes longer than {@link SEARCHING_MESSAGE_DELAY} */
+const SEARCHING_MESSAGE = 'Searching for the selection in the PDF, please wait...'
+
 /** Tooltip of the "Locate in PDF" toggle button */
 const TOGGLE_TOOLTIP = 'Locate in PDF: highlight the selected XML element in the PDF, and scroll the XML editor along when paging the PDF'
 
@@ -81,6 +87,9 @@ class EditorSyncPlugin extends Plugin {
    * @type {{n: number|null, ordinal: number|null}}
    */
   #pageOffsets = { n: null, ordinal: null }
+
+  /** @type {number} Counts the lookups, so that only the latest one updates the statusbar */
+  #searchCount = 0
 
   /**
    * Whether the "Locate in PDF" toggle button is on.
@@ -150,7 +159,9 @@ class EditorSyncPlugin extends Plugin {
    * ordered text content. Nodes outside `/TEI/text` (e.g. in the teiHeader)
    * are ignored, since they have no counterpart in the PDF. Nodes without text
    * (e.g. `<pb/>`) and nodes whose text is not found are passed to the
-   * `pdfSearch.fallback` handlers.
+   * `pdfSearch.fallback` handlers. While a lookup takes longer than
+   * {@link SEARCHING_MESSAGE_DELAY} ms, as the first one in a document does while the text
+   * of the PDF pages is extracted, the PDF viewer's statusbar says so.
    * @param {Element} node
    * @returns {Promise<void>}
    */
@@ -159,15 +170,51 @@ class EditorSyncPlugin extends Plugin {
       return
     }
     const pdfViewer = this.#pdfViewer
+    const searchId = ++this.#searchCount
+    // The first lookup in a document extracts the text of all PDF pages, which can take a
+    // few seconds: tell the user while a lookup takes longer than a moment
+    const searchingTimer = setTimeout(() => {
+      if (searchId === this.#searchCount) {
+        pdfViewer.showStatusMessage(SEARCHING_MESSAGE, { variant: 'default', timeout: 0 })
+      }
+    }, SEARCHING_MESSAGE_DELAY)
+    try {
+      const result = await this.#lookup(node)
+      if (searchId !== this.#searchCount) {
+        // A later lookup has started and owns the statusbar message
+        return
+      }
+      if (result === 'not-found') {
+        pdfViewer.showStatusMessage('No sufficiently similar text found in the PDF')
+      } else {
+        pdfViewer.clearStatusMessage()
+      }
+    } catch (error) {
+      if (searchId === this.#searchCount) {
+        pdfViewer.clearStatusMessage()
+      }
+      throw error
+    } finally {
+      clearTimeout(searchingTimer)
+    }
+  }
+
+  /**
+   * Looks up the node in the PDF, see {@link searchNode}.
+   * @param {Element} node - A node in `/TEI/text`
+   * @returns {Promise<'found'|'not-found'|'no-text'>} Whether the node was found by its text or
+   *   by a `pdfSearch.fallback` handler, not found, or has no text and no fallback position
+   */
+  async #lookup(node) {
     const queryText = getNodeText(node).join(' ')
     if (!queryText.trim()) {
       // Empty elements such as <pb/> have no text to search for, but a
       // pdfSearch.fallback handler may still know their page
       if (await this.#searchFallback(node)) {
         this.#logger.debug('PDF position of an element without text found by a pdfSearch.fallback handler')
-        pdfViewer.clearStatusMessage()
+        return 'found'
       }
-      return
+      return 'no-text'
     }
     // If the node originates from a footnote, prepend the printed footnote
     // number: the footnote text in the PDF physically starts with it
@@ -176,14 +223,14 @@ class EditorSyncPlugin extends Plugin {
     const match = await this.#search(node, query)
     if (match) {
       this.#logger.debug(`PDF match: page ${match.page}, score ${match.score.toFixed(3)}`)
-      pdfViewer.clearStatusMessage()
-    } else if (await this.#searchFallback(node)) {
-      this.#logger.debug('PDF position found by a pdfSearch.fallback handler')
-      pdfViewer.clearStatusMessage()
-    } else {
-      this.#logger.debug(`No PDF match for query: ${query.slice(0, 80)}...`)
-      pdfViewer.showStatusMessage('No sufficiently similar text found in the PDF')
+      return 'found'
     }
+    if (await this.#searchFallback(node)) {
+      this.#logger.debug('PDF position found by a pdfSearch.fallback handler')
+      return 'found'
+    }
+    this.#logger.debug(`No PDF match for query: ${query.slice(0, 80)}...`)
+    return 'not-found'
   }
 
   /**

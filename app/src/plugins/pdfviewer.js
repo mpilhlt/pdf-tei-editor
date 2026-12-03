@@ -109,7 +109,8 @@ class PdfViewerPlugin extends Plugin {
    * A new message replaces the current one and restarts the timeout.
    * @param {string} text - The message
    * @param {{variant?: 'default'|'warning'|'error'|'success', timeout?: number}} [options]
-   *   `timeout` is the time in milliseconds after which the message is removed (default: 5000)
+   *   `timeout` is the time in milliseconds after which the message is removed (default: 5000);
+   *   `0` keeps the message until it is replaced or removed with {@link clearStatusMessage}
    */
   showStatusMessage(text, { variant = 'warning', timeout = 5000 } = {}) {
     const statusBar = ui.pdfViewer.statusbar;
@@ -122,7 +123,7 @@ class PdfViewerPlugin extends Plugin {
     }
     this.#statusMessageWidget.text = text;
     this.#statusMessageWidget.variant = variant;
-    this.#statusMessageTimer = setTimeout(() => this.clearStatusMessage(), timeout);
+    this.#statusMessageTimer = timeout > 0 ? setTimeout(() => this.clearStatusMessage(), timeout) : null;
   }
 
   /**
