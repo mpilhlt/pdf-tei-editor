@@ -300,8 +300,8 @@ test.describe('Sync prompt', () => {
       const exported = JSON.parse(await fs.readFile(await download.path(), 'utf-8'));
       expect(exported.read_only).toBe(false);
       expect(exported.diagnostics.map((/** @type {any} */ d) => [d.message, d.text, d.page, d.sync])).toEqual([
-        ['Sync: unexpected token "SYNC2"', 'SYNC2', 1, true],
-        ['Sync: unexpected token "SYNC3"', 'SYNC3', 2, true]
+        ['Sync: unexpected token `SYNC2`', 'SYNC2', 1, true],
+        ['Sync: unexpected token `SYNC3`', 'SYNC3', 2, true]
       ]);
 
       // read-only: listed for reference, without fixes, the section's button, Apply and Dismiss
