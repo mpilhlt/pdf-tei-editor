@@ -571,7 +571,7 @@
  * @property {number} page - Page index (0-based)
  * @property {number} line - Index of the TEI line
  * @property {string} old - Word of the text layer
- * @property {string} new - Word of the TEI
+ * @property {string} new - Word of the TEI; empty if the layer word is removed
  */
 
 /**

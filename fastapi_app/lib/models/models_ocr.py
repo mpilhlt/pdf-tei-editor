@@ -98,7 +98,7 @@ class TextCorrectionItem(BaseModel):
     page: int = Field(..., description="Page index (0-based)")
     line: int = Field(..., description="Index of the TEI line")
     old: str = Field(..., description="Word of the text layer")
-    new: str = Field(..., description="Word of the TEI")
+    new: str = Field(..., description="Word of the TEI; empty if the layer word is removed")
 
 
 class UnwritableItem(BaseModel):
