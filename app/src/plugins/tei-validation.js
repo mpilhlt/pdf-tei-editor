@@ -8,7 +8,7 @@
 import { EditorView } from '@codemirror/view';
 import { linter, lintGutter, setDiagnostics } from "@codemirror/lint";
 import Plugin from '../modules/plugin-base.js';
-import { addDismissListener, clearDiagnosticsOnChange, collectDiagnostics } from '../modules/lint-utils.js';
+import { addDismissListener, clearDiagnosticsOnChange, collectDiagnostics, diagnosticTooltips } from '../modules/lint-utils.js';
 import ep from '../extension-points.js';
 
 class TeiValidationPlugin extends Plugin {
@@ -45,6 +45,7 @@ class TeiValidationPlugin extends Plugin {
     this.#xmlEditor.addLinter([
       linter(this.#lintSource.bind(this), { delay: 2000, needsRefresh: () => false }),
       lintGutter(),
+      diagnosticTooltips(),
       clearDiagnosticsOnChange()
     ]);
     // keep the remembered diagnostics in line with the edited document: positions are mapped and

@@ -106,7 +106,7 @@ These modules are pre-registered by `module-registry.js` and are always availabl
 | `'sl-utils'` | `app/src/modules/sl-utils.js` | `notify(msg, variant, icon)` and other Shoelace utilities |
 | `'tei-utils'` | `app/src/modules/tei-utils.js` | `encodeXmlEntities(xml, opts)` and other TEI helpers |
 | `'ui-system'` | `app/src/modules/ui-system.js` | `createFromTemplate`, `createSingleFromTemplate`, `addTemplateHtml`, `registerTemplate`, `updateUi` |
-| `'lint-utils'` | `app/src/modules/lint-utils.js` | `applyMergedDiagnostics` (see [Contributing editor diagnostics](#contributing-editor-diagnostics)) |
+| `'lint-utils'` | `app/src/modules/lint-utils.js` | `applyMergedDiagnostics`, `inlineCode` (see [Contributing editor diagnostics](#contributing-editor-diagnostics)) |
 | `'xsl-applicability'` | `app/src/modules/xsl-applicability.js` | `stylesheetAppliesTo(rule, xmlDoc)`, `variantMatches(variants, variant)` |
 
 To expose an additional module, add a `@registerModule` tag to its file header and run `npm run generate`, which regenerates `app/src/module-registry.js` (not under version control; `npm install` and `npm run start:dev` also generate it).
@@ -379,6 +379,10 @@ this.getDependency('lint-utils').addDismissListener(dismissed => {
 ```
 
 See `pte-plugins/plugins/annotation-review/src/pte_plugin_annotation_review/extensions/annotation-review.js` for a complete example.
+
+### Quoting text in messages
+
+Mark text that a message quotes, such as document text or expected tokens, as inline code with backticks, as in Markdown: `` Sync: expected `fähige"`, found `fähige“` ``. The diagnostics drawer and the editor's hover tooltips show it as a boxed monospace span, so that quotes, dashes and spaces of the text can be told apart from the message. Text containing backticks is fenced with a longer backtick run (CommonMark code spans, see `app/src/modules/message-format.js`); `this.getDependency('lint-utils').inlineCode(text)` returns the markup for any non-empty text. URLs outside code spans become links.
 
 ### Sync diagnostics
 

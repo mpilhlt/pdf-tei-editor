@@ -208,6 +208,8 @@ Click the **Validate** button to run a full schema validation against the TEI sc
 
 While the document has diagnostics, they are listed in a drawer on the left side, over the PDF. The drawer is shown when a document is loaded. When you click into the PDF viewer it slides out so the whole PDF is visible, leaving a **Diagnostics** button with the number of diagnostics in the top-left corner. It stays retracted while you edit the XML. To show it again, click the **Diagnostics** button, or the review progress meter or the open comments counter in the XML editor's status bar.
 
+Text that a message quotes from the document, such as the expected and the found word of a difference from the PDF, is shown in a box in a monospace font, in the drawer and in the editor tooltip, so that quotation marks, dashes and spaces in it are visible.
+
 - Click a diagnostic to select the text it applies to in the XML editor.
 - **Propose fix** (on annotation review suggestions) shows the change in the merge view, as in the editor tooltip.
 - **Apply fix** (on diagnostics with a fix, such as annotation review suggestions) applies only this fix, without confirmation and without checking the diagnostic first. Like **Apply**, it closes the merge view.
