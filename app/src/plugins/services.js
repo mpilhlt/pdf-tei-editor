@@ -98,6 +98,12 @@ class ServicesPlugin extends Plugin {
     SsePlugin.getInstance().addEventListener('serverChanged', () => this.#serverChangeMonitor.check())
     SsePlugin.getInstance().onConnectionChange(() => this.#serverChangeMonitor.check())
 
+    // Another session of the user took over the lock of the open document
+    SsePlugin.getInstance().addEventListener('lockTakenOver', async (event) => {
+      const data = JSON.parse(event.data)
+      await this.#onLockTakenOver(data.stable_id)
+    })
+
     // Listen for lock release events to attempt acquiring locks for read-only documents
     SsePlugin.getInstance().addEventListener('lockReleased', async (event) => {
       const data = JSON.parse(event.data)
@@ -126,6 +132,48 @@ class ServicesPlugin extends Plugin {
         }
       }
     })
+  }
+
+  /**
+   * Asks whether to edit the document here when the user's own other window or session holds its
+   * lock, and takes the lock over if the user confirms. The other window becomes read-only (see the
+   * `lockTakenOver` event).
+   * @param {string} xml - stable_id of the document
+   * @param {string} message - Notice of the server that says where the document is open
+   * @returns {Promise<boolean>} Whether this session holds the lock now
+   */
+  async #takeOverLock(xml, message) {
+    ui.spinner.hide()
+    const confirmed = await this.#dialog.confirm(`${message}. Edit here instead?`, 'Document open for editing')
+    testLog('LOCK_TAKE_OVER_ASKED', { stableId: xml, confirmed })
+    if (!confirmed) return false
+    try {
+      await this.#client.acquireLock(xml, { takeOver: true })
+      this.#logger.info(`Took over the lock for file ${xml}`)
+      return true
+    } catch (error) {
+      if (!(error instanceof this.#client.LockedError)) throw error
+      notify(error.detail?.message ?? 'This document is being edited by another user', 'warning', 'lock')
+      return false
+    }
+  }
+
+  /**
+   * Makes the open document read-only after another session of the user took over its lock.
+   * Changes that were not saved yet cannot be saved anymore: the user is told so.
+   * @param {string} stableId - stable_id of the document whose lock was taken over
+   * @returns {Promise<void>}
+   */
+  async #onLockTakenOver(stableId) {
+    if (this.state?.xml !== stableId || this.state.editorReadOnly) return
+    const unsaved = this.#xmlEditor.isDirty()
+    await this.dispatchStateChange({ editorReadOnly: true })
+    testLog('LOCK_TAKEN_OVER', { stableId, unsaved })
+    if (unsaved) {
+      this.#dialog.error('You continued editing this document in another window or session, so it is read-only here. Your last changes in this window could not be saved: to keep them, save them to a new version.')
+    } else {
+      notify('You continued editing this document in another window or session, so it is read-only here', 'warning', 'lock')
+    }
   }
 
   async start() {
@@ -239,7 +287,10 @@ class ServicesPlugin extends Plugin {
               await this.#client.acquireLock(xml)
               this.#logger.debug(`Acquired lock for file ${xml}`)
             } catch (error) {
-              if (error instanceof this.#client.LockedError) {
+              if (error instanceof this.#client.LockedError && error.detail?.holder === 'own_session') {
+                // the user's own other window or session: offer to continue editing here
+                file_is_locked = !(await this.#takeOverLock(xml, error.detail.message))
+              } else if (error instanceof this.#client.LockedError) {
                 this.#logger.debug(`File ${xml} is locked (holder: ${error.detail?.holder ?? 'unknown'}), loading in read-only mode`)
                 file_is_locked = true
                 notify(

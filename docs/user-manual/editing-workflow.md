@@ -236,8 +236,13 @@ Auto-save keeps the document up to date silently. To record a named checkpoint i
 Only one window can edit a document at a time. When the document is already open for editing elsewhere, it opens read-only, and a notice says why:
 
 - *This document is being edited by &lt;user&gt;*: another user has it open.
-- *You have this document open for editing in another window or session*: you have it open yourself, in another tab, browser or after logging in again.
 - A notice of a plugin, e.g. while a background job changes the document.
+
+When you have the document open for editing yourself, in another tab, browser, on another computer or after logging in again, a dialog asks *You have this document open for editing in another window or session. Edit here instead?*. **Confirm** continues the editing in this window: the other window becomes read-only and says *You continued editing this document in another window or session, so it is read-only here*. If it had changes that were not saved yet, a dialog says so instead; save them to a new version to keep them. **Cancel** opens the document read-only.
+
+![The dialog "Document open for editing" with the question "You have this document open for editing in another window or session. Edit here instead?" and the buttons Cancel and Confirm](../images/editing-workflow-take-over-dialog.png)
+
+*Continuing to edit a document that is open in another window.*
 
 When the other window closes the document, or its user logs out, it becomes editable here and *You can now edit this document* appears.
 
