@@ -7,7 +7,7 @@
  * @property {import('../ui.js').SlSelect} kindFilter
  * @property {import('../ui.js').SlSelect} ageFilter
  * @property {import('../ui.js').SlButton} markAllBtn
- * @property {import('../ui.js').SlCheckbox} selectAll
+ * @property {import('../ui.js').SlCheckbox} selectAllMessages
  * @property {HTMLSpanElement} selectionCount
  * @property {import('../ui.js').SlButton} markReadBtn
  * @property {import('../ui.js').SlButton} markUnreadBtn

@@ -141,8 +141,8 @@ class MessagesPlugin extends Plugin {
     this.#dialogUi.statusFilter.addEventListener('sl-change', () => this.#reload())
     this.#dialogUi.kindFilter.addEventListener('sl-change', () => this.#reload())
     this.#dialogUi.ageFilter.addEventListener('sl-change', () => this.#reload())
-    this.#dialogUi.selectAll.addEventListener('sl-change', () => {
-      if (/** @type {SlCheckbox} */ (this.#dialogUi.selectAll).checked) {
+    this.#dialogUi.selectAllMessages.addEventListener('sl-change', () => {
+      if (/** @type {SlCheckbox} */ (this.#dialogUi.selectAllMessages).checked) {
         this.#items.forEach(item => this.#selected.add(item.key))
       } else {
         this.#selected.clear()
@@ -314,7 +314,7 @@ class MessagesPlugin extends Plugin {
    */
   #renderSelection() {
     const count = this.#selected.size
-    const selectAll = /** @type {SlCheckbox} */ (this.#dialogUi.selectAll)
+    const selectAll = /** @type {SlCheckbox} */ (this.#dialogUi.selectAllMessages)
     selectAll.checked = count > 0 && count === this.#items.length
     selectAll.indeterminate = count > 0 && count < this.#items.length
     selectAll.disabled = this.#items.length === 0
