@@ -32,6 +32,7 @@ from fastapi_app.lib.utils.annotation_rules_utils import (
 from fastapi_app.lib.utils.tei_utils import (
     create_schema_processing_instruction,
     extract_processing_instructions,
+    get_last_status,
     serialize_tei_with_formatted_header,
 )
 
@@ -163,7 +164,10 @@ def _replace_editorial_decl(root: etree._Element, entries: list[AnnotationRuleRe
 
 
 def _add_revision_change(root: etree._Element, who: Optional[str]) -> None:
-    """Append a <change> entry to revisionDesc noting the rules refresh, in place on the already-parsed root."""
+    """Append a <change> entry to revisionDesc noting the rules refresh, in place on the already-parsed root.
+
+    The refresh does not change the document's lifecycle status, so the change repeats the current one ("draft" if none is set).
+    """
     ns = {"tei": TEI_NS}
 
     tei_header = root.find(".//tei:teiHeader", ns)
@@ -173,8 +177,10 @@ def _add_revision_change(root: etree._Element, who: Optional[str]) -> None:
     if revision_desc is None:
         revision_desc = etree.SubElement(tei_header, f"{{{TEI_NS}}}revisionDesc")
 
+    status = get_last_status(root) or "draft"
     change = etree.SubElement(revision_desc, f"{{{TEI_NS}}}change")
     change.set("when", datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"))
+    change.set("status", status)
     if who:
         change.set("who", f"#{who}")
     desc = etree.SubElement(change, f"{{{TEI_NS}}}desc")
