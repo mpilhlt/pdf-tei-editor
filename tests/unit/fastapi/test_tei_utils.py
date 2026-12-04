@@ -363,6 +363,14 @@ class TestHeaderChangesIgnoreStandOff(unittest.TestCase):
         from fastapi_app.lib.utils.tei_utils import extract_last_revision_status
         self.assertEqual(extract_last_revision_status(self.XML), "in-review")
 
+    def test_last_revision_status_falls_back_to_earlier_change(self):
+        from fastapi_app.lib.utils.tei_utils import extract_last_revision_status
+        xml = self.XML.replace(b'<note type="label">v1</note></change>', b'<note type="label">v1</note></change>\n      <change when="2026-10-02T10:00:00Z" who="#anna"><desc>Updated document rules</desc></change>')
+        self.assertEqual(extract_last_revision_status(xml), "in-review")
+        metadata = extract_tei_metadata(etree.fromstring(xml))
+        self.assertEqual(metadata.get("status"), "in-review")
+        self.assertEqual(metadata.get("last_revision"), "2026-10-02T10:00:00Z")
+
     def test_revision_timestamp(self):
         from fastapi_app.lib.utils.tei_utils import extract_revision_timestamp
         self.assertEqual(extract_revision_timestamp(self.XML), "2026-10-01T10:00:00Z")

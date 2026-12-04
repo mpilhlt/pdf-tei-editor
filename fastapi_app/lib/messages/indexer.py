@@ -106,12 +106,16 @@ def review_request_key(doc_id: str, variant: str | None, when: str) -> str:
 def _review_request(root: etree._Element) -> tuple[str, str, str] | None:  # type: ignore[name-defined]
     """
     The open review request of a TEI file, as (time, author id, revision description) of the
-    revision that set the `in-review` status, or None if the last revision has another status.
+    revision that set the `in-review` status, or None if the last revision with a status has another one.
     """
     changes = root.findall(f"{{{TEI_NS}}}teiHeader/{{{TEI_NS}}}revisionDesc/{{{TEI_NS}}}change")
     first = None
     for change in reversed(changes):
-        if change.get("status") != REVIEW_REQUEST_STATUS:
+        status = (change.get("status") or "").strip()
+        if not status:
+            # A change without a status keeps the status set before it
+            continue
+        if status != REVIEW_REQUEST_STATUS:
             break
         first = change
     if first is None:

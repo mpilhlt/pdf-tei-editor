@@ -368,14 +368,18 @@ export function getRevisionLabel(xmlDoc) {
 
 /**
  * Returns the lifecycle status of the document: the status attribute of the last
- * teiHeader/revisionDesc/change element, or null if there is none.
+ * teiHeader/revisionDesc/change element that has one, or null if there is none.
+ * Every change should carry a status; a change without one keeps the status set before it.
  * @param {Document} xmlDoc
  * @returns {string|null}
  */
 export function getRevisionStatus(xmlDoc) {
-  const changes = xmlDoc.querySelectorAll('teiHeader > revisionDesc > change')
-  if (!changes.length) return null
-  return changes[changes.length - 1].getAttribute('status')?.trim() || null
+  const changes = Array.from(xmlDoc.querySelectorAll('teiHeader > revisionDesc > change'))
+  for (const change of changes.reverse()) {
+    const status = change.getAttribute('status')?.trim()
+    if (status) return status
+  }
+  return null
 }
 
 /**

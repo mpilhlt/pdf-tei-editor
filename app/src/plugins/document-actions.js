@@ -412,7 +412,7 @@ class DocumentActionsPlugin extends Plugin {
         if (xmlDoc) {
           const lastChange = xmlDoc.querySelector('teiHeader > revisionDesc > change:last-of-type')
           if (lastChange) {
-            currentStatus = lastChange.getAttribute('status') || 'draft'
+            currentStatus = tei_utils.getRevisionStatus(xmlDoc) || 'draft'
             const descEl = lastChange.querySelector('desc')
             if (descEl?.textContent?.trim()) {
               lastChangeDesc = descEl.textContent.trim()

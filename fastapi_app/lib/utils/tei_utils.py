@@ -58,6 +58,25 @@ def get_header_changes(root: etree._Element) -> list[etree._Element]:  # type: i
     return root.findall(HEADER_CHANGE_PATH, {"tei": "http://www.tei-c.org/ns/1.0"})
 
 
+def get_last_status(root: etree._Element) -> Optional[str]:  # type: ignore[name-defined]
+    """
+    Return the lifecycle status of the document: the @status of the last change of the document history that has one.
+
+    Every change should carry a status; a change without one keeps the status set before it.
+
+    Args:
+        root: TEI root element
+
+    Returns:
+        The status, or None if no change has one
+    """
+    for change in reversed(get_header_changes(root)):
+        status = (change.get("status") or "").strip()
+        if status:
+            return status
+    return None
+
+
 def create_tei_document() -> etree._Element:  # type: ignore[name-defined]
     """
     Create a TEI document root element
@@ -824,10 +843,9 @@ def extract_tei_metadata(tei_root: etree._Element) -> ExtractedTeiMetadata:  # t
     last_revision = None
     changes = get_header_changes(tei_root)
     if changes:
-        # Get status and timestamp from last change element
-        last_change = changes[-1]
-        last_status = last_change.get('status')
-        last_revision = last_change.get('when')
+        # Timestamp from the last change, status from the last change that sets one
+        last_revision = changes[-1].get('when')
+        last_status = get_last_status(tei_root)
 
     if last_status:
         metadata['status'] = last_status  # type: ignore[assignment]
@@ -1229,9 +1247,9 @@ def extract_revision_timestamp(content: bytes | etree._Element) -> Optional[str]
 
 def extract_last_revision_status(content: bytes | etree._Element) -> Optional[str]:  # type: ignore[name-defined]
     """
-    Extract status from last revision change.
+    Extract the document status: the status of the last revision change that has one.
 
-    Path: /TEI/teiHeader/revisionDesc/change[last()]/@status
+    Path: /TEI/teiHeader/revisionDesc/change[@status][last()]/@status
 
     Args:
         content: TEI document as bytes or lxml Element
@@ -1246,12 +1264,7 @@ def extract_last_revision_status(content: bytes | etree._Element) -> Optional[st
         else:
             root = content
 
-        # Get all change elements and take the last one
-        changes = get_header_changes(root)
-        if isinstance(changes, list) and len(changes) > 0:
-            last_change = changes[-1]
-            if isinstance(last_change, etree._Element):  # type: ignore[name-defined]
-                return last_change.get("status")
+        return get_last_status(root)
     except Exception:
         pass
 

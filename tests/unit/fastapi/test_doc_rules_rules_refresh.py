@@ -7,6 +7,8 @@ Unit tests for fastapi_app/lib/doc_rules/rules_refresh.py.
 import unittest
 from unittest import mock
 
+from lxml import etree
+
 from fastapi_app.lib.doc_rules.rules_providers import (
     register_document_rules_provider,
     unregister_document_rules_provider,
@@ -287,6 +289,45 @@ class TestPreviewAndPerformRefresh(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("grobid.training.segmentation.rng", saved_content)
         self.assertIn("Updated document rules", saved_content)
         file_repo.update_file.assert_called_once()
+
+    async def test_change_entry_keeps_the_document_status(self):
+        register_document_rules_provider("GROBID", "grobid", FakeProvider(
+            entries=[{"category": "primary", "refs": [
+                {"target": "https://github.com/mpilhlt/fossil/blob/newsha/docs/guidelines.md#seg",
+                 "content_type": "markdown", "subtype": "human"},
+            ]}],
+        ))
+        # The last change has no status: the status set before it (in-review) is the current one
+        content = TEI_WITH_PI_AND_DECL.replace("  </teiHeader>", """    <revisionDesc>
+      <change when="2026-10-01T10:00:00Z" who="#anna" status="in-review"><desc>Review requested</desc></change>
+      <change when="2026-10-02T10:00:00Z" who="#anna"><desc>Edited</desc></change>
+    </revisionDesc>
+  </teiHeader>""")
+        file_storage = mock.MagicMock()
+        file_storage.save_file.return_value = ("hash-new", None)
+
+        await perform_refresh(self._target(content), mock.MagicMock(), file_storage, "reviewer1", cache=mock.MagicMock())
+
+        root = etree.fromstring(file_storage.save_file.call_args[0][0])
+        changes = root.findall(".//{http://www.tei-c.org/ns/1.0}revisionDesc/{http://www.tei-c.org/ns/1.0}change")
+        self.assertEqual(changes[-1].findtext("{http://www.tei-c.org/ns/1.0}desc"), "Updated document rules")
+        self.assertEqual(changes[-1].get("status"), "in-review")
+
+    async def test_change_entry_defaults_to_draft_without_a_status(self):
+        register_document_rules_provider("GROBID", "grobid", FakeProvider(
+            entries=[{"category": "primary", "refs": [
+                {"target": "https://github.com/mpilhlt/fossil/blob/newsha/docs/guidelines.md#seg",
+                 "content_type": "markdown", "subtype": "human"},
+            ]}],
+        ))
+        file_storage = mock.MagicMock()
+        file_storage.save_file.return_value = ("hash-new", None)
+
+        await perform_refresh(self._target(TEI_WITH_PI_AND_DECL), mock.MagicMock(), file_storage, "reviewer1", cache=mock.MagicMock())
+
+        root = etree.fromstring(file_storage.save_file.call_args[0][0])
+        change = root.find(".//{http://www.tei-c.org/ns/1.0}revisionDesc/{http://www.tei-c.org/ns/1.0}change")
+        self.assertEqual(change.get("status"), "draft")
 
     async def test_refresh_writes_the_n_attribute_when_the_provider_sets_it(self):
         register_document_rules_provider("GROBID", "grobid", FakeProvider(

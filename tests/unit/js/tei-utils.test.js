@@ -554,6 +554,11 @@ describe('document history ignores stand-off revisionDesc', () => {
     assert.strictEqual(getRevisionStatus(parse(xml)), 'in-review');
   });
 
+  it('getRevisionStatus falls back to the last change that has a status', () => {
+    const withoutStatus = xml.replace('<note type="label">v1</note></change>', '<note type="label">v1</note></change>\n      <change when="2026-10-02T10:00:00Z" who="#anna"><desc>Updated document rules</desc></change>');
+    assert.strictEqual(getRevisionStatus(parse(withoutStatus)), 'in-review');
+  });
+
   it('getRevisionStatus returns null without a status', () => {
     assert.strictEqual(getRevisionStatus(parse(xml.replace(' status="in-review"', ''))), null);
     assert.strictEqual(getRevisionStatus(parse(xml.replace(/<revisionDesc>\s*<change when="2026-10-01[\s\S]*?<\/revisionDesc>/, ''))), null);

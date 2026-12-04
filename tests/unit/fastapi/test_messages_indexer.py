@@ -124,6 +124,13 @@ class TestReviewRequests(IndexerTestCase):
         self.assertEqual(self.requests("rev2")["q:doc1:grobid:2026-10-25T13:00:00Z"], ("review-request", "reviewer", False))
 
 
+    def test_a_change_without_status_keeps_the_request(self) -> None:
+        xml = with_revisions(self.xml, ("2026-10-25T10:00:00Z", "ann", "in-review")).replace(
+            b"</revisionDesc>", b'<change when="2026-10-25T11:00:00Z" who="#rev1"><desc>Updated document rules</desc></change></revisionDesc>', 1)
+        self.files.put("f1", xml)
+        self.indexer.index_file("f1")
+        self.assertEqual(set(self.requests("rev1")), {"q:doc1:grobid:2026-10-25T10:00:00Z"})
+
 class TestRecipients(IndexerTestCase):
     def test_owner_receives_not_ok_marks_of_others(self) -> None:
         changed = self.indexer.index_file("f1")

@@ -9,7 +9,7 @@ For the recommended division of labour between annotators and reviewers, from th
 The XML editor panel has three chrome areas around the editing surface:
 
 **Headerbar** (top strip)
-Shows the artifact type prefix (**Gold:** or **Version:**), the artifact label, the document status (e.g. **Status: draft**, taken from the last revision and updated when a revision with a new status is saved; hidden if the document has no status), and the last revision date and author. Clicking the label copies it to the clipboard; double-clicking opens an inline rename prompt. When the editor has unsaved changes that cannot be auto-saved (e.g. because the XML is malformed), a warning badge appears here. When the document is read-only, a lock icon appears.
+Shows the artifact type prefix (**Gold:** or **Version:**), the artifact label, the document status (e.g. **Status: draft**, taken from the last revision that sets one and updated when a revision with a new status is saved; hidden if the document has no status), and the last revision date and author. Clicking the label copies it to the clipboard; double-clicking opens an inline rename prompt. When the editor has unsaved changes that cannot be auto-saved (e.g. because the XML is malformed), a warning badge appears here. When the document is read-only, a lock icon appears.
 
 ![The XML editor headerbar with the label "Gold (grobid.training.segmentation)" and "Status: checked", above the toolbar and the first lines of the document](../images/xmleditor-headerbar-status.png)
 
