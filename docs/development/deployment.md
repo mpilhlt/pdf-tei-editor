@@ -302,7 +302,7 @@ The script writes the directories of the current `node`, `npm` and `uv` into the
 scripts/deploy/update-instance.sh
 ```
 
-The script switches on maintenance mode (via `npm run manage-remote`, which needs `API_TOKEN` in `.env`), runs `git pull --ff-only`, `uv sync`, `npm install` and `npm run build`, restarts the service and waits for `/health` to respond. It then reloads the frontend of logged-in users and switches maintenance mode off. If the server does not come back within the timeout (`--timeout`, default 120 seconds), it prints the last lines of the service log and exits with an error; maintenance mode then stays on until `npm run manage-remote -- maintenance off` is run. Local changes in the checkout are stashed before pulling.
+The script switches on maintenance mode (via `npm run manage-remote`, which needs an `API_TOKEN` of an admin user in `.env`), runs `git pull --ff-only`, `uv sync` and `npm install` (whose `postinstall` hook runs `npm run build`), restarts the service and waits for `/health` to respond. It then reloads the frontend of logged-in users and switches maintenance mode off. If the server does not come back within the timeout (`--timeout`, default 120 seconds), it prints the last lines of the service log and exits with an error; maintenance mode then stays on until `npm run manage-remote -- maintenance off` is run. Local changes in the checkout are stashed before pulling.
 
 ## Development Workflow
 
