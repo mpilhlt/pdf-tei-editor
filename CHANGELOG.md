@@ -2,6 +2,26 @@
 
 Maintained automatically by [semantic-release](https://github.com/semantic-release/semantic-release) from Conventional Commit messages. Releases up to and including **v0.57.2** are listed only on the [GitHub Releases page](https://github.com/mpilhlt/pdf-tei-editor/releases).
 
+# [0.97.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.96.0...v0.97.0) (2026-12-04)
+
+### Bug Fixes
+
+* disable the PDF and XML toolbars and document menu entries without a loaded document ([#1056](https://github.com/mpilhlt/pdf-tei-editor/issues/1056)) ([29c929b](https://github.com/mpilhlt/pdf-tei-editor/commit/29c929be24c0705048024daab32f16bc8b3429e9))
+* **doc-rules:** stop GitHub rate limits on permalink lookups ([7662f2e](https://github.com/mpilhlt/pdf-tei-editor/commit/7662f2e388b3e32aafd1e5eb3f3259389deb3bdc))
+* **document-rules:** tolerate the xml handler running before start() ([bd730b4](https://github.com/mpilhlt/pdf-tei-editor/commit/bd730b40a0a31fd59fe4fd7bec4f318d91a0e652))
+* **editor-sync:** stepping through a <pb/> navigation pages the PDF ([a944931](https://github.com/mpilhlt/pdf-tei-editor/commit/a9449314354a4fc7e426daf046fd796060dca44e)), closes [#1007](https://github.com/mpilhlt/pdf-tei-editor/issues/1007)
+* keep the document status in the "Updated document rules" change ([9e90112](https://github.com/mpilhlt/pdf-tei-editor/commit/9e9011218439d15fb90c6bb5640cefe64363630a)), closes [#1029](https://github.com/mpilhlt/pdf-tei-editor/issues/1029)
+* **progress:** show up to two lines of status text ([af0deab](https://github.com/mpilhlt/pdf-tei-editor/commit/af0deabf9ea7885156e69446125e26bab6bbc17d)), closes [#1014](https://github.com/mpilhlt/pdf-tei-editor/issues/1014)
+* the PDF viewer is cleared when the source document is unloaded ([#1056](https://github.com/mpilhlt/pdf-tei-editor/issues/1056)) ([af189d7](https://github.com/mpilhlt/pdf-tei-editor/commit/af189d78ba8cef7292dc30b00e684141459dd5aa))
+* **ui:** status dropdown keeps its menu open when an attribute is set to its value ([f79e227](https://github.com/mpilhlt/pdf-tei-editor/commit/f79e22728a4f94e6efd4fcc40499af3f70808ac7))
+* **xml-editor:** align the PDF viewer and XML editor toolbar heights ([ddeb297](https://github.com/mpilhlt/pdf-tei-editor/commit/ddeb297ebfc69e58a6da76f2470e9c9b34e68414))
+* **xmleditor:** hide gutters and content while no document is loaded ([c7d90e6](https://github.com/mpilhlt/pdf-tei-editor/commit/c7d90e6490f84abe4ac9135e6fffef3e8c8529cb))
+* **xpath-navigation:** select a review unit whenever a document is loaded ([177b12c](https://github.com/mpilhlt/pdf-tei-editor/commit/177b12ca349171419b0df49a47a1c00cd9da233c))
+
+### Features
+
+* **editor-sync:** paging the PDF selects the page in a <pb/> navigation ([290a619](https://github.com/mpilhlt/pdf-tei-editor/commit/290a619222f7fa448dc20bb64bb1725893a9638f)), closes [#1007](https://github.com/mpilhlt/pdf-tei-editor/issues/1007) [#1064](https://github.com/mpilhlt/pdf-tei-editor/issues/1064)
+
 # [0.96.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.95.0...v0.96.0) (2026-12-04)
 
 ### Bug Fixes
