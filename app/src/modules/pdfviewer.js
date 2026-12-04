@@ -597,7 +597,9 @@ export class PDFJSViewer {
     this._cancelThumbnailRendering();
 
     if (this.pdfDoc) {
-      await this.pdfDoc.destroy();
+      // Take the document out of the viewer before destroying it: `destroy()` of a loaded document
+      // does not resolve (PDF.js 6.5), and the viewer kept showing the document after `pdf: null` (#1056)
+      const pdfDoc = this.pdfDoc;
       this.pdfDoc = null;
       this._pageModels = null;
       this._searchCache.clear();
@@ -609,6 +611,9 @@ export class PDFJSViewer {
 
       // Clear thumbnails
       this.thumbnailView.innerHTML = '';
+
+      // not awaited: a state change to `pdf: null` would wait for the plugin timeout
+      pdfDoc.destroy().catch(error => console.warn("Failed to destroy the PDF document:", error));
     }
   }
 
