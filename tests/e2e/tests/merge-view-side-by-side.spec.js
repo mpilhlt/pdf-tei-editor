@@ -140,8 +140,15 @@ test.describe('Side-by-side diff window', () => {
         page.waitForEvent('popup'),
         button.click()
       ]);
-      await popup2.getByRole('button', { name: 'Close' }).click();
-      await expect.poll(() => popup2.isClosed()).toBe(true);
+      // the click closes the page it is performed in: Playwright may report the closed page while
+      // it finishes the click, which is the expected outcome here
+      await Promise.all([
+        popup2.waitForEvent('close'),
+        popup2.getByRole('button', { name: 'Close' }).click({ noWaitAfter: true }).catch(error => {
+          if (!popup2.isClosed()) throw error;
+        })
+      ]);
+      expect(popup2.isClosed()).toBe(true);
       await page.evaluate(async () => {
         await (/** @type {any} */ (window)).app.getDependency('xmleditor').hideMergeView();
       });
