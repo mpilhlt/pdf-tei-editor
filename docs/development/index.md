@@ -31,6 +31,7 @@ New to the project? Start here:
 
 - **[Plugin System](plugin-system.md)** - Creating plugins, endpoint system, dependency management
 - **[State Management](state-management.md)** - Immutable state patterns, reactive updates
+- **[Cross-Component Behaviours](cross-component-behaviours.md)** - Rules that combine events, state and effects of several plugins
 - **[Architecture](architecture.md#frontend-architecture)** - UI components, templates, build system
 
 ### Development Operations
@@ -61,6 +62,7 @@ New to the project? Start here:
 | [API Reference](api-reference.md) | Available backend endpoints and how to use them |
 | [Database](database.md) | How to work with file metadata and storage |
 | [State Management](state-management.md) | How to manage application state correctly |
+| [Cross-Component Behaviours](cross-component-behaviours.md) | How to implement rules that depend on the state of several plugins |
 
 ### Security & Access
 

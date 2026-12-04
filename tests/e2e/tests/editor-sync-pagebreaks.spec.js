@@ -9,12 +9,14 @@
  * Checks both directions: paging through the PDF scrolls the XML editor to the
  * `<pb/>` of the page without changing the selection, and looking up a node in
  * the PDF finds the page of its `<pb/>` (without that programmatic navigation
- * scrolling the editor back).
+ * scrolling the editor back). If the node navigation steps through the `<pb/>` elements,
+ * paging through the PDF makes the `<pb/>` of the page the current node instead (#1007).
  *
  * @testCovers app/src/plugins/editor-sync.js
  * @testCovers app/src/plugins/pdfviewer.js
  * @testCovers app/src/modules/pdfviewer.js
  * @testCovers app/src/modules/tei-utils.js
+ * @testCovers app/src/plugins/xpath-navigation.js
  */
 
 /**
@@ -176,4 +178,43 @@ test.describe('Locate in PDF in documents with page breaks', () => {
       }
     });
   }
+
+  test('paging the PDF makes the <pb/> of the page the current node of a <pb/> navigation (#1007)', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    const PB_PATH = '//tei:text//tei:pb';
+
+    try {
+      await navigateAndLogin(page, 'testannotator', 'annotatorpass');
+      // every page starts with a <pb/>, the n-th <pb/> is on page n
+      await loadFixture(page, 'pagebreaks-ordinal', 3);
+      await recordEditorScrolls(page);
+      await enableSync(page);
+
+      // navigate through the <pb/> elements, starting on the first page
+      await page.evaluate((path) => /** @type {any} */ (window).app.updateState({ xpath: `(${path})[1]` }), PB_PATH);
+      await expect.poll(() => page.evaluate(() =>
+        /** @type {any} */ (window).app.getDependency('xmleditor').currentIndex)).toBe(1);
+
+      // PDF -> XML: the page button is a user navigation; the <pb/> of page 2 becomes the current node
+      await page.locator('#pdf-viewer [name="nextPageBtn"]').click();
+      await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).app.getCurrentState().xpath))
+        .toBe(`(${PB_PATH})[2]`);
+      await expect.poll(() => page.evaluate(() =>
+        /** @type {any} */ (window).app.getDependency('xmleditor').currentIndex)).toBe(2);
+      // the current node is selected instead of just scrolled to
+      expect(await editorScrolls(page)).toEqual([]);
+
+      // The lookup of the new node in the PDF stays on the page and does not move the node again
+      await page.waitForTimeout(1500);
+      expect(await page.evaluate(() =>
+        /** @type {any} */ (window).app.getDependency('pdfviewer').pdfViewer.currentPageNumber)).toBe(2);
+      expect(await page.evaluate(() => /** @type {any} */ (window).app.getCurrentState().xpath))
+        .toBe(`(${PB_PATH})[2]`);
+    } finally {
+      stopErrorMonitoring();
+      await releaseAllLocks(page);
+      await performLogout(page);
+    }
+  });
 });
