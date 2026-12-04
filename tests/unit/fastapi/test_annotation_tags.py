@@ -13,8 +13,11 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
+from unittest.mock import patch
+
 from fastapi_app.lib.utils.annotation_tags import (
     PALETTE,
+    PINNED_COLORS,
     clear_annotation_tags_cache,
     generate_annotation_tags,
 )
@@ -131,6 +134,24 @@ class TestGenerateAnnotationTags(unittest.TestCase):
         colors = [t["color"] for t in self._tags(expand=["choice"]).values()]
         self.assertEqual(len(colors), len(set(colors)))
         self.assertTrue(set(colors) <= set(PALETTE))
+
+    def test_palette_has_no_greys(self):
+        # issue #1019: grey entries made tags such as biblScope look unannotated
+        for color in PALETTE:
+            r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+            self.assertGreater(max(r, g, b) - min(r, g, b), 35, color)
+
+    def test_pinned_colors_are_palette_entries(self):
+        self.assertTrue(set(PINNED_COLORS.values()) <= set(PALETTE))
+        self.assertEqual(PINNED_COLORS["ref"], "#cba6f7")
+
+    def test_pinned_color_wins_and_is_not_reused(self):
+        pinned = PALETTE[0]
+        with patch.dict(PINNED_COLORS, {"unclear": pinned}, clear=True):
+            tags = self._tags(expand=["choice"])
+        self.assertEqual(tags["unclear"]["color"], pinned)
+        others = [t["color"] for name, t in tags.items() if name != "unclear"]
+        self.assertNotIn(pinned, others)
 
     def test_missing_schema_returns_empty(self):
         self.assertEqual(generate_annotation_tags(self.schema_path.with_name("missing.rng"), "p"), [])
