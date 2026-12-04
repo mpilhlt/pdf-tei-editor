@@ -167,6 +167,7 @@ const PanelUtils = {
    * @param {Object} options - Widget options
    * @param {string} [options.text] - Dropdown text
    * @param {string} [options.placeholder] - Placeholder text
+   * @param {string} [options.tooltip] - Tooltip text of the trigger
    * @param {string} [options.selected] - Selected value
    * @param {Array} [options.items] - Dropdown items
    * @param {boolean} [options.disabled] - Whether dropdown is disabled

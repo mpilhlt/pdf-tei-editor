@@ -142,7 +142,7 @@ The routes `POST /api/v1/ocr/llm-review/plan` (number of page windows, no LLM ca
 | `store.py` | `MessageStore` over `data/db/messages.db` (occurrences, messages, read state) |
 | `indexer.py` | `extract_occurrences`, `MessageIndexer` (index, settle, remove, rebuild, `collect_garbage`) |
 | `service.py` | Store singletons, `document.saved`/`file.deleted` hooks, access filtering, `messagesChanged` SSE notification, `message-index` GC task |
-| `comment_edit.py` | Reply endpoint text edit (`add_reply`) |
+| `comment_edit.py` | Text edits of files the user cannot edit: replies (`add_reply`) and persons added by reviewers (`add_person_role`, `POST /files/{stable_id}/people`) |
 | `standoff_merge.py` | Text-level merge of the review and comment lists: contributions of users who cannot edit a file (`apply_contribution`, `PUT /files/{stable_id}/standoff`) and other users' changes kept when a file is saved over (`merge_foreign_standoff`) |
 
 The index is derived from the TEI files and can be rebuilt (`POST /api/v1/messages/rebuild`, `manage-remote maintenance rebuild-messages`); it is built in the background at startup when `messages.db` is missing. The `message-index` GC task removes the rows of missing or soft-deleted files and removed users, settled review messages older than `messages.settled-retention-days` (0 = keep), and read states without a message. A rebuild is no substitute: it keeps orphaned read states and loses all settled messages.

@@ -38,7 +38,7 @@ The workflow has three principles:
 | 2. Hand over | Reviewer | *extraction* | Document link or shared link to the Annotation Progress view |
 | 3. Annotate, submit | Annotator | *draft* … *in-review* | Message to the reviewers, entry in the review queue of the dashboard |
 | 4. Review | Reviewer | *in-review* | Message to the annotator for each not-OK mark, live update in the annotator's editor |
-| 5. Correct | Annotator | *in-review* | "Changed after a not-OK review" in the reviewer's diagnostics |
+| 5. Correct | Annotator | *in-review* | "Changed since this review, please check again" in the reviewer's diagnostics |
 | 6. Check corrections | Reviewer | *in-review* | Steps 5 and 6 repeat until all units are OK |
 | 7. Approve | Reviewer | *approved* | The document counts as done in the Annotation Progress view and on the dashboard |
 
@@ -120,7 +120,7 @@ You are now editing your own copy. The extraction is superseded by your copy and
 
 Work in your copy as described in [Document Editing](editing-workflow.md). Your changes are saved automatically. Use **Save revision** for milestones that you want to see in the revision history, for example at the end of a working day, with status *draft*. Before a larger step that you may want to undo, such as inserting page breaks or applying the suggestions of the LLM Reviewer to a range of pages, save a new personal version instead (check *Save to a new personal version*). The older version stays unchanged, so you can go back to it. A new working session does not need a new version. Once you have set the document *in-review*, keep working in that version (see [step 5](#5-correcting)).
 
-**Work unit by unit in focus mode.** Choose the unit element (for example `<bibl>`) in the XPath dropdown in the status bar of the editor, and step through the units with **‹** and **›**. Focus mode (magnifier button next to the counter) is on by default: the current unit is centred and everything else is dimmed, so you can concentrate on one unit at a time. `Esc` turns focus mode off. See [Node Navigation](editing-workflow.md#xpath-navigation) and [Focus Mode](editing-workflow.md#focus-mode).
+**Work unit by unit in focus mode.** Choose the unit element (for example `<bibl>`) in the **Review unit** dropdown in the status bar of the editor, and step through the units with **‹** and **›**. Focus mode (magnifier button next to the counter) is on by default: the current unit is centred and everything else is dimmed, so you can concentrate on one unit at a time. `Esc` turns focus mode off. See [Node Navigation](editing-workflow.md#xpath-navigation) and [Focus Mode](editing-workflow.md#focus-mode).
 
 ![Focus mode: the current &lt;bibl&gt; is highlighted, the rest of the document is dimmed. The "Annotation auto-review" button is in the bottom right corner of the unit](../images/review-workflow-03b-focus-mode.png)
 
@@ -196,7 +196,7 @@ The not-OK units and open comments are listed in the **Diagnostics** drawer on t
 
 *The reviewer's feedback in the annotator's copy.*
 
-Correct the unit in your version, as you annotated it in step 3. You do not need to save a revision or change the status: the document stays *in-review* until the reviewer approves it. Your edit is saved automatically, and the unit is shown with grey dashes until the reviewer has looked at it again. In the diagnostics drawer, it is now listed as *Changed after a not-OK review … please check again*.
+Correct the unit in your version, as you annotated it in step 3. You do not need to save a revision or change the status: the document stays *in-review* until the reviewer approves it. Your edit is saved automatically, and the unit is shown with grey dashes until the reviewer has looked at it again. In the diagnostics drawer, its entry now has a grey dotted stripe and the note *Changed since this review, please check again* above the reviewer's comment.
 
 A not-OK mark is a one-way notice: you cannot reply to the mark itself. To answer it, ask a question about it or disagree with it, use a comment, which works in both directions:
 
@@ -205,7 +205,7 @@ A not-OK mark is a one-way notice: you cannot reply to the mark itself. To answe
 
 If you disagree with a not-OK mark, do not just leave the unit as it is: say why in a comment.
 
-![The corrected unit ("Changed after a not-OK review") and a reply to the reviewer's comment](../images/review-workflow-10-correction-reply.png)
+![The corrected unit ("Changed since this review, please check again") and a reply to the reviewer's comment](../images/review-workflow-10-correction-reply.png)
 
 *The correction and the reply to the comment.*
 
@@ -217,7 +217,7 @@ Do not make a new version to answer the feedback, and do not mark units as OK yo
 
 If you have the annotator's version open, the annotator's changes appear a few seconds after they were saved. Only the changed parts are updated, so your scroll position, folded sections and open popovers stay as they are. Otherwise, open it again from the dashboard or from the annotator's reply in your inbox.
 
-Corrected units are listed in the **Diagnostics** drawer as *Changed after a not-OK review*. For each of them, decide again:
+Corrected units are listed in the **Diagnostics** drawer with a grey dotted stripe and the note *Changed since this review, please check again*. For each of them, decide again:
 
 - **✓ OK** if the correction fixes the problem,
 - **✕ Not OK** if it does not, with a new comment. The annotator is notified again, and the round of steps 5 and 6 repeats.
@@ -236,11 +236,11 @@ A resolved thread is no longer listed in the diagnostics drawer, but it stays wi
 
 ### Disputed units
 
-If several reviewers have marked a unit, their marks are combined (see [Combining the marks of several reviewers](unit-review.md#combining-the-marks-of-several-reviewers)). With as many OK as not-OK marks, the unit is *disputed*: the strip shows it in amber, and the diagnostics drawer lists it as *Review disputed*, with the marks and comments of the other reviewers. This happens, for example, when the [LLM reviewer](unit-review.md#llm-reviewer) marked a unit as not OK that a person found OK, or the other way round.
+If several reviewers have marked a unit, their marks are combined (see [Combining the marks of several reviewers](unit-review.md#combining-the-marks-of-several-reviewers)). With as many OK as not-OK marks, the unit is *disputed*: the strip shows it in amber, and the diagnostics drawer lists it with an amber stripe and the comments of the reviewers who marked it not OK. This happens, for example, when the [LLM reviewer](unit-review.md#llm-reviewer) marked a unit as not OK that a person found OK, or the other way round.
 
 A disputed unit needs another review to break the tie. Click **✓ OK** or **✕ Not OK** in the drawer, or **View** to see the other reviews in the review popover first: under *Other reviews* it lists each mark with its comment and shows the combined result. `Shift+F7` also stops at disputed units.
 
-![A disputed unit: in the diagnostics drawer, the entry "Review disputed" with the LLM reviewer's comment; in the review popover, the other reviews and the combined result "Disputed (1 OK · 1 not OK), needs another review"](../images/review-workflow-15-dispute.png)
+![A disputed unit: in the diagnostics drawer, the amber entry with the LLM reviewer's comment; in the review popover, the other reviews and the combined result "Disputed (1 OK · 1 not OK), needs another review"](../images/review-workflow-15-dispute.png)
 
 *A disputed unit.*
 

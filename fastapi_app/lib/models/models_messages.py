@@ -101,3 +101,18 @@ class StandOffSaveResponse(BaseModel):
 
     stable_id: str
     status: Literal["saved", "unchanged"]
+
+
+class PersonAddRequest(BaseModel):
+    """A user to give a responsibility in a file (People dialog)."""
+
+    username: Annotated[str, Field(min_length=1)]
+    role: Literal["annotator", "reviewer", "commenter"]
+
+
+class PersonAddResponse(BaseModel):
+    """Result of adding a person to a file, with the stored text of the file."""
+
+    stable_id: str
+    status: Literal["added", "unchanged"]
+    xml_string: str

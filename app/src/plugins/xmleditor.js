@@ -129,7 +129,7 @@ await registerTemplate('xmleditor-theme-button', 'xmleditor-theme-button.html')
  */
 
 /** Reasons of `fileDataChanged` events after which a read-only document is reloaded */
-const FOLLOWED_SAVES = ['file_saved', 'standoff', 'comment_reply'];
+const FOLLOWED_SAVES = ['file_saved', 'standoff', 'comment_reply', 'people'];
 
 /** Delay before a read-only document follows a save, so that a series of autosaves reloads it once */
 const FOLLOW_DELAY_MS = 2000;

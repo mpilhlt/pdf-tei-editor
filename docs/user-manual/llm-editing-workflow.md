@@ -23,7 +23,7 @@ If you spot errors of the text recognition, such as misread letters or garbled f
 
 If the model does not answer for a page in time, the review tries it again, then goes on with the next pages. When it ends, a notification names the pages that could not be reviewed. To try again, click **OCR auto-corrections** on a unit on one of these pages.
 
-![The XML editor in focus mode with page 3 of a segmentation document in focus. The Diagnostics drawer lists two OCR errors found by the model, "dornain" for "domain" and "manuaIs" for "manuals", each with Propose fix and Apply fix. A notification says that 2 possible OCR errors were found and that the corrections are written with "Write text corrections to PDF". The button at the bottom right of the page reads "Write text corrections to PDF"](../images/llm-editing-ocr-findings.png)
+![The XML editor in focus mode with page 3 of a segmentation document in focus. The Diagnostics drawer lists two OCR errors found by the model, "dornain" for "domain" and "manuaIs" for "manuals", each with Propose fix, Apply fix and a × button that dismisses it. A notification says that 2 possible OCR errors were found and that the corrections are written with "Write text corrections to PDF". The button at the bottom right of the page reads "Write text corrections to PDF"](../images/llm-editing-ocr-findings.png)
 
 *The model found two OCR errors on the page. The button of the page now writes the corrections into the PDF.*
 

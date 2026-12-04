@@ -360,6 +360,37 @@ test.describe('Diagnostics drawer', () => {
     }
   });
 
+  test('dismisses a single diagnostic with its own button (#1013)', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+
+    try {
+      await navigateAndLogin(page, 'testannotator', 'annotatorpass');
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+      await loadEditableVersion(page);
+
+      await injectDiagnostics(page);
+      await expect.poll(async () => (await drawerState(page)).messages).toEqual(['no fix C', 'fix A', 'fix B']);
+      await expect.poll(async () => (await drawerEntries(page)).filter(e => e.checked).map(e => e.message)).toEqual(['fix A', 'fix B']);
+
+      // removes only its own diagnostic, unchecked, and leaves the checks of the others as they are
+      await page.locator('.diagnostics-drawer-item', { hasText: 'no fix C' }).locator('.diagnostics-drawer-dismiss').click();
+      await expect.poll(async () => (await drawerState(page)).messages).toEqual(['fix A', 'fix B']);
+      expect((await drawerEntries(page)).filter(e => e.checked).map(e => e.message)).toEqual(['fix A', 'fix B']);
+
+      // also a checked one, without applying its fix
+      await page.locator('.diagnostics-drawer-item', { hasText: 'fix A' }).locator('.diagnostics-drawer-dismiss').click();
+      await expect.poll(async () => (await drawerState(page)).messages).toEqual(['fix B']);
+      const text = await page.evaluate(() => (/** @type {any} */ (window)).app.getDependency('xmleditor').getView().state.doc.toString());
+      expect(text).not.toContain('<!--A-->');
+    } finally {
+      await releaseAllLocks(page);
+      await performLogout(page);
+      stopErrorMonitoring();
+    }
+  });
+
   test('scrolls to the added diagnostics and checks only the added ones with a fix (#688)', async ({ page }) => {
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);

@@ -115,6 +115,18 @@ async function summary(page) {
 }
 
 /**
+ * The diagnostics drawer entries of the unit review in a state, optionally only those showing
+ * `comment`. The entries show the comments with the reviewers' ids, the state only by their stripe.
+ * @param {Page} page
+ * @param {'not-ok'|'disputed'|'changed'} kind
+ * @param {string} [comment]
+ */
+function reviewEntries(page, kind, comment) {
+  const entries = page.locator(`.diagnostics-drawer-item.cm-unit-review-${kind}`);
+  return comment ? entries.filter({ hasText: comment }) : entries;
+}
+
+/**
  * Marks the unit containing `unitText` not OK by the LLM Reviewer and adds an LLM Reviewer
  * diagnostic whose fix replaces `old` with `fixed` inside that unit.
  * @param {Page} page
@@ -446,7 +458,7 @@ test.describe('Unit review', () => {
       await expect(popover.getByTestId('unit-review-save')).toHaveCount(0);
       await page.keyboard.press('Escape');
       // the diagnostic offers annotators only to open the review
-      const entry = page.locator('.diagnostics-drawer-list', { hasText: 'Marked not OK' });
+      const entry = reviewEntries(page, 'not-ok');
       await expect(entry.getByRole('button', { name: 'View', exact: true })).toHaveCount(1);
       await expect(entry.locator('.diagnostics-drawer-icon-action[title="Delete my review"]')).toHaveCount(0);
       await expect(entry.getByText('✓ OK')).toHaveCount(0);
@@ -516,7 +528,9 @@ test.describe('Unit review', () => {
       expect(reviewerDialogs).toEqual([]);
       expect(await reviewerPage.evaluate(() => (/** @type {any} */ (window)).app.getCurrentState().editorReadOnly)).toBe(true);
       // the corrected unit asks the reviewer to check it again
-      await expect(reviewerPage.getByText('Changed after a not-OK review (Probe LLM: Wrong year), please check again')).toBeVisible({ timeout: 10000 });
+      await expect(reviewEntries(reviewerPage, 'changed', 'Wrong year')).toBeVisible({ timeout: 10000 });
+      await expect(reviewEntries(reviewerPage, 'changed', 'Wrong year')).toContainText('please check again');
+      await expect(reviewEntries(reviewerPage, 'changed', 'Wrong year').locator('.review-message-reviewer')).toHaveText('llm-probe');
       expect(await reviewerPage.evaluate(() => (/** @type {any} */ (window)).app.getDependency('unit-review').isEnabled())).toBe(true);
 
       // the reviewer marks the corrected unit not OK again: the annotator gets a new message
@@ -595,11 +609,11 @@ test.describe('Unit review', () => {
         view.dispatch({ changes: [{ from: pos, insert: '<ref type="precedingWork">' }, { from: pos + 'Ibid.'.length, insert: '</ref>' }] });
       });
       await expect.poll(async () => (await summary(page)).notOk, { timeout: 5000 }).toBe(0);
-      const entry = page.locator('.diagnostics-drawer-list', { hasText: 'Changed after a not-OK review' });
+      const entry = reviewEntries(page, 'changed');
       await expect(entry).toContainText(`Line ${firstIbid}`);
       // its stripe is dotted grey, like the stale unit in the review gutter
       await expect(page.locator('.diagnostics-drawer-item.cm-unit-review-changed')).toHaveCount(1);
-      await expect(page.locator('.diagnostics-drawer-list')).not.toContainText('Marked not OK');
+      await expect(reviewEntries(page, 'not-ok')).toHaveCount(0);
     } finally {
       await releaseAllLocks(page);
       await performLogout(page);
@@ -685,7 +699,7 @@ test.describe('Unit review', () => {
       await alpha.locator('.diagnostics-drawer-apply-fix').click();
       await expect.poll(async () => editorText(page)).toContain('<bibl>Alpha <date>2001</date></bibl>');
       await expect.poll(async () => (await summary(page)).ok, { timeout: 5000 }).toBe(3);
-      await expect(page.locator('.diagnostics-drawer-list')).not.toContainText('Changed after a not-OK review');
+      await expect(reviewEntries(page, 'changed')).toHaveCount(0);
       // the reviewer agreed with the LLM Reviewer: its marks are removed, so nothing is disputed
       expect((await summary(page)).disputed).toBe(0);
       expect(await editorText(page)).not.toContain('ur-llm-probe');
@@ -710,7 +724,7 @@ test.describe('Unit review', () => {
       await expect(page.locator('.diagnostics-drawer-item', { hasText: 'LLM: tag 2002' }).locator('sl-checkbox')).toHaveJSProperty('checked', true);
       await page.evaluate(() => (/** @type {any} */ (window)).app.getDependency('diagnostics-drawer').applyChecked());
       await expect.poll(async () => (await summary(page)).notOk, { timeout: 5000 }).toBe(0);
-      await expect(page.locator('.diagnostics-drawer-list')).toContainText('Changed after a not-OK review (Probe LLM: Tag the year)');
+      await expect(reviewEntries(page, 'changed', 'Tag the year')).toHaveCount(1);
       expect((await summary(page)).ok).toBe(0);
     } finally {
       await releaseAllLocks(page);
@@ -739,7 +753,7 @@ test.describe('Unit review', () => {
           await review.setMarks({ id: 'llm-probe', name: 'Probe LLM' }, [{ fingerprint: gamma.fingerprint, state: 'not-ok', comment: 'Wrong name' }]);
         });
         const list = page.locator('.diagnostics-drawer-list');
-        await expect(list).toContainText('Marked not OK (Probe LLM: Wrong year)');
+        await expect(reviewEntries(page, 'not-ok', 'Wrong year')).toHaveCount(1);
 
         await page.locator('sl-checkbox[name="selectAll"]').click();
         await page.locator('sl-button[name="dismissBtn"]').click();
@@ -750,18 +764,18 @@ test.describe('Unit review', () => {
         });
         if (hidden) {
           await page.waitForTimeout(500);
-          await expect(list).not.toContainText('Marked not OK');
+          await expect(reviewEntries(page, 'not-ok')).toHaveCount(0);
           // a changed message shows the entry again
           await page.evaluate(async () => {
             const review = (/** @type {any} */ (window)).app.getDependency('unit-review');
             await review.setMarks({ id: 'llm-probe', name: 'Probe LLM' }, [{ fingerprint: review.getUnits()[1].fingerprint, state: 'not-ok', comment: 'Year missing' }]);
           });
-          await expect(list).toContainText('Marked not OK (Probe LLM: Year missing)');
+          await expect(reviewEntries(page, 'not-ok', 'Year missing')).toHaveCount(1);
           await expect(list).not.toContainText('Wrong name');
         } else {
           await expect(page.locator('.diagnostics-drawer-footer sl-button[name="deleteBtn"]')).toBeHidden();
-          await expect(list).toContainText('Marked not OK (Probe LLM: Wrong year)');
-          await expect(list).toContainText('Marked not OK (Probe LLM: Wrong name)');
+          await expect(reviewEntries(page, 'not-ok', 'Wrong year')).toHaveCount(1);
+          await expect(reviewEntries(page, 'not-ok', 'Wrong name')).toHaveCount(1);
         }
       } finally {
         await releaseAllLocks(page);
@@ -844,8 +858,8 @@ test.describe('Unit review', () => {
       await prompt.locator('input').press('Enter');
       await waitForTestMessage(consoleLogs, 'UNIT_COMMENT_ADDED');
       const list = page.locator('.diagnostics-drawer-list');
-      await expect(list).toContainText('Marked not OK (Probe LLM: Wrong year)');
-      await expect(list).toContainText('Review disputed');
+      await expect(reviewEntries(page, 'not-ok', 'Wrong year')).toHaveCount(1);
+      await expect(reviewEntries(page, 'disputed')).toHaveCount(1);
       await expect(list).toContainText('check the year');
 
       // the entries must have settled: a re-render after the click would uncheck them
@@ -861,7 +875,7 @@ test.describe('Unit review', () => {
       const text = await editorText(page);
       expect(text).not.toContain('Wrong year');
       expect(text).not.toContain('check the year');
-      await expect(list).not.toContainText('Marked not OK');
+      await expect(reviewEntries(page, 'not-ok')).toHaveCount(0);
       await expect(list).not.toContainText('check the year');
     } finally {
       await releaseAllLocks(page);

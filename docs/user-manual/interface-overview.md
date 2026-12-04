@@ -80,6 +80,7 @@ The toolbar is organized into logical sections. The application itself provides 
 
 - <sl-icon name="folder2"></sl-icon> **Collection & Files**: Opens the file selection drawer
 - **Collection**, **Model Variant**, **Source File**, **Target XML**: Select the document and the XML version to edit
+- <sl-icon name="x-circle-fill"></sl-icon> in **Source File** and **Target XML**: Close the document without opening another one. In **Source File** it closes the PDF and the XML version, in **Target XML** only the XML version. Closing a version releases its lock, so that others can edit it
 - **Compare with version**: Select a version for side-by-side comparison
 
 ### Document

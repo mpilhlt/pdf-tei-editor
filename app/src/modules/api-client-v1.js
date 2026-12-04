@@ -1254,6 +1254,19 @@
  */
 
 /**
+ * @typedef {Object} PersonAddRequest
+ * @property {string} username
+ * @property {('annotator'|'reviewer'|'commenter')} role
+ */
+
+/**
+ * @typedef {Object} PersonAddResponse
+ * @property {string} stable_id
+ * @property {('added'|'unchanged')} status
+ * @property {string} xml_string - The stored text of the file
+ */
+
+/**
  * @typedef {Object} QueryResourceRequest
  * @property {string} kind
  * @property {string} url
@@ -3239,6 +3252,19 @@ export class ApiClientV1 {
   async filesSaveStandOff(stable_id, requestBody) {
     const endpoint = `/files/${encodeURIComponent(stable_id)}/standoff`
     return this.callApi(endpoint, 'PUT', requestBody);
+  }
+
+  /**
+   * Gives a user a responsibility (respStmt) in a file the reviewer can view but not edit. The
+   * server checks that the user has the role the responsibility requires.
+   *
+   * @param {string} stable_id
+   * @param {PersonAddRequest} requestBody
+   * @returns {Promise<PersonAddResponse>}
+   */
+  async filesAddPerson(stable_id, requestBody) {
+    const endpoint = `/files/${encodeURIComponent(stable_id)}/people`
+    return this.callApi(endpoint, 'POST', requestBody);
   }
 
   /**

@@ -132,6 +132,12 @@ Some entries of the context menu have a variant that is shown instead while you 
 
 The center of the statusbar contains node navigation controls. These are only shown once a document is loaded and the active variant has navigation XPath expressions. Annotators, reviewers and administrators also see the dropdown for variants without expressions, so that they can add some.
 
+The **Review unit** dropdown selects the kind of element you step through, for example references (`<bibl>`) or pages (`<pb>`). Each entry is an XPath expression; hovering over the dropdown shows a short explanation. When no entry is selected, the dropdown reads **Review unit**.
+
+![The tooltip of the Review unit dropdown in the statusbar, explaining that it chooses the kind of element to step through with the arrow buttons](../images/editing-workflow-review-unit-tooltip.png)
+
+*The tooltip of the **Review unit** dropdown.*
+
 1. Use the dropdown to select an XPath expression (the list is variant-specific). Switching to another expression keeps your place in the document. It starts from the element at the cursor: if the new expression matches it or an element that contains it, that one stays selected, otherwise the next node of the new expression after the cursor is selected (for milestones such as `<pb/>`, the one whose page holds the cursor). If there is none after it, the first node of the document is selected.
 2. Use the **‹** / **›** buttons to move between matching nodes; the counter (e.g. `3/15`) shows the current position.
 3. Click the counter to jump to a specific node by number.
@@ -150,9 +156,9 @@ The current node is part of the page URL, as the `xpath` parameter next to the o
 
 The list of XPath expressions of a variant starts with the expressions that the extractor of the variant provides. Annotators, reviewers and administrators can add their own expressions with **Edit...** at the end of the dropdown:
 
-![The XPath dropdown of the statusbar, listing the expressions of the variant and the Edit... entry below a separator line](../images/editing-workflow-xpath-dropdown.png)
+![The Review unit dropdown of the statusbar, listing the expressions of the variant and the Edit... entry below a separator line](../images/editing-workflow-xpath-dropdown.png)
 
-*The XPath dropdown with the "Edit..." entry.*
+*The **Review unit** dropdown with the "Edit..." entry.*
 
 **Edit...** opens the **Navigation XPaths** dialog for the variant of the open document:
 
@@ -214,8 +220,9 @@ Text that a message quotes from the document, such as the expected and the found
 - The drawer follows the cursor: the diagnostics on the line of the cursor are highlighted, and the list scrolls to them when the cursor moves to another line. This way, when you go through a document line by line, for example in [unit review](unit-review.md), the drawer shows what applies to the current line.
 - **Propose fix** (on annotation review suggestions) shows the change in the merge view, as in the editor tooltip.
 - **Apply fix** (on diagnostics with a fix, such as annotation review suggestions) applies only this fix, without confirmation and without checking the diagnostic first. Like **Apply**, it closes the merge view.
+- The **×** button at the end of a diagnostic dismisses only this diagnostic, without checking it first, as **Dismiss** does for checked ones.
 - Check diagnostics, or use **Select all**, then click **Apply** to apply their fixes at once, without confirmation, or **Dismiss** to remove them. Both close the merge view. Diagnostics without a fix (such as validation errors) are kept by Apply. For reviewers (and admins), Dismiss also removes review entries (*Marked not OK*, *Review disputed*, *Changed after a not-OK review*) and open comments from the list, without changing the marks or comments themselves. They stay hidden until the document is loaded again or the entry changes, e.g. after a new mark or a reply. For annotators, these entries come back, since they are the reviewers' feedback. To remove them for good, reviewers and admins click **Delete** instead: it deletes the not-OK marks of the checked review entries (of all reviewers, including the LLM Reviewer; OK marks stay, so a disputed unit becomes OK) and the checked comment threads with their replies. Other checked diagnostics are dismissed. Delete is an edit of the document, so **Ctrl+Z** undoes it.
-- In a read-only document, for example an older version or one that someone else is editing, the header of the drawer shows **Read-only**. The diagnostics are listed for reference: without **Apply fix**, **Apply**, **Dismiss** and **Delete**. Actions such as **Reply** on comments stay where the document allows them.
+- In a read-only document, for example an older version or one that someone else is editing, the header of the drawer shows **Read-only**. The diagnostics are listed for reference: without **Apply fix**, **×**, **Apply**, **Dismiss** and **Delete**. Actions such as **Reply** on comments stay where the document allows them.
 - The download icon in the header of the drawer saves the checked diagnostics, or all listed ones if none is checked, as a JSON file, for example to report a problem.
 - When diagnostics are added, for example by a validation run or an LLM review, the list scrolls to show them. Added diagnostics that have a fix (such as LLM review suggestions) are checked, so that you can apply them right away; diagnostics without a fix (validation errors, comments, disputed reviews) are not checked, and the checks you set yourself stay as they are. Diagnostics that reappear after a re-validation, and those whose text you edited, do not count as added.
 
