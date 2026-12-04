@@ -110,6 +110,10 @@ class XpathNavigationPlugin extends Plugin {
   #knownVariants = new Set()
   /** @type {Promise<void>|null} */
   #loading = null
+  /** The document loaded last, to detect the load of another one */
+  #loadedXml = /** @type {string|null} */ (null)
+  /** Whether a review unit still has to be selected for the document loaded last */
+  #selectionPending = false
   /** The value of the entry being edited in the dialog, or null when adding */
   #editingValue = /** @type {string|null} */ (null)
 
@@ -192,17 +196,6 @@ class XpathNavigationPlugin extends Plugin {
       }, 0)
     })
 
-    // Select the stored xpath of the variant after a document is loaded, unless the state has one
-    this.#xmlEditor.on('editorAfterLoad', () => {
-      this.#xmlEditor.whenReady().then(() => setTimeout(async () => {
-        if (this.state?.xpath || !this.state?.variant) return
-        const savedXpath = this.#getXpathPreference(this.state.variant)
-        if (savedXpath && this.#selectableValues().includes(savedXpath)) {
-          await this.scheduleStateChange({ xpath: navigationXpath(savedXpath, 1) })
-        }
-      }, 0))
-    })
-
     this.#installDialog()
   }
 
@@ -223,6 +216,11 @@ class XpathNavigationPlugin extends Plugin {
    * @param {ApplicationState} state
    */
   async onStateUpdate(_changedKeys, state) {
+    if (state.xml !== this.#loadedXml) {
+      this.#loadedXml = state.xml
+      this.#selectionPending = Boolean(state.xml)
+    }
+
     // Reload the entries lazily when the user changes
     if (this.#currentUser !== state.user) {
       this.#currentUser = state.user
@@ -236,6 +234,8 @@ class XpathNavigationPlugin extends Plugin {
     }
 
     const hasEntries = this.#selectableValues().length > 0
+
+    if (this.#selectionPending && hasEntries && this.#selectDefaultEntry(state)) return
     const canEdit = this.#canEdit(state)
     this.#setWidgetsVisible(Boolean(state.xml) && (hasEntries || canEdit), Boolean(state.xml) && hasEntries)
 
@@ -272,6 +272,25 @@ class XpathNavigationPlugin extends Plugin {
         this.#logger.error(e)
       }
     }
+  }
+
+  /**
+   * Makes sure that a newly loaded document has a review unit selected, so that the navigation
+   * buttons and focus mode work: an xpath state that matches an entry of the dropdown (e.g. from the
+   * URL) is kept; otherwise the entry last chosen for the variant is selected, or else the first one,
+   * the default review unit.
+   * @param {ApplicationState} state
+   * @returns {boolean} Whether the xpath state is being changed, which runs onStateUpdate again
+   */
+  #selectDefaultEntry(state) {
+    this.#selectionPending = false
+    const values = this.#selectableValues()
+    const node = parseNavigationXpath(state.xpath)
+    if (node && values.includes(node.path)) return false
+    const saved = state.variant ? this.#getXpathPreference(state.variant) : null
+    const path = saved && values.includes(saved) ? saved : values[0]
+    this.scheduleStateChange({ xpath: navigationXpath(path, 1) })
+    return true
   }
 
   /**
