@@ -909,6 +909,15 @@ sl-drawer.diagnostics-drawer.read-only .diagnostics-drawer-item {
   background: var(--sl-color-neutral-50);
 }
 
+/* the entries on the line of the editor's cursor, also in read-only documents */
+.diagnostics-drawer-item.selected,
+sl-drawer.diagnostics-drawer.read-only .diagnostics-drawer-item.selected {
+  background: var(--sl-color-primary-50);
+  border-top-color: var(--sl-color-primary-300);
+  border-right-color: var(--sl-color-primary-300);
+  border-bottom-color: var(--sl-color-primary-300);
+}
+
 sl-drawer.diagnostics-drawer.read-only .diagnostics-drawer-message {
   color: var(--sl-color-neutral-700);
 }
@@ -977,9 +986,6 @@ sl-drawer.diagnostics-drawer.read-only .diagnostics-drawer-message {
   border-bottom-color: var(--sl-color-neutral-400);
 }
 
-.diagnostics-drawer-item.selected {
-  background: var(--sl-color-primary-50);
-}
 
 .diagnostics-drawer-error { border-left-color: #d11; }
 .diagnostics-drawer-warning { border-left-color: orange; }

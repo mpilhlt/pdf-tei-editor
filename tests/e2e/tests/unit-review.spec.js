@@ -261,6 +261,15 @@ test.describe('Unit review', () => {
       await expect(page.getByTestId('unit-review-meter')).toContainText('1 OK · 1 not OK · 1 not reviewed');
       // with the not-OK unit listed in the diagnostics drawer, clicking the meter shows the drawer
       await expect(page.getByTestId('unit-review-meter').locator('.ur-hint')).toHaveText(/in the diagnostics drawer/);
+      // the strip shows a tab with a speech bubble on the not-OK unit, which opens its review (#1048)
+      const tab = page.locator('.cm-ur-tab.cm-ur-not-ok.cm-ur-bubble-comment');
+      await expect(tab).toHaveCount(1);
+      await expect(tab).toHaveAttribute('title', /wrong year[\s\S]*Click to open the review/);
+      await tab.locator('.cm-ur-bubble').click();
+      const reviewPopover = page.getByTestId('unit-review-popover');
+      await expect(reviewPopover.getByTestId('unit-review-comment')).toHaveValue('wrong year');
+      await reviewPopover.getByTestId('unit-review-comment').press('Escape');
+      await expect(reviewPopover).toHaveCount(0);
       text = await editorText(page);
       const betaFp = await page.evaluate(() => (/** @type {any} */ (window)).app.getDependency('unit-review').getUnits()[1].fingerprint);
       expect(text).toContain(`<note type="not-ok" n="${betaFp}">wrong year</note>`);

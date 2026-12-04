@@ -200,6 +200,7 @@ async function drawerEntries(page) {
       return {
         message: item.querySelector('.diagnostics-drawer-message')?.textContent ?? '',
         checked: Boolean(/** @type {any} */ (item.querySelector('sl-checkbox')).checked),
+        selected: item.classList.contains('selected'),
         visible: box.top >= headerBottom - 1 && box.bottom <= body.bottom + 1
       };
     });
@@ -413,6 +414,21 @@ test.describe('Diagnostics drawer', () => {
       await injectAtTags(page, `${SOURCE}-llm`, [3], 'llm', true);
       await expect.poll(async () => (await drawerEntries(page))
         .filter(e => e.checked).map(e => e.message)).toEqual(['llm 3', 'early 5', 'early 7', 'late -2', 'late -1']);
+
+      // the drawer follows the cursor line: its entries are highlighted and scrolled into view (#1048)
+      const cursorTo = (/** @type {string} */ message) => page.evaluate((message) => {
+        const app = /** @type {any} */ (window).app;
+        const view = app.getDependency('xmleditor').getView();
+        const diagnostic = app.getDependency('lint-utils').collectDiagnostics(view.state).find((/** @type {any} */ d) => d.message === message);
+        view.dispatch({ selection: { anchor: diagnostic.from } });
+      }, message);
+      await cursorTo('late -1');
+      await expect.poll(async () => (await drawerEntries(page)).filter(e => e.selected).map(e => e.message)).toContain('late -1');
+      expect((await drawerEntries(page)).find(e => e.message === 'early 0')?.visible).toBe(false);
+      await cursorTo('early 0');
+      await expect.poll(async () => (await drawerEntries(page)).filter(e => e.selected).map(e => e.message)).toContain('early 0');
+      expect((await drawerEntries(page)).find(e => e.message === 'late -1')?.selected).toBe(false);
+      expect((await drawerEntries(page)).find(e => e.message === 'early 0')?.visible).toBe(true);
     } finally {
       await releaseAllLocks(page);
       await performLogout(page);
