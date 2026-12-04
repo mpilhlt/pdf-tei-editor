@@ -20,6 +20,7 @@ Three concepts per part were mocked up (`/mnt/project-files/review-line-focus/co
 - `#followCursor()` runs on selection-only editor updates. If the set changed, it toggles the `selected` class of the items and, while the drawer is expanded, scrolls to them with `#scrollToEntries()` (only if they are not visible). It never expands a retracted drawer.
 - `#refresh()` recomputes the set before rendering; expanding the drawer scrolls to the cursor's entries.
 - Clicking an entry moves the selection to its range, so the highlight follows from the selection like any other cursor move.
+- `app.css`: the `selected` entries get a primary border besides the tint, also in read-only documents, whose rule for the entry background used to override the tint.
 
 ### Review strip (`app/src/modules/codemirror/unit-review-gutter.js`, `app/src/plugins/unit-review.js`)
 
