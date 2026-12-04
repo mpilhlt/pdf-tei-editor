@@ -132,6 +132,12 @@ Some entries of the context menu have a variant that is shown instead while you 
 
 The center of the statusbar contains node navigation controls. These are only shown once a document is loaded and the active variant has navigation XPath expressions. Annotators, reviewers and administrators also see the dropdown for variants without expressions, so that they can add some.
 
+The **Review unit** dropdown selects the kind of element you step through, for example references (`<bibl>`) or pages (`<pb>`). Each entry is an XPath expression; hovering over the dropdown shows a short explanation. When no entry is selected, the dropdown reads **Review unit**.
+
+![The tooltip of the Review unit dropdown in the statusbar, explaining that it chooses the kind of element to step through with the arrow buttons](../images/editing-workflow-review-unit-tooltip.png)
+
+*The tooltip of the **Review unit** dropdown.*
+
 1. Use the dropdown to select an XPath expression (the list is variant-specific). Switching to another expression keeps your place in the document. It starts from the element at the cursor: if the new expression matches it or an element that contains it, that one stays selected, otherwise the next node of the new expression after the cursor is selected (for milestones such as `<pb/>`, the one whose page holds the cursor). If there is none after it, the first node of the document is selected.
 2. Use the **‹** / **›** buttons to move between matching nodes; the counter (e.g. `3/15`) shows the current position.
 3. Click the counter to jump to a specific node by number.
@@ -150,9 +156,9 @@ The current node is part of the page URL, as the `xpath` parameter next to the o
 
 The list of XPath expressions of a variant starts with the expressions that the extractor of the variant provides. Annotators, reviewers and administrators can add their own expressions with **Edit...** at the end of the dropdown:
 
-![The XPath dropdown of the statusbar, listing the expressions of the variant and the Edit... entry below a separator line](../images/editing-workflow-xpath-dropdown.png)
+![The Review unit dropdown of the statusbar, listing the expressions of the variant and the Edit... entry below a separator line](../images/editing-workflow-xpath-dropdown.png)
 
-*The XPath dropdown with the "Edit..." entry.*
+*The **Review unit** dropdown with the "Edit..." entry.*
 
 **Edit...** opens the **Navigation XPaths** dialog for the variant of the open document:
 
