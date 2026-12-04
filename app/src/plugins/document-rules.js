@@ -565,7 +565,8 @@ class DocumentRulesPlugin extends Plugin {
 
   /** Rebuild resource discovery when the open document changes. */
   onXmlChange() {
-    this._refreshMenuItem.disabled = !this.state.xml
+    // the menu item is created in start(), which unit tests of this handler skip
+    if (this._refreshMenuItem) this._refreshMenuItem.disabled = !this.state.xml
     if (this._updateDialogUi.open) this._updateDialogUi.hide()
     if (this._proposeDialogUi.open) this._proposeDialogUi.hide()
     if (this._editorDialogUi.open) this._editorDialogUi.hide()
