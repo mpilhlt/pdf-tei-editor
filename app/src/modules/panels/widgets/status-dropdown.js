@@ -1,6 +1,7 @@
 /**
  * Dropdown widget for the status bar
- * Compact dropdown menu with customizable options using Shoelace components
+ * Compact dropdown menu with customizable options using Shoelace components. The `tooltip` attribute
+ * is rendered as an `sl-tooltip` on the trigger, which is disabled while the menu is open.
  */
 
 /**
@@ -28,7 +29,7 @@ function escapeAttribute(value) {
 
 class StatusDropdown extends HTMLElement {
   static get observedAttributes() {
-    return ['text', 'selected', 'placeholder', 'disabled', 'variant'];
+    return ['text', 'selected', 'placeholder', 'disabled', 'variant', 'tooltip'];
   }
 
   constructor() {
@@ -92,6 +93,20 @@ class StatusDropdown extends HTMLElement {
       }
       this.selectItem(menuItem.value);
     });
+    // The tooltip would cover the open menu and catch its clicks: disable it while the menu is open
+    // (the tooltip's own sl-show/sl-hide events bubble too, hence the target check)
+    for (const type of ['sl-show', 'sl-hide']) {
+      this.shadowRoot.addEventListener(type, (e) => {
+        if (!(e.target instanceof HTMLElement) || e.target.tagName !== 'SL-DROPDOWN') return;
+        const tooltip = this.shadowRoot.querySelector('sl-tooltip');
+        if (!tooltip) return;
+        if (type === 'sl-show' || !this.tooltip) {
+          tooltip.setAttribute('disabled', '');
+        } else {
+          tooltip.removeAttribute('disabled');
+        }
+      });
+    }
   }
 
   disconnectedCallback() {
@@ -103,6 +118,7 @@ class StatusDropdown extends HTMLElement {
     const selected = this.getAttribute('selected') || '';
     const placeholder = this.getAttribute('placeholder') || 'Select...';
     const disabled = this.hasAttribute('disabled');
+    const tooltip = this.getAttribute('tooltip') || '';
 
     const selectedItem = this.items.find(item => !item.action && !item.divider && item.value === selected);
     const displayText = selectedItem ? selectedItem.text : (text || placeholder);
@@ -158,6 +174,7 @@ class StatusDropdown extends HTMLElement {
           pointer-events: none;
         }
 
+        .trigger,
         .trigger-content {
           display: inline-flex;
           align-items: center;
@@ -214,9 +231,13 @@ class StatusDropdown extends HTMLElement {
       </style>
       
       <sl-dropdown ${disabled ? 'disabled' : ''} hoist distance="4" skidding="0">
-        <div slot="trigger" class="trigger-content">
-          <span class="text">${displayText}</span>
-          <span class="icon">▼</span>
+        <div slot="trigger" class="trigger">
+          <sl-tooltip content="${escapeAttribute(tooltip)}" trigger="hover" hoist ${tooltip ? '' : 'disabled'}>
+            <span class="trigger-content">
+              <span class="text">${displayText}</span>
+              <span class="icon">▼</span>
+            </span>
+          </sl-tooltip>
         </div>
         <sl-menu>
           ${menuItems}
@@ -262,6 +283,18 @@ class StatusDropdown extends HTMLElement {
       this.setAttribute('selected', value);
     } else {
       this.removeAttribute('selected');
+    }
+  }
+
+  get tooltip() {
+    return this.getAttribute('tooltip') || '';
+  }
+
+  set tooltip(value) {
+    if (value) {
+      this.setAttribute('tooltip', value);
+    } else {
+      this.removeAttribute('tooltip');
     }
   }
 

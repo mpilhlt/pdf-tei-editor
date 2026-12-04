@@ -232,11 +232,12 @@ const progressWidget = PanelUtils.createProgress({
 
 ### Dropdown Widget
 
-A dropdown optimized for the status bar 
+A dropdown optimized for the status bar. The optional `tooltip` is shown when hovering over the trigger and disabled while the menu is open.
 
 ```javascript
 const dropdownWidget = PanelUtils.createDropdown({
   placeholder: 'Select Language',
+  tooltip: 'Language of the code samples',
   items: [
     { value: 'js', text: 'JavaScript' },
     { value: 'ts', text: 'TypeScript' }

@@ -119,7 +119,11 @@ class XpathNavigationPlugin extends Plugin {
     this.#migrateLegacyPreferences()
 
     this.#prevNodeBtn = PanelUtils.createButton({ icon: 'chevron-left', tooltip: 'Previous node', name: 'prevNodeBtn' })
-    this.#xpathDropdown = PanelUtils.createDropdown({ placeholder: 'Select XPath...', name: 'xpathDropdown' })
+    this.#xpathDropdown = PanelUtils.createDropdown({
+      placeholder: 'Review unit',
+      tooltip: 'Choose the kind of element to step through one by one with ‹ and ›, e.g. references or pages',
+      name: 'xpathDropdown'
+    })
     this.#nextNodeBtn = PanelUtils.createButton({ icon: 'chevron-right', tooltip: 'Next node', name: 'nextNodeBtn' })
     this.#nodeCounterWidget = PanelUtils.createText({ text: '(0/0)', name: 'nodeCounterWidget' })
     this.#focusToggle = PanelUtils.createToggleButton({
