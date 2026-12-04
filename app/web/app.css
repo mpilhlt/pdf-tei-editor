@@ -111,16 +111,13 @@ div[name = "xmlEditor"] tool-bar sl-button::part(label) {
   line-height: 19px;
 }
 
-/* The XML editor toolbar (#xml-toolbar) renders a hair taller (~22.4px)
-   than the PDF viewer toolbar (#pdf-toolbar, ~19px): its two sl-button
-   elements (theme picker, XSL viewer) aren't fully squashed to 18px by
-   the max-height override above, unlike every other widget in either
-   toolbar (status-button/status-toggle-button, both a flat 18px). Rather
-   than chase that sl-button sizing quirk, give the PDF viewer toolbar the
-   same floor so the two toolbars line up; it's a no-op for #xml-toolbar,
-   whose content already exceeds it. */
+/* The PDF viewer and XML editor toolbars sit side by side, so they share a fixed
+   height and their bottom borders line up whatever widgets they contain. Their
+   widgets (status-button, flat status-toggle-button) are 18px high; a taller
+   widget is centered and overflows the row instead of making it taller. */
 #pdf-toolbar, #xml-toolbar {
-  min-height: 23px;
+  height: 23px;
+  box-sizing: border-box;
 }
 
 

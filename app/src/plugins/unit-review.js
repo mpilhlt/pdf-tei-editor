@@ -224,7 +224,8 @@ class UnitReviewPlugin extends Plugin {
     this.#toggle = PanelUtils.createToggleButton({
       name: 'unitReviewToggle',
       icon: 'clipboard-check',
-      tooltip: REVIEW_TOOLTIP
+      tooltip: REVIEW_TOOLTIP,
+      appearance: 'flat'
     })
     this.#toggle.addEventListener('widget-change', () => this.setEnabled(Boolean(this.#toggle.checked)))
     this.#xmlEditor.addToolbarWidget(this.#toggle, 93, 'review', 1)
