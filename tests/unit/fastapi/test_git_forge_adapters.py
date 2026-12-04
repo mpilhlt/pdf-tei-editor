@@ -12,13 +12,28 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 from urllib.parse import urlencode
 
+import requests
+
 from fastapi_app.lib.core.git_forge_adapters import (
     BaseGitForgeAdapter,
+    ForgeRateLimitError,
     GitForgeAdapterRegistry,
     GitHubAdapter,
     GitLabAdapter,
 )
 from fastapi_app.lib.core.url_cache import BRANCH_HEAD_TTL_SECONDS, UrlCache, get_cache_info
+
+
+# API requests must not depend on a GITHUB_TOKEN of the environment running the tests
+_env_without_token = patch.dict(os.environ, {k: v for k, v in os.environ.items() if k != "GITHUB_TOKEN"}, clear=True)
+
+
+def setUpModule():
+    _env_without_token.start()
+
+
+def tearDownModule():
+    _env_without_token.stop()
 
 
 class _AlwaysMatchesAdapter(BaseGitForgeAdapter):
@@ -150,8 +165,9 @@ class TestGitHubAdapter(unittest.TestCase):
 
         mock_get.assert_called_once_with(
             "https://api.github.com/repos/mpilhlt/fossil/commits/main",
-            timeout=10,
+            params=None,
             headers={"Accept": "application/vnd.github+json"},
+            timeout=10,
         )
         self.assertEqual(resolved, f"https://github.com/mpilhlt/fossil/blob/{'b' * 40}/docs/guidelines.md#L1-L5")
         cache.set_text.assert_called_once_with(
@@ -229,6 +245,8 @@ class TestGitLabAdapter(unittest.TestCase):
 
         mock_get.assert_called_once_with(
             "https://gitlab.com/api/v4/projects/group%2Fproject/repository/commits/main",
+            params=None,
+            headers=None,
             timeout=10,
         )
         self.assertEqual(resolved, f"https://gitlab.com/group/project/-/blob/{'b' * 40}/docs/guide.md#L1-5")
@@ -326,8 +344,9 @@ class TestGitHubAdapterBuildProposeChangeUrl(unittest.TestCase):
 
         mock_get.assert_called_once_with(
             "https://api.github.com/repos/mpilhlt/fossil",
-            timeout=10,
+            params=None,
             headers={"Accept": "application/vnd.github+json"},
+            timeout=10,
         )
         self.assertIn("/edit/main/docs/guidelines.md?", target.url)
         self.cache.set_text.assert_called_once_with(
@@ -381,7 +400,7 @@ class TestGitLabAdapterBuildProposeChangeUrl(unittest.TestCase):
         url = f"https://gitlab.com/group/project/-/blob/{'b' * 40}/docs/guide.md"
         target = self.adapter.build_propose_change_url(url, "text", self.cache)
 
-        mock_get.assert_called_once_with("https://gitlab.com/api/v4/projects/group%2Fproject", timeout=10)
+        mock_get.assert_called_once_with("https://gitlab.com/api/v4/projects/group%2Fproject", params=None, headers=None, timeout=10)
         self.assertEqual(target.url, "https://gitlab.com/group/project/-/edit/main/docs/guide.md")
         self.cache.set_text.assert_called_once_with(
             "https://gitlab.com/api/v4/projects/group%2Fproject/_default_branch", "main"
@@ -497,8 +516,108 @@ class TestDefaultBranchCacheKeyDoesNotCollideWithCommitsCache(unittest.TestCase)
 
 def _json_response(payload):
     response = MagicMock()
+    response.status_code = 200
+    response.headers = {}
     response.json.return_value = payload
     return response
+
+
+def _rate_limited_response(status_code=429, headers=None):
+    response = MagicMock()
+    response.status_code = status_code
+    response.headers = headers if headers is not None else {}
+    response.raise_for_status.side_effect = requests.HTTPError(f"{status_code} Client Error")
+    return response
+
+
+def _age(cache_root, key, seconds):
+    """Backdate the cache entry of `key` by `seconds`."""
+    cache_file = get_cache_info(key, cache_root)[1]
+    old = time.time() - seconds
+    os.utime(cache_file, (old, old))
+
+
+class TestForgeRateLimits(unittest.TestCase):
+    def setUp(self):
+        self.adapter = GitHubAdapter()
+        self.url = "https://github.com/mpilhlt/fossil/blob/main/docs/guide.md"
+        self.head_key = "https://api.github.com/repos/mpilhlt/fossil/commits/main"
+
+    @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
+    def test_rate_limit_falls_back_to_last_known_sha(self, mock_get):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = UrlCache(Path(tmp))
+            cache.set_text(self.head_key, "c" * 40)
+            _age(Path(tmp), self.head_key, BRANCH_HEAD_TTL_SECONDS + 10)
+            mock_get.return_value = _rate_limited_response()
+            with self.assertLogs("fastapi_app.lib.core.git_forge_adapters", "WARNING"):
+                resolved = self.adapter.resolve_ref_to_sha(self.url, cache)
+        self.assertEqual(resolved, f"https://github.com/mpilhlt/fossil/blob/{'c' * 40}/docs/guide.md")
+
+    @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
+    def test_rate_limit_without_known_sha_raises(self, mock_get):
+        mock_get.return_value = _rate_limited_response()
+        with tempfile.TemporaryDirectory() as tmp, self.assertLogs("fastapi_app.lib.core.git_forge_adapters", "WARNING"):
+            with self.assertRaises(ForgeRateLimitError):
+                self.adapter.resolve_ref_to_sha(self.url, UrlCache(Path(tmp)))
+
+    @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
+    def test_no_requests_until_retry_after_has_passed(self, mock_get):
+        mock_get.return_value = _rate_limited_response(headers={"Retry-After": "300"})
+        with tempfile.TemporaryDirectory() as tmp, self.assertLogs("fastapi_app.lib.core.git_forge_adapters", "WARNING"):
+            cache = UrlCache(Path(tmp))
+            for _ in range(3):
+                with self.assertRaises(ForgeRateLimitError):
+                    self.adapter.resolve_ref_to_sha(self.url, cache)
+            # another worker sees the same pause through the cache directory
+            with self.assertRaises(ForgeRateLimitError):
+                GitHubAdapter().resolve_ref_to_sha(self.url, UrlCache(Path(tmp)))
+            paused_until = float(cache.get_text("https://api.github.com/_rate_limited_until", ignore_ttl=True))
+        self.assertEqual(mock_get.call_count, 1)
+        self.assertAlmostEqual(paused_until, time.time() + 300, delta=5)
+
+    @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
+    def test_requests_resume_after_the_pause(self, mock_get):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = UrlCache(Path(tmp))
+            cache.set_text("https://api.github.com/_rate_limited_until", str(time.time() - 1))
+            mock_get.return_value = _json_response({"sha": "d" * 40})
+            resolved = self.adapter.resolve_ref_to_sha(self.url, cache)
+        self.assertEqual(resolved, f"https://github.com/mpilhlt/fossil/blob/{'d' * 40}/docs/guide.md")
+
+    @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
+    def test_github_403_with_no_remaining_requests_pauses_until_reset(self, mock_get):
+        reset = time.time() + 1200
+        mock_get.return_value = _rate_limited_response(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": str(int(reset))})
+        with tempfile.TemporaryDirectory() as tmp, self.assertLogs("fastapi_app.lib.core.git_forge_adapters", "WARNING"):
+            cache = UrlCache(Path(tmp))
+            with self.assertRaises(ForgeRateLimitError):
+                self.adapter.resolve_ref_to_sha(self.url, cache)
+            paused_until = float(cache.get_text("https://api.github.com/_rate_limited_until", ignore_ttl=True))
+        self.assertAlmostEqual(paused_until, reset, delta=5)
+
+    @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
+    def test_other_403_is_a_plain_http_error(self, mock_get):
+        mock_get.return_value = _rate_limited_response(403, {"X-RateLimit-Remaining": "42"})
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(requests.HTTPError) as ctx:
+                self.adapter.resolve_ref_to_sha(self.url, UrlCache(Path(tmp)))
+        self.assertNotIsInstance(ctx.exception, ForgeRateLimitError)
+
+    @patch.dict(os.environ, {"GITHUB_TOKEN": "secret-token"})
+    @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
+    def test_github_token_is_sent_when_configured(self, mock_get):
+        mock_get.return_value = _json_response({"sha": "d" * 40})
+        with tempfile.TemporaryDirectory() as tmp:
+            self.adapter.resolve_ref_to_sha(self.url, UrlCache(Path(tmp)))
+        self.assertEqual(mock_get.call_args.kwargs["headers"]["Authorization"], "Bearer secret-token")
+
+    @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
+    def test_no_authorization_header_without_token(self, mock_get):
+        mock_get.return_value = _json_response({"sha": "d" * 40})
+        with tempfile.TemporaryDirectory() as tmp:
+            self.adapter.resolve_ref_to_sha(self.url, UrlCache(Path(tmp)))
+        self.assertNotIn("Authorization", mock_get.call_args.kwargs["headers"])
 
 
 class TestGitHubAdapterFileHistory(unittest.TestCase):
@@ -507,29 +626,54 @@ class TestGitHubAdapterFileHistory(unittest.TestCase):
         self.sha_url = f"https://github.com/mpilhlt/fossil/blob/{'b' * 40}/docs/guide.md"
 
     @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
-    def test_lists_commits_on_branch_ref_newest_first_and_caches(self, mock_get):
-        mock_get.return_value = _json_response([{"sha": "1" * 40}, {"sha": "2" * 40}])
+    def test_lists_commits_at_branch_head_newest_first_and_caches(self, mock_get):
+        mock_get.side_effect = [
+            _json_response({"sha": "a" * 40}),
+            _json_response([{"sha": "1" * 40}, {"sha": "2" * 40}]),
+        ]
         with tempfile.TemporaryDirectory() as tmp:
             cache = UrlCache(Path(tmp))
             url = "https://github.com/mpilhlt/fossil/blob/main/docs/guide.md#L1"
             self.assertEqual(self.adapter.list_file_commits(url, cache, limit=7), ["1" * 40, "2" * 40])
             self.assertEqual(self.adapter.list_file_commits(url, cache, limit=7), ["1" * 40, "2" * 40])
-        self.assertEqual(mock_get.call_count, 1)
+        self.assertEqual(mock_get.call_count, 2)
         args, kwargs = mock_get.call_args
         self.assertEqual(args[0], "https://api.github.com/repos/mpilhlt/fossil/commits")
-        self.assertEqual(kwargs["params"], {"path": "docs/guide.md", "sha": "main", "per_page": 7})
+        self.assertEqual(kwargs["params"], {"path": "docs/guide.md", "sha": "a" * 40, "per_page": 7})
         self.assertEqual(kwargs["timeout"], 10)
+
+    @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
+    def test_listing_is_refetched_only_after_the_branch_moved(self, mock_get):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = UrlCache(Path(tmp))
+            head_key = "https://api.github.com/repos/mpilhlt/fossil/commits/main"
+            url = "https://github.com/mpilhlt/fossil/blob/main/docs/guide.md"
+            mock_get.side_effect = [_json_response({"sha": "a" * 40}), _json_response([{"sha": "1" * 40}])]
+            self.adapter.list_file_commits(url, cache)
+
+            # the branch head expired but did not move: only the head is looked up
+            _age(Path(tmp), head_key, BRANCH_HEAD_TTL_SECONDS + 10)
+            mock_get.side_effect = [_json_response({"sha": "a" * 40})]
+            self.assertEqual(self.adapter.list_file_commits(url, cache), ["1" * 40])
+
+            # the branch moved: the listing is fetched at the new head
+            _age(Path(tmp), head_key, BRANCH_HEAD_TTL_SECONDS + 10)
+            mock_get.side_effect = [_json_response({"sha": "b" * 40}), _json_response([{"sha": "2" * 40}, {"sha": "1" * 40}])]
+            self.assertEqual(self.adapter.list_file_commits(url, cache), ["2" * 40, "1" * 40])
+        self.assertEqual(mock_get.call_count, 5)
 
     @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
     def test_sha_pinned_url_lists_from_default_branch(self, mock_get):
         mock_get.side_effect = [
             _json_response({"default_branch": "trunk"}),
+            _json_response({"sha": "c" * 40}),
             _json_response([{"sha": "3" * 40}]),
         ]
         with tempfile.TemporaryDirectory() as tmp:
             result = self.adapter.list_file_commits(self.sha_url, UrlCache(Path(tmp)))
         self.assertEqual(result, ["3" * 40])
-        self.assertEqual(mock_get.call_args.kwargs["params"]["sha"], "trunk")
+        self.assertEqual(mock_get.call_args_list[1].args[0], "https://api.github.com/repos/mpilhlt/fossil/commits/trunk")
+        self.assertEqual(mock_get.call_args.kwargs["params"]["sha"], "c" * 40)
 
     def test_url_at_commit_branch_url(self):
         self.assertEqual(
@@ -550,35 +694,41 @@ class TestGitLabAdapterFileHistory(unittest.TestCase):
         self.sha_url = f"https://gitlab.com/group/project/-/blob/{'b' * 40}/docs/guide.md"
 
     @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
-    def test_lists_commits_on_branch_ref_newest_first_and_caches(self, mock_get):
-        mock_get.return_value = _json_response([{"id": "1" * 40}, {"id": "2" * 40}])
+    def test_lists_commits_at_branch_head_newest_first_and_caches(self, mock_get):
+        mock_get.side_effect = [
+            _json_response({"id": "a" * 40}),
+            _json_response([{"id": "1" * 40}, {"id": "2" * 40}]),
+        ]
         with tempfile.TemporaryDirectory() as tmp:
             cache = UrlCache(Path(tmp))
             url = "https://gitlab.com/group/project/-/blob/main/docs/guide.md#L1"
             self.assertEqual(self.adapter.list_file_commits(url, cache, limit=7), ["1" * 40, "2" * 40])
             self.assertEqual(self.adapter.list_file_commits(url, cache, limit=7), ["1" * 40, "2" * 40])
-        self.assertEqual(mock_get.call_count, 1)
+        self.assertEqual(mock_get.call_count, 2)
         args, kwargs = mock_get.call_args
         self.assertEqual(args[0], "https://gitlab.com/api/v4/projects/group%2Fproject/repository/commits")
-        self.assertEqual(kwargs["params"], {"path": "docs/guide.md", "ref_name": "main", "per_page": 7})
+        self.assertEqual(kwargs["params"], {"path": "docs/guide.md", "ref_name": "a" * 40, "per_page": 7})
         self.assertEqual(kwargs["timeout"], 10)
 
     @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
     def test_sha_pinned_url_lists_from_default_branch(self, mock_get):
         mock_get.side_effect = [
             _json_response({"default_branch": "trunk"}),
+            _json_response({"id": "c" * 40}),
             _json_response([{"id": "3" * 40}]),
         ]
         with tempfile.TemporaryDirectory() as tmp:
             result = self.adapter.list_file_commits(self.sha_url, UrlCache(Path(tmp)))
         self.assertEqual(result, ["3" * 40])
-        self.assertEqual(mock_get.call_args.kwargs["params"]["ref_name"], "trunk")
+        self.assertEqual(mock_get.call_args_list[1].args[0], "https://gitlab.com/api/v4/projects/group%2Fproject/repository/commits/trunk")
+        self.assertEqual(mock_get.call_args.kwargs["params"]["ref_name"], "c" * 40)
 
     @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
     def test_drops_non_sha_ids_before_caching_and_returning(self, mock_get):
-        mock_get.return_value = _json_response(
-            [{"id": "1" * 40}, {"id": "../../evil"}, {"id": "ABC"}, {"id": 42}, {"id": "2" * 40}]
-        )
+        mock_get.side_effect = [
+            _json_response({"id": "a" * 40}),
+            _json_response([{"id": "1" * 40}, {"id": "../../evil"}, {"id": "ABC"}, {"id": 42}, {"id": "2" * 40}]),
+        ]
         with tempfile.TemporaryDirectory() as tmp:
             cache = UrlCache(Path(tmp))
             url = "https://gitlab.example/group/project/-/blob/main/docs/guide.md"
@@ -588,8 +738,9 @@ class TestGitLabAdapterFileHistory(unittest.TestCase):
     def test_drops_non_sha_ids_from_cached_listing(self):
         with tempfile.TemporaryDirectory() as tmp:
             cache = UrlCache(Path(tmp))
+            cache.set_text("https://gitlab.com/api/v4/projects/group%2Fproject/repository/commits/main", "a" * 40)
             cache.set_text(
-                "https://gitlab.com/api/v4/projects/group%2Fproject/_file_commits/main/docs/guide.md",
+                f"https://gitlab.com/api/v4/projects/group%2Fproject/_file_commits/{'a' * 40}/docs/guide.md",
                 '["' + "1" * 40 + '", "not-a-sha"]',
             )
             url = "https://gitlab.com/group/project/-/blob/main/docs/guide.md"
