@@ -154,6 +154,26 @@ class FileSelectionPlugin extends Plugin {
         }, 0);
       });
     }
+
+    // The clear (X) buttons unload the document without loading another one (#1056)
+    this.#pdf.addEventListener('sl-clear', () => this.#onClearSelection(true));
+    this.#xml.addEventListener('sl-clear', () => this.#onClearSelection(false));
+  }
+
+  /**
+   * Unloads the document when the clear button of the source or target selectbox is clicked:
+   * the PDF and the XML (source), or only the XML (target)
+   * @param {boolean} pdf Whether the PDF is unloaded too
+   * @returns {Promise<void>}
+   */
+  async #onClearSelection(pdf) {
+    try {
+      await this.getDependency('services').unload({ pdf });
+    } catch (error) {
+      this.#logger.error(String(error));
+      this.#dialog.error(String(error));
+      this.#updateSelectboxValues(this.state);
+    }
   }
 
   /**

@@ -415,6 +415,40 @@ class ServicesPlugin extends Plugin {
   }
 
   /**
+   * Unloads the XML document and, with `pdf: true`, also the PDF, without loading another one
+   * (#1056). Saves pending changes, ends a merge view and releases the document's lock.
+   * @param {{pdf?: boolean}} [options] `pdf: true` also unloads the PDF
+   * @returns {Promise<void>}
+   */
+  async unload({ pdf = false } = {}) {
+    const { xml, editorReadOnly } = this.state
+    // a load still running must not make its document the current one afterwards
+    ++this.#xmlLoadCount
+    this.#latestXml = null
+    if (xml) {
+      await this.#xmlEditor.saveIfDirty()
+      await this.context.invokePluginEndpoint(ep.mergeView.hide, [], { throws: true })
+      await this.#xmlEditor.hideMergeView()
+    }
+    /** @type {Partial<ApplicationState>} */
+    const changes = { xml: null, diff: null, xpath: null }
+    if (pdf) {
+      changes.pdf = null
+      this.#shownPdf = null
+    } else if (this.#shownPdf !== this.state.pdf && this.state.pdf) {
+      // the archived original PDF of the version was shown (#924): show the document's PDF
+      await this.showPdf(this.state.pdf)
+    }
+    await this.dispatchStateChange(changes)
+    if (xml && !editorReadOnly) {
+      await this.#client.releaseLock(xml).catch(/** @param {unknown} error */ error => {
+        this.#logger.warn(`Could not release the lock of ${xml}: ${String(error)}`)
+      })
+    }
+    testLog('DOCUMENT_UNLOADED', { xml: xml ?? null, pdf })
+  }
+
+  /**
    * Returns the state changes that make the collection state match the loaded document: `collection`
    * (and `project`) if the current collection is not one of the document's, and `collectionFilter` if
    * the file selection is filtered by a collection that does not contain the document (e.g. a filter
