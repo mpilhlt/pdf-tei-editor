@@ -120,6 +120,17 @@ export function isRemoteUpdate(update) {
 /** Above this share of changed characters, {@link XMLEditor#applyRemoteContent} gives up */
 const REMOTE_CHANGE_MAX_SHARE = 0.5;
 
+/** Class of the editor element while no document is loaded */
+const NO_DOCUMENT_CLASS = 'cm-no-document';
+
+/**
+ * Hides the scroller (gutters and content) while no document is loaded. Hidden content cannot be
+ * focused, so no cursor can be placed in the empty editor either.
+ */
+const noDocumentTheme = EditorView.baseTheme({
+  [`&.${NO_DOCUMENT_CLASS} .cm-scroller`]: { visibility: 'hidden' }
+});
+
 export class XMLEditor extends EventEmitter {
 
   // Event name constants, no longer needed with the typed EventEmitter but kept for backwards compatibility
@@ -255,6 +266,9 @@ export class XMLEditor extends EventEmitter {
   /** @type {import('./codemirror/editor-themes.js').EditorTheme} */
   #currentTheme = getTheme('default')
   #readOnlyBackgroundShown = false
+  // the editor's class attribute is managed by CodeMirror, so the no-document class goes through a facet
+  #noDocumentCompartment = new Compartment()
+  #documentShown = true
 
 
   /**
@@ -321,6 +335,8 @@ export class XMLEditor extends EventEmitter {
       this.#editGuardCompartment.of([]),
       focusModeExtension,
       this.#focusActionsCompartment.of([]),
+      noDocumentTheme,
+      this.#noDocumentCompartment.of([]),
     ];
 
     if (tagData) {
@@ -334,6 +350,8 @@ export class XMLEditor extends EventEmitter {
       parent: editorDiv,
       root: document
     });
+    // nothing is loaded yet: show neither line numbers nor an empty active line
+    this.#setDocumentShown(false)
 
     // indentation and tab size
     this.configureIntenation("  ", 4)
@@ -690,6 +708,7 @@ export class XMLEditor extends EventEmitter {
         annotations: Transaction.addToHistory.of(false)
       });
       this.#documentVersion = 0;
+      this.#setDocumentShown(true);
       await this.isReadyPromise();
 
       // Mark as clean AFTER the editor is ready and all update handlers have run
@@ -756,6 +775,28 @@ export class XMLEditor extends EventEmitter {
     this.#domSync.clear();
     this.#documentVersion = 0;
     this.#editorIsDirty = false;
+    this.#setDocumentShown(false);
+  }
+
+  /**
+   * Whether a document is shown, i.e. it has been loaded with {@link loadXml} and not cleared since.
+   * @returns {boolean}
+   */
+  hasDocument() {
+    return this.#documentShown;
+  }
+
+  /**
+   * Shows or hides the editor's scroller (gutters and content). CodeMirror always keeps at least one
+   * line, so an empty editor would otherwise show line number 1 and the highlighted active line.
+   * @param {boolean} shown
+   */
+  #setDocumentShown(shown) {
+    if (shown === this.#documentShown) return;
+    this.#documentShown = shown;
+    this.#view.dispatch({
+      effects: this.#noDocumentCompartment.reconfigure(shown ? [] : EditorView.editorAttributes.of({ class: NO_DOCUMENT_CLASS }))
+    });
   }
 
   /**
