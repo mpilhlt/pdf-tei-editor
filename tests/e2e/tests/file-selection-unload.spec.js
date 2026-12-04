@@ -8,6 +8,10 @@
  * @testCovers app/src/plugins/services.js
  * @testCovers app/src/templates/file-selection.html
  * @testCovers app/src/modules/xmleditor.js
+ * @testCovers app/src/plugins/xmleditor.js
+ * @testCovers app/src/plugins/pdfviewer.js
+ * @testCovers app/src/plugins/backend-plugins.js
+ * @testCovers app/src/plugins/document-rules.js
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';
@@ -40,6 +44,14 @@ async function documentState(page) {
       xmlValue: win.ui.toolbar.xml.value,
       // without a document the editor shows neither line numbers nor an empty active line
       xmlShown: win.app.getDependency('xmleditor').hasDocument(),
+      xmlToolbarInert: win.ui.xmlEditor.toolbar.inert,
+      pdfToolbarInert: win.ui.pdfViewer.toolbar.inert,
+      // enabled Tools/backend plugin menu entries that act on the open document
+      enabledDocumentMenuItems: [
+        ...Array.from(win.app.getDependency('tools').menu.querySelectorAll('sl-menu-item')),
+        ...Array.from(win.ui.toolbar.querySelectorAll('[name="pluginsMenu"] sl-menu-item')),
+      ].filter(item => !item.disabled && /refresh document rules|analyze current xml/i.test(item.textContent))
+        .map(item => item.textContent.trim()),
       editorScrollerVisible: getComputedStyle(document.querySelector('#codemirror-container .cm-scroller')).visibility !== 'hidden',
     };
   });
@@ -65,6 +77,10 @@ test.describe('Unloading a document from the file selection', () => {
       expect(unloaded.xml).toBeNull();
       expect(unloaded.pdfShown).toBe(false);
       expect(unloaded.locked).not.toContain(loaded.xml);
+      // the toolbars and menu entries that need a document are disabled
+      expect(unloaded.xmlToolbarInert).toBe(true);
+      expect(unloaded.pdfToolbarInert).toBe(true);
+      expect(unloaded.enabledDocumentMenuItems).toEqual([]);
     } finally {
       stopErrorMonitoring();
       await releaseAllLocks(page);
@@ -86,6 +102,9 @@ test.describe('Unloading a document from the file selection', () => {
       expect(loaded.xml).toBeTruthy();
       expect(loaded.locked).toContain(loaded.xml);
       expect(loaded.xmlShown).toBe(true);
+      expect(loaded.xmlToolbarInert).toBe(false);
+      expect(loaded.pdfToolbarInert).toBe(false);
+      expect(loaded.enabledDocumentMenuItems.length).toBeGreaterThan(0);
       expect(loaded.editorScrollerVisible).toBe(true);
 
       // target selectbox: only the XML goes, its lock is released
@@ -98,6 +117,8 @@ test.describe('Unloading a document from the file selection', () => {
       expect(xmlUnloaded.pdfShown).toBe(true);
       expect(xmlUnloaded.xmlValue).toBe('');
       expect(xmlUnloaded.xmlShown).toBe(false);
+      expect(xmlUnloaded.xmlToolbarInert).toBe(true);
+      expect(xmlUnloaded.pdfToolbarInert).toBe(false);
       expect(xmlUnloaded.editorScrollerVisible).toBe(false);
 
       // source selectbox: the PDF goes too

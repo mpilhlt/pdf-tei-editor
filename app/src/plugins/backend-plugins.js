@@ -17,13 +17,16 @@ import { UrlHash } from '../modules/browser-utils.js';
  * @import { ApplicationState } from '../state.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { BackendPlugin } from './client.js'
- * @import { SlDialog } from '../ui.js'
+ * @import { SlDialog, SlMenuItem } from '../ui.js'
  * @import { pluginResultDialogPart } from '../templates/backend-plugins-result-dialog.types.js'
  */
 
 // Register templates
 await registerTemplate('backend-plugins-result-dialog', 'backend-plugins-result-dialog.html');
 await registerTemplate('backend-plugins-dropdown', 'backend-plugins-dropdown.html');
+
+/** State keys of the loaded document: endpoints requiring them need a loaded document */
+const DOCUMENT_STATE_PARAMS = ['pdf', 'xml'];
 
 export class BackendPluginsPlugin extends Plugin {
   /** URL hash parameter naming an endpoint to open on load, see {@link BackendPluginsPlugin#openFromUrlHash} */
@@ -171,6 +174,29 @@ export class BackendPluginsPlugin extends Plugin {
   }
 
   /**
+   * @param {string[]} changedKeys
+   * @param {ApplicationState} state
+   */
+  async onStateUpdate(changedKeys, state) {
+    if (!this._dropdown || !changedKeys.some(key => DOCUMENT_STATE_PARAMS.includes(key))) return;
+    const pluginsMenu = this._dropdown.querySelector('[name="pluginsMenu"]');
+    this.#updateMenuItemStates(Array.from(pluginsMenu.querySelectorAll('sl-menu-item')), state);
+  }
+
+  /**
+   * Disables the menu items of endpoints that require a document (`pdf` or `xml` in their
+   * `state_params`) while that document is not loaded (#1056)
+   * @param {HTMLElement[]} menuItems
+   * @param {ApplicationState} [state]
+   */
+  #updateMenuItemStates(menuItems, state = this.state) {
+    for (const item of /** @type {SlMenuItem[]} */ (menuItems)) {
+      const stateParams = JSON.parse(item.dataset.stateParams || '[]');
+      item.disabled = stateParams.some(param => DOCUMENT_STATE_PARAMS.includes(param) && !state?.[param]);
+    }
+  }
+
+  /**
    * Populate the backend plugins dropdown with endpoints organized by category.
    */
   populateMenu() {
@@ -198,6 +224,7 @@ export class BackendPluginsPlugin extends Plugin {
         }
         return menuItem;
       });
+      this.#updateMenuItemStates(items);
 
       if (items.length === 0) {
         return;
