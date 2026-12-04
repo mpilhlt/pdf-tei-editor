@@ -53,6 +53,7 @@ import { openReviewPopover, openCommentPrompt, closePopover, formatWhen } from '
 import { mentionCandidates } from '../modules/mention-autocomplete.js'
 import { getFileDataById } from '../modules/file-data-utils.js'
 import { isRemoteUpdate } from '../modules/xmleditor.js'
+import { reviewMessageRenderer } from '../modules/review-message.js'
 
 /** Diagnostic source tag of this plugin's diagnostics */
 const SOURCE = 'unit-review'
@@ -1364,9 +1365,8 @@ class UnitReviewPlugin extends Plugin {
       if (!combined || (combined.state !== 'not-ok' && combined.state !== 'disputed' && !recheck)) continue
       const humanNotOk = combined.reviews.some(r => !r.reviewer.isLlm && r.mark.state === 'not-ok')
       if (!humanNotOk && combined.state === 'not-ok' && llmRanges.some(d => d.from < unit.to && d.to > unit.from)) continue
-      const comments = (recheck ? combined.was : combined.reviews)
-        .filter(r => r.mark.state === 'not-ok')
-        .map(r => `${this.#reviewerName(r.reviewer)}${r.mark.comment ? `: ${r.mark.comment}` : ''}`)
+      const notOkReviews = (recheck ? combined.was : combined.reviews).filter(r => r.mark.state === 'not-ok')
+      const comments = notOkReviews.map(r => `${this.#reviewerName(r.reviewer)}${r.mark.comment ? `: ${r.mark.comment}` : ''}`)
       const what = recheck ? 'Changed after a not-OK review' : combined.state === 'disputed' ? 'Review disputed' : 'Marked not OK'
       // the diagnostics drawer gives the entry the stripe the review gutter shows for the unit
       const kind = recheck ? 'changed' : combined.state === 'disputed' ? 'disputed' : 'not-ok'
@@ -1391,6 +1391,12 @@ class UnitReviewPlugin extends Plugin {
         severity: 'info',
         markClass: `cm-unit-review-${kind}`,
         message,
+        // the drawer shows the comments with the reviewers instead of the plain-text message; the
+        // state is shown by the stripe colour (markClass)
+        renderMessage: reviewMessageRenderer(
+          notOkReviews.map(r => ({ reviewer: r.reviewer.id, reviewerName: this.#reviewerName(r.reviewer), comment: r.mark.comment || undefined })),
+          recheck ? '↻ Changed since this review, please check again' : undefined
+        ),
         // for #onDeleted()
         unitFingerprint: fp,
         actions

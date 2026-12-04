@@ -1024,6 +1024,52 @@ sl-drawer.diagnostics-drawer.read-only .diagnostics-drawer-message {
   overflow-wrap: anywhere;
 }
 
+/* review diagnostics (review-message.js): comment left in full strength, reviewer right and dimmed;
+   the unit's state is shown by the stripe colour only */
+.review-message,
+.review-message-hint {
+  display: block;
+}
+
+.review-message-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.review-message-entry + .review-message-entry {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px dashed var(--sl-color-neutral-200);
+}
+
+.review-message-comment {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.review-message-no-comment {
+  color: var(--sl-color-neutral-500);
+  font-style: italic;
+}
+
+.review-message-reviewer {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 85%;
+  color: var(--sl-color-neutral-500);
+}
+
+.review-message-hint {
+  margin-bottom: 2px;
+  font-size: 85%;
+  font-style: italic;
+  color: var(--sl-color-neutral-600);
+}
+
 /* inline code in diagnostic messages (message-format.js): boxed, so quotes, dashes and spaces of the text stay visible */
 .message-code {
   font-family: var(--sl-font-mono);

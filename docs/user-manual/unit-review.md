@@ -71,9 +71,9 @@ The keyboard shortcuts act on the unit at the cursor (also when other units shar
 
 *The review popover, opened by clicking the speech bubble or the strip.*
 
-Units marked not OK by the combined result are also listed in the diagnostics drawer, with the button **View**, which opens the review, and, for reviewers, buttons to mark them OK or not OK. If one of the not-OK marks is your own, a trash button deletes your review; the unit is then unreviewed by you, and the message the review sent is deleted. So are units that were edited after a not-OK review ("Changed after a not-OK review … please check again"): these are usually the corrections of the annotator, which the reviewer should confirm or mark not OK again.
+Units marked not OK by the combined result are also listed in the diagnostics drawer. The colour of the entry's stripe shows the state, as in the review strip: red for not OK, amber for disputed, grey dots for changed after the review. Each line of the entry shows a reviewer's comment (or *No comment*), with the reviewer's user name right-aligned; hover over it for the full name. The entry has the button **View**, which opens the review, and, for reviewers, buttons to mark them OK or not OK. If one of the not-OK marks is your own, a trash button deletes your review; the unit is then unreviewed by you, and the message the review sent is deleted. So are units that were edited after a not-OK review (with the note "Changed since this review, please check again"): these are usually the corrections of the annotator, which the reviewer should confirm or mark not OK again.
 
-![The diagnostics drawer as the annotator sees it in a read-only document: two "Marked not OK" entries with the button View; the first, with the reviewer's comment, is highlighted because the cursor is on its line](../images/unit-review-diagnostics.png)
+![The diagnostics drawer as the annotator sees it in a read-only document: two red entries with the reviewers' comments and user names and the button View; the first is highlighted because the cursor is on its line](../images/unit-review-diagnostics.png)
 
 *Not-OK marks in the diagnostics drawer. The entry of the line with the cursor is highlighted.*
 
