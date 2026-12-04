@@ -171,8 +171,8 @@ class DiagnosticsDrawerPlugin extends Plugin {
   /** @type {Set<string>} Keys of the checked diagnostics */
   #checked = new Set()
 
-  /** @type {string|null} Key of the diagnostic last clicked */
-  #selectedKey = null
+  /** @type {Set<string>} Keys of the diagnostics on the lines of the editor's selection, highlighted in the list */
+  #cursorKeys = new Set()
 
   /** True while the drawer is fully shown, false while retracted */
   #expanded = true
@@ -481,6 +481,34 @@ class DiagnosticsDrawerPlugin extends Plugin {
     if (revealsDiagnostics(update)) this.#setExpanded(true)
     if (update.docChanged) this.#addEditedRanges(update)
     if (update.docChanged || replacesDiagnostics(update)) this.#scheduleRefresh()
+    else if (update.selectionSet) this.#followCursor()
+  }
+
+  /**
+   * Returns the keys of the listed diagnostics that touch the lines of the editor's main selection.
+   * @returns {Set<string>}
+   */
+  #keysAtCursor() {
+    const state = this.#xmlEditor.getView().state
+    const { from, to } = state.selection.main
+    const lineFrom = state.doc.lineAt(from).from
+    const lineTo = state.doc.lineAt(to).to
+    return new Set(this.#entries
+      .filter(({ diagnostic }) => diagnostic.from <= lineTo && diagnostic.to >= lineFrom)
+      .map(e => e.key))
+  }
+
+  /**
+   * Highlights the entries of the diagnostics on the cursor's line and, if they changed and the
+   * drawer is expanded, scrolls the drawer to them.
+   */
+  #followCursor() {
+    const keys = this.#keysAtCursor()
+    const same = keys.size === this.#cursorKeys.size && [...keys].every(k => this.#cursorKeys.has(k))
+    if (same) return
+    this.#cursorKeys = keys
+    for (const item of this.#items()) item.classList.toggle('selected', keys.has(item.dataset.key ?? ''))
+    if (this.#expanded && keys.size) this.#scrollToEntries(keys)
   }
 
   /**
@@ -511,6 +539,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
     this.#expanded = expanded
     this.#ui.classList.toggle('retracted', !expanded)
     this.#updateButton()
+    if (expanded && this.#cursorKeys.size) this.#scrollToEntries(this.#cursorKeys)
   }
 
   /**
@@ -565,6 +594,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
       .map(e => e.key)
     // added to the checks, so that the suggestions of all parts of a chunked LLM review stay checked
     for (const key of fixable) this.#checked.add(key)
+    this.#cursorKeys = this.#keysAtCursor()
     this.#render()
     if (added.size) this.#scrollToEntries(added)
   }
@@ -674,7 +704,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
     item.className = `diagnostics-drawer-item diagnostics-drawer-${diagnostic.severity}`
     // lets a source style its entries' stripe (e.g. unit review states, see app.css)
     if (diagnostic.markClass) item.classList.add(...diagnostic.markClass.split(/\s+/).filter(Boolean))
-    item.classList.toggle('selected', key === this.#selectedKey)
+    item.classList.toggle('selected', this.#cursorKeys.has(key))
     item.dataset.key = key
     item.setAttribute('role', 'listitem')
     item.title = 'Show in the XML editor'
@@ -781,8 +811,6 @@ class DiagnosticsDrawerPlugin extends Plugin {
   #showInEditor(key) {
     const current = this.#findCurrent(key)
     if (!current) return
-    this.#selectedKey = key
-    for (const item of this.#items()) item.classList.toggle('selected', item.dataset.key === key)
     const view = this.#xmlEditor.getView()
     view.dispatch({
       selection: { anchor: current.from, head: current.to },

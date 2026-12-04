@@ -27,7 +27,7 @@
  * @import { Diagnostic } from '@codemirror/lint'
  * @import { FixableDiagnostic, DrawerAction } from '../modules/lint-utils.js'
  * @import { Unit, UnitScan, ReviewData, CombinedUnit, ReviewSummary, MarkState, Mark, Reviewer } from '../modules/unit-review.js'
- * @import { LineMark, LineMarkState } from '../modules/codemirror/unit-review-gutter.js'
+ * @import { LineMark, LineMarkState, BubbleKind } from '../modules/codemirror/unit-review-gutter.js'
  * @import { PopoverReview } from '../modules/unit-review-popover.js'
  * @import { MentionCandidate } from '../modules/mention-autocomplete.js'
  * @import { ZoneLabel } from '../modules/zone-lines.js'
@@ -1097,13 +1097,27 @@ class UnitReviewPlugin extends Plugin {
   }
 
   /**
+   * The speech bubble of the strip tab for a unit whose review needs attention: not OK, disputed or
+   * changed after a not-OK review.
+   * @param {CombinedUnit} combined
+   * @returns {BubbleKind|undefined}
+   */
+  #bubbleKind(combined) {
+    if (combined.state === 'disputed') return 'dots'
+    const recheck = needsRecheck(combined)
+    if (combined.state !== 'not-ok' && !recheck) return undefined
+    const notOk = (recheck ? combined.was : combined.reviews).filter(r => r.mark.state === 'not-ok')
+    return notOk.some(r => r.mark.comment) ? 'comment' : 'plain'
+  }
+
+  /**
    * Computes the line marks and sets them in the editor.
    * @param {EditorView} view
    */
   #updateStrip(view) {
     if (!this.#enabled) return
     const doc = view.state.doc
-    /** @type {Map<number, {states: Set<string>, titles: string[], loose: boolean}>} */
+    /** @type {Map<number, {states: Set<string>, titles: string[], loose: boolean, bubble?: BubbleKind}>} */
     const lines = new Map()
     const entry = (/** @type {number} */ n) => {
       let e = lines.get(n)
@@ -1112,14 +1126,18 @@ class UnitReviewPlugin extends Plugin {
     }
     for (const unit of this.#scan.units) {
       if (unit.to > doc.length) continue
-      const state = this.#combined.get(unit.fingerprint)?.state ?? 'open'
+      const combined = this.#combined.get(unit.fingerprint)
+      const state = combined?.state ?? 'open'
       const title = this.#unitTitle(unit)
       const first = doc.lineAt(unit.from).number
       const last = doc.lineAt(unit.to).number
       for (let n = first; n <= last; n++) {
         const e = entry(n)
         e.states.add(state)
-        if (n === first) e.titles.push(title)
+        if (n === first) {
+          e.titles.push(title)
+          if (combined) e.bubble = this.#bubbleKind(combined)
+        }
       }
     }
     for (const range of this.#scan.looseText) {
@@ -1147,7 +1165,10 @@ class UnitReviewPlugin extends Plugin {
       if (!state) continue
       let title = e.titles.join('\n\n')
       if (state === 'uncertain') title = 'Several units with different reviews on this line. Pretty-print the document to put each unit on its own line.\n\n' + title
-      marks.push({ line, state, title })
+      // a tab with a speech bubble on the first line of a unit whose review needs attention
+      const bubble = state !== 'uncertain' && state !== 'drag' ? e.bubble : undefined
+      if (bubble) title += '\n\nClick to open the review.'
+      marks.push({ line, state, title, bubble })
     }
     view.dispatch({ effects: setUnitReviewMarkersEffect.of(buildUnitReviewMarkers(doc, marks)) })
   }

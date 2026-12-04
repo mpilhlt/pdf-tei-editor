@@ -12,9 +12,9 @@ Click the **Review** button (clipboard icon) in the XML editor toolbar. Review m
 
 Hover over the **Review** button to see the list of shortcuts.
 
-![The XML editor in review mode: a green strip left of the line numbers for the units marked OK, a red strip for the unit marked not OK, and the review progress bar in the status bar](../images/unit-review-strip.png)
+![The XML editor in review mode: a green strip left of the line numbers for the units marked OK, a red strip with a speech bubble tab for each of the two units marked not OK (the first with a comment), and the review progress bar in the status bar](../images/unit-review-strip.png)
 
-*Review mode: the status strip left of the line numbers and the progress bar in the status bar.*
+*Review mode: the status strip left of the line numbers, with a speech bubble on the units marked not OK, and the progress bar in the status bar.*
 
 The setting is remembered in the browser. A document that has units marked not OK, disputed units, or units changed after a not-OK review turns review mode on when it is loaded, so that the feedback is visible; it is turned off again when you load a document without such units, unless you switched it on yourself.
 
@@ -55,7 +55,7 @@ The keyboard shortcuts act on the unit at the cursor (also when other units shar
 | Remove your mark | `Ctrl+Shift+Backspace`, or the eraser button |
 | Mark several units as OK | Select them and press `Ctrl+Enter`, or drag over the strip (hold `Alt` while dragging to mark them not OK) |
 | Mark all units above as OK | The double-check button (only units you have not marked yet) |
-| Open the review of a line | Click the strip: shows your mark and comment, the other reviewers' marks, and the combined result |
+| Open the review of a line | Click the strip, or the speech bubble on a unit that needs attention: shows your mark and comment, the other reviewers' marks, and the combined result |
 | Next unit you have not reviewed / next not-OK unit (also disputed units and units changed after a not-OK review) | `F7` / `Shift+F7`, or the arrow / exclamation mark button |
 | Final review (only in *final* mode) | `Ctrl+Alt+Enter` (OK) / `Ctrl+Alt+Shift+Enter` (not OK), the green and red badge buttons, or the **Final review** box in the popover |
 
@@ -69,13 +69,13 @@ The keyboard shortcuts act on the unit at the cursor (also when other units shar
 
 ![The review popover of a unit with the buttons Unreviewed, OK and Not OK, the comment, and the combined result "Not OK (1 : 0)"](../images/unit-review-popover.png)
 
-*The review popover, opened by clicking the strip.*
+*The review popover, opened by clicking the speech bubble or the strip.*
 
 Units marked not OK by the combined result are also listed in the diagnostics drawer, with the button **View**, which opens the review, and, for reviewers, buttons to mark them OK or not OK. If one of the not-OK marks is your own, a trash button deletes your review; the unit is then unreviewed by you, and the message the review sent is deleted. So are units that were edited after a not-OK review ("Changed after a not-OK review … please check again"): these are usually the corrections of the annotator, which the reviewer should confirm or mark not OK again.
 
-![The diagnostics drawer as the annotator sees it: the entry "Marked not OK" with the reviewer's comment and the button View, and an open comment with the buttons Reply and Resolve](../images/unit-review-diagnostics.png)
+![The diagnostics drawer as the annotator sees it in a read-only document: two "Marked not OK" entries with the button View; the first, with the reviewer's comment, is highlighted because the cursor is on its line](../images/unit-review-diagnostics.png)
 
-*A not-OK mark and an open comment in the diagnostics drawer.*
+*Not-OK marks in the diagnostics drawer. The entry of the line with the cursor is highlighted.*
 
 A not-OK mark is sent as a [message](messages.md) to the owner of the document (if you review in your own copy of it, to the owner of the version you copied). Type `@` in the comment of the mark to mention someone else, too.
 
@@ -91,6 +91,8 @@ Marks are part of the document: they are saved with it, can be undone with `Ctrl
 | Grey dashes | The unit was edited after it was reviewed and needs a new review |
 | Striped amber | Several units with different states share the line |
 | None | Not reviewed yet |
+
+The first line of a unit that is not OK, disputed, or changed after a not-OK review shows a wider tab with a speech bubble instead of the thin strip: a bubble with lines if a reviewer left a comment, a plain bubble if not, and a bubble with dots for a disputed unit. Hover over it to read the reviews, click it to open them.
 
 ## Combining the marks of several reviewers
 
