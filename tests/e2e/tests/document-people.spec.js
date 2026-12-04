@@ -4,13 +4,16 @@
  * A reviewer opens the People dialog from the XML editor toolbar, adds a user with a
  * responsibility that matches the user's roles (written as a respStmt into the header and saved),
  * and sends that person a message, which the recipient finds in their messages and which is not
- * stored in the document. An annotator sees the dialog without the "Add a person" section.
+ * stored in the document. An annotator sees the dialog without the "Add a person" section. A
+ * reviewer adds a person to a document that is read-only for them (the server writes it), and the
+ * user who edits the document takes the person over (issue #1055).
  *
  * @testCovers app/src/plugins/document-people.js
  * @testCovers app/src/modules/document-people.js
  * @testCovers app/src/templates/document-people-dialog.html
  * @testCovers app/src/plugins/messages.js
  * @testCovers fastapi_app/routers/messages.py
+ * @testCovers fastapi_app/routers/files_comments.py
  */
 
 /**
@@ -170,6 +173,59 @@ test.describe('Document people', () => {
     } finally {
       await releaseAllLocks(page);
       await performLogout(page);
+      stopErrorMonitoring();
+    }
+  });
+
+  test('a reviewer adds a person to a read-only document, the editing user takes it over', async ({ page, browser }) => {
+    test.setTimeout(90000);
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    const reviewerContext = await browser.newContext();
+    const reviewerPage = await reviewerContext.newPage();
+    const reviewerLogs = setupTestConsoleCapture(reviewerPage);
+    /** @param {Page} p */
+    const editorXml = p => p.evaluate(() => /** @type {any} */ (window).app.getDependency('xmleditor').getXML());
+    const respStmt = /<respStmt>\s*<persName xml:id="testuser">Test User<\/persName>\s*<resp>Commenter<\/resp>\s*<\/respStmt>/;
+
+    try {
+      // another user holds the lock, so the document is read-only for the reviewer (an admin: in a
+      // full run, earlier specs can leave the first document without editable versions for annotators)
+      await navigateAndLogin(page, 'testadmin', 'adminpass');
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+      await loadEditableVersion(page);
+      const stableId = await page.evaluate(() => /** @type {any} */ (window).app.getCurrentState().xml);
+
+      await navigateAndLogin(reviewerPage, 'testreviewer', 'reviewerpass');
+      await reviewerPage.evaluate(async (xml) => /** @type {any} */ (window).app.getDependency('services').load({ xml }), stableId);
+      await reviewerPage.waitForFunction((xml) => {
+        const app = /** @type {any} */ (window).app;
+        return app.getCurrentState().xml === xml && app.getCurrentState().editorReadOnly === true;
+      }, stableId, { timeout: 20000 });
+
+      await openDialog(reviewerPage);
+      await expect(reviewerPage.locator('[data-testid="document-people-add"]')).toBeVisible();
+      await selectValue(reviewerPage, 'document-people-user', 'testuser');
+      await selectValue(reviewerPage, 'document-people-role', 'commenter');
+      await expect(reviewerPage.locator('[data-testid="document-people-add-btn"]')).toBeEnabled();
+      await reviewerPage.waitForTimeout(500);
+      await reviewerPage.locator('[data-testid="document-people-add-btn"]').click();
+      const added = await waitForTestMessage(reviewerLogs, 'DOCUMENT_PEOPLE_ADDED');
+      expect(added.value?.added).toBe(true);
+
+      // the reviewer's editor shows the stored text, without unsaved changes
+      expect(await editorXml(reviewerPage)).toMatch(respStmt);
+      expect(await reviewerPage.evaluate(() => /** @type {any} */ (window).app.getDependency('xmleditor').isDirty())).toBe(false);
+      await expect(reviewerPage.locator('[data-testid="document-people-row"][data-id="testuser"]')).toContainText('Commenter');
+
+      // the editing user's copy takes the person over and keeps it when saving
+      await waitForTestMessage(consoleLogs, 'DOCUMENT_PERSON_MERGED', 20000);
+      expect(await editorXml(page)).toMatch(respStmt);
+      await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).app.getDependency('xmleditor').isDirty())).toBe(false);
+    } finally {
+      await releaseAllLocks(page);
+      await reviewerContext.close();
       stopErrorMonitoring();
     }
   });

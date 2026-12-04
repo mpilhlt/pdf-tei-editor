@@ -9,10 +9,11 @@ from pathlib import Path
 
 from lxml import etree
 
-from fastapi_app.lib.messages.comment_edit import ThreadNotFoundError, add_reply
+from fastapi_app.lib.messages.comment_edit import ThreadNotFoundError, add_person_role, add_reply
 from fastapi_app.lib.messages.standoff_merge import merge_foreign_standoff as merge_foreign_comments
 from fastapi_app.lib.messages.standoff_reader import (
     COMMENT_LIST_TYPE,
+    XML_ID,
     build_threads,
     find_standoff_list,
     read_comments,
@@ -65,6 +66,32 @@ class TestAddReply(unittest.TestCase):
             add_reply(self.xml, "uc-nope", "bkim", "Bo Kim", "x")
         with self.assertRaises(ThreadNotFoundError):
             add_reply(self.xml, "uc-aaa112", "bkim", "Bo Kim", "replies to a reply are not threads")
+
+
+class TestAddPersonRole(unittest.TestCase):
+    def setUp(self) -> None:
+        self.xml = FIXTURE.read_text(encoding="utf-8")
+
+    def test_adds_a_resp_stmt_for_a_new_person(self) -> None:
+        xml = add_person_role(self.xml, "newuser", "New & User", "Reviewer")
+        assert xml is not None
+        self.assertEqual(resp_persons(etree.fromstring(xml.encode("utf-8")))["newuser"], "New & User")
+        self.assertIn("<resp>Reviewer</resp>", xml)
+        self.assertEqual(outside_standoff_and_header(xml), outside_standoff_and_header(self.xml))
+
+    def test_adds_a_resp_to_an_existing_person_once(self) -> None:
+        xml = add_person_role(self.xml, "jdoe", "Jane Doe", "Reviewer")
+        assert xml is not None
+        self.assertEqual(xml.count('xml:id="jdoe"'), self.xml.count('xml:id="jdoe"'))
+        root = etree.fromstring(xml.encode("utf-8"))
+        pers = next(p for p in root.iter("{http://www.tei-c.org/ns/1.0}persName") if p.get(XML_ID) == "jdoe")
+        resps = [r.text for r in pers.getparent().iter("{http://www.tei-c.org/ns/1.0}resp")]  # type: ignore[union-attr]
+        self.assertEqual(resps[-1], "Reviewer")
+        self.assertIsNone(add_person_role(xml, "jdoe", "Jane Doe", "reviewer"))
+
+    def test_without_title_stmt(self) -> None:
+        with self.assertRaises(ValueError):
+            add_person_role('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text/></TEI>', "x", "X", "Commenter")
 
 
 class TestMergeForeignComments(unittest.TestCase):

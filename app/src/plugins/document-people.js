@@ -7,7 +7,10 @@
  * modules/document-people.js). Reviewers and admins can add users from the user database with a
  * responsibility (annotator, reviewer, commenter) that matches the user's roles. Each person who is
  * a user can be sent a short message, which appears in the recipient's messages and is not stored
- * in the document (`POST /api/v1/messages/direct`). See docs/user-manual/document-people.md.
+ * in the document (`POST /api/v1/messages/direct`). In documents they can view but not edit,
+ * reviewers add people through the server (`POST /api/v1/files/{stable_id}/people`); sessions that
+ * have the document open for editing take the person over (SSE event `documentPersonAdded`). See
+ * docs/user-manual/document-people.md.
  */
 
 /**
@@ -16,7 +19,7 @@
  * @import { StatusButton } from '../modules/panels/widgets/status-button.js'
  * @import { SlDialog, SlSelect, SlInput } from '../ui.js'
  * @import { User } from '../modules/api-client-v1.js'
- * @import { DocumentPerson } from '../modules/document-people.js'
+ * @import { DocumentPerson, PersonRole } from '../modules/document-people.js'
  * @import { documentPeopleDialogPart } from '../templates/document-people-dialog.types.js'
  */
 
@@ -27,6 +30,7 @@ import { prettyPrintXmlDom } from '../modules/xml-utils.js'
 import { notify } from '../modules/sl-utils.js'
 import { testLog } from '../modules/test-log.js'
 import { readPeople, rolesForUser, canAddPeople, addPersonRole, PERSON_ROLES } from '../modules/document-people.js'
+import { standOffContributions } from '../modules/acl-utils.js'
 import ui from '../ui.js'
 
 await registerTemplate('document-people-dialog', 'document-people-dialog.html')
@@ -57,7 +61,7 @@ class DocumentPeoplePlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
     // tei-header-editor first, so that the button is placed after its button
-    super(context, { name: 'document-people', deps: ['xmleditor', 'client', 'logger', 'tei-header-editor'] })
+    super(context, { name: 'document-people', deps: ['xmleditor', 'client', 'logger', 'sse', 'tei-header-editor'] })
   }
 
   get #xmlEditor() { return this.getDependency('xmleditor') }
@@ -107,6 +111,11 @@ class DocumentPeoplePlugin extends Plugin {
     this.#dialogUi.addSection.userSelect.addEventListener('sl-change', () => this.#updateRoleSelect())
     this.#dialogUi.addSection.roleSelect.addEventListener('sl-change', () => this.#updateAddButton())
     this.#dialogUi.addSection.addBtn.addEventListener('click', () => this.#onAdd())
+    this.getDependency('sse').addEventListener('documentPersonAdded', (/** @type {MessageEvent} */ event) => {
+      this.#onPersonAdded(JSON.parse(event.data)).catch(error => {
+        this.getDependency('logger').warn('Cannot take over an added person: ' + String(error))
+      })
+    })
   }
 
   /**
@@ -115,7 +124,7 @@ class DocumentPeoplePlugin extends Plugin {
   async onStateUpdate(changedKeys) {
     this.#button.disabled = !this.state?.xml
     if (changedKeys.includes('xml') && this.#dialogUi.open) this.#dialogUi.hide()
-    if (changedKeys.includes('editorReadOnly') && this.#dialogUi.open) this.#renderAddSection()
+    if ((changedKeys.includes('editorReadOnly') || changedKeys.includes('connectionLost')) && this.#dialogUi.open) this.#renderAddSection()
   }
 
   //
@@ -277,7 +286,19 @@ class DocumentPeoplePlugin extends Plugin {
   }
 
   /**
-   * Shows the "Add a person" section to reviewers and admins, enabled while the document can be edited.
+   * Whether the current user cannot add people to the document: it is read-only for them and takes
+   * no contributions (frozen version, connection lost). Reviewers add people to other documents
+   * that they can view but not edit through the server.
+   * @returns {boolean}
+   */
+  #cannotAdd() {
+    if (!this.state?.editorReadOnly) return false
+    return Boolean(this.state.connectionLost) || !standOffContributions(this.state.user ?? null, this.state.xml).reviews
+  }
+
+  /**
+   * Shows the "Add a person" section to reviewers and admins, enabled while the document can be
+   * edited or reviewed.
    */
   #renderAddSection() {
     const { addSection } = this.#dialogUi
@@ -285,7 +306,7 @@ class DocumentPeoplePlugin extends Plugin {
     const allowed = canAddPeople(this.state?.user ?? null)
     addSection.style.display = allowed ? '' : 'none'
     if (!allowed) return
-    const readOnly = Boolean(this.state?.editorReadOnly)
+    const readOnly = this.#cannotAdd()
     const previous = String(userSelect.value || '')
     const users = [...this.#users].sort((a, b) => displayName(a).localeCompare(displayName(b)))
     userSelect.replaceChildren(...users.map(user => {
@@ -366,7 +387,7 @@ class DocumentPeoplePlugin extends Plugin {
    * Adds the selected user with the selected responsibility to the document and saves it.
    */
   async #onAdd() {
-    if (this.state?.editorReadOnly || !canAddPeople(this.state?.user ?? null)) return
+    if (this.#cannotAdd() || !canAddPeople(this.state?.user ?? null)) return
     const user = this.#selectedUser()
     const role = PERSON_ROLES.find(r => r.id === String(this.#dialogUi.addSection.roleSelect.value || ''))
     if (!user || !role) return
@@ -375,15 +396,35 @@ class DocumentPeoplePlugin extends Plugin {
       notify(`${displayName(user)} does not have the role required to be ${role.resp.toLowerCase()}.`, 'warning', 'exclamation-triangle')
       return
     }
+    let added
+    if (this.state?.editorReadOnly) {
+      added = await this.#addOnServer(user, role)
+      if (added === null) return
+    } else {
+      added = await this.#addInEditor(user, role)
+      if (added === null) return
+    }
+    testLog('DOCUMENT_PEOPLE_ADDED', { username: user.username, role: role.id, added })
+    this.#dialogUi.addSection.userSelect.value = ''
+    await this.#refresh()
+  }
+
+  /**
+   * Adds a person to the document in the editor and saves it.
+   * @param {{username: string, fullname?: string|null}} user
+   * @param {PersonRole} role
+   * @returns {Promise<boolean|null>} Whether the person was added, null on an error
+   */
+  async #addInEditor(user, role) {
     await this.#xmlEditor.sync()
     const xmlDoc = this.#xmlEditor.getXmlTree()
-    if (!xmlDoc) return
+    if (!xmlDoc) return null
     let added
     try {
       added = addPersonRole(xmlDoc, { username: user.username, fullname: user.fullname || undefined }, role)
     } catch (error) {
       notify(`The person could not be added: ${String(error)}`, 'danger', 'exclamation-octagon')
-      return
+      return null
     }
     if (added) {
       prettyPrintXmlDom(xmlDoc, 'teiHeader')
@@ -392,9 +433,65 @@ class DocumentPeoplePlugin extends Plugin {
       this.#restoreHeaderFold()
       await this.#xmlEditor.saveIfDirty()
     }
-    testLog('DOCUMENT_PEOPLE_ADDED', { username: user.username, role: role.id, added })
-    this.#dialogUi.addSection.userSelect.value = ''
-    await this.#refresh()
+    return added
+  }
+
+  /**
+   * Adds a person to a document the user cannot edit: the server writes it into the stored file,
+   * whose text then replaces the changed ranges of the editor.
+   * @param {{username: string, fullname?: string|null}} user
+   * @param {PersonRole} role
+   * @returns {Promise<boolean|null>} Whether the person was added, null on an error
+   */
+  async #addOnServer(user, role) {
+    const stableId = this.state?.xml
+    if (!stableId) return null
+    // the user's own review marks and comments first, so that the editor is clean
+    await this.#xmlEditor.saveIfDirty()
+    let response
+    try {
+      response = await this.getDependency('client').apiClient.filesAddPerson(stableId, {
+        username: user.username,
+        role: /** @type {'annotator'|'reviewer'|'commenter'} */ (role.id)
+      })
+    } catch (error) {
+      notify(`The person could not be added: ${String(error)}`, 'danger', 'exclamation-octagon')
+      return null
+    }
+    if (stableId !== this.state?.xml) return null
+    if (!(await this.#xmlEditor.applyRemoteContent(response.xml_string))) {
+      // the editor has unsaved changes: add the person there as well; the server ignores it on save
+      const xmlDoc = this.#xmlEditor.getXmlTree()
+      if (xmlDoc && addPersonRole(xmlDoc, { username: user.username, fullname: user.fullname || undefined }, role)) {
+        prettyPrintXmlDom(xmlDoc, 'teiHeader')
+        await this.#xmlEditor.updateEditorFromXmlTree()
+      }
+    }
+    this.#restoreHeaderFold()
+    return response.status === 'added'
+  }
+
+  /**
+   * Takes over a person that a reviewer added to the open document through the server (from a
+   * document they cannot edit, SSE event `documentPersonAdded`), so that saving the document keeps
+   * the person. Read-only documents take over the saved text instead (XML editor plugin).
+   * @param {{stable_id: string, username: string, fullname: string, role: string}} data
+   * @returns {Promise<void>}
+   */
+  async #onPersonAdded(data) {
+    if (data.stable_id !== this.state?.xml || this.state?.editorReadOnly) return
+    const role = PERSON_ROLES.find(r => r.id === data.role)
+    if (!role) return
+    await this.#xmlEditor.sync()
+    const xmlDoc = this.#xmlEditor.getXmlTree()
+    if (!xmlDoc || !addPersonRole(xmlDoc, { username: data.username, fullname: data.fullname || undefined }, role)) return
+    const folded = this.#isHeaderFolded()
+    prettyPrintXmlDom(xmlDoc, 'teiHeader')
+    await this.#xmlEditor.updateEditorFromXmlTree()
+    if (folded) this.#xmlEditor.foldByXpath(HEADER_XPATH)
+    await this.#xmlEditor.saveIfDirty()
+    if (this.#dialogUi.open) await this.#refresh()
+    testLog('DOCUMENT_PERSON_MERGED', { username: data.username, role: role.id })
   }
 }
 

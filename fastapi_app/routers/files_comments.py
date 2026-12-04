@@ -9,9 +9,11 @@ version, no revision change); only the standOff and the respStmts change.
 - `PUT /files/{stable_id}/standoff`: the editor of a read-only document sends its text; the
   server takes the user's own review annotation and comments from it (`standoff_merge.py`).
 - `POST /files/{stable_id}/comments/{thread_id}/replies`: a reply from the Messages dialog.
+- `POST /files/{stable_id}/people`: a reviewer gives a user a responsibility (People dialog); only
+  the respStmts change.
 
-A session that has the file open for editing merges new replies into its editor
-(`commentReplyAdded`), and saving over the file keeps the other users' contributions (see
+A session that has the file open for editing merges new replies (`commentReplyAdded`) and persons
+(`documentPersonAdded`) into its editor, and saving over the file keeps the other users' contributions (see
 `files_save.py`).
 """
 
@@ -22,6 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from lxml import etree
 
 from ..lib.core.dependencies import (
+    get_auth_manager,
     get_file_repository,
     get_file_storage,
     get_session_id,
@@ -30,17 +33,18 @@ from ..lib.core.dependencies import (
     require_authenticated_user,
 )
 from ..lib.core.sessions import SessionManager
-from ..lib.messages.comment_edit import ThreadNotFoundError, _element_span, add_reply
+from ..lib.messages.comment_edit import ThreadNotFoundError, _element_span, add_person_role, add_reply
 from ..lib.messages.standoff_merge import apply_contribution, comment_list, review_annotation
 from ..lib.messages.standoff_reader import COMMENT_LIST_TYPE, UnitComment, find_standoff_list, read_comments
 from ..lib.models import FileMetadata, FileUpdate
-from ..lib.models.models_messages import ReplyRequest, ReplyResponse, StandOffSaveRequest, StandOffSaveResponse
+from ..lib.models.models_messages import PersonAddRequest, PersonAddResponse, ReplyRequest, ReplyResponse, StandOffSaveRequest, StandOffSaveResponse
 from ..lib.permissions.access_control import check_file_access
 from ..lib.repository.file_repository import FileRepository
 from ..lib.sse.event_bus import get_event_bus
 from ..lib.sse.sse_service import SSEService
 from ..lib.sse.sse_utils import broadcast_to_other_sessions
 from ..lib.storage.file_storage import FileStorage
+from ..lib.utils.auth import AuthManager
 from ..lib.utils.xml_utils import parse_untrusted_xml
 
 logger = logging.getLogger(__name__)
@@ -48,6 +52,14 @@ router = APIRouter(prefix="/files", tags=["files"])
 
 REPLY_ROLES = ("annotator", "reviewer", "admin", "*")
 REVIEW_ROLES = ("reviewer", "admin", "*")
+
+# Responsibilities in the People dialog: `resp` text and the user role a person needs for it (as
+# `PERSON_ROLES` in app/src/modules/document-people.js); commenting needs no particular role
+PERSON_ROLES: dict[str, tuple[str, str | None]] = {
+    "annotator": ("Annotator", "annotator"),
+    "reviewer": ("Reviewer", "reviewer"),
+    "commenter": ("Commenter", None),
+}
 
 # Serializes the read-modify-write of one file's contributions
 _file_locks: dict[str, asyncio.Lock] = {}
@@ -198,3 +210,53 @@ async def add_comment_reply(
         )
     await get_event_bus().emit("document.saved", stable_id=stable_id, doc_id=file.doc_id, username=username)
     return ReplyResponse(stable_id=stable_id, thread_id=thread_id, comment_id=result.comment_id, annotation_xml=result.annotation_xml)
+
+
+@router.post("/{stable_id}/people", response_model=PersonAddResponse)
+async def add_person(
+    stable_id: str,
+    request: PersonAddRequest,
+    user: dict = Depends(require_authenticated_user),
+    session_id: str | None = Depends(get_session_id),
+    file_repo: FileRepository = Depends(get_file_repository),
+    file_storage: FileStorage = Depends(get_file_storage),
+    auth_manager: AuthManager = Depends(get_auth_manager),
+    sse_service: SSEService = Depends(get_sse_service),
+    session_manager: SessionManager = Depends(get_session_manager),
+) -> PersonAddResponse:
+    """Gives a user a responsibility in a TEI file that the reviewer may view but not edit."""
+    if not _has_role(user, REVIEW_ROLES):
+        raise HTTPException(status_code=403, detail="Only reviewers can add people to a document")
+    person = auth_manager.get_user_by_username(request.username)
+    if person is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    resp, required_role = PERSON_ROLES[request.role]
+    if required_role and not _has_role(person, (required_role, "*")):
+        raise HTTPException(status_code=400, detail=f"The user does not have the role required to be {resp.lower()}")
+    fullname = person.get("fullname") or request.username
+    lock = _file_locks.setdefault(stable_id, asyncio.Lock())
+    async with lock:
+        file = _writable_file(stable_id, user, file_repo)
+        content = file_storage.read_file(file.id, "tei")
+        if content is None:
+            raise HTTPException(status_code=404, detail="File content not found")
+        stored = content.decode("utf-8")
+        try:
+            changed = add_person_role(stored, request.username, fullname, resp)
+        except (ValueError, etree.XMLSyntaxError) as e:
+            raise HTTPException(status_code=400, detail=f"The person cannot be added: {e}")
+        if changed is None:
+            return PersonAddResponse(stable_id=stable_id, status="unchanged", xml_string=stored)
+        _store(file, changed, file_repo, file_storage)
+
+    for event_type, data in (
+        ("fileDataChanged", {"reason": "people", "stable_id": stable_id}),
+        # editors that have the file open take the person over without reloading it
+        ("documentPersonAdded", {"stable_id": stable_id, "username": request.username, "fullname": fullname, "role": request.role}),
+    ):
+        broadcast_to_other_sessions(
+            sse_service=sse_service, session_manager=session_manager, current_session_id=session_id or "",
+            event_type=event_type, data=data, logger=logger,
+        )
+    await get_event_bus().emit("document.saved", stable_id=stable_id, doc_id=file.doc_id, username=user["username"])
+    return PersonAddResponse(stable_id=stable_id, status="added", xml_string=changed)
