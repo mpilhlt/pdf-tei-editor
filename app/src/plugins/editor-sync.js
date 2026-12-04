@@ -14,7 +14,18 @@
  *   whole PDF only if it is not found there. This finds short or repeated text such as running
  *   heads, footers and page numbers (`<note place="headnote">`, `<page>`) on the right page.
  * - PDF -> XML: when the user pages through the PDF (`pdfViewer.pageChanged`), the XML editor
- *   is scrolled to the `<pb/>` of that page, without changing the selection.
+ *   is scrolled to the `<pb/>` of that page, without changing the selection. If the node
+ *   navigation steps through `<pb/>` elements, that `<pb/>` becomes the current node instead,
+ *   and stepping through them shows the page of each `<pb/>` in the PDF.
+ *
+ * Cross-component behaviours (see docs/development/cross-component-behaviours.md):
+ *
+ * | Trigger | Conditions | Effect |
+ * | --- | --- | --- |
+ * | XML editor selection changed | toggle on, selected node is not a `<pb/>` | `searchNode()`: highlight the node in the PDF |
+ * | XML editor selection changed (e.g. ‹ › in a `<pb/>` navigation) | toggle on, selected node is a `<pb/>` | PDF shows the page of the `<pb/>` |
+ * | `pdfViewer.pageChanged`, user-initiated | toggle on, navigation xpath (`state.xpath`) selects the `<pb/>` of the page | `xpath` state set to that `<pb/>` (#1007) |
+ * | `pdfViewer.pageChanged`, user-initiated | toggle on, otherwise | XML editor scrolled to the `<pb/>` of the page |
  *
  * A `<pb/>` points to a PDF page by its `n` attribute or, if it has none, by its position
  * among all `<pb/>` elements, shifted by the offset learned from earlier matches in the
@@ -42,6 +53,7 @@ import ep from '../extension-points.js'
 import { PanelUtils } from '../modules/panels/index.js'
 import { UIStorage } from '../modules/ui-storage.js'
 import { isInTeiText, getPageBreakHint, findPageBreak, getPageBreakText, getPdfLookupNode } from '../modules/tei-utils.js'
+import { parseNavigationXpath, navigationXpath } from '../modules/navigation-xpath-utils.js'
 
 /** Storage key of the toggle state */
 const STORAGE_KEY = 'enabled'
@@ -206,6 +218,9 @@ class EditorSyncPlugin extends Plugin {
    *   by a `pdfSearch.fallback` handler, not found, or has no text and no fallback position
    */
   async #lookup(node) {
+    if (node.localName === 'pb') {
+      return await this.#goToPageOfPageBreak(node) ? 'found' : 'no-text'
+    }
     const queryText = getNodeText(node).join(' ')
     if (!queryText.trim()) {
       // Empty elements such as <pb/> have no text to search for, but a
@@ -231,6 +246,41 @@ class EditorSyncPlugin extends Plugin {
     }
     this.#logger.debug(`No PDF match for query: ${query.slice(0, 80)}...`)
     return 'not-found'
+  }
+
+  /**
+   * Shows the PDF page of a `<pb/>`, e.g. when the node navigation steps through `<pb/>`
+   * elements. The page is the first candidate page of the `<pb/>` (its `n` or position, shifted
+   * by the learned offset or not) on which the text that follows the `<pb/>` is found. If the
+   * text cannot verify a page (e.g. the PDF has no text layer), the `pdfSearch.fallback` handlers
+   * are asked, and then the most likely candidate page is used.
+   * @param {Element} pb
+   * @returns {Promise<boolean>} Whether a page was shown
+   */
+  async #goToPageOfPageBreak(pb) {
+    const pdfViewer = this.#pdfViewer
+    // a <pb/> has no region of its own to highlight
+    pdfViewer.clearHighlight()
+    const hint = getPageBreakHint(pb)
+    const pages = hint ? this.#candidatePages(hint, pdfViewer.pdfDoc?.numPages ?? 0) : []
+    const text = getPageBreakText(pb)
+    if (text.length >= MIN_VERIFY_TEXT_LENGTH) {
+      for (const page of pages) {
+        if (await pdfViewer.findMatch(text, { pages: [page] })) {
+          this.#learnPageOffsets(pb, page)
+          await pdfViewer.goToPage(page)
+          return true
+        }
+      }
+    }
+    if (await this.#searchFallback(pb)) {
+      return true
+    }
+    if (pages.length === 0) {
+      return false
+    }
+    await pdfViewer.goToPage(pages[0])
+    return true
   }
 
   /**
@@ -308,8 +358,12 @@ class EditorSyncPlugin extends Plugin {
   }
 
   /**
-   * Scrolls the XML editor to the `<pb/>` of a PDF page that the user navigated to, if the
-   * toggle button is on. Does not change the selection, so that no lookup in the PDF follows.
+   * Follows a PDF page that the user navigated to in the XML editor, if the toggle button is on.
+   * If the node navigation steps through `<pb/>` elements, the `<pb/>` of the page becomes the
+   * current node (see {@link EditorSyncPlugin#selectPageBreak}). Otherwise the XML editor is
+   * scrolled to the `<pb/>` without changing the selection, so that no lookup in the PDF follows.
+   * Only user navigation counts: the PDF navigation that a lookup causes must not come back
+   * here, or the two directions would trigger each other.
    * @param {number} page - 1-based page number
    * @param {{userInitiated: boolean}} info
    * @returns {Promise<void>}
@@ -326,12 +380,47 @@ class EditorSyncPlugin extends Plugin {
     if (!pb) {
       return
     }
+    if (await this.selectPageBreak(pb)) {
+      return
+    }
     try {
       this.#xmlEditor.scrollToNode(pb)
     } catch (error) {
       // the editor content may not be in sync with the DOM (e.g. malformed XML)
       this.#logger.debug(`Cannot scroll the XML editor to the page break of page ${page}: ${String(error)}`)
     }
+  }
+
+  /**
+   * Makes a `<pb/>` the current node of the node navigation, if the navigation expression of the
+   * `xpath` state selects it (e.g. `//tei:text//tei:pb`). The XPath navigation plugin then selects
+   * (and in focus mode focuses) the page, and the changed selection is looked up in the PDF like any
+   * other. Nothing is dispatched if the `<pb/>` already is the current node.
+   * @param {Element} pb
+   * @returns {Promise<boolean>} Whether the navigation steps through the `<pb/>`, i.e. the
+   *   `<pb/>` is now the current node
+   */
+  async selectPageBreak(pb) {
+    const current = parseNavigationXpath(this.state?.xpath)
+    if (!current) {
+      return false
+    }
+    /** @type {Element[]} */
+    let nodes
+    try {
+      nodes = this.#xmlEditor.getDomNodesByXpath(current.path)
+    } catch (error) {
+      this.#logger.debug(`Cannot evaluate the navigation xpath "${current.path}": ${String(error)}`)
+      return false
+    }
+    const index = nodes.indexOf(pb) + 1
+    if (index === 0) {
+      return false
+    }
+    if (index !== current.index) {
+      await this.dispatchStateChange({ xpath: navigationXpath(current.path, index) })
+    }
+    return true
   }
 
   /**

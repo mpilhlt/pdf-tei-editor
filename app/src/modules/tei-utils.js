@@ -119,6 +119,8 @@ export function findPageBreak(doc, { n, ordinal }) {
  * if it is an ancestor of the selected node or contains a `<pb/>`. This is the case when
  * the cursor is in the whitespace between elements, e.g. directly inside `<text>` or
  * `<body>`; looking up the text of such a container would jump to the beginning of the PDF.
+ * A selected `<pb/>` is the exception: the cursor of a navigation through `<pb/>` elements
+ * stays in the element that contains the `<pb/>`, and a `<pb/>` is looked up by its page.
  * @param {Element|null} selectedNode - the node selected via the navigation xpath, null if none is active
  * @param {Element|null} cursorNode - the element at the cursor
  * @returns {Element|null}
@@ -128,7 +130,7 @@ export function getPdfLookupNode(selectedNode, cursorNode) {
     return selectedNode;
   }
   if (selectedNode && cursorNode.contains(selectedNode)) {
-    return null;
+    return selectedNode.localName === 'pb' ? selectedNode : null;
   }
   if (cursorNode.getElementsByTagNameNS('*', 'pb').length > 0) {
     return null;
@@ -366,14 +368,18 @@ export function getRevisionLabel(xmlDoc) {
 
 /**
  * Returns the lifecycle status of the document: the status attribute of the last
- * teiHeader/revisionDesc/change element, or null if there is none.
+ * teiHeader/revisionDesc/change element that has one, or null if there is none.
+ * Every change should carry a status; a change without one keeps the status set before it.
  * @param {Document} xmlDoc
  * @returns {string|null}
  */
 export function getRevisionStatus(xmlDoc) {
-  const changes = xmlDoc.querySelectorAll('teiHeader > revisionDesc > change')
-  if (!changes.length) return null
-  return changes[changes.length - 1].getAttribute('status')?.trim() || null
+  const changes = Array.from(xmlDoc.querySelectorAll('teiHeader > revisionDesc > change'))
+  for (const change of changes.reverse()) {
+    const status = change.getAttribute('status')?.trim()
+    if (status) return status
+  }
+  return null
 }
 
 /**

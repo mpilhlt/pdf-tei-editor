@@ -7,6 +7,11 @@
  * @testCovers app/src/plugins/file-selection.js
  * @testCovers app/src/plugins/services.js
  * @testCovers app/src/templates/file-selection.html
+ * @testCovers app/src/modules/xmleditor.js
+ * @testCovers app/src/plugins/xmleditor.js
+ * @testCovers app/src/plugins/pdfviewer.js
+ * @testCovers app/src/plugins/backend-plugins.js
+ * @testCovers app/src/plugins/document-rules.js
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';
@@ -35,12 +40,53 @@ async function documentState(page) {
       xml: state.xml,
       locked: locks.locked_files,
       pdfValue: win.ui.toolbar.pdf.value,
+      pdfShown: !!win.app.getDependency('pdfviewer').pdfDoc,
       xmlValue: win.ui.toolbar.xml.value,
+      // without a document the editor shows neither line numbers nor an empty active line
+      xmlShown: win.app.getDependency('xmleditor').hasDocument(),
+      xmlToolbarInert: win.ui.xmlEditor.toolbar.inert,
+      pdfToolbarInert: win.ui.pdfViewer.toolbar.inert,
+      // enabled Tools/backend plugin menu entries that act on the open document
+      enabledDocumentMenuItems: [
+        ...Array.from(win.app.getDependency('tools').menu.querySelectorAll('sl-menu-item')),
+        ...Array.from(win.ui.toolbar.querySelectorAll('[name="pluginsMenu"] sl-menu-item')),
+      ].filter(item => !item.disabled && /refresh document rules|analyze current xml/i.test(item.textContent))
+        .map(item => item.textContent.trim()),
+      editorScrollerVisible: getComputedStyle(document.querySelector('#codemirror-container .cm-scroller')).visibility !== 'hidden',
     };
   });
 }
 
 test.describe('Unloading a document from the file selection', () => {
+
+  test('the clear button of the source selectbox unloads the PDF and the XML', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+
+    try {
+      await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+      const loaded = await documentState(page);
+      expect(loaded.pdfShown).toBe(true);
+
+      await page.locator('sl-select[name="pdf"] [part~="clear-button"]').click();
+      await waitForTestMessage(consoleLogs, 'DOCUMENT_UNLOADED', 10000);
+      const unloaded = await documentState(page);
+      expect(unloaded.pdf).toBeNull();
+      expect(unloaded.xml).toBeNull();
+      expect(unloaded.pdfShown).toBe(false);
+      expect(unloaded.locked).not.toContain(loaded.xml);
+      // the toolbars and menu entries that need a document are disabled
+      expect(unloaded.xmlToolbarInert).toBe(true);
+      expect(unloaded.pdfToolbarInert).toBe(true);
+      expect(unloaded.enabledDocumentMenuItems).toEqual([]);
+    } finally {
+      stopErrorMonitoring();
+      await releaseAllLocks(page);
+      await performLogout(page);
+    }
+  });
 
   test('the clear buttons unload the XML, then the PDF', async ({ page }) => {
     const consoleLogs = setupTestConsoleCapture(page);
@@ -55,6 +101,11 @@ test.describe('Unloading a document from the file selection', () => {
       expect(loaded.pdf).toBeTruthy();
       expect(loaded.xml).toBeTruthy();
       expect(loaded.locked).toContain(loaded.xml);
+      expect(loaded.xmlShown).toBe(true);
+      expect(loaded.xmlToolbarInert).toBe(false);
+      expect(loaded.pdfToolbarInert).toBe(false);
+      expect(loaded.enabledDocumentMenuItems.length).toBeGreaterThan(0);
+      expect(loaded.editorScrollerVisible).toBe(true);
 
       // target selectbox: only the XML goes, its lock is released
       await page.locator('sl-select[name="xml"] [part~="clear-button"]').click();
@@ -63,7 +114,12 @@ test.describe('Unloading a document from the file selection', () => {
       const xmlUnloaded = await documentState(page);
       expect(xmlUnloaded.xml).toBeNull();
       expect(xmlUnloaded.pdf).toBe(loaded.pdf);
+      expect(xmlUnloaded.pdfShown).toBe(true);
       expect(xmlUnloaded.xmlValue).toBe('');
+      expect(xmlUnloaded.xmlShown).toBe(false);
+      expect(xmlUnloaded.xmlToolbarInert).toBe(true);
+      expect(xmlUnloaded.pdfToolbarInert).toBe(false);
+      expect(xmlUnloaded.editorScrollerVisible).toBe(false);
 
       // source selectbox: the PDF goes too
       consoleLogs.length = 0;
@@ -71,6 +127,7 @@ test.describe('Unloading a document from the file selection', () => {
       await waitForTestMessage(consoleLogs, 'DOCUMENT_UNLOADED', 10000);
       const pdfUnloaded = await documentState(page);
       expect(pdfUnloaded.pdf).toBeNull();
+      expect(pdfUnloaded.pdfShown).toBe(false);
       expect(pdfUnloaded.xml).toBeNull();
       expect(pdfUnloaded.pdfValue).toBe('');
     } finally {

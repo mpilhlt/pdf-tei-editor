@@ -559,11 +559,14 @@ class DocumentRulesPlugin extends Plugin {
     // that ever shows it, and only once its own role check passes.
     this._editMenuItem.style.display = 'none'
     this._refreshMenuItem.style.display = userHasRole(this.state.user, REFRESH_ROLES) ? '' : 'none'
+    this._refreshMenuItem.disabled = !this.state.xml
     this._refreshResources()
   }
 
   /** Rebuild resource discovery when the open document changes. */
   onXmlChange() {
+    // the menu item is created in start(), which unit tests of this handler skip
+    if (this._refreshMenuItem) this._refreshMenuItem.disabled = !this.state.xml
     if (this._updateDialogUi.open) this._updateDialogUi.hide()
     if (this._proposeDialogUi.open) this._proposeDialogUi.hide()
     if (this._editorDialogUi.open) this._editorDialogUi.hide()

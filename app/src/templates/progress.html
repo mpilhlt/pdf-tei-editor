@@ -90,12 +90,16 @@
     font-size: 0.8125rem;
     color: var(--sl-color-neutral-600);
   }
+  /* Up to two lines, longer status texts end with an ellipsis */
   .progress-widget .label-row {
     flex: 1;
     min-width: 0;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .progress-widget .percent {
     margin-left: auto;
@@ -151,11 +155,18 @@
   .progress-ring-tooltip .tooltip-title {
     font-weight: 600;
   }
-  .progress-ring-tooltip .tooltip-title,
-  .progress-ring-tooltip .tooltip-label {
+  .progress-ring-tooltip .tooltip-title {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .progress-ring-tooltip .tooltip-label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
   }
   .progress-ring-tooltip .tooltip-label:empty {
     display: none;

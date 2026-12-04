@@ -108,9 +108,10 @@ class StartPlugin extends Plugin {
       const xml = this.state.xml || null
       const diff = this.state.diff
 
-      // the xpath of the node to select, from the URL hash or the restored state. Loading the XML
-      // resets the xpath state, so it has to be captured before. Discard values that are not of the
-      // form `(path)[n]` (e.g. bare numbers stored by a stale/buggy session)
+      // the xpath of the node to select, from the URL hash or the restored state. Loading the XML resets
+      // the xpath state, so it is captured before and passed to the load, which sets it together with the
+      // document (otherwise the xpath-navigation plugin selects the default review unit). Discard values
+      // that are not of the form `(path)[n]` (e.g. bare numbers stored by a stale/buggy session)
       const rawXpath = this.state.xpath || UrlHash.get("xpath") || ''
       const initialXpath = parseNavigationXpath(rawXpath) ? rawXpath : ''
 
@@ -120,6 +121,7 @@ class StartPlugin extends Plugin {
           const filesToLoad = {}
           if (pdf) filesToLoad.pdf = pdf
           if (xml) filesToLoad.xml = xml
+          if (xml && initialXpath) filesToLoad.xpath = initialXpath
           await this.#services.load(filesToLoad)
         } catch (error) {
           this.#dialog.error(String(error))
@@ -149,10 +151,6 @@ class StartPlugin extends Plugin {
           this.#logger.info(`Validation took ${seconds} seconds${seconds > 3 ? ", disabling it." : "."}`)
           this.#validation.configure({ mode: seconds > 3 ? "off" : "auto" })
         })
-
-        // setting the xpath state triggers the selection of the node in the xml editor
-        // update the UI
-        await this.dispatchStateChange({ xpath: initialXpath })
 
         // synchronize in the background
         this.context.invokePluginEndpoint(ep.sync.syncFiles, this.state).then(async (summary) => {

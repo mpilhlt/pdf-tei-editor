@@ -9,7 +9,7 @@ For the recommended division of labour between annotators and reviewers, from th
 The XML editor panel has three chrome areas around the editing surface:
 
 **Headerbar** (top strip)
-Shows the artifact type prefix (**Gold:** or **Version:**), the artifact label, the document status (e.g. **Status: draft**, taken from the last revision and updated when a revision with a new status is saved; hidden if the document has no status), and the last revision date and author. Clicking the label copies it to the clipboard; double-clicking opens an inline rename prompt. When the editor has unsaved changes that cannot be auto-saved (e.g. because the XML is malformed), a warning badge appears here. When the document is read-only, a lock icon appears.
+Shows the artifact type prefix (**Gold:** or **Version:**), the artifact label, the document status (e.g. **Status: draft**, taken from the last revision that sets one and updated when a revision with a new status is saved; hidden if the document has no status), and the last revision date and author. Clicking the label copies it to the clipboard; double-clicking opens an inline rename prompt. When the editor has unsaved changes that cannot be auto-saved (e.g. because the XML is malformed), a warning badge appears here. When the document is read-only, a lock icon appears.
 
 ![The XML editor headerbar with the label "Gold (grobid.training.segmentation)" and "Status: checked", above the toolbar and the first lines of the document](../images/xmleditor-headerbar-status.png)
 
@@ -142,15 +142,15 @@ The **Review unit** dropdown selects the kind of element you step through, for e
 2. Use the **‹** / **›** buttons to move between matching nodes; the counter (e.g. `3/15`) shows the current position.
 3. Click the counter to jump to a specific node by number.
 
-Each time you navigate, the node is scrolled to the vertical center of the editor and highlighted. Your XPath selection is remembered per-variant across sessions.
+Each time you navigate, the node is scrolled to the vertical center of the editor and highlighted. Loading a document always selects a review unit, so that the navigation buttons and focus mode work right away: the expression you last chose for the variant of the document (remembered across sessions), or else the first entry of the dropdown, the default review unit of the variant.
 
 An expression that selects milestones, empty TEI elements that mark a position instead of enclosing text (`<pb/>`, `<cb/>`, `<gb/>`, `<lb/>`, `<milestone/>`), navigates by the text from one milestone to the next one of the same name, or to the end of `<text>` after the last one. With `//tei:pb` (**Page (`<pb>`)** for GROBID segmentation documents), you move from page to page, focus mode focuses the whole page, and **Annotation auto-review** reviews that page. Moving the cursor selects the page it is on.
 
-Node navigation is on while an XPath expression is selected in the dropdown. The **×** button at the end of the navigation group turns it off: the node loses its highlight or focus, the XPath selection is cleared, the **‹** / **›** buttons and the focus toggle are disabled, and the node is removed from the URL. Selecting an XPath expression in the dropdown turns navigation on again.
+Node navigation is on while an XPath expression is selected in the dropdown. The **×** button at the end of the navigation group turns it off: the node loses its highlight or focus, the XPath selection is cleared, the **‹** / **›** buttons and the focus toggle are disabled, and the node is removed from the URL. Selecting an XPath expression in the dropdown, or loading a document, turns navigation on again.
 
 **Tools → Review document annotations** always reviews the whole document with the model selected in **Tools → Inference**. To review only the current node, use the **Annotation auto-review** button in the bottom right corner of the focused node in focus mode. The suggestions of a review are kept for the browser tab: after an accidental reload, or when you return to the document, they are shown again without a new review, except those whose text you have changed in the meantime.
 
-The current node is part of the page URL, as the `xpath` parameter next to the open document, in the form `(expression)[n]` for the n-th node of the expression, e.g. `xpath=(//tei:listBibl/tei:bibl)[3]`. After reloading the page you continue at the same node, and a copied URL opens the same document at the same node once the recipient has logged in.
+The current node is part of the page URL, as the `xpath` parameter next to the open document, in the form `(expression)[n]` for the n-th node of the expression, e.g. `xpath=(//tei:listBibl/tei:bibl)[3]`. After reloading the page you continue at the same node, and a copied URL opens the same document at the same node once the recipient has logged in. If the expression in the URL is not an entry of the dropdown, the default review unit is selected instead.
 
 ### Editing the Navigation XPaths
 

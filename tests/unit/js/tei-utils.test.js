@@ -554,6 +554,11 @@ describe('document history ignores stand-off revisionDesc', () => {
     assert.strictEqual(getRevisionStatus(parse(xml)), 'in-review');
   });
 
+  it('getRevisionStatus falls back to the last change that has a status', () => {
+    const withoutStatus = xml.replace('<note type="label">v1</note></change>', '<note type="label">v1</note></change>\n      <change when="2026-10-02T10:00:00Z" who="#anna"><desc>Updated document rules</desc></change>');
+    assert.strictEqual(getRevisionStatus(parse(withoutStatus)), 'in-review');
+  });
+
   it('getRevisionStatus returns null without a status', () => {
     assert.strictEqual(getRevisionStatus(parse(xml.replace(' status="in-review"', ''))), null);
     assert.strictEqual(getRevisionStatus(parse(xml.replace(/<revisionDesc>\s*<change when="2026-10-01[\s\S]*?<\/revisionDesc>/, ''))), null);
@@ -602,10 +607,18 @@ describe('getPdfLookupNode', () => {
   });
 
   it('returns null for whitespace in an element containing a page break', () => {
-    const pb = doc.getElementsByTagNameNS('*', 'pb')[0];
-    assert.strictEqual(getPdfLookupNode(pb, byId('t')), null);
+    assert.strictEqual(getPdfLookupNode(byId('p1'), byId('t')), null);
     assert.strictEqual(getPdfLookupNode(null, byId('t')), null);
     assert.strictEqual(getPdfLookupNode(null, byId('d1')), null);
+  });
+
+  // https://github.com/mpilhlt/pdf-tei-editor/issues/1007
+  it('returns a selected page break if the cursor is in the element containing it', () => {
+    const pbs = doc.getElementsByTagNameNS('*', 'pb');
+    assert.strictEqual(getPdfLookupNode(pbs[0], byId('t')), pbs[0]);
+    assert.strictEqual(getPdfLookupNode(pbs[2], byId('d1')), pbs[2]);
+    // the cursor in the text of the page: the element at the cursor
+    assert.strictEqual(getPdfLookupNode(pbs[0], byId('p1')), byId('p1'));
   });
 });
 

@@ -12,6 +12,8 @@ Three mechanisms are available. Choose based on the relationship between produce
 
 Example: the synchronization of the XML editor and the PDF viewer (`app/src/plugins/editor-sync.js`) is a plugin of its own. It depends on `pdfviewer` and contributes its "Locate in PDF" toggle button to the PDF viewer's statusbar via `pdfViewer.statusbarItems`, which `PdfViewerPlugin.start()` collects, and learns about page changes via `pdfViewer.pageChanged`. `ServicesPlugin.searchNodeContentsInPdf()` does not call the PDF viewer, but invokes `pdfSearch.searchNode`, which `EditorSyncPlugin` handles.
 
+Behaviours that depend on the state of several plugins ("when X happens and A is in state Y, do Z") combine these mechanisms in a fixed way: trigger by extension point or state key, conditions read from `this.state` only, effect via state change or extension point. See [Cross-Component Behaviours](../development/cross-component-behaviours.md) before implementing one.
+
 Cross-plugin UI access via the global `ui` object is never correct. A plugin that needs to affect another plugin's widget must use one of the three mechanisms above.
 
 ---
