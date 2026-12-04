@@ -724,7 +724,10 @@ class DiagnosticsDrawerPlugin extends Plugin {
     body.className = 'diagnostics-drawer-item-body'
     const message = document.createElement('span')
     message.className = 'diagnostics-drawer-message'
-    message.replaceChildren(...messageNodes(diagnostic.message))
+    // a source can render its message itself (e.g. the unit review's comments with their reviewers)
+    message.replaceChildren(...(diagnostic.renderMessage
+      ? [diagnostic.renderMessage(this.#xmlEditor.getView())]
+      : messageNodes(diagnostic.message)))
     body.append(message)
 
     // source on the left, actions on the right
