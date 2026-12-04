@@ -4,6 +4,8 @@ file byte for byte as it is:
 
 - `add_reply()`: a reply to a comment thread, written by users who cannot edit the file (see the
   reply endpoint in `fastapi_app/routers/files_comments.py`).
+- `add_person_role()`: a responsibility of a person in the `titleStmt`, added by reviewers to files
+  they cannot edit (see the people endpoint in `fastapi_app/routers/files_comments.py`).
 
 Merging the stand-off lists of two versions of a file is in `standoff_merge.py`.
 
@@ -122,6 +124,50 @@ def _ensure_resp_stmt(xml: str, root: etree._Element, username: str, fullname: s
     if xml[line_start:close.start()].strip() == "":
         return xml[:line_start] + resp_stmt + "\n" + xml[line_start:]
     return xml[:close.start()] + "\n" + resp_stmt + "\n" + indent + xml[close.start():]
+
+
+def add_person_role(xml: str, username: str, fullname: str, resp: str) -> str | None:
+    """
+    Gives a person a responsibility in the document: adds a `resp` to the person's `respStmt` in the
+    `titleStmt`, or a new `respStmt` (as `addPersonRole()` in `app/src/modules/document-people.js`).
+
+    Returns:
+        The changed text, or None if the person already has the responsibility (case-insensitive)
+
+    Raises:
+        ValueError: If the file has no titleStmt
+    """
+    root = parse_untrusted_xml(xml)
+    title_stmt = next(root.iter("{http://www.tei-c.org/ns/1.0}titleStmt"), None)
+    if title_stmt is None:
+        raise ValueError("The document has no titleStmt")
+    resp_stmt: etree._Element | None = None  # type: ignore[name-defined]
+    for pers in title_stmt.iter("{http://www.tei-c.org/ns/1.0}persName"):
+        parent = pers.getparent()
+        if pers.get(XML_ID) == username and parent is not None and etree.QName(parent).localname == "respStmt":
+            resp_stmt = parent
+            break
+    if resp_stmt is None:
+        return _ensure_resp_stmt(xml, root, username, fullname, resp)
+    resps = [child for child in resp_stmt if isinstance(child.tag, str) and etree.QName(child).localname == "resp"]
+    if any(" ".join("".join(str(t) for t in r.itertext()).split()).lower() == resp.lower() for r in resps):
+        return None
+    # the respStmt in the text: the one whose persName has the id
+    pers_re = re.compile(rf'<(?:[\w.-]+:)?persName\b[^>]*\bxml:id=(["\']){re.escape(username)}\1')
+    for match in pers_re.finditer(xml):
+        start = max((m.start() for m in re.finditer(r"<(?:[\w.-]+:)?respStmt\b", xml[:match.start()])), default=-1)
+        close = re.compile(r"</(?:[\w.-]+:)?respStmt\s*>").search(xml, match.end())
+        if start < 0 or not close or re.compile(r"</(?:[\w.-]+:)?respStmt\s*>").search(xml, start, match.start()):
+            continue
+        last_resp = None
+        for end in re.finditer(r"</(?:[\w.-]+:)?resp\s*>|<(?:[\w.-]+:)?resp\s*/>", xml[start:close.start()]):
+            last_resp = start + end.end()
+        anchor = last_resp if last_resp is not None else re.compile(r"</(?:[\w.-]+:)?persName\s*>").search(xml, match.end()).end()  # type: ignore[union-attr]
+        indent = _indent_at(xml, anchor)
+        prefix = re.match(r"<([\w.-]+:)?respStmt", xml[start:])
+        tag = f"{prefix.group(1) or ''}resp" if prefix else "resp"
+        return f"{xml[:anchor]}\n{indent}<{tag}>{escape_xml(resp)}</{tag}>{xml[anchor:]}"
+    return None
 
 
 def add_reply(xml: str, thread_id: str, author: str, fullname: str, text: str, when: str | None = None) -> ReplyResult:

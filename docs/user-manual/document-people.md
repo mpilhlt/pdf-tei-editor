@@ -22,11 +22,11 @@ The editor adds a `respStmt` itself when someone saves a revision, sets [review 
 
 ## Adding people
 
-Users with the *reviewer* or *admin* role see an **Add a person** section below the list, enabled while the document can be edited:
+Users with the *reviewer* or *admin* role see an **Add a person** section below the list. It is also enabled in documents that are read-only for the reviewer, for example while an annotator edits them; only versions superseded by a newer version take no new people:
 
 1. Pick a user from the user database.
 2. Pick a responsibility. Only the responsibilities that match the user's roles are offered: *Annotator* requires the *annotator* role, *Reviewer* the *reviewer* role, *Commenter* only the *user* role that every user has. Responsibilities the person already has are not offered.
-3. Click **Add**. The person is added to the `titleStmt` as a `respStmt` (or the responsibility to the person's existing `respStmt`), and the document is saved.
+3. Click **Add**. The person is added to the `titleStmt` as a `respStmt` (or the responsibility to the person's existing `respStmt`), and the document is saved. In a read-only document, the server writes the person into the stored document; a user who has the document open for editing gets the person in their editor as well.
 
 Adding a person does not change who can access the document, which is governed by [access control](access-control.md). Added persons can be [mentioned](messages.md#mentions) in comments.
 
