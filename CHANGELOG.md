@@ -2,6 +2,22 @@
 
 Maintained automatically by [semantic-release](https://github.com/semantic-release/semantic-release) from Conventional Commit messages. Releases up to and including **v0.57.2** are listed only on the [GitHub Releases page](https://github.com/mpilhlt/pdf-tei-editor/releases).
 
+# [0.96.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.95.0...v0.96.0) (2026-12-04)
+
+### Bug Fixes
+
+* **annotation:** replace grey tag colors, pin ref to purple ([b42b58d](https://github.com/mpilhlt/pdf-tei-editor/commit/b42b58ddb8ea085641bb0d9ec660de14bb241b69)), closes [#1019](https://github.com/mpilhlt/pdf-tei-editor/issues/1019)
+* **deploy:** build once in update-instance.sh and quiet the server wait loop ([bd26b06](https://github.com/mpilhlt/pdf-tei-editor/commit/bd26b066fb89d5fa03986c8981c12ca632df3b78))
+* **document-people:** reviewers add people to read-only documents ([d917f74](https://github.com/mpilhlt/pdf-tei-editor/commit/d917f74343a53d298de5ce40e25049c0654fedfb)), closes [#1055](https://github.com/mpilhlt/pdf-tei-editor/issues/1055)
+* **help:** make the help icon legible on low-contrast displays ([ad92c13](https://github.com/mpilhlt/pdf-tei-editor/commit/ad92c1340ebe385521a518e3e7209849994e9bc7)), closes [#1019](https://github.com/mpilhlt/pdf-tei-editor/issues/1019)
+* **xpath-navigation:** label the node navigation dropdown "Review unit" with a tooltip ([f53e02f](https://github.com/mpilhlt/pdf-tei-editor/commit/f53e02f91d65d3bc7b7ba8f0c5521d213da116df)), closes [#1008](https://github.com/mpilhlt/pdf-tei-editor/issues/1008)
+
+### Features
+
+* clear buttons in the source and target selectboxes unload the document ([#1056](https://github.com/mpilhlt/pdf-tei-editor/issues/1056)) ([ce6dde1](https://github.com/mpilhlt/pdf-tei-editor/commit/ce6dde1c7bf63866ca6a3088bdbacca267f23cfa))
+* **diagnostics:** dismiss button on each diagnostic in the drawer ([#1059](https://github.com/mpilhlt/pdf-tei-editor/issues/1059)) ([38d7083](https://github.com/mpilhlt/pdf-tei-editor/commit/38d70835785f835237c1d6917492856ee6aba4ad)), closes [#1013](https://github.com/mpilhlt/pdf-tei-editor/issues/1013)
+* **unit-review:** readable review entries in the diagnostics drawer ([f1c04df](https://github.com/mpilhlt/pdf-tei-editor/commit/f1c04df2a70a396209520f2ae0b7d54700606d88)), closes [#1057](https://github.com/mpilhlt/pdf-tei-editor/issues/1057)
+
 # [0.95.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.94.0...v0.95.0) (2026-12-04)
 
 ### Features
