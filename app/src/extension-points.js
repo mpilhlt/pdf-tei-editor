@@ -170,7 +170,8 @@ const extensionPoints = {
      * stayed the same for a short while (a scroll over several pages counts as one change).
      * `userInitiated` is true if the user navigated (scrolling, clicking in the pages or
      * thumbnails, page buttons), false if the viewer did (loading a document, showing a
-     * search result). Handled by EditorSyncPlugin to scroll the XML editor to the page.
+     * search result). Handled by EditorSyncPlugin to scroll the XML editor to the page, or to
+     * make the page's `<pb/>` the current node if the node navigation steps through `<pb/>`.
      * Function signature: (page: number, info: {userInitiated: boolean}) => Promise<void>|void
      */
     pageChanged: "pdfViewer.pageChanged"
