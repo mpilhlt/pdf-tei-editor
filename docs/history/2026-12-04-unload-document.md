@@ -12,9 +12,18 @@ Before this change, a document could only be closed (and its lock released) by l
 
 Clearing **Source File** set `state.pdf` to `null`, but the PDF stayed in the viewer. `PDFJSViewer.close()` (`app/src/modules/pdfviewer.js`) awaited `pdfDoc.destroy()` before taking the document out of the viewer, and with PDF.js 6.5 that promise does not resolve: the state handler of the PDF viewer plugin ran into the plugin timeout (2 s) and the viewer kept the document. Before, every `pdf: null` was followed by loading another PDF, which hid the problem. `close()` now resets the viewer first and destroys the document without awaiting it.
 
+## Fix: toolbars stayed enabled without a document
+
+After unloading, the buttons of the PDF viewer and XML editor toolbars stayed enabled (the PDF page counter kept the old page), as did menu entries that act on the open document.
+
+- `app/src/plugins/xmleditor.js`, `app/src/plugins/pdfviewer.js`: the toolbar is `inert` while `state.xml` / `state.pdf` is empty, which covers the buttons other plugins add (merge view, unit review, TEI wizard, etc.). `app/web/app.css` dims an inert `tool-bar`. The PDF page counter shows `0 / 0`.
+- `app/src/plugins/backend-plugins.js`: entries of endpoints that list `pdf` or `xml` in their `state_params` are disabled while that document is not loaded.
+- `app/src/plugins/document-rules.js`: "Refresh document rules" is disabled without an XML document.
+- The main toolbar is unchanged: "Extract New" works without a document, "Extract Current" and the Document buttons were already disabled.
+
 ## Tests
 
-- `tests/e2e/tests/file-selection-unload.spec.js`: clearing the target unloads the XML and releases its lock while the PDF stays; clearing the source unloads the PDF too, and the viewer no longer has a document (`pdfDoc`). A second test clears the source directly.
+- `tests/e2e/tests/file-selection-unload.spec.js`: clearing the target unloads the XML and releases its lock while the PDF stays; clearing the source unloads the PDF too, and the viewer no longer has a document (`pdfDoc`). A second test clears the source directly. Both check that the toolbars are inert and the document menu entries disabled.
 
 ## Screenshots
 

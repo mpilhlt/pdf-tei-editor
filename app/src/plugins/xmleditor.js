@@ -733,6 +733,8 @@ class XmlEditorPlugin extends Plugin {
 
     // Keep line wrapping switch always visible but disable when no document
     this.#wrapToggle.disabled = !state.xml;
+    // Without a document, the toolbar buttons (including those of other plugins) have nothing to act on (#1056)
+    this.#toolbar.inert = !state.xml;
 
     // Hide other statusbar widgets when no document
     ;[this.#cursorPositionWidget, this.#indentationStatusWidget]

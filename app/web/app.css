@@ -58,6 +58,11 @@ tool-bar {
   z-index: calc(var(--sl-z-index-dropdown)-1) !important;
 }
 
+/* A toolbar without a document to act on (PDF viewer, XML editor) */
+tool-bar[inert] {
+  opacity: 0.5;
+}
+
 tool-bar.dropdown-open {
   z-index: var(--sl-z-index-dropdown) !important;
 }

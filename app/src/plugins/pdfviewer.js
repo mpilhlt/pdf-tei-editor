@@ -436,6 +436,10 @@ class PdfViewerPlugin extends Plugin {
       }
     }
 
+    // Without a PDF, the toolbar controls have nothing to act on (#1056)
+    ui.pdfViewer.toolbar.inert = !state.pdf;
+    if (!state.pdf) this.#updatePageInfo(0, 0);
+
     if (state.pdf) {
       this.#filenameWidget.text = getFileDataById(state.pdf)?.file?.doc_id || '';
       try {
