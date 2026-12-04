@@ -7,6 +7,7 @@
  * @testCovers app/src/plugins/file-selection.js
  * @testCovers app/src/plugins/services.js
  * @testCovers app/src/templates/file-selection.html
+ * @testCovers app/src/modules/xmleditor.js
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';
@@ -37,6 +38,9 @@ async function documentState(page) {
       pdfValue: win.ui.toolbar.pdf.value,
       pdfShown: !!win.app.getDependency('pdfviewer').pdfDoc,
       xmlValue: win.ui.toolbar.xml.value,
+      // without a document the editor shows neither line numbers nor an empty active line
+      xmlShown: win.app.getDependency('xmleditor').hasDocument(),
+      editorScrollerVisible: getComputedStyle(document.querySelector('#codemirror-container .cm-scroller')).visibility !== 'hidden',
     };
   });
 }
@@ -81,6 +85,8 @@ test.describe('Unloading a document from the file selection', () => {
       expect(loaded.pdf).toBeTruthy();
       expect(loaded.xml).toBeTruthy();
       expect(loaded.locked).toContain(loaded.xml);
+      expect(loaded.xmlShown).toBe(true);
+      expect(loaded.editorScrollerVisible).toBe(true);
 
       // target selectbox: only the XML goes, its lock is released
       await page.locator('sl-select[name="xml"] [part~="clear-button"]').click();
@@ -91,6 +97,8 @@ test.describe('Unloading a document from the file selection', () => {
       expect(xmlUnloaded.pdf).toBe(loaded.pdf);
       expect(xmlUnloaded.pdfShown).toBe(true);
       expect(xmlUnloaded.xmlValue).toBe('');
+      expect(xmlUnloaded.xmlShown).toBe(false);
+      expect(xmlUnloaded.editorScrollerVisible).toBe(false);
 
       // source selectbox: the PDF goes too
       consoleLogs.length = 0;
