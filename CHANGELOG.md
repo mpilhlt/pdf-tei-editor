@@ -2,6 +2,12 @@
 
 Maintained automatically by [semantic-release](https://github.com/semantic-release/semantic-release) from Conventional Commit messages. Releases up to and including **v0.57.2** are listed only on the [GitHub Releases page](https://github.com/mpilhlt/pdf-tei-editor/releases).
 
+# [0.95.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.94.0...v0.95.0) (2026-12-04)
+
+### Features
+
+* **unit-review:** diagnostics drawer follows the cursor line, speech bubble tab on not-OK units ([1db4d4c](https://github.com/mpilhlt/pdf-tei-editor/commit/1db4d4ce97e1da1d966bbad816dcb861ec6e56bb)), closes [#1048](https://github.com/mpilhlt/pdf-tei-editor/issues/1048)
+
 # [0.94.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.93.0...v0.94.0) (2026-12-03)
 
 ### Bug Fixes
