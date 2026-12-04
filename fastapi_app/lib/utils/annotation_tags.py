@@ -51,15 +51,22 @@ class AnnotationTag(TypedDict):
 AnnotationTagsMap = dict[str, list[AnnotationTag]]
 
 
-# Catppuccin Mocha accents plus two light neutrals (Subtext0/Subtext1) and one
-# extra warm tint. Every entry is light enough to carry the dark badge label
-# text (`.ann-badge { color: #1e1e2e }`); the surface/overlay greys that used to
-# sit in slots 10/14/16 rendered near-black badges and were unreadable (#444).
+# Catppuccin Mocha accents plus a lime, an amber, an orchid and one extra warm
+# tint, all chromatic so that no tag reads as grey (#1019). Every entry is light
+# enough to carry the dark badge label text (`.ann-badge { color: #1e1e2e }`).
+# The order is fixed: a tag's slot is its name hash modulo the palette length,
+# so adding, removing or reordering entries recolors every tag.
 PALETTE: list[str] = [
     "#89dceb", "#f38ba8", "#89b4fa", "#cba6f7", "#94e2d5", "#f9e2af",
-    "#a6e3a1", "#f5c2e7", "#74c7ec", "#a6adc8", "#f2cdcd", "#eba0ac",
-    "#b4befe", "#bac2de", "#fab387", "#f5e0dc", "#d18455",
+    "#a6e3a1", "#f5c2e7", "#74c7ec", "#c6e27a", "#f2cdcd", "#eba0ac",
+    "#b4befe", "#f0c050", "#fab387", "#e08ae0", "#d18455",
 ]
+
+# Tags with a fixed palette color instead of the hashed one, assigned before
+# all other tags of a chip set so that no hashed tag can take it.
+PINNED_COLORS: dict[str, str] = {
+    "ref": "#cba6f7",
+}
 
 _CacheKey = tuple[Path, float, str, frozenset[str], tuple[str, ...], frozenset[str]]
 _CACHE: dict[_CacheKey, list[AnnotationTag]] = {}
@@ -135,11 +142,11 @@ def generate_annotation_tags(
             definitions[tag_name] = tag_definition
 
     tags: list[AnnotationTag] = []
-    taken_colors: set[str] = set()
+    taken_colors: set[str] = {PINNED_COLORS[name] for name in definitions if name in PINNED_COLORS}
     for tag_name in sorted(definitions):
         data = definitions[tag_name]
         child_tags = [c for c in data["children"] if c not in excluded]
-        color = _color_for_tag(tag_name, taken_colors)
+        color = PINNED_COLORS.get(tag_name) or _color_for_tag(tag_name, taken_colors)
         taken_colors.add(color)
         tags.append({
             "tag": tag_name,
