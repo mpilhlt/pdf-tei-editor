@@ -230,9 +230,10 @@ class ServicesPlugin extends Plugin {
   /**
    * Loads the given XML and/or PDF file(s) into the editor and viewer. If another XML document is
    * loaded before this load completes, the outdated XML document is not made the current one.
-   * @param {{xml?: string | null, pdf?: string | null}} files An Object with one or more of the keys "xml" and "pdf"
+   * @param {{xml?: string | null, pdf?: string | null, xpath?: string | null}} files An Object with one or more of
+   *   the keys "xml" and "pdf". `xpath` is the node of the XML document to select, set together with the document
    */
-  async load({ xml, pdf }) {
+  async load({ xml, pdf, xpath }) {
     const xmlLoad = xml ? ++this.#xmlLoadCount : 0
     if (xml) this.#latestXml = xml
 
@@ -368,6 +369,7 @@ class ServicesPlugin extends Plugin {
       }
       if (xml) {
         stateChanges.xml = xml
+        if (xpath) stateChanges.xpath = xpath
         // call asynchronously, don't block the editor
         this.#startAutocomplete().then(result => {
           result && this.#logger.info("Autocomplete is available")

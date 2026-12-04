@@ -134,6 +134,8 @@ test.describe('XPath navigation', () => {
       await loadNavigationDocument(page);
 
       await expect.poll(() => dropdownTexts(page)).toEqual(['//tei:biblStruct']);
+      // a newly loaded document has the default review unit selected
+      await expect.poll(() => navigationState(page)).toEqual({ xpath: '(//tei:biblStruct)[1]', selected: '//tei:biblStruct', counter: '(1/1)' });
 
       // the dialog lists the default of the extractor, which cannot be changed
       await clickDropdownEntry(page, 'Edit...');
@@ -204,6 +206,52 @@ test.describe('XPath navigation', () => {
       await expect.poll(() => dropdownTexts(page)).toEqual(['//tei:biblStruct']);
       await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window)).app.getCurrentState().xpath))
         .toBeFalsy();
+    } finally {
+      await page.evaluate(async (variant) => {
+        try {
+          await (/** @type {any} */ (window)).client.apiClient.navigationXpathSave(variant, { entries: [] });
+        } catch { /* nothing to clean up */ }
+      }, VARIANT).catch(() => {});
+      await releaseAllLocks(page).catch(() => {});
+      stopErrorMonitoring();
+    }
+  });
+
+  test('loading a document selects the default review unit unless the URL names an entry', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    const BIBL = '//tei:listBibl/tei:bibl';
+    const STRUCT = '//tei:biblStruct';
+
+    try {
+      await navigateAndLogin(page, 'testannotator', 'annotatorpass');
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+      await page.evaluate(async ({ variant, bibl }) => {
+        await (/** @type {any} */ (window)).client.apiClient.navigationXpathSave(variant, { entries: [{ value: bibl, label: '' }] });
+      }, { variant: VARIANT, bibl: BIBL });
+      const stableId = await loadNavigationDocument(page);
+      await expect.poll(() => navigationState(page)).toEqual({ xpath: `(${STRUCT})[1]`, selected: STRUCT, counter: '(1/1)' });
+
+      // turning the navigation off and loading the document again selects the default again
+      await page.locator('[name="clearNodeBtn"]').click();
+      await expect.poll(async () => (await navigationState(page)).xpath).toBeFalsy();
+      await page.evaluate(async (xml) => {
+        await (/** @type {any} */ (window)).app.getDependency('services').load({ xml });
+      }, stableId);
+      await expect.poll(() => navigationState(page)).toEqual({ xpath: `(${STRUCT})[1]`, selected: STRUCT, counter: '(1/1)' });
+
+      // an xpath in the URL that names an entry wins
+      await page.evaluate(() => { window.location.hash = window.location.hash.replace(/xpath=[^&]*/, 'xpath=(//tei:listBibl/tei:bibl)[2]'); });
+      await page.reload();
+      await page.waitForFunction(() => Boolean((/** @type {any} */ (window)).app?.getCurrentState?.()?.xml), null, { timeout: 20000 });
+      await expect.poll(() => navigationState(page), { timeout: 20000 }).toEqual({ xpath: `(${BIBL})[2]`, selected: BIBL, counter: '(2/3)' });
+
+      // an xpath in the URL that is not an entry is replaced by the default review unit
+      await page.evaluate(() => { window.location.hash = window.location.hash.replace(/xpath=[^&]*/, 'xpath=(//tei:listBibl)[1]'); });
+      await page.reload();
+      await page.waitForFunction(() => Boolean((/** @type {any} */ (window)).app?.getCurrentState?.()?.xml), null, { timeout: 20000 });
+      await expect.poll(() => navigationState(page), { timeout: 20000 }).toEqual({ xpath: `(${STRUCT})[1]`, selected: STRUCT, counter: '(1/1)' });
     } finally {
       await page.evaluate(async (variant) => {
         try {
@@ -287,7 +335,13 @@ test.describe('XPath navigation', () => {
       await page.reload();
       await expect.poll(() => dropdownTexts(page)).toContain(STRUCT);
 
+      // the default review unit of the extractor is selected on load
+      const DEFAULT = '//tei:biblStruct';
+      await expect.poll(() => navigationState(page)).toEqual({ xpath: `(${DEFAULT})[1]`, selected: DEFAULT, counter: '(1/2)' });
+      // the <bibl> after the first <biblStruct/>
       await clickDropdownEntry(page, 'Bibls');
+      await expect.poll(() => navigationState(page)).toEqual({ xpath: `(${BIBL})[2]`, selected: BIBL, counter: '(2/3)' });
+      await page.locator('[name="prevNodeBtn"]').click();
       await expect.poll(() => navigationState(page)).toEqual({ xpath: `(${BIBL})[1]`, selected: BIBL, counter: '(1/3)' });
       await page.locator('[name="nextNodeBtn"]').click();
       await expect.poll(async () => (await navigationState(page)).xpath).toBe(`(${BIBL})[2]`);
