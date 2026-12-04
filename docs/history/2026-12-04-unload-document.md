@@ -11,3 +11,7 @@ Before this change, a document could only be closed (and its lock released) by l
 ## Tests
 
 - `tests/e2e/tests/file-selection-unload.spec.js`: clearing the target unloads the XML and releases its lock while the PDF stays; clearing the source unloads the PDF too.
+
+## Screenshots
+
+The 21 manual screenshots that show a selected Source File or Target XML were patched with a script instead of being retaken: it finds the selectboxes by their labels and carets (template matching, 1x and 2x, also under modal overlays), cuts the text before the caret and draws the clear icon (`x-circle-fill`, `#71717a`) 26 px left of the caret, where Shoelace places it. Selectboxes without a value are left as they are.
