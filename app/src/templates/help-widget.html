@@ -16,17 +16,33 @@
     display: none !important;
   }
 
-  /* Help icon */
+  /* Help icon: an explicit color on its own white disc keeps the icon
+     legible over any background and on low-contrast displays, where a
+     translucent inherited color only left the drop shadow visible. */
   div[name="helpIcon"] sl-icon {
+    display: block;
     font-size: 40px;
-    filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.3));
-    opacity: 0.3;
-    transition: opacity 0.3s ease;
+    color: var(--sl-color-neutral-600);
+    background: var(--sl-color-neutral-0);
+    border-radius: 50%;
+    filter: drop-shadow(1px 2px 3px rgba(0, 0, 0, 0.25));
+    opacity: 0.85;
+    transition: opacity 0.3s ease, color 0.3s ease;
     cursor: pointer;
   }
 
   div[name="helpIcon"]:hover sl-icon {
-    opacity: 0.8;
+    color: var(--sl-color-primary-600);
+    opacity: 1;
+  }
+
+  /* Forced colors (e.g. Windows contrast themes): use system colors */
+  @media (forced-colors: active) {
+    div[name="helpIcon"] sl-icon {
+      color: CanvasText;
+      background: Canvas;
+      opacity: 1;
+    }
   }
 
   /* Topics container */
