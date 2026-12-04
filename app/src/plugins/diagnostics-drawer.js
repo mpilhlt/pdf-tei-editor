@@ -23,7 +23,9 @@
  * diagnostic shows its actions (e.g. "Propose fix") as buttons; actions with an `icon`
  * ({@link DrawerAction}, e.g. deleting the user's own review or comment) as icon buttons at the
  * end of the row, with their name as tooltip. Diagnostics with a fix show an
- * "Apply fix" button that applies only that fix. The footer
+ * "Apply fix" button that applies only that fix. Each diagnostic has a "Dismiss" icon button
+ * (`x-lg`, last in the row) that removes only this diagnostic, like checking it and clicking the
+ * footer's Dismiss (#1013). The footer
  * applies the fixes (`replacement`, see lint-utils.js) of, or dismisses, the
  * checked diagnostics; both switch off the merge view first.
  *
@@ -39,7 +41,7 @@
  *
  * In read-only documents (e.g. a version whose text corrections were written into a new PDF, which
  * is frozen), the diagnostics are listed for reference: the header shows "Read-only", and fixes,
- * the section's button and the footer's Apply, Dismiss and Delete are hidden. Actions of the
+ * the section's button, the "Dismiss" icon buttons and the footer's Apply, Dismiss and Delete are hidden. Actions of the
  * sources (e.g. replying to a comment) stay, since their sources decide whether they apply.
  *
  * The export button in the header saves the checked diagnostics, or all listed ones if none is
@@ -363,6 +365,24 @@ class DiagnosticsDrawerPlugin extends Plugin {
    */
   #canDelete() {
     return userHasRole(this.state?.user ?? null, ['reviewer', 'admin']) && !this.state?.editorReadOnly
+  }
+
+  /**
+   * Removes the diagnostic with the given key (see {@link diagnosticKey}), like checking it and
+   * clicking Dismiss, leaving the checks of the others as they are. Switches off the merge view first.
+   * @param {string} key
+   * @returns {Promise<void>}
+   */
+  async dismiss(key) {
+    if (this.state?.editorReadOnly) return
+    await this.#switchOffMergeView()
+    await this.#pendingRemerges()
+    const view = this.#xmlEditor.getView()
+    const diagnostic = collectDiagnostics(view.state).find(d => diagnosticKey(view.state, d) === key)
+    if (!diagnostic) return
+    this.#checked.delete(key)
+    dismissDiagnostics(view, [diagnostic])
+    this.#scheduleRefresh()
   }
 
   /**
@@ -775,6 +795,22 @@ class DiagnosticsDrawerPlugin extends Plugin {
         this.applyFix(key)
       })
       meta.append(button)
+    }
+    // one-click alternative to checking the diagnostic and clicking Dismiss (#1013)
+    if (!this.state?.editorReadOnly) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'diagnostics-drawer-action diagnostics-drawer-icon-action diagnostics-drawer-dismiss'
+      button.title = 'Dismiss'
+      button.setAttribute('aria-label', 'Dismiss')
+      const icon = document.createElement('sl-icon')
+      icon.setAttribute('name', 'x-lg')
+      button.append(icon)
+      button.addEventListener('click', event => {
+        event.stopPropagation()
+        this.dismiss(key)
+      })
+      iconButtons.push(button)
     }
     meta.append(...iconButtons)
     body.append(meta)
