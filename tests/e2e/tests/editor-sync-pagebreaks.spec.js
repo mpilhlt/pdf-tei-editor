@@ -195,6 +195,8 @@ test.describe('Locate in PDF in documents with page breaks', () => {
       await page.evaluate((path) => /** @type {any} */ (window).app.updateState({ xpath: `(${path})[1]` }), PB_PATH);
       await expect.poll(() => page.evaluate(() =>
         /** @type {any} */ (window).app.getDependency('xmleditor').currentIndex)).toBe(1);
+      // let the lookup of the selected <pb/> in the PDF finish, which navigates the PDF itself
+      await page.waitForTimeout(1000);
 
       // PDF -> XML: the page button is a user navigation; the <pb/> of page 2 becomes the current node
       await page.locator('#pdf-viewer [name="nextPageBtn"]').click();
@@ -209,6 +211,42 @@ test.describe('Locate in PDF in documents with page breaks', () => {
       await page.waitForTimeout(1500);
       expect(await page.evaluate(() =>
         /** @type {any} */ (window).app.getDependency('pdfviewer').pdfViewer.currentPageNumber)).toBe(2);
+      expect(await page.evaluate(() => /** @type {any} */ (window).app.getCurrentState().xpath))
+        .toBe(`(${PB_PATH})[2]`);
+    } finally {
+      stopErrorMonitoring();
+      await releaseAllLocks(page);
+      await performLogout(page);
+    }
+  });
+
+  test('stepping through a <pb/> navigation pages the PDF along (#1007)', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    const PB_PATH = '//tei:text//tei:pb';
+    const currentPdfPage = () => page.evaluate(() =>
+      /** @type {any} */ (window).app.getDependency('pdfviewer').pdfViewer.currentPageNumber);
+
+    try {
+      await navigateAndLogin(page, 'testannotator', 'annotatorpass');
+      // <pb n="2"/> .. <pb n="4"/> on PDF pages 2-4: the n-th <pb/> is on page n + 1
+      await loadFixture(page, 'pagebreaks-n', 4);
+      await enableSync(page);
+
+      await page.evaluate((path) => /** @type {any} */ (window).app.updateState({ xpath: `(${path})[1]` }), PB_PATH);
+      await expect.poll(currentPdfPage).toBe(2);
+
+      // the ‹ › buttons and the arrow keys step through the nodes by setting the `xpath` state
+      const goToNode = (/** @type {number} */ n) => page.evaluate(({ path, n }) =>
+        /** @type {any} */ (window).app.updateState({ xpath: `(${path})[${n}]` }), { path: PB_PATH, n });
+      await goToNode(2);
+      await expect.poll(currentPdfPage).toBe(3);
+      await goToNode(3);
+      await expect.poll(currentPdfPage).toBe(4);
+      await goToNode(2);
+      await expect.poll(currentPdfPage).toBe(3);
+      // paging the PDF along does not move the navigation back
+      await page.waitForTimeout(1500);
       expect(await page.evaluate(() => /** @type {any} */ (window).app.getCurrentState().xpath))
         .toBe(`(${PB_PATH})[2]`);
     } finally {

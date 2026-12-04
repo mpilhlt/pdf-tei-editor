@@ -602,10 +602,18 @@ describe('getPdfLookupNode', () => {
   });
 
   it('returns null for whitespace in an element containing a page break', () => {
-    const pb = doc.getElementsByTagNameNS('*', 'pb')[0];
-    assert.strictEqual(getPdfLookupNode(pb, byId('t')), null);
+    assert.strictEqual(getPdfLookupNode(byId('p1'), byId('t')), null);
     assert.strictEqual(getPdfLookupNode(null, byId('t')), null);
     assert.strictEqual(getPdfLookupNode(null, byId('d1')), null);
+  });
+
+  // https://github.com/mpilhlt/pdf-tei-editor/issues/1007
+  it('returns a selected page break if the cursor is in the element containing it', () => {
+    const pbs = doc.getElementsByTagNameNS('*', 'pb');
+    assert.strictEqual(getPdfLookupNode(pbs[0], byId('t')), pbs[0]);
+    assert.strictEqual(getPdfLookupNode(pbs[2], byId('d1')), pbs[2]);
+    // the cursor in the text of the page: the element at the cursor
+    assert.strictEqual(getPdfLookupNode(pbs[0], byId('p1')), byId('p1'));
   });
 });
 

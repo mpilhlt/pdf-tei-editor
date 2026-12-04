@@ -15,13 +15,15 @@
  *   heads, footers and page numbers (`<note place="headnote">`, `<page>`) on the right page.
  * - PDF -> XML: when the user pages through the PDF (`pdfViewer.pageChanged`), the XML editor
  *   is scrolled to the `<pb/>` of that page, without changing the selection. If the node
- *   navigation steps through `<pb/>` elements, that `<pb/>` becomes the current node instead.
+ *   navigation steps through `<pb/>` elements, that `<pb/>` becomes the current node instead,
+ *   and stepping through them shows the page of each `<pb/>` in the PDF.
  *
  * Cross-component behaviours (see docs/development/cross-component-behaviours.md):
  *
  * | Trigger | Conditions | Effect |
  * | --- | --- | --- |
- * | XML editor selection changed | toggle on | `searchNode()`: highlight the node in the PDF |
+ * | XML editor selection changed | toggle on, selected node is not a `<pb/>` | `searchNode()`: highlight the node in the PDF |
+ * | XML editor selection changed (e.g. ‹ › in a `<pb/>` navigation) | toggle on, selected node is a `<pb/>` | PDF shows the page of the `<pb/>` |
  * | `pdfViewer.pageChanged`, user-initiated | toggle on, navigation xpath (`state.xpath`) selects the `<pb/>` of the page | `xpath` state set to that `<pb/>` (#1007) |
  * | `pdfViewer.pageChanged`, user-initiated | toggle on, otherwise | XML editor scrolled to the `<pb/>` of the page |
  *
@@ -216,6 +218,9 @@ class EditorSyncPlugin extends Plugin {
    *   by a `pdfSearch.fallback` handler, not found, or has no text and no fallback position
    */
   async #lookup(node) {
+    if (node.localName === 'pb') {
+      return await this.#goToPageOfPageBreak(node) ? 'found' : 'no-text'
+    }
     const queryText = getNodeText(node).join(' ')
     if (!queryText.trim()) {
       // Empty elements such as <pb/> have no text to search for, but a
@@ -241,6 +246,41 @@ class EditorSyncPlugin extends Plugin {
     }
     this.#logger.debug(`No PDF match for query: ${query.slice(0, 80)}...`)
     return 'not-found'
+  }
+
+  /**
+   * Shows the PDF page of a `<pb/>`, e.g. when the node navigation steps through `<pb/>`
+   * elements. The page is the first candidate page of the `<pb/>` (its `n` or position, shifted
+   * by the learned offset or not) on which the text that follows the `<pb/>` is found. If the
+   * text cannot verify a page (e.g. the PDF has no text layer), the `pdfSearch.fallback` handlers
+   * are asked, and then the most likely candidate page is used.
+   * @param {Element} pb
+   * @returns {Promise<boolean>} Whether a page was shown
+   */
+  async #goToPageOfPageBreak(pb) {
+    const pdfViewer = this.#pdfViewer
+    // a <pb/> has no region of its own to highlight
+    pdfViewer.clearHighlight()
+    const hint = getPageBreakHint(pb)
+    const pages = hint ? this.#candidatePages(hint, pdfViewer.pdfDoc?.numPages ?? 0) : []
+    const text = getPageBreakText(pb)
+    if (text.length >= MIN_VERIFY_TEXT_LENGTH) {
+      for (const page of pages) {
+        if (await pdfViewer.findMatch(text, { pages: [page] })) {
+          this.#learnPageOffsets(pb, page)
+          await pdfViewer.goToPage(page)
+          return true
+        }
+      }
+    }
+    if (await this.#searchFallback(pb)) {
+      return true
+    }
+    if (pages.length === 0) {
+      return false
+    }
+    await pdfViewer.goToPage(pages[0])
+    return true
   }
 
   /**

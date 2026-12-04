@@ -104,7 +104,9 @@ async selectPageBreak(pb) {
 Nothing else is needed, because the other plugins react to the state change as usual:
 
 1. `XpathNavigationPlugin.onStateUpdate()` sees the new `xpath`, updates the node counter and selects the node, which focus mode also focuses.
-2. The changed selection reaches `EditorSyncPlugin`, which looks the `<pb/>` up in the PDF and highlights it. It ends on the page that is already shown, and that navigation is not user-initiated, so step 1 of the behaviour does not run again.
+2. The changed selection reaches `EditorSyncPlugin`, which shows the page of the `<pb/>` in the PDF. That is the page already shown, and the navigation is not user-initiated, so the behaviour does not run again.
+
+The opposite direction is the same mechanism without a state change: when the user steps through the `<pb/>` elements with ‹ › or the arrow keys, the selection changes, and `EditorSyncPlugin` shows the page of the selected `<pb/>`. The resulting `pdfViewer.pageChanged` is not user-initiated, so it does not change the current node again.
 
 No plugin gains a dependency: `EditorSyncPlugin` already depends on the core plugins `xmleditor` and `pdfviewer`.
 
@@ -112,6 +114,7 @@ No plugin gains a dependency: `EditorSyncPlugin` already depends on the core plu
 
 | Trigger | Conditions | Effect | Plugin |
 | --- | --- | --- | --- |
-| XML editor selection changed | "Locate in PDF" on | Node looked up and highlighted in the PDF | `EditorSyncPlugin` |
+| XML editor selection changed | "Locate in PDF" on, selected node is not a `<pb/>` | Node looked up and highlighted in the PDF | `EditorSyncPlugin` |
+| XML editor selection changed, e.g. stepping through a `<pb/>` navigation with ‹ › or the arrow keys | "Locate in PDF" on, selected node is a `<pb/>` | PDF shows the page of the `<pb/>` (by its `n` or position, verified by the text that follows it) | `EditorSyncPlugin` |
 | `pdfViewer.pageChanged`, user-initiated | "Locate in PDF" on, `xpath` selects the `<pb/>` of the page | `xpath` set to that `<pb/>` | `EditorSyncPlugin` |
 | `pdfViewer.pageChanged`, user-initiated | "Locate in PDF" on, otherwise | XML editor scrolled to the `<pb/>` of the page | `EditorSyncPlugin` |
