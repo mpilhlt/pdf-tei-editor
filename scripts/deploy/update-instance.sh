@@ -62,24 +62,24 @@ trap on_exit EXIT
 if npm run --silent manage-remote -- maintenance on; then
     maintenance_on=true
 else
-    echo "[WARN] Could not switch on maintenance mode, continuing" >&2
+    echo "[WARN] Could not switch on maintenance mode, continuing. API_TOKEN in .env must belong to an admin user." >&2
 fi
 
 # Update the source code and dependencies
 git stash
 git pull --ff-only
 uv sync
+# npm install builds the frontend in its postinstall hook (npm run build)
 npm install --no-audit --no-fund
-npm run build
 
 # Restart the server and wait until it responds
 sudo systemctl reset-failed "$SERVICE_NAME" 2>/dev/null || true
 sudo systemctl restart "$SERVICE_NAME"
-echo "[INFO] Waiting up to ${TIMEOUT}s for the server on port $PORT..."
+echo "[INFO] Waiting for server to start..."
 deadline=$((SECONDS + TIMEOUT))
-until curl -fsS -o /dev/null "http://localhost:$PORT/health"; do
+until curl -sf -o /dev/null "http://localhost:$PORT/health"; do
     if (( SECONDS >= deadline )) || systemctl is-failed --quiet "$SERVICE_NAME"; then
-        echo "[ERROR] The server did not come back. Last log lines:" >&2
+        echo "[ERROR] The server did not start within ${TIMEOUT}s on port $PORT. Last log lines:" >&2
         sudo journalctl -u "$SERVICE_NAME" -n 20 --no-pager >&2
         exit 1
     fi
