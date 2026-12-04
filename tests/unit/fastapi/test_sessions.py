@@ -189,14 +189,15 @@ class TestSessionManager(unittest.TestCase):
         session_id2 = self.session_mgr.create_session('user2')
         session_id3 = self.session_mgr.create_session('user3')
 
-        # Wait a bit
-        time.sleep(0.2)
+        # Wait longer than the timeout below
+        time.sleep(1.0)
 
         # Update access time for session3 (keep it alive)
         self.session_mgr.update_session_access_time(session_id3)
 
-        # Cleanup with short timeout (should remove session1 and session2)
-        cleaned_count = self.session_mgr.cleanup_expired_sessions(timeout_seconds=0.1)
+        # Cleanup with a timeout that leaves session3 a 0.5 s margin on slow CI machines
+        # (should remove session1 and session2)
+        cleaned_count = self.session_mgr.cleanup_expired_sessions(timeout_seconds=0.5)
         self.assertEqual(cleaned_count, 2)
 
         # Verify session3 still exists
