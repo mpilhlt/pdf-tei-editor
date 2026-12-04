@@ -541,6 +541,7 @@ class ProgressPlugin extends Plugin {
     widget._titleRow.textContent = title
     widget._titleRow.title = title
     widget._labelRow.textContent = label
+    widget._labelRow.title = label
     widget._tooltipTitle.textContent = title
     widget._tooltipLabel.textContent = label
     widget._ringBtn.setAttribute('aria-label', `${title}: show progress`)
