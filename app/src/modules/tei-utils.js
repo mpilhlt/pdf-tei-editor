@@ -119,6 +119,8 @@ export function findPageBreak(doc, { n, ordinal }) {
  * if it is an ancestor of the selected node or contains a `<pb/>`. This is the case when
  * the cursor is in the whitespace between elements, e.g. directly inside `<text>` or
  * `<body>`; looking up the text of such a container would jump to the beginning of the PDF.
+ * A selected `<pb/>` is the exception: the cursor of a navigation through `<pb/>` elements
+ * stays in the element that contains the `<pb/>`, and a `<pb/>` is looked up by its page.
  * @param {Element|null} selectedNode - the node selected via the navigation xpath, null if none is active
  * @param {Element|null} cursorNode - the element at the cursor
  * @returns {Element|null}
@@ -128,7 +130,7 @@ export function getPdfLookupNode(selectedNode, cursorNode) {
     return selectedNode;
   }
   if (selectedNode && cursorNode.contains(selectedNode)) {
-    return null;
+    return selectedNode.localName === 'pb' ? selectedNode : null;
   }
   if (cursorNode.getElementsByTagNameNS('*', 'pb').length > 0) {
     return null;
