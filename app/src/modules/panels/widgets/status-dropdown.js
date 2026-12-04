@@ -58,7 +58,15 @@ class StatusDropdown extends HTMLElement {
     }, 100);
   }
 
-  attributeChangedCallback() {
+  /**
+   * Re-renders on a changed attribute. Setting an attribute to its current value (e.g. `selected`
+   * on every state update) does not re-render, since that would close an open menu.
+   * @param {string} _name
+   * @param {string|null} oldValue
+   * @param {string|null} newValue
+   */
+  attributeChangedCallback(_name, oldValue, newValue) {
+    if (oldValue === newValue) return;
     this.render();
   }
 

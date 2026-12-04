@@ -90,10 +90,13 @@ async function loadNavigationDocument(page, text = TEXT) {
  */
 async function clickDropdownEntry(page, text) {
   const dropdown = page.locator('status-dropdown[name="xpathDropdown"]');
-  await dropdown.locator('.trigger-content').click();
   const entry = dropdown.locator('sl-menu-item', { hasText: text });
-  await expect(entry).toBeVisible();
-  await entry.click();
+  // a change of the entries or the selection while the menu is open (e.g. the default review
+  // unit selected after a load) re-renders the dropdown and closes the menu: open it again
+  await expect(async () => {
+    if (!(await entry.isVisible())) await dropdown.locator('.trigger-content').click();
+    await entry.click({ timeout: 2000 });
+  }).toPass({ timeout: 15000 });
 }
 
 /**
