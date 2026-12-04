@@ -57,7 +57,9 @@ const STAND_OFF = `<standOff>
   </standOff>`;
 
 /**
- * Loads an editable copy of the first document with the test <text>.
+ * Loads an editable copy of the first document with the test <text>. The copy carries a unique
+ * comment: saving a new version whose content equals an existing file returns that file, which may
+ * belong to another user of an earlier test (403 on acquire_lock) or still be locked by them.
  * @param {Page} page
  * @param {string} [standOff] - Inserted after the teiHeader
  * @param {string} [text] - The <text> element
@@ -69,7 +71,7 @@ async function loadReviewDocument(page, standOff = '', text = TEXT) {
     const xml = w.app.getDependency('xmleditor').getXML()
       .replace(/<standOff[\s\S]*?<\/standOff>\s*/, '')
       .replace(/<text[\s>][\s\S]*<\/text>/, text)
-      .replace('</teiHeader>', `</teiHeader>${standOff}`);
+      .replace('</teiHeader>', `</teiHeader><!-- probe ${Date.now()}-${Math.random().toString(36).slice(2)} -->${standOff}`);
     const res = await w.client.apiClient.filesSave({ xml_string: xml, file_id: 'unit-review-probe', new_version: true });
     await w.app.getDependency('services').load({ xml: res.file_id });
     return res.file_id;

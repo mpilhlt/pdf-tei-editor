@@ -1153,6 +1153,8 @@ if (response.status === 200) {
 - `loginAsAnnotator()` - User with `annotator` role (can edit version files)
 - `loginAsBasicUser()` - User with no special roles (limited permissions)
 
+**Saving test copies as new versions**: `POST /files/save` with `new_version: true` returns an existing file instead of creating one when a file with the same content exists, in any document and owned by any user, and locks it for the session. Tests that save the same probe content in several tests, as different users, then get a file of an earlier test: owned by another user (403 on `acquire_lock` in owner-based mode), frozen, or still locked (423). Make the content of each copy unique, e.g. with a comment holding a timestamp (see `loadReviewDocument()` in `tests/e2e/tests/unit-review.spec.js`).
+
 ## Troubleshooting
 
 ### Missing Dependencies
