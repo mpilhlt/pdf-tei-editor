@@ -13,7 +13,7 @@ import { login, authenticatedApiCall, authenticatedRequest } from '../helpers/te
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 
 /**
- * A TEI document of the annotator.
+ * A TEI document with the annotator in a respStmt.
  * @param {string} docId
  * @returns {string}
  */
@@ -42,14 +42,14 @@ describe('Adding people to a file', () => {
   const docId = `test-people-${Math.random().toString(36).substring(2, 12)}`;
   const state = { fileId: null };
 
-  test('Setup: the annotator saves a document', async () => {
+  test('Setup: save a document', async () => {
     reviewer = await login('reviewer', 'reviewer', BASE_URL);
     annotator = await login('annotator', 'annotator', BASE_URL);
-    const response = await authenticatedApiCall(annotator.sessionId, '/files/save', 'POST', {
+    const response = await authenticatedApiCall(reviewer.sessionId, '/files/save', 'POST', {
       file_id: docId, xml_string: createTei(docId), new_version: false
     }, BASE_URL);
     state.fileId = response.file_id;
-    await authenticatedApiCall(annotator.sessionId, '/files/release_lock', 'POST', { file_id: state.fileId }, BASE_URL);
+    await authenticatedApiCall(reviewer.sessionId, '/files/release_lock', 'POST', { file_id: state.fileId }, BASE_URL);
   });
 
   test('a reviewer adds a person and a responsibility to an existing person', async () => {

@@ -6,7 +6,7 @@
  * and sends that person a message, which the recipient finds in their messages and which is not
  * stored in the document. An annotator sees the dialog without the "Add a person" section. A
  * reviewer adds a person to a document that is read-only for them (the server writes it), and the
- * annotator who edits the document takes the person over (issue #1055).
+ * user who edits the document takes the person over (issue #1055).
  *
  * @testCovers app/src/plugins/document-people.js
  * @testCovers app/src/modules/document-people.js
@@ -177,7 +177,7 @@ test.describe('Document people', () => {
     }
   });
 
-  test('a reviewer adds a person to a read-only document, the editing annotator takes it over', async ({ page, browser }) => {
+  test('a reviewer adds a person to a read-only document, the editing user takes it over', async ({ page, browser }) => {
     test.setTimeout(90000);
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
@@ -189,8 +189,9 @@ test.describe('Document people', () => {
     const respStmt = /<respStmt>\s*<persName xml:id="testuser">Test User<\/persName>\s*<resp>Commenter<\/resp>\s*<\/respStmt>/;
 
     try {
-      // the annotator holds the lock, so the document is read-only for the reviewer
-      await navigateAndLogin(page, 'testannotator', 'annotatorpass');
+      // another user holds the lock, so the document is read-only for the reviewer (an admin: in a
+      // full run, earlier specs can leave the first document without editable versions for annotators)
+      await navigateAndLogin(page, 'testadmin', 'adminpass');
       const loadResult = await selectFirstDocuments(page);
       expect(loadResult.success).toBe(true);
       await loadEditableVersion(page);
@@ -218,7 +219,7 @@ test.describe('Document people', () => {
       expect(await reviewerPage.evaluate(() => /** @type {any} */ (window).app.getDependency('xmleditor').isDirty())).toBe(false);
       await expect(reviewerPage.locator('[data-testid="document-people-row"][data-id="testuser"]')).toContainText('Commenter');
 
-      // the annotator's editable copy takes the person over and keeps it when saving
+      // the editing user's copy takes the person over and keeps it when saving
       await waitForTestMessage(consoleLogs, 'DOCUMENT_PERSON_MERGED', 20000);
       expect(await editorXml(page)).toMatch(respStmt);
       await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).app.getDependency('xmleditor').isDirty())).toBe(false);
