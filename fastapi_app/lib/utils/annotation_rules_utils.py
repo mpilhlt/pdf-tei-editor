@@ -15,7 +15,7 @@ from urllib.parse import urljoin
 import requests
 from lxml import etree
 
-from fastapi_app.lib.core.git_forge_adapters import GitForgeAdapterRegistry
+from fastapi_app.lib.core.git_forge_adapters import ForgeRateLimitError, GitForgeAdapterRegistry
 from fastapi_app.lib.core.url_cache import UrlCache
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,8 @@ def resolve_forge_permalink(url: str, cache: UrlCache) -> str:
     Returns `url` unchanged if no registered adapter recognizes it (e.g. a
     HedgeDoc pad URL) - such URLs are assumed already stable - or if
     resolution fails for any reason (forge API unreachable, rate limited,
-    unexpected response shape, etc.). A failure is logged but never raised,
+    unexpected response shape, etc.) and no SHA was resolved before (see
+    git_forge_adapters.py's `_cached_or_fetched()`). A failure is logged but never raised,
     so callers (extraction, the "Refresh Annotation Rules" action) are never
     blocked by it - see the Error Handling section of
     docs/superpowers/specs/2026-09-22-editorial-decl-annotation-rules-design.md.
@@ -53,6 +54,13 @@ def resolve_forge_permalink(url: str, cache: UrlCache) -> str:
         return url
     try:
         return adapter.resolve_ref_to_sha(url, cache)
+    except ForgeRateLimitError as e:
+        # _forge_get() already warned when the limit was hit
+        logger.info(f"Could not resolve permalink for {url}, using it as given: {e}")
+        return url
+    except requests.RequestException as e:
+        logger.warning(f"Could not resolve permalink for {url}, using it as given: {e}")
+        return url
     except Exception as e:
         logger.warning(f"Could not resolve permalink for {url}, using it as given: {e}", exc_info=True)
         return url

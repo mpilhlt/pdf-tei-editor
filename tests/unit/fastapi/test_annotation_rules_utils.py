@@ -7,6 +7,8 @@ Unit tests for annotation-rules fetching and slicing.
 import unittest
 from unittest.mock import MagicMock, patch
 
+import requests
+
 from fastapi_app.lib.utils.annotation_rules_utils import (
     RuleFetchError,
     _parse_atx_heading,
@@ -67,6 +69,19 @@ class TestResolveForgePermalink(unittest.TestCase):
         with self.assertLogs("fastapi_app.lib.utils.annotation_rules_utils", level="WARNING"):
             resolved = resolve_forge_permalink(url, cache)
         self.assertEqual(resolved, url)
+
+    @patch("fastapi_app.lib.core.git_forge_adapters.requests.get")
+    def test_http_error_is_logged_without_traceback(self, mock_get):
+        cache = MagicMock()
+        cache.get_text.return_value = None
+        mock_get.return_value.status_code = 500
+        mock_get.return_value.headers = {}
+        mock_get.return_value.raise_for_status.side_effect = requests.HTTPError("500 Server Error")
+
+        url = "https://github.com/mpilhlt/fossil/blob/main/docs/guidelines.md"
+        with self.assertLogs("fastapi_app.lib.utils.annotation_rules_utils", level="WARNING") as logs:
+            self.assertEqual(resolve_forge_permalink(url, cache), url)
+        self.assertIsNone(logs.records[0].exc_info)
 
 
 class TestFetchRuleExcerpt(unittest.TestCase):

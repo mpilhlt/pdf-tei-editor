@@ -154,7 +154,7 @@ def find_synced_human_commit(
                 section = "\n".join(lines[range_[0] - 1:range_[1]])
                 if human_section_hash(section, commit_url) == marker.guide_hash:
                     return sha
-    except requests.HTTPError as e:
+    except requests.RequestException as e:
         logger.warning(f"Could not find the synced commit for {human_url}: {e}")
     except Exception as e:
         logger.warning(f"Could not find the synced commit for {human_url}: {e}", exc_info=True)

@@ -17,9 +17,12 @@ e.g. a plugin's initialize()).
 
 import json
 import logging
+import os
 import re
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Callable
 from urllib.parse import quote, urlencode, urlsplit
 
 import requests
@@ -34,6 +37,106 @@ _SHA_RE = re.compile(r'^[0-9a-f]{40}$')
 def _full_shas(values: "list[object]") -> "list[str]":
     """Keep only full 40-hex commit SHAs, so foreign listing values never reach URLs or cache keys."""
     return [value for value in values if isinstance(value, str) and _SHA_RE.match(value)]
+
+# How long to stop sending requests to a forge API that answered with a rate
+# limit but named no reset time, and the longest pause any answer can impose.
+_RATE_LIMIT_DEFAULT_PAUSE_SECONDS = 60
+_RATE_LIMIT_MAX_PAUSE_SECONDS = 3600
+
+# Environment variable with an optional GitHub token for api.github.com
+# requests: 5000 instead of 60 requests per hour (shared with the plugin
+# manager, see plugin_install_policy.py).
+GITHUB_TOKEN_ENV_VAR = "GITHUB_TOKEN"
+
+
+class ForgeRateLimitError(requests.HTTPError):
+    """A forge API answered with a rate limit, or is still paused after one; no request was retried."""
+
+
+def _rate_limit_key(api_url: str) -> str:
+    """Cache key under which the end of a rate-limit pause for `api_url`'s host is stored, shared by all workers."""
+    parts = urlsplit(api_url)
+    return f"{parts.scheme}://{parts.netloc}/_rate_limited_until"
+
+
+def _rate_limit_pause_seconds(response: requests.Response) -> float:
+    """Seconds to wait after a rate-limited `response`, from Retry-After or X-RateLimit-Reset/RateLimit-Reset (epoch seconds)."""
+    pause: float = _RATE_LIMIT_DEFAULT_PAUSE_SECONDS
+    retry_after = response.headers.get("Retry-After")
+    reset = response.headers.get("X-RateLimit-Reset") or response.headers.get("RateLimit-Reset")
+    try:
+        if retry_after is not None:
+            pause = float(retry_after)
+        elif reset is not None:
+            pause = float(reset) - time.time()
+    except ValueError:
+        pass
+    return min(max(pause, 1.0), _RATE_LIMIT_MAX_PAUSE_SECONDS)
+
+
+def _is_rate_limited(response: requests.Response) -> bool:
+    """True for a 429, or a 403 whose remaining-requests header is 0 (GitHub's primary rate limit)."""
+    if response.status_code == 429:
+        return True
+    remaining = response.headers.get("X-RateLimit-Remaining") or response.headers.get("RateLimit-Remaining")
+    return response.status_code == 403 and remaining == "0"
+
+
+def _forge_get(
+    api_url: str,
+    cache: UrlCache,
+    headers: "dict[str, str] | None" = None,
+    params: "dict[str, str | int] | None" = None,
+) -> requests.Response:
+    """
+    GET a forge API URL. After a rate-limited answer, no request is sent to
+    that host until the pause it names (Retry-After or the rate-limit reset)
+    has passed; the pause is stored in `cache`, so all workers keep it.
+    Raises ForgeRateLimitError while paused or on a rate-limited answer,
+    requests.RequestException on any other failure.
+    """
+    key = _rate_limit_key(api_url)
+    paused_until = cache.get_text(key, ignore_ttl=True)
+    try:
+        if paused_until is not None and float(paused_until) > time.time():
+            raise ForgeRateLimitError(
+                f"{urlsplit(api_url).netloc} rate limit reached, no requests until {time.strftime('%H:%M:%S', time.localtime(float(paused_until)))}"
+            )
+    except (TypeError, ValueError):
+        pass
+    response = requests.get(api_url, params=params, headers=headers, timeout=10)
+    if _is_rate_limited(response):
+        until = time.time() + _rate_limit_pause_seconds(response)
+        cache.set_text(key, str(until))
+        message = f"{urlsplit(api_url).netloc} rate limit reached (HTTP {response.status_code}), no requests until {time.strftime('%H:%M:%S', time.localtime(until))}"
+        logger.warning(message)
+        raise ForgeRateLimitError(message, response=response)
+    response.raise_for_status()
+    return response
+
+
+def _cached_or_fetched(cache: UrlCache, key: str, fetch: "Callable[[], str]", max_age_seconds: "int | None" = None) -> str:
+    """
+    The cached text for `key` if it is younger than `max_age_seconds` (the
+    cache's TTL if None), else `fetch()`'s result, which is cached. If
+    `fetch()` fails with a requests error (rate limit, network, HTTP
+    error), the last cached value is returned regardless of its age, and
+    the error is raised only if there is none.
+    """
+    value = cache.get_text(key, max_age_seconds=max_age_seconds)
+    if value is not None:
+        return value
+    try:
+        value = fetch()
+    except requests.RequestException as e:
+        stale = cache.get_text(key, ignore_ttl=True)
+        if stale is None:
+            raise
+        logger.debug(f"Using the last known value of {key}: {e}")
+        return stale
+    cache.set_text(key, value)
+    return value
+
 
 # Conservative margin under common browser/proxy URL-length limits (~8KB) -
 # see BaseGitForgeAdapter.build_propose_change_url()'s docstring.
@@ -128,6 +231,25 @@ class GitHubAdapter(BaseGitForgeAdapter):
 
     _BLOB_RE = re.compile(r'^/(?P<owner>[^/]+)/(?P<repo>[^/]+)/blob/(?P<ref>[^/]+)/(?P<path>.+)$')
 
+    @staticmethod
+    def _headers() -> "dict[str, str]":
+        """API request headers, with the GITHUB_TOKEN environment variable as bearer token if set."""
+        headers = {"Accept": "application/vnd.github+json"}
+        token = os.getenv(GITHUB_TOKEN_ENV_VAR)
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        return headers
+
+    def _branch_head(self, owner: str, repo: str, ref: str, cache: UrlCache) -> str:
+        """The commit SHA `ref` points to, cached for BRANCH_HEAD_TTL_SECONDS; the last known SHA if the API fails."""
+        api_url = f"https://api.github.com/repos/{owner}/{repo}/commits/{ref}"
+        return _cached_or_fetched(
+            cache,
+            api_url,
+            lambda: _forge_get(api_url, cache, headers=self._headers()).json()["sha"],
+            max_age_seconds=BRANCH_HEAD_TTL_SECONDS,
+        )
+
     def matches(self, url: str) -> bool:
         parts = urlsplit(url)
         return parts.hostname == "github.com" and "/blob/" in parts.path
@@ -152,15 +274,7 @@ class GitHubAdapter(BaseGitForgeAdapter):
         ref = m['ref']
         if _SHA_RE.match(ref):
             return url
-        api_url = f"https://api.github.com/repos/{m['owner']}/{m['repo']}/commits/{ref}"
-        sha = cache.get_text(api_url, max_age_seconds=BRANCH_HEAD_TTL_SECONDS)
-        if sha is None:
-            response = requests.get(
-                api_url, timeout=10, headers={"Accept": "application/vnd.github+json"}
-            )
-            response.raise_for_status()
-            sha = response.json()["sha"]
-            cache.set_text(api_url, sha)
+        sha = self._branch_head(m['owner'], m['repo'], ref, cache)
         resolved = f"https://github.com/{m['owner']}/{m['repo']}/blob/{sha}/{m['path']}"
         return f"{resolved}#{fragment}" if fragment else resolved
 
@@ -195,15 +309,9 @@ class GitHubAdapter(BaseGitForgeAdapter):
         # a directory - colliding with the file get_cache_info() would derive
         # for api_url here (same path, one segment shorter).
         cache_key = f"{api_url}/_default_branch"
-        branch = cache.get_text(cache_key)
-        if branch is None:
-            response = requests.get(
-                api_url, timeout=10, headers={"Accept": "application/vnd.github+json"}
-            )
-            response.raise_for_status()
-            branch = response.json()["default_branch"]
-            cache.set_text(cache_key, branch)
-        return branch
+        return _cached_or_fetched(
+            cache, cache_key, lambda: _forge_get(api_url, cache, headers=self._headers()).json()["default_branch"]
+        )
 
     def build_propose_change_url(self, url: str, text: str, cache: UrlCache) -> "ProposeChangeTarget | None":
         base_url, _, _ = url.partition("#")
@@ -244,20 +352,23 @@ class GitHubAdapter(BaseGitForgeAdapter):
         owner, repo, ref, path = m['owner'], m['repo'], m['ref'], m['path']
         if _SHA_RE.match(ref):
             ref = self._default_branch(owner, repo, cache)
+        head = self._branch_head(owner, repo, ref, cache)
         api_url = f"https://api.github.com/repos/{owner}/{repo}"
-        # Distinct from the "/commits/{ref}" and "/_default_branch" keys above,
-        # so the cache path never doubles as both a file and a directory.
-        cache_key = f"{api_url}/_file_commits/{ref}/{path}"
-        cached = cache.get_text(cache_key, max_age_seconds=BRANCH_HEAD_TTL_SECONDS)
+        # Keyed by the branch head, not the branch: a listing never changes
+        # for a given head, so it is fetched again only after the branch
+        # moved. Distinct from the "/commits/{ref}" and "/_default_branch"
+        # keys above, so the cache path never doubles as both a file and a
+        # directory.
+        cache_key = f"{api_url}/_file_commits/{head}/{path}"
+        cached = cache.get_text(cache_key, ignore_ttl=True)
         if cached is not None:
             return _full_shas(json.loads(cached))
-        response = requests.get(
+        response = _forge_get(
             f"{api_url}/commits",
-            params={"path": path, "sha": ref, "per_page": limit},
-            timeout=10,
-            headers={"Accept": "application/vnd.github+json"},
+            cache,
+            headers=self._headers(),
+            params={"path": path, "sha": head, "per_page": limit},
         )
-        response.raise_for_status()
         shas = _full_shas([commit["sha"] for commit in response.json()])
         cache.set_text(cache_key, json.dumps(shas))
         return shas
@@ -292,6 +403,14 @@ class GitLabAdapter(BaseGitForgeAdapter):
         origin = f"{parts.scheme}://{parts.netloc}"
         return origin, project_path.strip("/"), ref, file_path
 
+    def _branch_head(self, origin: str, project_path: str, ref: str, cache: UrlCache) -> str:
+        """The commit SHA `ref` points to, cached for BRANCH_HEAD_TTL_SECONDS; the last known SHA if the API fails."""
+        encoded_project = quote(project_path, safe="")
+        api_url = f"{origin}/api/v4/projects/{encoded_project}/repository/commits/{ref}"
+        return _cached_or_fetched(
+            cache, api_url, lambda: _forge_get(api_url, cache).json()["id"], max_age_seconds=BRANCH_HEAD_TTL_SECONDS
+        )
+
     def to_raw_url(self, url: str) -> str:
         origin, project_path, ref, file_path = self._split(url)
         return f"{origin}/{project_path}/-/raw/{ref}/{file_path}"
@@ -301,14 +420,7 @@ class GitLabAdapter(BaseGitForgeAdapter):
         origin, project_path, ref, file_path = self._split(base_url)
         if _SHA_RE.match(ref):
             return url
-        encoded_project = quote(project_path, safe="")
-        api_url = f"{origin}/api/v4/projects/{encoded_project}/repository/commits/{ref}"
-        sha = cache.get_text(api_url, max_age_seconds=BRANCH_HEAD_TTL_SECONDS)
-        if sha is None:
-            response = requests.get(api_url, timeout=10)
-            response.raise_for_status()
-            sha = response.json()["id"]
-            cache.set_text(api_url, sha)
+        sha = self._branch_head(origin, project_path, ref, cache)
         resolved = f"{origin}/{project_path}/-/blob/{sha}/{file_path}"
         return f"{resolved}#{fragment}" if fragment else resolved
 
@@ -343,13 +455,7 @@ class GitLabAdapter(BaseGitForgeAdapter):
         # cache_root/.../{encoded_project} a directory - colliding with the
         # file get_cache_info() would derive for api_url here.
         cache_key = f"{api_url}/_default_branch"
-        branch = cache.get_text(cache_key)
-        if branch is None:
-            response = requests.get(api_url, timeout=10)
-            response.raise_for_status()
-            branch = response.json()["default_branch"]
-            cache.set_text(cache_key, branch)
-        return branch
+        return _cached_or_fetched(cache, cache_key, lambda: _forge_get(api_url, cache).json()["default_branch"])
 
     def build_propose_change_url(self, url: str, text: str, cache: UrlCache) -> "ProposeChangeTarget | None":
         base_url, _, _ = url.partition("#")
@@ -374,19 +480,20 @@ class GitLabAdapter(BaseGitForgeAdapter):
         origin, project_path, ref, file_path = self._split_any(base_url)
         if _SHA_RE.match(ref):
             ref = self._default_branch(origin, project_path, cache)
+        head = self._branch_head(origin, project_path, ref, cache)
         api_url = f"{origin}/api/v4/projects/{quote(project_path, safe='')}"
+        # Keyed by the branch head, see GitHubAdapter.list_file_commits().
         # Distinct from the "/repository/commits/{ref}" and "/_default_branch"
         # keys above, so the cache path never doubles as both a file and a directory.
-        cache_key = f"{api_url}/_file_commits/{ref}/{file_path}"
-        cached = cache.get_text(cache_key, max_age_seconds=BRANCH_HEAD_TTL_SECONDS)
+        cache_key = f"{api_url}/_file_commits/{head}/{file_path}"
+        cached = cache.get_text(cache_key, ignore_ttl=True)
         if cached is not None:
             return _full_shas(json.loads(cached))
-        response = requests.get(
+        response = _forge_get(
             f"{api_url}/repository/commits",
-            params={"path": file_path, "ref_name": ref, "per_page": limit},
-            timeout=10,
+            cache,
+            params={"path": file_path, "ref_name": head, "per_page": limit},
         )
-        response.raise_for_status()
         shas = _full_shas([commit["id"] for commit in response.json()])
         cache.set_text(cache_key, json.dumps(shas))
         return shas
