@@ -35,12 +35,38 @@ async function documentState(page) {
       xml: state.xml,
       locked: locks.locked_files,
       pdfValue: win.ui.toolbar.pdf.value,
+      pdfShown: !!win.app.getDependency('pdfviewer').pdfDoc,
       xmlValue: win.ui.toolbar.xml.value,
     };
   });
 }
 
 test.describe('Unloading a document from the file selection', () => {
+
+  test('the clear button of the source selectbox unloads the PDF and the XML', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+
+    try {
+      await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+      const loaded = await documentState(page);
+      expect(loaded.pdfShown).toBe(true);
+
+      await page.locator('sl-select[name="pdf"] [part~="clear-button"]').click();
+      await waitForTestMessage(consoleLogs, 'DOCUMENT_UNLOADED', 10000);
+      const unloaded = await documentState(page);
+      expect(unloaded.pdf).toBeNull();
+      expect(unloaded.xml).toBeNull();
+      expect(unloaded.pdfShown).toBe(false);
+      expect(unloaded.locked).not.toContain(loaded.xml);
+    } finally {
+      stopErrorMonitoring();
+      await releaseAllLocks(page);
+      await performLogout(page);
+    }
+  });
 
   test('the clear buttons unload the XML, then the PDF', async ({ page }) => {
     const consoleLogs = setupTestConsoleCapture(page);
@@ -63,6 +89,7 @@ test.describe('Unloading a document from the file selection', () => {
       const xmlUnloaded = await documentState(page);
       expect(xmlUnloaded.xml).toBeNull();
       expect(xmlUnloaded.pdf).toBe(loaded.pdf);
+      expect(xmlUnloaded.pdfShown).toBe(true);
       expect(xmlUnloaded.xmlValue).toBe('');
 
       // source selectbox: the PDF goes too
@@ -71,6 +98,7 @@ test.describe('Unloading a document from the file selection', () => {
       await waitForTestMessage(consoleLogs, 'DOCUMENT_UNLOADED', 10000);
       const pdfUnloaded = await documentState(page);
       expect(pdfUnloaded.pdf).toBeNull();
+      expect(pdfUnloaded.pdfShown).toBe(false);
       expect(pdfUnloaded.xml).toBeNull();
       expect(pdfUnloaded.pdfValue).toBe('');
     } finally {
