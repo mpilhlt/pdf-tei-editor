@@ -10,6 +10,7 @@ import gc
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import sys
@@ -184,29 +185,30 @@ class TestSessionManager(unittest.TestCase):
 
     def test_cleanup_expired_sessions(self):
         """Test cleaning up expired sessions."""
-        # Create sessions
-        session_id1 = self.session_mgr.create_session('user1')
-        session_id2 = self.session_mgr.create_session('user2')
-        session_id3 = self.session_mgr.create_session('user3')
+        # A controlled clock instead of sleeping: the outcome must not depend on how fast the
+        # machine runs the test
+        clock = [1_000_000.0]
+        with patch('fastapi_app.lib.core.sessions.time.time', side_effect=lambda: clock[0]):
+            session_id1 = self.session_mgr.create_session('user1')
+            session_id2 = self.session_mgr.create_session('user2')
+            session_id3 = self.session_mgr.create_session('user3')
 
-        # Wait longer than the timeout below
-        time.sleep(1.0)
+            clock[0] += 100
 
-        # Update access time for session3 (keep it alive)
-        self.session_mgr.update_session_access_time(session_id3)
+            # Keep session3 alive
+            self.session_mgr.update_session_access_time(session_id3)
 
-        # Cleanup with a timeout that leaves session3 a 0.5 s margin on slow CI machines
-        # (should remove session1 and session2)
-        cleaned_count = self.session_mgr.cleanup_expired_sessions(timeout_seconds=0.5)
-        self.assertEqual(cleaned_count, 2)
+            # Should remove session1 and session2
+            cleaned_count = self.session_mgr.cleanup_expired_sessions(timeout_seconds=60)
+            self.assertEqual(cleaned_count, 2)
 
-        # Verify session3 still exists
-        session = self.session_mgr.get_session(session_id3)
-        self.assertIsNotNone(session)
+            # Verify session3 still exists
+            session = self.session_mgr.get_session(session_id3)
+            self.assertIsNotNone(session)
 
-        # Verify session1 and session2 are gone
-        self.assertIsNone(self.session_mgr.get_session(session_id1))
-        self.assertIsNone(self.session_mgr.get_session(session_id2))
+            # Verify session1 and session2 are gone
+            self.assertIsNone(self.session_mgr.get_session(session_id1))
+            self.assertIsNone(self.session_mgr.get_session(session_id2))
 
     def test_cleanup_expired_sessions_none_expired(self):
         """Test cleanup when no sessions are expired."""
