@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from fastapi_app.lib.core.dependencies import require_authenticated_user
 from fastapi_app.lib.llm import LLMModel, LLMProvider, LLMProviderRegistry, ProviderNotAvailableError
+from fastapi_app.lib.llm.metered_provider import unwrap_provider as unwrap
 from fastapi_app.routers.llm import router
 
 
@@ -67,7 +68,7 @@ class TestRegistryForUser(unittest.TestCase):
     def test_default_hook_returns_the_registered_provider(self):
         provider = self.registry.get_provider("plain")
         self.assertIs(provider.for_user("bob"), provider)
-        self.assertIs(self.registry.get_provider_for_user("plain", None), provider)
+        self.assertIs(unwrap(self.registry.get_provider_for_user("plain", None)), provider)
 
     def test_bound_copy_for_owner(self):
         provider = self.registry.get_provider_for_user("per-user", "alice")

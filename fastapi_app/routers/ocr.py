@@ -56,7 +56,7 @@ from ..lib.jobs import (
     run_request_job,
 )
 from ..lib.jobs.hooks import JOB_LOCK_HOLDER_PREFIX
-from ..lib.llm import LLMImage, LLMProvider
+from ..lib.llm import LLMImage, LLMProvider, inference_context
 from ..lib.llm.http_errors import llm_http_error
 from ..lib.llm.model_access import check_model_access
 from ..lib.models import FileMetadata, FileUpdate
@@ -1044,7 +1044,8 @@ async def ocr_llm_review(
 
     try:
         # the provider call goes on in its thread until its own read timeout, but its answer is no longer awaited
-        findings, images, discarded = await asyncio.wait_for(review(), timeout)
+        with inference_context(stable_id=tei.stable_id, feature="ocr-review"):
+            findings, images, discarded = await asyncio.wait_for(review(), timeout)
     except TimeoutError as e:
         logger.warning(f"LLM provider '{body.provider_id}' did not review window {body.window_index + 1} of {window_count} of {tei.stable_id} within {timeout:g} s")
         raise HTTPException(status_code=502, detail=f"The model did not answer within {timeout:g} seconds") from e
