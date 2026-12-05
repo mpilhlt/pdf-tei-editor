@@ -2,7 +2,7 @@
 
 /**
  * Unit tests for the options of the "Model Variant" selectbox: grouping by extractor, labels,
- * tooltips and icons.
+ * tooltips and icons, filtering by the variant-filter config keys.
  * @testCovers app/src/modules/variant-options.js
  */
 
@@ -25,7 +25,7 @@ mock.module('../../../app/src/ui.js', {
   }
 });
 
-const { groupVariants, createVariantOption, appendVariantOptions } =
+const { groupVariants, createVariantOption, appendVariantOptions, parseVariantPatterns, filterVariants, getVariantFilter } =
   await import('../../../app/src/modules/variant-options.js');
 
 /** @type {any[]} */
@@ -111,5 +111,48 @@ describe('appendVariantOptions', () => {
     const select = document.createElement('sl-select');
     appendVariantOptions(select, groupVariants(['a', 'b'], []));
     assert.deepStrictEqual([...select.children].map(el => el.tagName.toLowerCase()), ['sl-option', 'sl-option']);
+  });
+});
+
+describe('variant filter', () => {
+  const ids = ['grobid.training.segmentation', 'grobid.training.references', 'llamore-gemini', 'other']
+
+  it('parses comma-separated, double-quoted patterns', () => {
+    const patterns = parseVariantPatterns('"^grobid\\.", "gemini$"');
+    assert.deepStrictEqual(patterns.map(p => p.source), ['^grobid\\.', 'gemini$']);
+  });
+
+  it('takes an unquoted value as one pattern and an empty value as none', () => {
+    assert.deepStrictEqual(parseVariantPatterns('segmentation|references').map(p => p.source), ['segmentation|references']);
+    assert.deepStrictEqual(parseVariantPatterns('  '), []);
+    assert.deepStrictEqual(parseVariantPatterns(undefined), []);
+  });
+
+  it('skips invalid patterns and reports them', () => {
+    const errors = [];
+    const patterns = parseVariantPatterns('"(", "ok"', pattern => errors.push(pattern));
+    assert.deepStrictEqual(patterns.map(p => p.source), ['ok']);
+    assert.deepStrictEqual(errors, ['(']);
+  });
+
+  it('keeps all variants without patterns', () => {
+    assert.deepStrictEqual(filterVariants(ids, [], []), ids);
+  });
+
+  it('keeps only variants matching an include pattern (substring search)', () => {
+    assert.deepStrictEqual(filterVariants(ids, [/training/], []), ['grobid.training.segmentation', 'grobid.training.references']);
+  });
+
+  it('hides variants matching an exclude pattern, even if they match an include pattern', () => {
+    assert.deepStrictEqual(filterVariants(ids, [/^grobid/], [/references/]), ['grobid.training.segmentation']);
+    assert.deepStrictEqual(filterVariants(ids, [], [/^grobid/]), ['llamore-gemini', 'other']);
+  });
+
+  it('reads the patterns from the config keys', async () => {
+    /** @type {Record<string, string>} */
+    const values = { 'variant-filter.include': '"grobid"', 'variant-filter.exclude': '' };
+    const filter = await getVariantFilter({ get: async (key, defaultValue) => values[key] ?? defaultValue });
+    assert.deepStrictEqual(filter.include.map(p => p.source), ['grobid']);
+    assert.deepStrictEqual(filter.exclude, []);
   });
 });
