@@ -703,7 +703,7 @@ class RbacManagerPlugin extends Plugin {
 
     const { container: editorContainer } = createValueEditor(key, value, allowedValues, false, async (k, newVal) => {
       await this.#saveCollectionConfigKey(collectionId, k, newVal)
-    })
+    }, { commitOnChange: true })
     editorContainer.style.flex = '1'
     row.appendChild(editorContainer)
 
@@ -789,8 +789,11 @@ class RbacManagerPlugin extends Plugin {
     try {
       const apiClient = this.getDependency('client').apiClient
       await apiClient.projectsCreateConfig(entityId, { key, value })
+      const isNewKey = !(key in this.#collectionConfig)
       this.#collectionConfig[key] = value
-      this.#renderCollectionConfigList(entityId)
+      // Re-render only to show a new row: re-rendering after a value edit
+      // replaces the input the user is typing in.
+      if (isNewKey) this.#renderCollectionConfigList(entityId)
     } catch (err) {
       notify(`Failed to save config override: ${err}`, 'danger', 'exclamation-octagon')
     }
