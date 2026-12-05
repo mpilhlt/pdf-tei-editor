@@ -15,7 +15,8 @@
  * @import { toolbarMenuPart } from '../templates/toolbar-menu-button.types.js'
  * @import { extractionActionsPart } from './extraction.js'
  * @import { fileDrawerTriggerPart } from './file-selection-drawer.js'
- * @import { toolsGroupPart } from './tools.js'
+ * @import { toolsGroupPart } from '../templates/tools-button.types.js'
+ * @import { adminGroupPart } from '../templates/admin-button.types.js'
  */
 
 /**
@@ -42,7 +43,8 @@ await registerTemplate('toolbar-menu-button', 'toolbar-menu-button.html')
  * @property {SlSelect} diff - The selectbox for the xml-diff document (added by file-selection plugin)
  * @property {UIPart<SlButtonGroup, documentActionsPart>} documentActions - Document action buttons (added by document-actions plugin)
  * @property {UIPart<SlButtonGroup, extractionActionsPart>} extractionActions - Extraction action buttons (added by extraction plugin)
- * @property {UIPart<SlButtonGroup, toolsGroupPart>} toolsGroup - Tools dropdown button group (added by tools plugin)
+ * @property {UIPart<SlButtonGroup, toolsGroupPart>} toolsGroup - Task menus AI tools / Tools / Reports (added by tools plugin)
+ * @property {UIPart<SlButtonGroup, adminGroupPart>} adminGroup - Administration menu (added by tools plugin)
  * @property {UIPart<import('../ui.js').SlDropdown, toolbarMenuPart>} toolbarMenu - Generic toolbar menu dropdown (added by toolbar plugin)
  * @property {UIPart<SlButton, fileDrawerTriggerPart>} fileDrawerTrigger - File drawer trigger button (added by file-selection-drawer plugin)
  */

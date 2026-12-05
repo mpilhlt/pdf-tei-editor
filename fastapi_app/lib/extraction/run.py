@@ -20,6 +20,7 @@ from lxml import etree
 from fastapi_app.config import Settings
 from fastapi_app.lib.extraction.base import BaseExtractor
 from fastapi_app.lib.extraction.manager import create_extractor, should_use_mock_extractor
+from fastapi_app.lib.llm.usage import inference_context
 from fastapi_app.lib.models import FileCreate, FileMetadata, FileUpdate
 from fastapi_app.lib.models.models_extraction import ExtractRequest, ExtractResponse, LanguageConflict
 from fastapi_app.lib.ocr.provenance import text_layer_provenance
@@ -184,7 +185,8 @@ async def _run_extraction(
     extraction_options['username'] = user.get('username') if user else None
 
     try:
-        tei_xml = await _cancellable(extractor.extract(pdf_path=pdf_path, xml_content=xml_content, options=extraction_options), report)
+        with inference_context(stable_id=file_metadata.stable_id, feature=f"extraction:{request.extractor}"):
+            tei_xml = await _cancellable(extractor.extract(pdf_path=pdf_path, xml_content=xml_content, options=extraction_options), report)
         logger.debug(f"Extraction completed with {request.extractor}, result length: {len(tei_xml)}")
     except MissingSecretError as e:
         # The frontend prompts the user for the key and repeats the request

@@ -11,6 +11,9 @@ Code: `fastapi_app/lib/llm/`. HTTP API: `fastapi_app/routers/llm.py`. Frontend: 
 | `base.py` | `LLMProvider` ABC, `LLMModel` and `ModelStatus` TypedDicts, `LLMProviderError`, `ProviderNotAvailableError` |
 | `rate_limit.py` | `LLMRateLimitError`, `post_completion()`, per-key rate-limit state |
 | `registry.py` | `LLMProviderRegistry` singleton |
+| `metered_provider.py` | `MeteredProvider`: the wrapper `get_provider_for_user()` returns, recording each completion call |
+| `usage.py` | Usage recording: `metered_call()`, `inference_context()`, `report_usage()` and related reporting functions |
+| `usage_store.py` | `InferenceUsageStore` (`data/db/inference_usage.db`): calls, last rate-limit headers, retention |
 | `openai_compatible.py` | `OpenAICompatibleProvider` for endpoints speaking the OpenAI `chat/completions` format; `chat_completion_sync()` |
 | `default_model.py` | Installation-wide default model (stored in config) |
 | `model_filter.py` | Admin-configurable include/exclude regex filter |
@@ -29,7 +32,7 @@ The [inference-endpoints](https://github.com/mpilhlt/pte-plugins/tree/main/plugi
 
 The bundled providers always register, with or without a configured key. Providers are not registered when `FASTAPI_APPLICATION_MODE=testing`.
 
-- **Per-user keys (default)**: without a configured key, each user supplies their own through Tools > API Keys (secret services `kisski`, `google`, `anthropic`; see [User API Keys](../code-assistant/backend-plugins.md#user-api-keys)). `GET /api/v1/llm/providers` lists such a provider with `key_required: true` and no models until the user stored a key; the model picker then shows "Add your API key…". A provider whose models cannot be listed (rejected key, network or API error, or a stored key that cannot be decrypted after `SECRETS_ENCRYPTION_KEY` changed) is listed with an `error` and no models; the picker shows "Models unavailable" with the error as tooltip, and for per-user-key providers opens the key dialog with the error when selected.
+- **Per-user keys (default)**: without a configured key, each user supplies their own through User menu > API Keys (secret services `kisski`, `google`, `anthropic`; see [User API Keys](../code-assistant/backend-plugins.md#user-api-keys)). `GET /api/v1/llm/providers` lists such a provider with `key_required: true` and no models until the user stored a key; the model picker then shows "Add your API key…". A provider whose models cannot be listed (rejected key, network or API error, or a stored key that cannot be decrypted after `SECRETS_ENCRYPTION_KEY` changed) is listed with an `error` and no models; the picker shows "Models unavailable" with the error as tooltip, and for per-user-key providers opens the key dialog with the error when selected.
 - **Shared key (shared infrastructure)**: if a key is set in `.env` or `config.json` (`config.json` wins), it is used for all users who have not stored a key of their own and no key prompt appears. A user's own key takes precedence over the shared key (usage is then billed to the user, see `uses_user_key`). The providers read the shared key from config on every use, so a key set or removed in `config.json` takes effect without a restart (`kisski`, `google_llm` and `anthropic_llm` from [pte-plugins#10](https://github.com/mpilhlt/pte-plugins/pull/10) on; older versions read it once at startup and need `POST /api/v1/plugins/admin/restart`). A provider written for this registry should do the same rather than copying the key in `initialize()`.
 
 ## Writing a provider
@@ -104,6 +107,20 @@ A model is free if its provider sets `LLMModel.free`, or if its `<Provider label
 
 Consuming routes must call it before invoking a provider; see `pte-plugins/plugins/annotation-review/src/pte_plugin_annotation_review/routes.py`.
 
+## Usage recording
+
+`get_provider_for_user()` returns the provider wrapped in a `MeteredProvider`. It delegates every method and attribute, and records each `chat_completion()`, `chat_completion_with_images()` and `chat_completion_with_pdf()` call in `data/db/inference_usage.db`: user (`(system)` without one), provider, model, mode (`text`, `image` with the image count, `pdf`), outcome (`ok`, `rate_limited`, `timeout`, `error`, `cancelled`), duration, whether the user's own key was used, the token counts and the number of HTTP requests. One DEBUG line per call goes to the log (logger `fastapi_app.lib.llm.usage`).
+
+What the service reports is collected in a usage record held in a ContextVar, which `asyncio.to_thread()` carries into worker threads:
+
+- `post_completion()` reports each request, the rate-limit headers and the `usage` of the response body, in OpenAI (`prompt_tokens`, `completion_tokens`, `total_tokens`) or Anthropic (`input_tokens`, `output_tokens`) form. Providers built on it need nothing else.
+- Providers that make their requests otherwise (an SDK, httpx) call `report_usage(prompt_tokens, completion_tokens, total_tokens)`, `report_usage_from_json(body)`, `report_rate_limit_headers(headers)` and `report_attempt()` (plugin API 1.13). Outside a metered call these do nothing.
+- Code that calls a service without a provider from the registry wraps the call in `metered_call(username=..., provider_id=..., model_id=..., mode=...)`, or a provider it creates itself in `MeteredProvider(provider, username)`.
+
+Callers attribute their calls to a document and a feature with `with inference_context(stable_id=..., feature="annotation-review"):`. It must enclose the creation of tasks (`asyncio.wait_for()`, `ensure_future()`) that make the calls, since a task copies the context when it is created. Core sets it for document rules (`document-rules`), the OCR review (`ocr-review`), OCR correction jobs (`ocr-correction`) and extractions (`extraction:<extractor id>`).
+
+The last rate-limit headers are kept per provider and model for shared keys, since they are the same for every user, and per user for a user's own key. Rows older than `llm.usage.retention-days` (env `LLM_USAGE_RETENTION_DAYS`, default 730, `0` keeps all) are deleted at startup and once a day. Renaming a user renames them in the store. The `inference-usage` plugin shows the data (see its [README](../../fastapi_app/plugins/inference_usage/README.md)).
+
 ## HTTP API
 
 | Endpoint | Access | Description |
@@ -114,7 +131,7 @@ Consuming routes must call it before invoking a provider; see `pte-plugins/plugi
 
 ## Frontend
 
-`inference-settings.js` adds a Tools menu entry listing every provider's models. The entry label shows the selected `<provider>/<model>` (else "Default Model"), and a toast confirms each selection. Admins set the installation default, after confirming "Set <provider>/<model> as default model for all users?"; any user can pick a per-session model (kept in `sessionStorage`, takes precedence over the default). Non-admins only see free models, the default, and all models of providers they stored their own key for (the server omits the rest); providers without visible models are left out of the menu. No requests are made without a session. Other plugins read the effective choice via the plugin's `getDefaultModel()`.
+`inference-settings.js` adds an AI tools menu entry (section `inference`, labelled "Model") listing every provider's models. The entry label shows the selected `<provider>/<model>` (else "Default Model"), and a toast confirms each selection. Admins set the installation default, after confirming "Set <provider>/<model> as default model for all users?"; any user can pick a per-session model (kept in `sessionStorage`, takes precedence over the default). Non-admins only see free models, the default, and all models of providers they stored their own key for (the server omits the rest); providers without visible models are left out of the menu. No requests are made without a session. Other plugins read the effective choice via the plugin's `getDefaultModel()`.
 
 ## Design documents
 

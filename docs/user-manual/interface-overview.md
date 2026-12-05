@@ -72,14 +72,18 @@ It consists of the following components:
 
 The toolbar is organized into logical sections. The application itself provides the following; plugins can add further buttons and menu entries.
 
-![The top toolbar with the file selection drop-downs Collection, Model Variant, Source File, Target XML and Compare with version, followed by the button groups Document, Extraction and Tools and the user menu](../images/interface-overview-toolbar.png)
+![The top toolbar with the file selection drop-downs Collection, Model Variant, Source File, Target XML and Compare with version, followed by the button groups Document, Extraction, Tools (AI tools, Tools, Reports) and Admin and the user menu](../images/interface-overview-toolbar.png)
 
 *The top toolbar.*
 
 ### File Selection
 
 - <sl-icon name="folder2"></sl-icon> **Collection & Files**: Opens the file selection drawer
-- **Collection**, **Model Variant**, **Source File**, **Target XML**: Select the document and the XML version to edit
+- **Collection**, **Model Variant**, **Source File**, **Target XML**: Select the document and the XML version to edit. **Model Variant** lists the variants of the documents under the name of the extraction engine that produces them. Variants are shown by the label their engine gives them; hover over the <sl-icon name="info-circle"></sl-icon> icon of a variant to see its description and its id. Administrators can limit the variants listed with the settings [`variant-filter.include` and `variant-filter.exclude`](app-config.md#variant-filterinclude-and-variant-filterexclude)
+
+  ![The open Model Variant menu: All and None, then the group GROBID Extraction with Document segmentation, Full text, Header and References, each with an information icon, and the group Other with a variant of an engine that is not installed. The tooltip of Document segmentation describes the GROBID model segmentation and shows the variant id](../images/interface-overview-variant-menu.png)
+
+  *The Model Variant menu, with the variants grouped by extraction engine and the description of a variant.*
 - <sl-icon name="x-circle-fill"></sl-icon> in **Source File** and **Target XML**: Close the document without opening another one. In **Source File** it closes the PDF and the XML version, in **Target XML** only the XML version. Closing a version releases its lock, so that others can edit it
 - **Compare with version**: Select a version for side-by-side comparison
 
@@ -93,9 +97,14 @@ The toolbar is organized into logical sections. The application itself provides 
 - <sl-icon name="filetype-pdf"></sl-icon> **Extract New**: Upload a new PDF and extract data
 - <sl-icon name="clipboard2-plus"></sl-icon> **Extract Current**: Extract from the current PDF into a new XML version
 
-### Tools and User Menu
+### Tools, Admin and User Menu
 
-- <sl-icon name="tools"></sl-icon> **Tools**: Menu with further tools; plugins add their entries here
+The **Tools** group has one menu per kind of task. Core functions and plugins add their entries to the menu and section that fits the task; a menu without entries is not shown.
+
+- <sl-icon name="stars"></sl-icon> **AI tools**: everything that uses a language model: the model in use (section **Model**), the LLM Reviewer and automatic annotation (**Annotation**), and finding and correcting OCR errors (**OCR**)
+- <sl-icon name="tools"></sl-icon> **Tools**: document rules, writing text corrections to the PDF, GROBID training data and feature file, schema generation, synchronization
+- <sl-icon name="graph-up-arrow"></sl-icon> **Reports**: views of the open document (annotation history, inter-annotator agreement) and of the collections (annotation progress, coverage, edit history)
+- <sl-icon name="shield-lock"></sl-icon> **Admin**: the administration tools, only shown to administrators (see [Admin Guide](admin-guide.md))
 - <sl-icon name="person"></sl-icon> **User menu**: Account settings and logout
 
 ### Added by Plugins

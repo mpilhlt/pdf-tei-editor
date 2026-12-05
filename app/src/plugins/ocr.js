@@ -23,7 +23,7 @@ import { JobCancelledError, JobFailedError } from '../modules/job-client.js'
 await registerTemplate('ocr-dialog', 'ocr-dialog.html')
 
 /** Where the user finds the standalone correction (see ocr-correction.js) */
-export const CORRECTION_MENU_PATH = 'Tools > OCR > Correct OCR errors in PDF without review (LLM)'
+export const CORRECTION_MENU_PATH = 'AI tools > OCR > Correct OCR errors in PDF without review'
 
 /**
  * Parameters of an OCR run
@@ -235,8 +235,8 @@ class OcrPlugin extends Plugin {
       llm.title = ''
       llm.setAttribute('help-text', `Uses ${inference.getModelLabel(model.providerId, model.modelId)} to correct misread words, mainly footnote numbers, on pages that look poor. Changes the text without review; every correction is listed afterwards. Costs about one LLM call per two such pages.`)
     } else {
-      llm.title = 'Select a default model in Tools > Inference first.'
-      llm.setAttribute('help-text', 'Select a default model in Tools > Inference first.')
+      llm.title = 'Select a default model under AI tools > Model first.'
+      llm.setAttribute('help-text', 'Select a default model under AI tools > Model first.')
     }
 
     const optionsContainer = dialogUi.engineOptions
@@ -362,7 +362,7 @@ class OcrPlugin extends Plugin {
   async correct(stableId, { signal } = {}) {
     const model = this.getDependency('inference-settings').getDefaultModel()
     if (!model) {
-      throw new Error('No default model configured. Set one via Tools > Inference > Default Model.')
+      throw new Error('No default model configured. Choose one under AI tools > Model.')
     }
     this.getDependency('logger').info(`Correcting the OCR errors of ${stableId} with ${model.providerId}/${model.modelId}`)
     const client = this.#client

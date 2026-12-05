@@ -614,15 +614,23 @@
  * @property {Array<string>} input - Supported input types (e.g., ['pdf'], ['xml'])
  * @property {Array<string>} output - Supported output types (e.g., ['xml'])
  * @property {boolean} available - Whether the extractor is currently available
- * @property {boolean=} uses_inference_model - Whether the extractor runs on the LLM model chosen under Tools > Default Model; the client then sends it as the provider_id/model_id options
+ * @property {boolean=} uses_inference_model - Whether the extractor runs on the LLM model chosen under AI tools > Model; the client then sends it as the provider_id/model_id options
  * @property {Object<string, any>=} options - Configuration options supported by the extractor
  * @property {Array<string>=} variants - List of supported variant identifiers
+ * @property {Object<string, VariantInfo>=} variantInfo - Display metadata of the variants, keyed by variant_id; variants without an entry are shown by their id
  * @property {Object<string, any>=} navigation_xpath - XPath expressions for navigation, keyed by variant_id
  * @property {Array<AnnotationGuideInfo>=} annotationGuides - Annotation guide URLs for each variant
  * @property {Object<string, any>=} annotationTags - Annotation tag definitions keyed by variant_id
  * @property {Object<string, any>=} annotationTagsCutoff - Per-variant count of top-level menu items; tags beyond this go in 'More...' submenu
  * @property {Object<string, string>=} reviewUnits - Per-variant path of the review units below TEI/text for unit review mode, keyed by variant_id; `pages` for the page units of zone documents
  * @property {Object<string, Array<ZoneLabelDef>>=} zoneLabels - Per-variant zone labels of zone documents (the children of `<text>` partition the text), keyed by variant_id
+ */
+
+/**
+ * @typedef {Object} VariantInfo
+ * @property {string} label - Human-readable label of the variant, shown in the Model Variant menu
+ * @property {string=} description - Longer description, shown as tooltip
+ * @property {string=} icon - Name of a Shoelace/Bootstrap icon shown before the label
  */
 
 /**
@@ -1174,6 +1182,13 @@
  * @property {boolean} available - False if the file was deleted or the user can no longer view it
  * @property {string} created_at
  * @property {string} updated_at
+ */
+
+/**
+ * A preference of the current user (`/api/v1/users/me/preferences/{key}`).
+ * @typedef {Object} UserPreferenceResponse
+ * @property {string} key - Namespaced key, e.g. `inference-settings.favorites`
+ * @property {any} value - The stored JSON value, or null if the preference is not set
  */
 
 /**
@@ -3225,6 +3240,40 @@ export class ApiClientV1 {
    */
   async bookmarksDelete(bookmarkId) {
     const endpoint = `/bookmarks/${encodeURIComponent(bookmarkId)}`
+    return this.callApi(endpoint, 'DELETE');
+  }
+
+  /**
+   * A preference of the current user; `value` is null if it is not set.
+   *
+   * @param {string} key - Namespaced key, e.g. `inference-settings.favorites`
+   * @returns {Promise<UserPreferenceResponse>}
+   */
+  async userPreferencesGet(key) {
+    const endpoint = `/users/me/preferences/${encodeURIComponent(key)}`
+    return this.callApi(endpoint, 'GET');
+  }
+
+  /**
+   * Sets a preference of the current user (a JSON value of at most 16 KB); null deletes it.
+   *
+   * @param {string} key - Namespaced key, e.g. `inference-settings.favorites`
+   * @param {{value: any}} requestBody
+   * @returns {Promise<UserPreferenceResponse>}
+   */
+  async userPreferencesSet(key, requestBody) {
+    const endpoint = `/users/me/preferences/${encodeURIComponent(key)}`
+    return this.callApi(endpoint, 'PUT', requestBody);
+  }
+
+  /**
+   * Deletes a preference of the current user.
+   *
+   * @param {string} key - Namespaced key, e.g. `inference-settings.favorites`
+   * @returns {Promise<UserPreferenceResponse>}
+   */
+  async userPreferencesDelete(key) {
+    const endpoint = `/users/me/preferences/${encodeURIComponent(key)}`
     return this.callApi(endpoint, 'DELETE');
   }
 

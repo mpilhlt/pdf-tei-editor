@@ -152,6 +152,14 @@ async def lifespan(app: FastAPI):
     from .lib.bookmarks.store import register_bookmark_hooks
     register_bookmark_hooks()
 
+    # LLM inference usage: retention config key, deletion of expired records
+    try:
+        from .lib.llm.usage_store import get_usage_store, register_usage_config
+        register_usage_config()
+        get_usage_store(settings.db_dir).prune_expired()
+    except Exception as e:
+        logger.error(f"Could not initialize the inference usage store: {e}")
+
     # Message index: re-index files on save and delete; build it once when it does not exist yet
     from .lib.messages.service import get_message_store, message_index_exists, rebuild_index, register_message_hooks
     message_index_existed = message_index_exists(settings.db_dir)
@@ -308,6 +316,7 @@ from .routers import (
     projects,
     messages,
     bookmarks,
+    user_preferences,
     navigation_xpath,
     manual,
     annotation_guides,
@@ -327,6 +336,7 @@ api_v1.include_router(auth.router)
 api_v1.include_router(access_tokens.router)  # Personal access tokens (/auth/tokens)
 api_v1.include_router(config.router)
 api_v1.include_router(collections.router)
+api_v1.include_router(user_preferences.router)  # Preferences of the current user (before users: /users/me/...)
 api_v1.include_router(users.router)
 api_v1.include_router(projects.router)
 api_v1.include_router(groups.router)

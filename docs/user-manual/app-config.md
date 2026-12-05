@@ -1,6 +1,6 @@
 # Application configuration
 
-The configuration editor is only accessible to administrator roles and can be opened via the left "Tools" dropdown menu, under the menu item "Configuration Editor".
+The configuration editor is only accessible to administrator roles and is opened with the menu item "Configuration Editor" of the Admin menu.
 
 ![The configuration editor dialog with a search field and a table of configuration keys, their descriptions, values and edit buttons](../images/config-editor.png)
 
@@ -81,3 +81,27 @@ Controls how the **document ID** (`doc_id`) is derived when a new PDF is uploade
 ```
 
 **Frontend note:** To use `collection` mode, the upload call must pass the target `collection_id` as a form field alongside the file. Without it, the mode silently falls back to `doi`.
+
+### `llm.usage.retention-days`
+
+Number of days for which the records of [inference usage](inference-usage.md) (requests, tokens and rate limits of language models) are kept. Older records are deleted at startup and once a day while the server runs. `0` keeps all records. Default: `730`. The environment variable `LLM_USAGE_RETENTION_DAYS` sets the initial value.
+
+### `variant-filter.include` and `variant-filter.exclude`
+
+Limit the variants listed in the **Model Variant** selectbox of the toolbar and in the **Variant** selectbox of the file selection drawer. Both settings take a comma-separated list of regular expressions in double quotes, matched against the variant id (for example `grobid.training.segmentation`), not its label. A pattern matches if it occurs anywhere in the id; use `^` and `$` to match the whole id. A value without double quotes is one single pattern.
+
+| Setting | Effect |
+| --- | --- |
+| `variant-filter.include` | If not empty, only variants matching at least one pattern are listed. |
+| `variant-filter.exclude` | Variants matching at least one pattern are not listed, even if they match an include pattern. |
+
+Both are empty by default, so all variants are listed. The settings only change which variants can be chosen in the selectboxes; documents of hidden variants are still shown when **All** is selected. Invalid patterns are ignored and reported in the browser console. Changes take effect after the page is reloaded.
+
+**Example** — list only the GROBID training variants, but not the one for references:
+
+```json
+"variant-filter.include": "\"^grobid\\.training\\.\"",
+"variant-filter.exclude": "\"references\""
+```
+
+In the Configuration Editor, enter the value without the JSON escaping: `"^grobid\.training\."`.

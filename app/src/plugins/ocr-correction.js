@@ -1,5 +1,5 @@
 /**
- * Tools action "Correct OCR errors in PDF without review (LLM)": lets the default language model correct the OCR
+ * AI tools action "Correct OCR errors in PDF without review": lets the default language model correct the OCR
  * errors of the text layer of the open PDF, without running text recognition again. This is the
  * correction pass of text recognition on its own, e.g. to run it again after it was cancelled.
  *
@@ -18,7 +18,7 @@ import { loadWhenFinished } from '../modules/background-result.js'
 import { OcrCancelledError } from './ocr.js'
 
 /** Tooltip of the menu item */
-const TOOLTIP = 'The language model corrects the text layer of the PDF directly, without a review. To review the corrections first, use "Find OCR errors (LLM)".'
+const TOOLTIP = 'The language model corrects the text layer of the PDF directly, without a review. To review the corrections first, use "Find OCR errors".'
 
 /** Added to the tooltip when no PDF is open */
 const NO_PDF_MESSAGE = 'Requires an open PDF.'
@@ -46,7 +46,7 @@ class OcrCorrectionPlugin extends Plugin {
 
   async start() {
     const item = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'))
-    item.textContent = 'Correct OCR errors in PDF without review (LLM)'
+    item.textContent = 'Correct OCR errors in PDF without review'
     item.addEventListener('click', () => {
       this.run().catch(error => this.#fail(error))
     })
@@ -81,7 +81,7 @@ class OcrCorrectionPlugin extends Plugin {
     const inferenceSettings = this.getDependency('inference-settings')
     const model = inferenceSettings.getDefaultModel()
     if (!model) {
-      notify('No default model configured. Set one via Tools > Inference > Default Model.', 'warning', 'exclamation-triangle')
+      notify('No default model configured. Choose one under AI tools > Model.', 'warning', 'exclamation-triangle')
       return
     }
     const label = inferenceSettings.getModelLabel(model.providerId, model.modelId)

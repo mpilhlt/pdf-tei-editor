@@ -36,7 +36,7 @@ from fastapi_app.lib.core.dependencies import get_db, get_file_storage
 from fastapi_app.lib.core.locking import LOCAL_LOCK_PREFIX, acquire_lock, release_lock
 from fastapi_app.lib.jobs import get_job_manager, job_type, job_user, register_client_type
 from fastapi_app.lib.jobs.hooks import job_lock_holder
-from fastapi_app.lib.llm import LLMProvider, LLMProviderRegistry
+from fastapi_app.lib.llm import LLMProvider, LLMProviderRegistry, inference_context
 from fastapi_app.lib.llm.http_errors import llm_http_error
 from fastapi_app.lib.llm.model_access import check_model_access
 from fastapi_app.lib.models import FileMetadata, FileUpdate
@@ -571,7 +571,7 @@ async def recognize_for_job(ctx: JobContext, params: OcrJobParams, user: dict[st
         OcrJobError: if the PDF is gone, the parameters are invalid or the engine fails
         JobCancelled: if the job was cancelled before the OCR result was stored
     """
-    with _job_errors("Text recognition failed"):
+    with _job_errors("Text recognition failed"), inference_context(stable_id=params.stable_id, feature="ocr-correction"):
         return await _recognize(ctx, params, user)
 
 
@@ -702,7 +702,7 @@ async def correct_for_job(ctx: JobContext, params: OcrLlmCorrectionJobParams, us
         OcrJobError: if the PDF is gone or the provider or the model cannot be used
         JobCancelled: if the job was cancelled; the PDF is unchanged
     """
-    with _job_errors("The correction failed"):
+    with _job_errors("The correction failed"), inference_context(stable_id=params.stable_id, feature="ocr-correction"):
         return await _correct_stored_pdf(ctx, params, user)
 
 

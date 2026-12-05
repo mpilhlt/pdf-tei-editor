@@ -8,6 +8,7 @@
  * @import { SlSelect } from '../ui.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { PanelContribution } from '../modules/panels/base-panel.js'
+ * @import { ExtractorInfo } from '../modules/api-client-v1.js'
  */
 import { SlOption, SlDivider } from '../ui.js'
 import { registerTemplate, createFromTemplate, createHtmlElements } from '../modules/ui-system.js'
@@ -16,6 +17,7 @@ import ep from '../extension-points.js'
 import { groupFilesByCollection, getCollectionName, pickDocumentCollection, findFileBySourceId, documentHasPdf } from '../modules/file-data-utils.js'
 import { getActiveProjects, getArchivedCollectionIds, compareCollectionNames } from '../modules/collection-utils.js'
 import { filterFileData, getFileIdentifier, getSelectedFileVersions, appendVersionOptions } from '../modules/version-options.js'
+import { groupVariants, appendVariantOptions, filterVariants, getVariantFilter } from '../modules/variant-options.js'
 
 // Register templates
 await registerTemplate('file-selection', 'file-selection.html');
@@ -25,7 +27,7 @@ class FileSelectionPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'file-selection',
-      deps: ['logger', 'dialog', 'filedata']
+      deps: ['logger', 'dialog', 'filedata', 'client', 'config']
     });
   }
 
@@ -88,6 +90,7 @@ class FileSelectionPlugin extends Plugin {
 
   get #logger() { return this.getDependency('logger') }
   get #dialog() { return this.getDependency('dialog') }
+  get #client() { return this.getDependency('client') }
 
   // Own toolbar elements — set during install()
   /** @type {import('../ui.js').SlSelect} */ #pdf
@@ -98,6 +101,8 @@ class FileSelectionPlugin extends Plugin {
   // Private state
   /** @type {Set<string>} */
   #variants;
+  /** @type {Promise<ExtractorInfo[]>|null} The extractor list, for the labels and groups of the variants */
+  #extractorList = null;
   #collections;
   /** @type {Promise<void>|null} The running population of the selectboxes, if any */
   #populateRun = null;
@@ -349,9 +354,35 @@ class FileSelectionPlugin extends Plugin {
     this.#collection.value = state.collectionFilter || "";
   }
 
-  /** @param {ApplicationState} state */
+  /**
+   * Returns the extractor list, fetched once. If it cannot be fetched, the variants are shown
+   * by their ids without groups, and the next population tries again.
+   * @returns {Promise<ExtractorInfo[]>}
+   */
+  async #getExtractors() {
+    this.#extractorList ??= this.#client.getExtractorList()
+    try {
+      return await this.#extractorList
+    } catch (error) {
+      this.#extractorList = null
+      this.#logger.warn(`Cannot load the extractor list for the variant labels: ${String(error)}`)
+      return []
+    }
+  }
+
+  /**
+   * Populates the "Model Variant" selectbox with "All", "None" and the variants of the loaded
+   * files, grouped by extractor and labelled as the extractors declare (see variant-options.js).
+   * The config keys `variant-filter.include` and `variant-filter.exclude` limit the variants shown.
+   * @param {ApplicationState} state
+   */
   async #populateVariantSelectbox(state) {
     if (!state.fileData) throw new Error("fileData hasn't been loaded yet");
+    const [extractors, filter] = await Promise.all([
+      this.#getExtractors(),
+      getVariantFilter(this.getDependency('config'), (pattern, error) =>
+        this.#logger.warn(`Invalid variant filter pattern "${pattern}": ${String(error)}`))
+    ]);
 
     this.#variant.innerHTML = "";
     this.#variants = new Set();
@@ -377,14 +408,7 @@ class FileSelectionPlugin extends Plugin {
     noneOption.size = "small";
     this.#variant.appendChild(noneOption);
 
-    [...this.#variants].sort().forEach(variant => {
-      const option = new SlOption();
-      option.value = variant;
-      option.textContent = variant;
-      // @ts-ignore
-      option.size = "small";
-      this.#variant.appendChild(option);
-    });
+    appendVariantOptions(this.#variant, groupVariants(filterVariants(this.#variants, filter.include, filter.exclude), extractors));
 
     this.#variant.value = state.variant || "";
   }

@@ -82,7 +82,7 @@ test.describe('Admin job list', () => {
     try {
       await navigateAndLogin(page, ANNOTATOR.username, ANNOTATOR.password);
       const item = page.locator('sl-menu-item[name="jobsAdminMenuItem"]');
-      await expect(item).toHaveCount(1);
+      // hidden, or not in the page at all when the Admin menu has no visible entry
       await expect(item).toBeHidden();
     } finally {
       stopErrorMonitoring();

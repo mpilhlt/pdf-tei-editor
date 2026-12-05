@@ -161,6 +161,38 @@ sl-input::part(form-control-label) {
   font-weight: var(--sl-font-weight-normal);
 }
 
+/* Extractor group headers in the Model Variant selectbox (variant-options.js) */
+sl-select small.variant-group-header {
+  display: block;
+  font-size: var(--sl-font-size-x-small);
+  font-weight: var(--sl-font-weight-semibold);
+  color: var(--sl-color-neutral-500);
+  padding: var(--sl-spacing-2x-small) var(--sl-spacing-small);
+}
+
+/* Information icon of a variant option and its tooltip (variant-options.js) */
+sl-select sl-tooltip.variant-info sl-icon {
+  color: var(--sl-color-neutral-500);
+  font-size: var(--sl-font-size-small);
+  margin-left: var(--sl-spacing-x-small);
+}
+
+sl-select sl-option[aria-selected="true"] sl-tooltip.variant-info sl-icon,
+sl-select sl-option[current] sl-tooltip.variant-info sl-icon {
+  color: inherit;
+}
+
+sl-tooltip.variant-info::part(body) {
+  max-width: 320px;
+}
+
+sl-tooltip.variant-info .variant-info-id {
+  display: block;
+  margin-top: var(--sl-spacing-2x-small);
+  opacity: 0.75;
+  font-size: var(--sl-font-size-x-small);
+}
+
 /* Loading state for file selection selectboxes */
 sl-select.loading::part(combobox) {
   opacity: 0.6;
@@ -411,8 +443,35 @@ sl-menu-item::part(label) {
 
 /* Inference model submenu: the admin-only copy button must not make the rows taller
    (sl-icon-button's default padding would, see inference-settings.js) */
-sl-icon-button.inference-copy-model-id::part(base) {
+sl-icon-button.inference-copy-model-id::part(base),
+sl-icon-button.inference-favorite-toggle::part(base) {
   padding: 0;
+}
+
+/* Inference model submenu favorites (see inference-settings.js): the outline star of a model that
+   is not a favorite only shows while its row is hovered or focused; a favorite's filled star always
+   shows. Favorites the provider list no longer contains are greyed out. */
+sl-icon-button.inference-favorite-toggle {
+  font-size: var(--sl-font-size-small);
+}
+sl-icon-button.inference-favorite-toggle:not(.is-favorite) {
+  opacity: 0;
+}
+sl-menu-item:hover > sl-icon-button.inference-favorite-toggle,
+sl-menu-item:focus-visible > sl-icon-button.inference-favorite-toggle,
+sl-menu-item:focus-within > sl-icon-button.inference-favorite-toggle {
+  opacity: 1;
+}
+sl-icon-button.inference-favorite-toggle.is-favorite::part(base) {
+  color: var(--sl-color-amber-600);
+}
+.inference-favorite-provider {
+  margin: 0 0.75em 0 0.5em;
+  color: var(--sl-color-neutral-500);
+  font-size: smaller;
+}
+sl-menu-item.inference-favorite-unavailable::part(label) {
+  color: var(--sl-color-neutral-400);
 }
 
 /* "Target XML" and "Compare with version" menus: superseded ancestors of a lineage are connected
@@ -565,9 +624,11 @@ sl-tree-item sl-icon[slot="prefix"] {
   margin-right: 0.5rem;
 }
 
-/* Tools menu category label styling (applies to both native and backend-plugins menus) */
+/* Section labels of the toolbar's task menus (tools plugin) */
+sl-menu[name="aiMenu"] small,
 sl-menu[name="toolsMenu"] small,
-sl-menu[name="pluginsMenu"] small {
+sl-menu[name="reportsMenu"] small,
+sl-menu[name="adminMenu"] small {
   display: block;
   padding: 0.5rem 1rem 0.25rem;
   color: var(--sl-color-neutral-500);

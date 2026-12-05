@@ -100,6 +100,13 @@ class ZoneLabelDef(BaseModel):
     attributes: Dict[str, str] = Field(default_factory=dict, description="Attributes of the zone element, e.g. {'place': 'headnote'}")
 
 
+class VariantInfo(BaseModel):
+    """Display metadata of a variant, shown in the Model Variant menu."""
+    label: str = Field(..., description="Human-readable label of the variant, e.g. 'Document segmentation'")
+    description: Optional[str] = Field(None, description="Longer description of the variant, shown as tooltip")
+    icon: Optional[str] = Field(None, description="Name of a Shoelace/Bootstrap icon shown before the label")
+
+
 class ExtractorInfo(BaseModel):
     """Information about an available extractor."""
     id: str = Field(
@@ -128,7 +135,7 @@ class ExtractorInfo(BaseModel):
     )
     uses_inference_model: bool = Field(
         False,
-        description="Whether the extractor runs on the LLM model chosen under Tools > Default Model; the client then sends it as the provider_id/model_id options"
+        description="Whether the extractor runs on the LLM model chosen under AI tools > Model; the client then sends it as the provider_id/model_id options"
     )
     options: Optional[Dict[str, Any]] = Field(
         None,
@@ -137,6 +144,10 @@ class ExtractorInfo(BaseModel):
     variants: Optional[List[str]] = Field(
         None,
         description="List of supported variant identifiers"
+    )
+    variantInfo: Dict[str, VariantInfo] = Field(
+        default_factory=dict,
+        description="Display metadata of the variants (label, description, icon), keyed by variant_id; variants without an entry are shown by their id"
     )
     navigation_xpath: Optional[Dict[str, Any]] = Field(
         None,

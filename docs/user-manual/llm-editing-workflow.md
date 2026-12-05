@@ -4,7 +4,7 @@ A language model can help you annotate a document and correct the errors of text
 
 You need:
 
-- a default model, which you set under **Tools > Inference > Default Model** (see [Choosing a Language Model](language-models.md)),
+- a default model, which you set under **AI tools > Model** (see [Choosing a Language Model](language-models.md)),
 - for the annotation review: the [LLM Reviewer](https://github.com/mpilhlt/pte-plugins/blob/main/plugins/annotation-review/README.md) plugin and a document that links to machine-readable annotation rules,
 - for the OCR correction: a document with a page layout, such as a GROBID segmentation document (`grobid.training.segmentation`),
 - for writing corrections into the PDF: the reviewer role, and a version of the document that you can edit.
@@ -15,11 +15,11 @@ Choose the unit to work in with the node navigation in the statusbar of the XML 
 
 ## 2. Annotate the unit
 
-Annotate the unit by hand first, or click **Annotation auto-review** right away: the model checks the annotations of the unit against the annotation rules. Its suggestions appear in the **Diagnostics** drawer and as highlights in the editor. Check each one against the PDF and the annotation guide, then take it over with **Propose fix** or **Apply fix**, or dismiss it (see [Diagnostics drawer](editing-workflow.md#diagnostics-drawer)). The review of the focused unit starts without asking; **Tools > Review document annotations** reviews the whole document and asks for confirmation first.
+Annotate the unit by hand first, or click **Annotation auto-review** right away: the model checks the annotations of the unit against the annotation rules. Its suggestions appear in the **Diagnostics** drawer and as highlights in the editor. Check each one against the PDF and the annotation guide, then take it over with **Propose fix** or **Apply fix**, or dismiss it (see [Diagnostics drawer](editing-workflow.md#diagnostics-drawer)). The review of the focused unit starts without asking; **AI tools > Review document annotations** reviews the whole document and asks for confirmation first.
 
 ## 3. Correct the OCR errors of the unit
 
-If you spot errors of the text recognition, such as misread letters or garbled footnote numbers, click **OCR auto-corrections**. The model looks for OCR errors on the pages of the unit, and its suggestions appear in the Diagnostics drawer. The review starts right away; only **Tools > OCR > Find OCR errors (LLM)**, which reviews the whole document, asks for confirmation. Each suggestion shows the old and the new text and why the model thinks it is an error. Accept the suggestions you agree with and dismiss the others. You can also correct words by hand.
+If you spot errors of the text recognition, such as misread letters or garbled footnote numbers, click **OCR auto-corrections**. The model looks for OCR errors on the pages of the unit, and its suggestions appear in the Diagnostics drawer. The review starts right away; only **AI tools > OCR > Find OCR errors**, which reviews the whole document, asks for confirmation. Each suggestion shows the old and the new text and why the model thinks it is an error. Accept the suggestions you agree with and dismiss the others. You can also correct words by hand.
 
 If the model does not answer for a page in time, the review tries it again, then goes on with the next pages. When it ends, a notification names the pages that could not be reviewed. To try again, click **OCR auto-corrections** on a unit on one of these pages.
 
@@ -55,7 +55,7 @@ If you change the text of a GROBID document, for example to correct an OCR error
 
 Since their fix reverts your change, these entries are never checked automatically, and **Select all** leaves them out: **Apply** in the footer of the drawer applies the fixes of other entries, such as OCR corrections suggested by the model, without undoing your corrections. To revert all changes at once, check the box in the heading of the section, which checks all its entries and unchecks all other entries, and click **Apply**. Entries you dismiss stay hidden until you load another document or change the text they cover.
 
-After the corrections were written into the PDF with **Tools > OCR > Write text corrections to PDF**, the new version matches the corrected PDF. The previous version stays attached to the PDF it was made from and is read-only: its drawer lists the differences from that PDF for reference, without **Revert to PDF text**, **Write to PDF**, **Apply** and **Dismiss**.
+After the corrections were written into the PDF with **Tools > PDF text layer > Write text corrections to PDF**, the new version matches the corrected PDF. The previous version stays attached to the PDF it was made from and is read-only: its drawer lists the differences from that PDF for reference, without **Revert to PDF text**, **Write to PDF**, **Apply** and **Dismiss**.
 
 ![The Diagnostics drawer of a read-only version: "Read-only" in its header, the section "Differences from the PDF" with the help text "The text differs from the PDF this version is attached to." and the entries 'Sync: unexpected token', each followed by the token in a box, without buttons; the footer has only "Select all"](../images/sync-read-only.png)
 
@@ -63,14 +63,14 @@ After the corrections were written into the PDF with **Tools > OCR > Write text 
 
 If you have the reviewer role, the editor asks whether to write intended changes into the PDF, about two seconds after the edit:
 
-![The dialog "Synchronize text changes?" over the editor. It says that the text of the document was changed and that, if the changes are intentional, the PDF text layer and the GROBID training data need to be updated to match, and that unintended changes are undone with "Revert to PDF text" in the diagnostics panel, followed by a "Show changes" link. Below is the checkbox "Don't ask again for this document. I will run Tools › OCR › Write text corrections to PDF myself." and the buttons "Not now" and "Synchronize". The Diagnostics drawer on the left lists the entries 'Sync: unexpected token SYNC9' and 'Sync: unexpected token SYNC2', with the tokens in boxes, in the section "Differences from the PDF", each with a "Revert to PDF text" button](../images/sync-prompt-dialog.png)
+![The dialog "Synchronize text changes?" over the editor. It says that the text of the document was changed and that, if the changes are intentional, the PDF text layer and the GROBID training data need to be updated to match, and that unintended changes are undone with "Revert to PDF text" in the diagnostics panel, followed by a "Show changes" link. Below is the checkbox "Don't ask again for this document. I will run Tools › PDF text layer › Write text corrections to PDF myself." and the buttons "Not now" and "Synchronize". The Diagnostics drawer on the left lists the entries 'Sync: unexpected token SYNC9' and 'Sync: unexpected token SYNC2', with the tokens in boxes, in the section "Differences from the PDF", each with a "Revert to PDF text" button](../images/sync-prompt-dialog.png)
 
 *The prompt after a change of the text*
 
 - **Synchronize** writes the text corrections of the pages with the new differences into the PDF, like the button "Write text corrections to PDF" of a unit (see [step 4](#4-write-the-corrections-into-the-pdf)): without a new version, and with a dialog only if some changes cannot be written.
 - **Show changes** lists only the `Sync:` entries in the Diagnostics drawer, where you can undo unintended changes with **Revert to PDF text**. The **Sync changes** button in the header of the drawer lists all entries again.
 - **Not now** closes the prompt. It asks again only for differences it has not asked about yet.
-- **Don't ask again for this document** turns the prompt off for this document in this browser. Write the corrections with **Tools > OCR > Write text corrections to PDF** when you are done.
+- **Don't ask again for this document** turns the prompt off for this document in this browser. Write the corrections with **Tools > PDF text layer > Write text corrections to PDF** when you are done.
 
 If a document already differs from the PDF when you open it, for example because corrections were saved without writing them into the PDF, the editor asks once, before your first edit: "The text of this document differs from the PDF in … places". The choices are the same. It asks again for this version only after the browser page is reloaded.
 
@@ -84,4 +84,4 @@ On pages whose corrections were written page by page, GROBID's training data sti
 
 ## When the whole document is done
 
-Writing the corrections page by page does not update the data that the extraction service keeps for the PDF, such as GROBID's feature file of the PDF, since that takes a minute or longer for the whole PDF; the page layout of the document stays correct, since the corrections do not move the words. When you have finished the document, choose **Tools > OCR > Write text corrections to PDF**. It writes the corrections that are left, updates the document for the corrected PDF, and creates a new version labelled "Corrected text layer", also when all corrections were already written page by page. The dialog asks for confirmation and says what will be done.
+Writing the corrections page by page does not update the data that the extraction service keeps for the PDF, such as GROBID's feature file of the PDF, since that takes a minute or longer for the whole PDF; the page layout of the document stays correct, since the corrections do not move the words. When you have finished the document, choose **Tools > PDF text layer > Write text corrections to PDF**. It writes the corrections that are left, updates the document for the corrected PDF, and creates a new version labelled "Corrected text layer", also when all corrections were already written page by page. The dialog asks for confirmation and says what will be done.

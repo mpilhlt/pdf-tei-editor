@@ -239,7 +239,7 @@ npm run manage-remote -- maintenance reload
 
 ### Garbage Collection
 
-`maintenance gc` runs the same cleanup as **Tools > Administration > Garbage Collection**. Each task reports what it deleted:
+`maintenance gc` runs the same cleanup as **Admin > Garbage Collection**. Each task reports what it deleted:
 
 | Task id | What it cleans up |
 | --- | --- |
@@ -252,6 +252,7 @@ npm run manage-remote -- maintenance reload
 | `orphaned-xml` | TEI files whose document has no PDF |
 | `message-index` | Stale rows of the [messages](messages.md) index |
 | `bookmarks` | [Bookmarks](bookmarks.md) of deleted files and removed users that are left over, e.g. after files were deleted by synchronization |
+| `user-preferences` | Preferences of removed users, e.g. their [favorite models](language-models.md#favorite-models) |
 | `schema-cache`, `annotation-rules-cache`, `tmp` | Caches and temporary files |
 | `plugin:<id>` | Reproducible data of a plugin (not run with `--dry-run`) |
 

@@ -34,7 +34,7 @@ import { loadWhenFinished } from '../modules/background-result.js'
  * @property {string} name - Display name for the extractor
  * @property {string[]} input - Supported input types (e.g., ['pdf'])
  * @property {string[]} output - Supported output types (e.g., ['tei-document'])
- * @property {boolean} [uses_inference_model] - Whether the extractor runs on the model chosen under Tools > Default Model
+ * @property {boolean} [uses_inference_model] - Whether the extractor runs on the model chosen under AI tools > Model
  * @property {Record<string, ExtractorOption>} [options] - Configuration options for the extractor
  */
 
@@ -609,7 +609,7 @@ class ExtractionPlugin extends Plugin {
         readonly: true,
         value: model ? inferenceSettings.getModelLabel(model.providerId, model.modelId) : 'Server default'
       })
-      input.setAttribute('help-text', 'Change under Tools > Default Model')
+      input.setAttribute('help-text', 'Change under AI tools > Model')
       return input
     }
 

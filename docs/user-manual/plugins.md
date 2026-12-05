@@ -6,15 +6,15 @@ Much of what the PDF-TEI Editor can do is provided by plugins: extractors such a
 
 Plugins add their functions to the existing parts of the interface:
 
-- entries in the <sl-icon name="tools"></sl-icon> **Tools** menu, grouped in sections,
+- entries in the menus of the **Tools** group (<sl-icon name="stars"></sl-icon> AI tools, <sl-icon name="tools"></sl-icon> Tools, <sl-icon name="graph-up-arrow"></sl-icon> Reports) and in the <sl-icon name="shield-lock"></sl-icon> **Admin** menu, in the section that fits their task,
 - buttons in the toolbar (see [Added by Plugins](interface-overview.md#added-by-plugins)) and in the XML editor toolbar,
 - extractors and their options in the extraction dialog (see [Extraction Workflow](extraction-workflow.md)),
 - entries in the context menu of the XML editor, such as **Bookmark…** and **Comment…** (see [Editing Workflow](editing-workflow.md)),
-- models under **Tools** > **Inference** > **Default Model**, registered by the LLM provider plugins (see [Choosing a language model](language-models.md)).
+- models under **AI tools** > **Model**, registered by the LLM provider plugins (see [Choosing a language model](language-models.md)).
 
-![The open Tools menu with the sections Administration, Inference, Document rules and Annotation; the Annotation section contains the entry Review document annotations](../images/admin-tools-menu.png)
+![The open AI tools menu with the sections Model, Annotation and OCR; the Annotation section contains the entry Review document annotations](../images/plugins-ai-tools-menu.png)
 
-*The Tools menu of an administrator. "Review document annotations" under Annotation is added by the LLM Reviewer plugin.*
+*The AI tools menu. "Review document annotations" under Annotation is added by the LLM Reviewer plugin.*
 
 Some plugins are only shown to users with a particular role, and some become available only after an administrator has configured them, for example with the URL of a server or an API key.
 
@@ -40,4 +40,4 @@ Plugins can also add pages to this manual. Tutorials are listed below and on the
 
 ## Which plugins are installed
 
-Administrators see the installed plugins, their status and a **README** button linking to each plugin's documentation in the [Plugin Manager](plugin-manager.md) (**Tools** > **Administration** > **Manage Plugins**). There they can switch plugins on or off and, if the operator allows it, install plugins from the plugin overview. If a function described in a plugin's documentation is missing in your installation, ask your administrator whether the plugin is installed and enabled.
+Administrators see the installed plugins, their status and a **README** button linking to each plugin's documentation in the [Plugin Manager](plugin-manager.md) (**Admin** > **Manage Plugins**). There they can switch plugins on or off and, if the operator allows it, install plugins from the plugin overview. If a function described in a plugin's documentation is missing in your installation, ask your administrator whether the plugin is installed and enabled.

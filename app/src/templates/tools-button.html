@@ -1,12 +1,28 @@
-<!-- Tools Button Group -->
+<!-- Tools Button Group: one split button per task menu. Plugins add their entries with the tools
+     plugin's addMenuItems(); a menu without visible entries is taken out of the group. -->
 <sl-button-group label="Tools" name="toolsGroup" style="display: none;">
-  <!-- Native split button for frontend/JS menu items; hidden until items are added -->
-  <sl-dropdown name="toolsDropdown" placement="bottom-end" style="display: none;">
-    <sl-button name="toolsBtn" size="small" slot="trigger" caret>
-      <sl-icon name="tools"></sl-icon>
-    </sl-button>
-    <sl-menu name="toolsMenu">
-      <!-- Populated dynamically by frontend plugins -->
-    </sl-menu>
-  </sl-dropdown>
+  <sl-tooltip content="AI tools">
+    <sl-dropdown name="aiDropdown" placement="bottom-end">
+      <sl-button name="aiBtn" size="small" slot="trigger" caret>
+        <sl-icon name="stars"></sl-icon>
+      </sl-button>
+      <sl-menu name="aiMenu"></sl-menu>
+    </sl-dropdown>
+  </sl-tooltip>
+  <sl-tooltip content="Tools">
+    <sl-dropdown name="toolsDropdown" placement="bottom-end">
+      <sl-button name="toolsBtn" size="small" slot="trigger" caret>
+        <sl-icon name="tools"></sl-icon>
+      </sl-button>
+      <sl-menu name="toolsMenu"></sl-menu>
+    </sl-dropdown>
+  </sl-tooltip>
+  <sl-tooltip content="Reports">
+    <sl-dropdown name="reportsDropdown" placement="bottom-end">
+      <sl-button name="reportsBtn" size="small" slot="trigger" caret>
+        <sl-icon name="graph-up-arrow"></sl-icon>
+      </sl-button>
+      <sl-menu name="reportsMenu"></sl-menu>
+    </sl-dropdown>
+  </sl-tooltip>
 </sl-button-group>

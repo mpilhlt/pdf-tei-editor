@@ -122,7 +122,7 @@ To expose an additional module, add a `@registerModule` tag to its file header a
 | `'client'` | `.apiClient` — typed API client for all `/api/v1/` endpoints |
 | `'config'` | `get(key, default)` |
 | `'xsl-viewer'` | `register(options)` |
-| `'tools'` | `addMenuItems(items, group)` |
+| `'tools'` | `addMenuItems(items, section)`: adds entries to the toolbar's task menus; the section key decides the menu (`SECTIONS` in `app/src/plugins/tools.js`, e.g. `inference`, `annotation`, `grobid`, `document`, `admin-system`) |
 | `'xmleditor'` | `getXmlTree()`, `showMergeView(xml)`, etc. |
 | `'unit-review'` | `getVariant()`, `getUnitPath()`, `findUnitElements(xmlDoc, unitPath)`, `getUnits()`, `setMarks(reviewer, marks)` |
 

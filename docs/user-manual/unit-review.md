@@ -103,7 +103,7 @@ The administrator sets the review mode in the configuration (`unit-review.mode`)
 
 ## LLM reviewer
 
-When review mode is on and you run **Review document annotations** (Tools menu, LLM Reviewer plugin) in a document you can edit, the model records its result as a reviewer of its own: the units of each reviewed part are marked OK, or not OK with the model's rationale as comment. By default the model's marks count as votes; with `unit-review.llm-vote` set to `false` they are only shown for units no person has reviewed yet.
+When review mode is on and you run **Review document annotations** (AI tools menu, LLM Reviewer plugin) in a document you can edit, the model records its result as a reviewer of its own: the units of each reviewed part are marked OK, or not OK with the model's rationale as comment. By default the model's marks count as votes; with `unit-review.llm-vote` set to `false` they are only shown for units no person has reviewed yet.
 
 In segmentation documents, the model is given whole pages, two at a time, as numbered lines with the zone of each line and hints on its layout (position on the page, font size, whether it repeats on other pages), and it answers which lines belong to another zone. Each answer is turned into a suggestion that moves the zone tags around the lines concerned, and the reviewed pages are marked. **Annotation auto-review** in focus mode on a zone reviews the pages the zone lies on.
 

@@ -29,7 +29,8 @@ npm run test:changed -- --names-only  # Output only test file names
 
 # Unit tests
 npm run test:unit:js          # JavaScript units
-npm run test:unit:fastapi     # Python units
+npm run test:unit:fastapi     # Python units (4 parallel processes)
+uv run python tests/unit-test-runner.py --jobs 4 tests/unit/fastapi  # same, any number of processes
 
 # API tests (local FastAPI server, no containers)
 npm run test:api              # All API tests
@@ -42,6 +43,11 @@ npm run test:e2e:headed       # Show browser
 npm run test:e2e:debug        # Step-through debugging
 npm run test:e2e:debug-failure # Capture debug artifacts on failure (headless)
 npm run test:e2e -- --grep "should upload"  # Filter by test name pattern
+npm run test:e2e -- --shard 2/4   # Second of four shards, split by file (as in CI)
+
+# Select suites of the smart runner (CI runs unit/API and the E2E shards in separate jobs)
+node tests/smart-test-runner.js --all --suites js,py,api
+node tests/smart-test-runner.js --all --suites e2e --shard 2/4
 
 # Cross-browser E2E tests (real browser engines, no login required)
 npm run test:e2e:xmleditor-browsers  # xmlTagSync tests in chromium, firefox, webkit
@@ -347,6 +353,8 @@ API tests use a two-phase fixture loading system:
 - **Purpose**: Test full workflows in browser
 - **Run**: `npm run test:e2e`
 - **Features**: Playwright, `window.ui` navigation, `testLog()` for state verification
+- **Login**: `performLogin()` / `navigateAndLogin()` (`tests/e2e/tests/helpers/login-helper.js`) return once the application marks itself ready (`data-app-ready` on `<body>`, set by `setAppReady()` in `app/src/modules/test-log.js` after startup and after a re-login, removed on logout). Use `waitForAppReady(page)` after other ways of logging in or reloading. Do not add fixed sleeps after a login.
+- **Independence**: CI runs the suite in 4 shards, split by file, each on its own server. Tests within a file run in order, but a spec file must not depend on another spec file having run before it. A test that creates versions of a fixture document must delete them, or the fixture stays frozen (read-only) for later spec files: take `listVersionIds(page)` before and call `deleteVersionsCreatedSince(page, before)` in `finally` (`tests/e2e/tests/helpers/version-cleanup.js`), which also deletes versions the application created during the test, copies first.
 
 #### Isolated Component Harness Tests
 
@@ -585,7 +593,7 @@ This enables smart test selection via `npm run test:changed`.
 
 ### Plugin API and E2E Tests in the Core Suites
 
-Tests that belong to a plugin live in the plugin's directory, never in `tests/`: core tests must pass with `fastapi_app/plugins/` emptied (CI job `core-without-plugins`), and `tests/unit/fastapi/test_core_plugin_independence.py` fails if anything outside the plugin directories imports a plugin, calls its routes or names its files. Core tests that need a plugin use the fixture plugins in `tests/fixtures/plugins/` (`test-plugin` with the mock extractor, `test-base-plugin` and `test-dependent-plugin` for dependency cascades), which the API and E2E environments load through `FASTAPI_PLUGIN_PATHS=tests/fixtures/plugins`.
+Tests that belong to a plugin live in the plugin's directory, never in `tests/`: core tests must pass with `fastapi_app/plugins/` emptied (CI jobs `core-unit-api` and `core-e2e`), and `tests/unit/fastapi/test_core_plugin_independence.py` fails if anything outside the plugin directories imports a plugin, calls its routes or names its files. Core tests that need a plugin use the fixture plugins in `tests/fixtures/plugins/` (`test-plugin` with the mock extractor, `test-base-plugin` and `test-dependent-plugin` for dependency cascades), which the API and E2E environments load through `FASTAPI_PLUGIN_PATHS=tests/fixtures/plugins`.
 
 Plugin tests that need the shared server setup go into two subdirectories, which the runners pick up automatically:
 

@@ -15,6 +15,7 @@ import logging
 from fastapi_app.lib.secrets import MissingSecretError, require_user_secret
 
 from .base import LLMProvider, ProviderNotAvailableError
+from .metered_provider import MeteredProvider
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +67,8 @@ class LLMProviderRegistry:
         using that key is returned, marked with `uses_user_key` (it takes
         precedence over a shared key, since usage is then billed to the user).
         Otherwise the registered provider is returned if it carries a shared key
-        (or needs none).
+        (or needs none). The provider comes wrapped in a MeteredProvider, which records the
+        usage of its completion calls on behalf of `username` (see usage.py).
 
         Raises:
             KeyError: If no provider with that id is registered.
@@ -79,16 +81,16 @@ class LLMProviderRegistry:
         if provider is None:
             raise ProviderNotAvailableError(f"LLM provider '{registered.label}' is not available to you")
         if not provider.secret_service:
-            return provider
+            return MeteredProvider(provider, username)
         try:
             user_key = require_user_secret(username, provider.secret_service)
         except MissingSecretError:
             if provider.has_shared_key():
-                return provider
+                return MeteredProvider(provider, username)
             raise
         user_provider = provider.with_api_key(user_key)
         user_provider.uses_user_key = True
-        return user_provider
+        return MeteredProvider(user_provider, username)
 
     def get_provider(self, provider_id: str) -> LLMProvider:
         """Get a registered provider by id.

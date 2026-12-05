@@ -35,6 +35,7 @@ import {
   formatDocumentPdfLabel
 } from '../modules/file-data-utils.js'
 import { notify } from '../modules/sl-utils.js'
+import { filterVariants, getVariantFilter } from '../modules/variant-options.js'
 import Plugin from '../modules/plugin-base.js'
 import { canDeleteCollection, isCollectionOwner, getActiveProjects, getArchivedCollectionIds } from '../modules/collection-utils.js'
 
@@ -47,7 +48,7 @@ class FileSelectionDrawerPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'file-selection-drawer',
-      deps: ['logger', 'dialog', 'client', 'filedata', 'move-files']
+      deps: ['logger', 'dialog', 'client', 'filedata', 'move-files', 'config']
     });
   }
 
@@ -361,7 +362,8 @@ class FileSelectionDrawerPlugin extends Plugin {
   }
 
   /**
-   * Populates the variant selectbox with unique variants from fileData
+   * Populates the variant selectbox with unique variants from fileData. The config keys
+   * `variant-filter.include` and `variant-filter.exclude` limit the variants shown.
    * @param {ApplicationState} state
    */
   async #populateVariantSelect(state) {
@@ -370,9 +372,11 @@ class FileSelectionDrawerPlugin extends Plugin {
     const variantSelect = this.#drawerUi?.variantSelect;
     if (!variantSelect) return;
 
-    variantSelect.innerHTML = "";
+    const filter = await getVariantFilter(this.getDependency('config'), (pattern, error) =>
+      this.#logger.warn(`Invalid variant filter pattern "${pattern}": ${String(error)}`));
+    const variants = filterVariants(extractVariants(state.fileData), filter.include, filter.exclude);
 
-    const variants = extractVariants(state.fileData);
+    variantSelect.innerHTML = "";
 
     const allOption = new SlOption();
     allOption.value = "";

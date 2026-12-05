@@ -207,7 +207,7 @@ async function startCorrection(page) {
   return shown;
 }
 
-test.describe('Correct OCR errors in PDF without review (LLM)', () => {
+test.describe('Correct OCR errors in PDF without review', () => {
   test('corrects the open PDF in the background and loads it again', async ({ page }) => {
     test.setTimeout(90000);
     const consoleLogs = setupTestConsoleCapture(page);

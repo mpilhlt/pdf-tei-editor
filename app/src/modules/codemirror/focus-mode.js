@@ -32,6 +32,8 @@ import { Decoration, EditorView, WidgetType } from '@codemirror/view';
  * @property {(view: EditorView) => void} run - Called when the button is clicked
  * @property {boolean} [disabled] - Shows the button disabled, e.g. while the action runs. Pass a
  *   new action object to change it, since the buttons are only redrawn for changed objects
+ * @property {boolean} [busy] - Shows a spinner before the label while the action runs; a busy
+ *   button is also disabled
  */
 
 /** @type {StateEffect<FocusRange|null>} */
@@ -70,9 +72,13 @@ class FocusActionsWidget extends WidgetType {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'cm-focus-action';
-      button.textContent = action.label;
+      if (action.busy) {
+        button.classList.add('cm-focus-action-busy');
+        button.appendChild(document.createElement('sl-spinner'));
+      }
+      button.appendChild(document.createTextNode(action.label));
       if (action.title) button.title = action.title;
-      button.disabled = Boolean(action.disabled);
+      button.disabled = Boolean(action.disabled || action.busy);
       // keep the cursor where it is
       button.addEventListener('mousedown', evt => evt.preventDefault());
       button.addEventListener('click', evt => {
@@ -159,9 +165,19 @@ const focusModeTheme = EditorView.baseTheme({
     backgroundColor: '#444',
     color: 'white',
     borderRadius: '3px',
-    cursor: 'pointer'
+    cursor: 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px'
   },
-  '.cm-focus-action:disabled': { opacity: '0.5', cursor: 'default' }
+  '.cm-focus-action:disabled': { opacity: '0.5', cursor: 'default' },
+  '.cm-focus-action.cm-focus-action-busy': { opacity: '1', cursor: 'progress' },
+  '.cm-focus-action sl-spinner': {
+    fontSize: '0.9em',
+    '--track-width': '2px',
+    '--track-color': 'rgba(255, 255, 255, 0.3)',
+    '--indicator-color': 'white'
+  }
 });
 
 export const focusModeExtension = [focusRangeField, focusModeTheme];

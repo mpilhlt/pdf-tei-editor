@@ -25,6 +25,7 @@ import { test, expect } from '../fixtures/debug-on-failure.js';
 import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from './helpers/test-logging.js';
 import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
 import { selectFirstDocuments } from './helpers/extraction-helper.js';
+import { listVersionIds, deleteVersionsCreatedSince } from './helpers/version-cleanup.js';
 import fs from 'node:fs/promises';
 
 const ALLOWED_ERROR_PATTERNS = [
@@ -39,8 +40,10 @@ const SOURCE = 'e2e-sync';
 
 /**
  * Loads an editable copy (a new version) of the document loaded by selectFirstDocuments().
+ * The caller deletes it with deleteVersionsCreatedSince(), since the new version freezes the
+ * fixture document and would make it read-only for the spec files that run after this one.
  * @param {Page} page
- * @returns {Promise<void>}
+ * @returns {Promise<string>} The id of the new version
  */
 async function loadEditableVersion(page) {
   const stableId = await page.evaluate(async () => {
@@ -58,7 +61,9 @@ async function loadEditableVersion(page) {
     const app = /** @type {any} */ (window).app;
     return app.getCurrentState().xml === expectedXml && app.getCurrentState().editorReadOnly === false;
   }, stableId, { timeout: 20000 });
+  return stableId;
 }
+
 
 /**
  * Registers the sync source `e2e-sync`: a warning on page `n - 1` at every `SYNC<n>` in the
@@ -181,11 +186,14 @@ test.describe('Sync prompt', () => {
     test.setTimeout(90000);
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    /** @type {string[]|null} versions before the test, null until the user is logged in */
+    let versionsBefore = null;
 
     try {
       await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
       const loadResult = await selectFirstDocuments(page);
       expect(loadResult.success).toBe(true);
+      versionsBefore = await listVersionIds(page);
       await loadEditableVersion(page);
       await page.evaluate(() => /** @type {any} */ (window).app.getDependency('sync-prompt').uiStorage.remove('dontAskDocuments'));
       await registerSyncSource(page);
@@ -256,6 +264,7 @@ test.describe('Sync prompt', () => {
     } finally {
       await page.evaluate(() => /** @type {any} */ (window).app.getDependency('sync-prompt').uiStorage.remove('dontAskDocuments')).catch(() => {});
       await releaseAllLocks(page);
+      if (versionsBefore) await deleteVersionsCreatedSince(page, versionsBefore);
       await performLogout(page);
       stopErrorMonitoring();
     }
@@ -264,11 +273,14 @@ test.describe('Sync prompt', () => {
   test('checks, reverts and exports all differences, and lists them read-only (#1016)', async ({ page }) => {
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    /** @type {string[]|null} versions before the test, null until the user is logged in */
+    let versionsBefore = null;
 
     try {
       await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
       const loadResult = await selectFirstDocuments(page);
       expect(loadResult.success).toBe(true);
+      versionsBefore = await listVersionIds(page);
       await loadEditableVersion(page);
       // no prompt in this test
       await page.evaluate(() => { /** @type {any} */ (window).app.getDependency('sync-prompt').check = async () => null; });
@@ -320,6 +332,7 @@ test.describe('Sync prompt', () => {
       expect(await page.evaluate(() => /** @type {any} */ (window).app.getDependency('xmleditor').getView().state.doc.toString().includes('SYNC'))).toBe(false);
     } finally {
       await releaseAllLocks(page);
+      if (versionsBefore) await deleteVersionsCreatedSince(page, versionsBefore);
       await performLogout(page);
       stopErrorMonitoring();
     }

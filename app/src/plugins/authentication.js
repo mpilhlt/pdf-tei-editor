@@ -14,6 +14,7 @@ import Plugin from '../modules/plugin-base.js';
 import ep from '../extension-points.js';
 
 import { SessionActivityTracker } from '../modules/session-activity-tracker.js';
+import { setAppReady } from '../modules/test-log.js';
 
 /**
  * @typedef {Object} UserData 
@@ -246,6 +247,7 @@ class AuthenticationPlugin extends Plugin {
    * Logs the user out
    */
   async logout() {
+    setAppReady(false);
     try {
       await this.#client.logout();
       this.#logger.info('User logged out successfully');
@@ -266,6 +268,7 @@ class AuthenticationPlugin extends Plugin {
       } catch (error) {
         this.#logger.error('Failed to reload file data after re-login: ' + String(error));
       }
+      setAppReady(true);
     } catch (error) {
       this.#logger.critical('Logout failed:' + error);
     }

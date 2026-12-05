@@ -766,6 +766,7 @@ export async function uploadFile(uploadUrl = upload_route, options = {}) {
  * @property {string[]} state_params - Required frontend state fields to pass as parameters
  * @property {string} [icon] - Optional Shoelace/Bootstrap icon name shown as the menu item's prefix icon
  * @property {boolean} [url_openable] - If true, the endpoint can be opened from a link (`#plugin=<plugin-id>/<name>`)
+ * @property {string} [category] - Section of the toolbar's task menus, overriding the plugin's category (see `SECTIONS` in tools.js)
  */
 
 /**

@@ -1,5 +1,5 @@
 /**
- * Tools action "Find OCR errors (LLM)": reviews the open TEI document page window by page window
+ * AI tools action "Find OCR errors": reviews the open TEI document page window by page window
  * with an LLM through the backend and shows the suggested corrections as diagnostics, each with a
  * "Propose fix" action that opens the merge view. In focus mode, the "OCR auto-corrections" button
  * reviews the pages of the focused node without asking (the review of the whole document asks for
@@ -214,7 +214,7 @@ class OcrReviewPlugin extends Plugin {
   }
 
   /** The write button, disabled while the corrections are written */
-  #writeActionBusy = { ...this.#writeAction, disabled: true, title: 'The corrections are being written to the PDF' }
+  #writeActionBusy = { ...this.#writeAction, disabled: true, busy: true, title: 'The corrections are being written to the PDF' }
 
   /**
    * Per document (stable_id): the nodes (XPath) whose pages a review found errors in and whose
@@ -228,7 +228,7 @@ class OcrReviewPlugin extends Plugin {
 
   async start() {
     const item = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'))
-    item.textContent = 'Find OCR errors (LLM)'
+    item.textContent = 'Find OCR errors'
     item.disabled = true
     item.addEventListener('click', () => {
       this.run({ wholeDocument: true }).catch(error => this.#fail(error))
@@ -300,7 +300,7 @@ class OcrReviewPlugin extends Plugin {
   }
 
   /** Button shown, disabled, while a review runs */
-  #focusActionBusy = { ...this.#focusAction, disabled: true, title: 'An OCR review is running' }
+  #focusActionBusy = { ...this.#focusAction, disabled: true, busy: true, title: 'An OCR review is running' }
 
   /**
    * The pages of the focused node if a review found errors on them that have not been written to
@@ -493,7 +493,7 @@ class OcrReviewPlugin extends Plugin {
     const inferenceSettings = this.getDependency('inference-settings')
     const model = inferenceSettings.getDefaultModel()
     if (!model) {
-      notify('No default model configured. Set one via Tools > Inference > Default Model.', 'warning', 'exclamation-triangle')
+      notify('No default model configured. Choose one under AI tools > Model.', 'warning', 'exclamation-triangle')
       return
     }
     const xpath = options.wholeDocument ? null : (this.state?.xpath || null)

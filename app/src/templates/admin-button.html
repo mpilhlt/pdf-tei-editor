@@ -1,0 +1,11 @@
+<!-- Admin Button Group, filled by the tools plugin with the entries of the "admin" menu -->
+<sl-button-group label="Admin" name="adminGroup" style="display: none;">
+  <sl-tooltip content="Administration">
+    <sl-dropdown name="adminDropdown" placement="bottom-end">
+      <sl-button name="adminBtn" size="small" slot="trigger" caret>
+        <sl-icon name="shield-lock"></sl-icon>
+      </sl-button>
+      <sl-menu name="adminMenu"></sl-menu>
+    </sl-dropdown>
+  </sl-tooltip>
+</sl-button-group>

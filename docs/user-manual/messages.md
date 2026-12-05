@@ -86,7 +86,7 @@ npm run manage-remote -- maintenance rebuild-messages
 
 Read states, deleted messages and direct messages are kept across a rebuild.
 
-Garbage collection (**Tools > Administration > Garbage Collection**, or `npm run manage-remote -- maintenance gc`) also cleans up the index: it removes the messages of deleted documents (including direct messages about them) and of users that no longer exist, and read states and deletions whose message is gone. Settled review messages (fixed or superseded review marks, finished review requests) are kept forever by default. To delete them a number of days after they were settled, set the configuration key `messages.settled-retention-days`, for example:
+Garbage collection (**Admin > Garbage Collection**, or `npm run manage-remote -- maintenance gc`) also cleans up the index: it removes the messages of deleted documents (including direct messages about them) and of users that no longer exist, and read states and deletions whose message is gone. Settled review messages (fixed or superseded review marks, finished review requests) are kept forever by default. To delete them a number of days after they were settled, set the configuration key `messages.settled-retention-days`, for example:
 
 ```bash
 npm run manage-remote -- config set messages.settled-retention-days 180

@@ -11,8 +11,13 @@
 | UI preference that survives page close (line wrapping, panel position) | `UIStorage` (localStorage) |
 | Per-document context that resets on page close (scroll position, zoom) | `SessionStorage` (sessionStorage) |
 | Shared runtime state visible to multiple plugins | `StateManager` (`this.dispatchStateChange`) |
+| Per-user setting that follows the user to every browser (favorite models) | User preferences on the server: `apiClient.userPreferencesGet/Set/Delete(key)`, see below |
 
 Never write `localStorage` or `sessionStorage` directly in plugin code. Use the appropriate abstraction.
+
+### User preferences on the server
+
+`/api/v1/users/me/preferences/{key}` (GET, PUT `{value}`, DELETE) stores a JSON value per user in `data/db/user-preferences.db` (`fastapi_app/lib/user_preferences/store.py`). Each user reads and writes only their own preferences. Keys are namespaced by the owning plugin, `<plugin>.<name>` in lowercase letters, digits and hyphens (e.g. `inference-settings.favorites`); values are limited to 16 KB. GET returns `value: null` for an unset key. Load the value after login (`onSessionIdChange`) and drop it on logout. Renaming a user moves their preferences; the `user-preferences` GC task removes those of deleted users.
 
 ---
 
