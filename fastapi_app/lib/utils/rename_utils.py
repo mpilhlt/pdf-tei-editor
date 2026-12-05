@@ -80,7 +80,7 @@ def rename_user(
     Rename a user and replace the username in all application data stores.
 
     Changes users.json, project members, collection owners, file creators, document permissions,
-    sessions (the user stays logged in), access tokens, user secrets, bookmarks and messages.
+    sessions (the user stays logged in), access tokens, user secrets, bookmarks, messages and preferences.
 
     Args:
         db_dir: Path to the db directory
@@ -100,6 +100,7 @@ def rename_user(
     from fastapi_app.lib.core.access_tokens import get_access_token_store
     from fastapi_app.lib.messages.service import get_message_store
     from fastapi_app.lib.secrets.store import get_secret_store
+    from fastapi_app.lib.user_preferences.store import get_user_preference_store
 
     users = load_entity_data(db_dir, "users")
     _check_new_id(old_username, new_username, USERNAME_PATTERN, {u.get("username", "") for u in users}, "User")
@@ -132,6 +133,7 @@ def rename_user(
     changes["secrets"] = get_secret_store().rename_user(old_username, new_username)
     changes["bookmarks"] = get_bookmark_store(db_dir).rename_user(old_username, new_username)
     changes["messages"] = get_message_store(db_dir).rename_user(old_username, new_username)
+    changes["user_preferences"] = get_user_preference_store(db_dir).rename_user(old_username, new_username)
     return changes
 
 

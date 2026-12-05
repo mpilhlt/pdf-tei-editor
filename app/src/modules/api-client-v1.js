@@ -1177,6 +1177,13 @@
  */
 
 /**
+ * A preference of the current user (`/api/v1/users/me/preferences/{key}`).
+ * @typedef {Object} UserPreferenceResponse
+ * @property {string} key - Namespaced key, e.g. `inference-settings.favorites`
+ * @property {any} value - The stored JSON value, or null if the preference is not set
+ */
+
+/**
  * @typedef {Object} BookmarkListResponse
  * @property {Array<BookmarkItem>} items - Newest first
  */
@@ -3225,6 +3232,40 @@ export class ApiClientV1 {
    */
   async bookmarksDelete(bookmarkId) {
     const endpoint = `/bookmarks/${encodeURIComponent(bookmarkId)}`
+    return this.callApi(endpoint, 'DELETE');
+  }
+
+  /**
+   * A preference of the current user; `value` is null if it is not set.
+   *
+   * @param {string} key - Namespaced key, e.g. `inference-settings.favorites`
+   * @returns {Promise<UserPreferenceResponse>}
+   */
+  async userPreferencesGet(key) {
+    const endpoint = `/users/me/preferences/${encodeURIComponent(key)}`
+    return this.callApi(endpoint, 'GET');
+  }
+
+  /**
+   * Sets a preference of the current user (a JSON value of at most 16 KB); null deletes it.
+   *
+   * @param {string} key - Namespaced key, e.g. `inference-settings.favorites`
+   * @param {{value: any}} requestBody
+   * @returns {Promise<UserPreferenceResponse>}
+   */
+  async userPreferencesSet(key, requestBody) {
+    const endpoint = `/users/me/preferences/${encodeURIComponent(key)}`
+    return this.callApi(endpoint, 'PUT', requestBody);
+  }
+
+  /**
+   * Deletes a preference of the current user.
+   *
+   * @param {string} key - Namespaced key, e.g. `inference-settings.favorites`
+   * @returns {Promise<UserPreferenceResponse>}
+   */
+  async userPreferencesDelete(key) {
+    const endpoint = `/users/me/preferences/${encodeURIComponent(key)}`
     return this.callApi(endpoint, 'DELETE');
   }
 
