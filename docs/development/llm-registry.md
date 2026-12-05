@@ -114,8 +114,8 @@ Consuming routes must call it before invoking a provider; see `pte-plugins/plugi
 What the service reports is collected in a usage record held in a ContextVar, which `asyncio.to_thread()` carries into worker threads:
 
 - `post_completion()` reports each request, the rate-limit headers and the `usage` of the response body, in OpenAI (`prompt_tokens`, `completion_tokens`, `total_tokens`) or Anthropic (`input_tokens`, `output_tokens`) form. Providers built on it need nothing else.
-- Providers that make their requests otherwise (an SDK, httpx) call `report_usage(prompt_tokens, completion_tokens, total_tokens)`, `report_usage_from_json(body)` and `report_rate_limit_headers(headers)` (plugin API 1.13). Outside a metered call these do nothing.
-- Code that calls a service without a provider from the registry wraps the call in `metered_call(username=..., provider_id=..., model_id=..., mode=...)`.
+- Providers that make their requests otherwise (an SDK, httpx) call `report_usage(prompt_tokens, completion_tokens, total_tokens)`, `report_usage_from_json(body)`, `report_rate_limit_headers(headers)` and `report_attempt()` (plugin API 1.13). Outside a metered call these do nothing.
+- Code that calls a service without a provider from the registry wraps the call in `metered_call(username=..., provider_id=..., model_id=..., mode=...)`, or a provider it creates itself in `MeteredProvider(provider, username)`.
 
 Callers attribute their calls to a document and a feature with `with inference_context(stable_id=..., feature="annotation-review"):`. It must enclose the creation of tasks (`asyncio.wait_for()`, `ensure_future()`) that make the calls, since a task copies the context when it is created. Core sets it for document rules (`document-rules`), the OCR review (`ocr-review`), OCR correction jobs (`ocr-correction`) and extractions (`extraction:<extractor id>`).
 
