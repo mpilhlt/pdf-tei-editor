@@ -2,7 +2,8 @@
  * Options of the "Model Variant" selectbox: the variants of the loaded files, grouped by the
  * extractor that declares them, with the label, description and icon the extractor gives each
  * variant (`variantInfo` of the extractor list). The description is shown in the Shoelace tooltip
- * of an information icon at the right of the option.
+ * of an information icon at the right of the option. The config keys `variant-filter.include` and
+ * `variant-filter.exclude` limit the variants shown.
  */
 
 /**
@@ -23,6 +24,71 @@ import { SlOption, SlIcon, SlDivider, SlTooltip } from '../ui.js'
  * @property {string|null} name - The extractor name, `null` for variants that no extractor declares
  * @property {VariantOption[]} variants - The variants of the group, sorted by label
  */
+
+/**
+ * Config key with the patterns of the variants to show in the variant selectboxes: if non-empty,
+ * only variants whose id matches at least one pattern are shown.
+ */
+export const VARIANT_FILTER_INCLUDE_KEY = 'variant-filter.include'
+
+/**
+ * Config key with the patterns of the variants to hide from the variant selectboxes, even if
+ * they match an include pattern.
+ */
+export const VARIANT_FILTER_EXCLUDE_KEY = 'variant-filter.exclude'
+
+/**
+ * Parses a comma-separated list of double-quoted regular expressions, the syntax of the
+ * `llm.model-filter.*` config keys. A non-empty value without double quotes is one single
+ * pattern. Invalid patterns are skipped and reported through `onError`.
+ * @param {unknown} raw - The config value
+ * @param {(pattern: string, error: unknown) => void} [onError] - Called for each invalid pattern
+ * @returns {RegExp[]}
+ */
+export function parseVariantPatterns(raw, onError) {
+  const value = typeof raw === 'string' ? raw.trim() : ''
+  const quoted = [...value.matchAll(/"([^"]*)"/g)].map(match => match[1])
+  const sources = quoted.length ? quoted : (value ? [value] : [])
+  /** @type {RegExp[]} */
+  const patterns = []
+  for (const source of sources) {
+    try {
+      patterns.push(new RegExp(source))
+    } catch (error) {
+      onError?.(source, error)
+    }
+  }
+  return patterns
+}
+
+/**
+ * Filters variant ids by include and exclude patterns, matched as substring search against the
+ * id. A variant is kept if it matches no exclude pattern and, if there are include patterns, at
+ * least one include pattern. Without patterns all variants are kept.
+ * @param {Iterable<string>} variantIds
+ * @param {RegExp[]} include
+ * @param {RegExp[]} exclude
+ * @returns {string[]}
+ */
+export function filterVariants(variantIds, include, exclude) {
+  return [...variantIds].filter(id =>
+    !exclude.some(pattern => pattern.test(id)) &&
+    (!include.length || include.some(pattern => pattern.test(id))))
+}
+
+/**
+ * Reads the variant filter patterns from the config.
+ * @param {{get: (key: string, defaultValue?: any) => Promise<any>}} config - The config plugin
+ * @param {(pattern: string, error: unknown) => void} [onError] - Called for each invalid pattern
+ * @returns {Promise<{include: RegExp[], exclude: RegExp[]}>}
+ */
+export async function getVariantFilter(config, onError) {
+  const [include, exclude] = await Promise.all([
+    config.get(VARIANT_FILTER_INCLUDE_KEY, ''),
+    config.get(VARIANT_FILTER_EXCLUDE_KEY, '')
+  ])
+  return { include: parseVariantPatterns(include, onError), exclude: parseVariantPatterns(exclude, onError) }
+}
 
 /**
  * Groups variant ids by the extractor that declares them. Groups follow the order of the

@@ -17,7 +17,7 @@ import ep from '../extension-points.js'
 import { groupFilesByCollection, getCollectionName, pickDocumentCollection, findFileBySourceId, documentHasPdf } from '../modules/file-data-utils.js'
 import { getActiveProjects, getArchivedCollectionIds, compareCollectionNames } from '../modules/collection-utils.js'
 import { filterFileData, getFileIdentifier, getSelectedFileVersions, appendVersionOptions } from '../modules/version-options.js'
-import { groupVariants, appendVariantOptions } from '../modules/variant-options.js'
+import { groupVariants, appendVariantOptions, filterVariants, getVariantFilter } from '../modules/variant-options.js'
 
 // Register templates
 await registerTemplate('file-selection', 'file-selection.html');
@@ -27,7 +27,7 @@ class FileSelectionPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'file-selection',
-      deps: ['logger', 'dialog', 'filedata', 'client']
+      deps: ['logger', 'dialog', 'filedata', 'client', 'config']
     });
   }
 
@@ -373,11 +373,16 @@ class FileSelectionPlugin extends Plugin {
   /**
    * Populates the "Model Variant" selectbox with "All", "None" and the variants of the loaded
    * files, grouped by extractor and labelled as the extractors declare (see variant-options.js).
+   * The config keys `variant-filter.include` and `variant-filter.exclude` limit the variants shown.
    * @param {ApplicationState} state
    */
   async #populateVariantSelectbox(state) {
     if (!state.fileData) throw new Error("fileData hasn't been loaded yet");
-    const extractors = await this.#getExtractors();
+    const [extractors, filter] = await Promise.all([
+      this.#getExtractors(),
+      getVariantFilter(this.getDependency('config'), (pattern, error) =>
+        this.#logger.warn(`Invalid variant filter pattern "${pattern}": ${String(error)}`))
+    ]);
 
     this.#variant.innerHTML = "";
     this.#variants = new Set();
@@ -403,7 +408,7 @@ class FileSelectionPlugin extends Plugin {
     noneOption.size = "small";
     this.#variant.appendChild(noneOption);
 
-    appendVariantOptions(this.#variant, groupVariants(this.#variants, extractors));
+    appendVariantOptions(this.#variant, groupVariants(filterVariants(this.#variants, filter.include, filter.exclude), extractors));
 
     this.#variant.value = state.variant || "";
   }
