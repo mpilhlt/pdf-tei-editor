@@ -10,17 +10,28 @@
  */
 
 /**
+ * @typedef {object} ValueEditorOptions
+ * @property {boolean} [commitOnChange] - Call `onChange` for text and number inputs only when the
+ *   user commits the value (blur or Enter) instead of on every keystroke. Use it when `onChange`
+ *   saves the value or re-renders the editor.
+ */
+
+/**
  * Create a value editor appropriate for the given value and allowed values.
  * @param {string} key - Config key (used for event callbacks)
  * @param {any} value - Current value
  * @param {any[]} [allowedValues] - Optional list of allowed values (renders as sl-select)
  * @param {boolean} [isReadOnly] - Start in read-only mode
- * @param {(key: string, newValue: any) => void} [onChange] - Called on every value change
+ * @param {(key: string, newValue: any) => void} [onChange] - Called when the value changes
+ * @param {ValueEditorOptions} [options]
  * @returns {ValueEditorResult}
  */
-export function createValueEditor(key, value, allowedValues, isReadOnly = true, onChange = null) {
+export function createValueEditor(key, value, allowedValues, isReadOnly = true, onChange = null, options = {}) {
   const container = document.createElement('div')
   container.style.width = '100%'
+  // Text inputs report every keystroke (`sl-input`) unless the caller commits
+  // the value only when it is complete (`sl-change`: blur or Enter).
+  const textEvent = options.commitOnChange ? 'sl-change' : 'sl-input'
 
   if (allowedValues && Array.isArray(allowedValues)) {
     const select = document.createElement('sl-select')
@@ -67,7 +78,7 @@ export function createValueEditor(key, value, allowedValues, isReadOnly = true, 
     input.setAttribute('size', 'small')
     input.value = value != null ? String(value) : ''
     if (!isReadOnly && onChange) {
-      input.addEventListener('sl-input', () => {
+      input.addEventListener(textEvent, () => {
         const numValue = parseFloat(input.value)
         onChange(key, isNaN(numValue) ? null : numValue)
       })
@@ -86,7 +97,7 @@ export function createValueEditor(key, value, allowedValues, isReadOnly = true, 
     input.value = arrayToCommaSeparated(value)
     input.style.fontFamily = 'monospace'
     if (!isReadOnly && onChange) {
-      input.addEventListener('sl-input', () => {
+      input.addEventListener(textEvent, () => {
         try { onChange(key, commaSeparatedToArray(input.value)) } catch (e) { /* ignore parse errors */ }
       })
     }
@@ -104,7 +115,13 @@ export function createValueEditor(key, value, allowedValues, isReadOnly = true, 
     input.value = JSON.stringify(value)
     input.style.fontFamily = 'monospace'
     if (!isReadOnly && onChange) {
-      input.addEventListener('sl-input', () => onChange(key, input.value))
+      input.addEventListener(textEvent, () => {
+        if (!options.commitOnChange) {
+          onChange(key, input.value)
+          return
+        }
+        try { onChange(key, JSON.parse(input.value)) } catch { /* ignore invalid JSON */ }
+      })
     }
     container.appendChild(input)
     return {
@@ -119,7 +136,7 @@ export function createValueEditor(key, value, allowedValues, isReadOnly = true, 
   input.setAttribute('size', 'small')
   input.value = value != null ? String(value) : ''
   if (!isReadOnly && onChange) {
-    input.addEventListener('sl-input', () => onChange(key, input.value))
+    input.addEventListener(textEvent, () => onChange(key, input.value))
   }
   container.appendChild(input)
   return {
