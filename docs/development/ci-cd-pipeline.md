@@ -11,32 +11,33 @@ The project uses GitHub Actions for continuous integration and deployment. The p
 **Triggers:**
 
 - Pull requests to `main` or `devel` branches
+- Pushes to `main` or `devel`: only the two image build jobs run, to store the image layers in the cache of that branch
 - Called by other workflows via `workflow_call`
 
-**Behavior:**
+**Jobs:**
 
-| Event Type | Test Strategy | Environment |
+| Job | What it does | Runs on |
 | --- | --- | --- |
-| PR to main/devel | Whole unit, API and E2E suites with all plugins (`test`) | Container |
-| PR to main/devel | Whole unit, API and E2E suites without plugins (`core-without-plugins`) | Native (unit, API), container (E2E) |
-| Other pushes | No tests run | N/A |
-
-**Test Execution:**
-
-1. Builds the CI Docker image (`target: ci`)
-2. Runs all tests in it (`docker/entrypoint-ci.sh` without arguments runs `tests/smart-test-runner.js --all`)
-3. Comments on PRs with test results (success/failure)
+| `build` | Builds the CI image (`target: ci`) with all plugins and stores its layers in the GitHub Actions cache (scope `buildkit-ci`) | all events |
+| `build-core` | The same with `fastapi_app/plugins/` emptied (scope `buildkit-ci-core`) | all events |
+| `unit-api` | JavaScript and Python unit tests and API tests in the CI image with all plugins (`smart-test-runner.js --all --suites js,py,api`) | PRs, `workflow_call` |
+| `e2e` (4 shards) | One quarter of the E2E suite each, in the CI image with all plugins (`smart-test-runner.js --all --suites e2e --shard N/4`) | PRs, `workflow_call` |
+| `core-unit-api` | Unit and API tests without plugins, natively on the runner | PRs |
+| `core-e2e` (4 shards) | One quarter of the E2E suite each, in the CI image without plugins (`e2e-runner.js --shard N/4`) | PRs |
+| `test` | Fails if any of the jobs above failed and comments the result on the PR. The `main` ruleset requires this check | PRs, `workflow_call` |
+| `release-preview` | semantic-release dry run, see below | PRs to `main` |
 
 PRs into `devel` run the same suites as `devel -> main` PRs, so that the release PR does not fail on changes that already landed on `devel`. Locally, code assistants run only the tests for changed code (`npm run test:changed`, see [CLAUDE.md](../../CLAUDE.md)).
 
-**With all plugins**: the main test job and the CI container install the first-party plugins from [pte-plugins](https://github.com/mpilhlt/pte-plugins) with `uv sync --all-extras` (versions pinned in `uv.lock`), so the suites also check that the plugins still load. The plugins' own tests run in the CI of that repository, against core's `devel` branch.
+**E2E shards**: each shard job starts its own container, with its own server, database and fixtures, so shards share no state. Playwright splits the suite by file (`--shard`; `playwright.config.js` turns `fullyParallel` off when `E2E_SHARD` is set), so the tests of a file keep running in order, with one worker. Playwright balances the shards by the number of tests, not by their duration.
 
-**Core without plugins** (job `core-without-plugins`): on every PR, the unit and API suites run with `fastapi_app/plugins/` emptied, so that core cannot start depending on a plugin again; only the fixture plugins in `tests/fixtures/plugins/` are loaded. The whole E2E suite runs the same way in the CI container. The unit test `tests/unit/fastapi/test_core_plugin_independence.py` additionally fails if core code imports a plugin, calls its routes or refers to its files.
+**Image cache**: GitHub Actions caches written by a PR are visible only to that PR, so the first run of a PR builds from the cache of its base branch, which the push builds of `devel` and `main` keep current. The test jobs load the image from the cache that the build jobs of the same run have written.
 
-**Outputs:**
+**Parallel Python unit tests**: `tests/unit-test-runner.py --jobs N` splits the test files over N processes, each with its own temporary directory. The smart test runner uses up to 4 processes (not in TAP mode), `npm run test:unit:fastapi` uses 4.
 
-- `needs_tests`: Whether any tests need to run
-- `needs_e2e`: Whether E2E tests are required
+**With all plugins**: the CI image installs the first-party plugins from [pte-plugins](https://github.com/mpilhlt/pte-plugins) with `uv sync --all-extras` (versions pinned in `uv.lock`), so the suites also check that the plugins still load. The plugins' own tests run in the CI of that repository, against core's `devel` branch.
+
+**Core without plugins**: on every PR, the unit, API and E2E suites also run with `fastapi_app/plugins/` emptied, so that core cannot start depending on a plugin again; only the fixture plugins in `tests/fixtures/plugins/` are loaded. The unit test `tests/unit/fastapi/test_core_plugin_independence.py` additionally fails if core code imports a plugin, calls its routes or refers to its files.
 
 ### Release Workflow ([.github/workflows/release.yml](../../.github/workflows/release.yml))
 
@@ -177,15 +178,21 @@ graph TD
 
 ```mermaid
 graph TD
-    A[PR Created/Updated] --> B[Tests Workflow]
-    B --> C[test: build CI image, run all suites with plugins]
-    B --> D[core-without-plugins: run all suites without plugins]
-    C --> E[Comment Results]
+    A[PR Created/Updated] --> B[build: CI image with plugins]
+    A --> C[build-core: CI image without plugins]
+    A --> F[core-unit-api: unit + API tests without plugins]
+    B --> D[unit-api: unit + API tests with plugins]
+    B --> E[e2e: 4 shards with plugins]
+    C --> G[core-e2e: 4 shards without plugins]
+    D --> H[test: check results, comment on PR]
+    E --> H
+    F --> H
+    G --> H
 ```
 
-1. `test` runs the whole unit, API and E2E suites with all first-party plugins
-2. `core-without-plugins` runs them with `fastapi_app/plugins/` emptied
-3. `test` comments on the PR with its result
+1. `build` and `build-core` build the CI images from the layer cache
+2. The unit/API jobs and the 8 E2E shard jobs run in parallel
+3. `test` fails if any of them failed and comments on the PR with the result
 
 ### For Branch Pushes (to `main`)
 
@@ -210,19 +217,16 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 ### Concurrency
 
 - PRs: `tests-${{ github.event.pull_request.number }}`
-- The `github.ref` fallback in the concurrency group now only applies to
-  `workflow_call` invocations (no trigger keys on tags anymore)
-- Prevents duplicate runs, cancels in-progress runs for PRs
+- Pushes to `devel`/`main` and `workflow_call` invocations: `tests-${{ github.ref }}`
+- Prevents duplicate runs, cancels in-progress runs
 
 ### Timeouts
 
-- `test` job: 60 minutes maximum
-- `core-without-plugins` job: 45 minutes maximum
+- Build, unit/API and E2E shard jobs: 30 minutes maximum each
 
 ### Caching
 
-- Docker layer caching enabled (GitHub Actions cache)
-- npm dependencies cached between runs
+- Docker layer caching (GitHub Actions cache, scopes `buildkit-ci` and `buildkit-ci-core`, see Tests Workflow above)
 
 ### Secrets Required
 
@@ -252,7 +256,7 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 
 **Changing test strategy:**
 
-1. Modify the "Check if tests are needed" step in pr-tests.yml
+1. Modify the jobs in pr-tests.yml (and keep the `test` job, which the `main` ruleset requires, depending on all test jobs)
 2. Update this documentation with new logic
 3. Test with various file change scenarios
 

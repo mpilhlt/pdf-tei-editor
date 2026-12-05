@@ -79,7 +79,7 @@ The toolbar is organized into logical sections. The application itself provides 
 ### File Selection
 
 - <sl-icon name="folder2"></sl-icon> **Collection & Files**: Opens the file selection drawer
-- **Collection**, **Model Variant**, **Source File**, **Target XML**: Select the document and the XML version to edit. **Model Variant** lists the variants of the documents under the name of the extraction engine that produces them. Variants are shown by the label their engine gives them; hover over the <sl-icon name="info-circle"></sl-icon> icon of a variant to see its description and its id
+- **Collection**, **Model Variant**, **Source File**, **Target XML**: Select the document and the XML version to edit. **Model Variant** lists the variants of the documents under the name of the extraction engine that produces them. Variants are shown by the label their engine gives them; hover over the <sl-icon name="info-circle"></sl-icon> icon of a variant to see its description and its id. Administrators can limit the variants listed with the settings [`variant-filter.include` and `variant-filter.exclude`](app-config.md#variant-filterinclude-and-variant-filterexclude)
 
   ![The open Model Variant menu: All and None, then the group GROBID Extraction with Document segmentation, Full text, Header and References, each with an information icon, and the group Other with a variant of an engine that is not installed. The tooltip of Document segmentation describes the GROBID model segmentation and shows the variant id](../images/interface-overview-variant-menu.png)
 
