@@ -238,11 +238,14 @@ class ToolbarPlugin extends Plugin {
   #attachZIndexFix = (element) => {
     if (this.#zIndexFixAttached.has(element)) return
     this.#zIndexFixAttached.add(element)
-    element.addEventListener('sl-show', () => {
+    // Only the element's own events: those of nested tooltips etc. bubble up to it
+    element.addEventListener('sl-show', event => {
+      if (event.target !== element) return
       this.#openDropdownCount++
       element.closest('tool-bar')?.classList.add('dropdown-open')
     })
-    element.addEventListener('sl-hide', () => {
+    element.addEventListener('sl-hide', event => {
+      if (event.target !== element) return
       this.#openDropdownCount--
       if (this.#openDropdownCount <= 0) {
         this.#openDropdownCount = 0
