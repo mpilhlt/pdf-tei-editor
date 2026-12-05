@@ -11,6 +11,9 @@ Code: `fastapi_app/lib/llm/`. HTTP API: `fastapi_app/routers/llm.py`. Frontend: 
 | `base.py` | `LLMProvider` ABC, `LLMModel` and `ModelStatus` TypedDicts, `LLMProviderError`, `ProviderNotAvailableError` |
 | `rate_limit.py` | `LLMRateLimitError`, `post_completion()`, per-key rate-limit state |
 | `registry.py` | `LLMProviderRegistry` singleton |
+| `metered_provider.py` | `MeteredProvider`: the wrapper `get_provider_for_user()` returns, recording each completion call |
+| `usage.py` | Usage recording: `metered_call()`, `inference_context()`, `report_usage()` and related reporting functions |
+| `usage_store.py` | `InferenceUsageStore` (`data/db/inference_usage.db`): calls, last rate-limit headers, retention |
 | `openai_compatible.py` | `OpenAICompatibleProvider` for endpoints speaking the OpenAI `chat/completions` format; `chat_completion_sync()` |
 | `default_model.py` | Installation-wide default model (stored in config) |
 | `model_filter.py` | Admin-configurable include/exclude regex filter |
@@ -103,6 +106,20 @@ A model is free if its provider sets `LLMModel.free`, or if its `<Provider label
 `GET /api/v1/llm/providers` lists only the models the current user may use, so non-admins never see models they cannot pick.
 
 Consuming routes must call it before invoking a provider; see `pte-plugins/plugins/annotation-review/src/pte_plugin_annotation_review/routes.py`.
+
+## Usage recording
+
+`get_provider_for_user()` returns the provider wrapped in a `MeteredProvider`. It delegates every method and attribute, and records each `chat_completion()`, `chat_completion_with_images()` and `chat_completion_with_pdf()` call in `data/db/inference_usage.db`: user (`(system)` without one), provider, model, mode (`text`, `image` with the image count, `pdf`), outcome (`ok`, `rate_limited`, `timeout`, `error`, `cancelled`), duration, whether the user's own key was used, the token counts and the number of HTTP requests. One DEBUG line per call goes to the log (logger `fastapi_app.lib.llm.usage`).
+
+What the service reports is collected in a usage record held in a ContextVar, which `asyncio.to_thread()` carries into worker threads:
+
+- `post_completion()` reports each request, the rate-limit headers and the `usage` of the response body, in OpenAI (`prompt_tokens`, `completion_tokens`, `total_tokens`) or Anthropic (`input_tokens`, `output_tokens`) form. Providers built on it need nothing else.
+- Providers that make their requests otherwise (an SDK, httpx) call `report_usage(prompt_tokens, completion_tokens, total_tokens)`, `report_usage_from_json(body)`, `report_rate_limit_headers(headers)` and `report_attempt()` (plugin API 1.13). Outside a metered call these do nothing.
+- Code that calls a service without a provider from the registry wraps the call in `metered_call(username=..., provider_id=..., model_id=..., mode=...)`, or a provider it creates itself in `MeteredProvider(provider, username)`.
+
+Callers attribute their calls to a document and a feature with `with inference_context(stable_id=..., feature="annotation-review"):`. It must enclose the creation of tasks (`asyncio.wait_for()`, `ensure_future()`) that make the calls, since a task copies the context when it is created. Core sets it for document rules (`document-rules`), the OCR review (`ocr-review`), OCR correction jobs (`ocr-correction`) and extractions (`extraction:<extractor id>`).
+
+The last rate-limit headers are kept per provider and model for shared keys, since they are the same for every user, and per user for a user's own key. Rows older than `llm.usage.retention-days` (env `LLM_USAGE_RETENTION_DAYS`, default 730, `0` keeps all) are deleted at startup and once a day. Renaming a user renames them in the store. The `inference-usage` plugin shows the data (see its [README](../../fastapi_app/plugins/inference_usage/README.md)).
 
 ## HTTP API
 

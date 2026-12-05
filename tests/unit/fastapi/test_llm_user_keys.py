@@ -11,6 +11,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 
 from fastapi_app.lib.llm import LLMProviderRegistry
+from fastapi_app.lib.llm.metered_provider import unwrap_provider as unwrap
 from fastapi_app.lib.llm.openai_compatible import OpenAICompatibleProvider
 from fastapi_app.lib.secrets import MissingSecretError, SecretServiceRegistry, SecretsError, register_secret_service, secret_required_detail
 from fastapi_app.routers import llm as llm_router
@@ -44,7 +45,7 @@ class TestPerUserProviderKeys(unittest.TestCase):
         shared = make_provider("shared")
         registry.register(shared)
         with patch("fastapi_app.lib.llm.registry.require_user_secret", side_effect=MissingSecretError("test-svc", "alice")):
-            self.assertIs(registry.get_provider_for_user("test", "alice"), shared)
+            self.assertIs(unwrap(registry.get_provider_for_user("test", "alice")), shared)
         self.assertFalse(shared.uses_user_key)
 
     def test_own_key_takes_precedence_over_shared_key(self):
@@ -52,7 +53,7 @@ class TestPerUserProviderKeys(unittest.TestCase):
         shared = make_provider("shared")
         registry.register(shared)
         with patch("fastapi_app.lib.llm.registry.require_user_secret", return_value="user-key"):
-            resolved = registry.get_provider_for_user("test", "alice")
+            resolved = unwrap(registry.get_provider_for_user("test", "alice"))
         self.assertIsNot(resolved, shared)
         assert isinstance(resolved, OpenAICompatibleProvider)
         self.assertEqual(resolved._api_key, "user-key")
@@ -64,14 +65,14 @@ class TestPerUserProviderKeys(unittest.TestCase):
         provider = OpenAICompatibleProvider(id="test", label="Test", base_url="https://example.invalid/v1", api_key="shared")
         registry.register(provider)
         with patch("fastapi_app.lib.llm.registry.require_user_secret") as lookup:
-            self.assertIs(registry.get_provider_for_user("test", "alice"), provider)
+            self.assertIs(unwrap(registry.get_provider_for_user("test", "alice")), provider)
             lookup.assert_not_called()
 
     def test_user_key_is_used_without_shared_key(self):
         registry = LLMProviderRegistry.get_instance()
         registry.register(make_provider(None))
         with patch("fastapi_app.lib.llm.registry.require_user_secret", return_value="user-key") as lookup:
-            resolved = registry.get_provider_for_user("test", "alice")
+            resolved = unwrap(registry.get_provider_for_user("test", "alice"))
         lookup.assert_called_once_with("alice", "test-svc")
         self.assertTrue(resolved.has_shared_key())
         assert isinstance(resolved, OpenAICompatibleProvider)

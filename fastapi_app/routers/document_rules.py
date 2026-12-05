@@ -71,7 +71,7 @@ from ..lib.doc_rules.rules_refresh import (
     resolve_refresh_target,
 )
 from ..lib.doc_rules.storage import DocumentRulesStore, OverrideRow
-from ..lib.llm import LLMProviderError, LLMProviderRegistry, LLMRateLimitError, rate_limit_http_error
+from ..lib.llm import LLMProviderError, LLMProviderRegistry, LLMRateLimitError, inference_context, rate_limit_http_error
 from ..lib.llm.model_access import ModelAccessDenied, check_model_access
 from ..lib.permissions.access_control import check_file_access
 from ..lib.repository.file_repository import FileRepository
@@ -774,7 +774,8 @@ async def update_from_guide(
     system_prompt, user_prompt = build_update_prompts(change, condense_prompt)
 
     try:
-        answer = await provider.chat_completion(request.model_id, system_prompt, user_prompt, temperature=0.2)
+        with inference_context(stable_id=request.xml, feature="document-rules"):
+            answer = await provider.chat_completion(request.model_id, system_prompt, user_prompt, temperature=0.2)
     except (LLMProviderError, requests.RequestException) as e:
         raise _llm_request_error(request.provider_id, e) from e
 

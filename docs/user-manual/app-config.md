@@ -81,3 +81,7 @@ Controls how the **document ID** (`doc_id`) is derived when a new PDF is uploade
 ```
 
 **Frontend note:** To use `collection` mode, the upload call must pass the target `collection_id` as a form field alongside the file. Without it, the mode silently falls back to `doi`.
+
+### `llm.usage.retention-days`
+
+Number of days for which the records of [inference usage](inference-usage.md) (requests, tokens and rate limits of language models) are kept. Older records are deleted at startup and once a day while the server runs. `0` keeps all records. Default: `730`. The environment variable `LLM_USAGE_RETENTION_DAYS` sets the initial value.

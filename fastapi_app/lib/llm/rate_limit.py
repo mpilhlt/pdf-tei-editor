@@ -20,6 +20,7 @@ import requests
 from fastapi import HTTPException
 
 from .base import LLMProviderError
+from .usage import report_attempt, report_rate_limit_headers, report_usage_from_json
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +153,15 @@ def get_rate_limit_tracker() -> RateLimitTracker:
     return _tracker
 
 
+def _report_body_usage(response: requests.Response) -> None:
+    """Report the token counts of a completion response to the metered call in progress (see usage.py)."""
+    try:
+        body = response.json()
+    except ValueError:
+        return
+    report_usage_from_json(body)
+
+
 def post_completion(
     session: requests.Session,
     url: str,
@@ -163,6 +173,8 @@ def post_completion(
     **request_args: Any,
 ) -> requests.Response:
     """POST a completion request and apply the rate-limit rules; any response other than a 429 is returned as is.
+
+    Reports the requests, the rate-limit headers and the token counts of the response body to the metered call in progress (see usage.py).
 
     The session must not retry 429 itself: build it with get_completion_session().
 
@@ -182,7 +194,11 @@ def post_completion(
     for attempts_left in range(MAX_ATTEMPTS - 1, -1, -1):
         response = session.post(url, **request_args)
         tracker.record_headers(endpoint, api_key, model_id, response.headers)
+        report_attempt()
+        report_rate_limit_headers(response.headers)
         if response.status_code != 429:
+            if response.ok:
+                _report_body_usage(response)
             return response
         wait = parse_wait_seconds(response.headers, tracker.now())
         if wait is None or wait > MAX_SHORT_WAIT_SECONDS or attempts_left == 0:

@@ -39,6 +39,8 @@ Administrators also see a clipboard button next to each model, which copies its 
 
 Some providers need an API key of your own, so that the cost of the requests is billed to you. Enter your keys under **API Keys** in the user menu, or in the dialog that appears when a function needs a key that is missing. The keys are stored encrypted on the server. **Remove all keys** in the dialog removes all your keys at once. Where to get a key is described on the page of the provider plugin below, if your installation has one.
 
+How many requests and tokens you used, and the rate limits of your keys, is shown under **Inference usage** in the user menu (see [Inference usage](inference-usage.md)).
+
 ## Language model plugins
 
 <!-- plugin-docs: inference hide-heading -->

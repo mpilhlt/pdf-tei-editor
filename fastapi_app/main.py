@@ -152,6 +152,14 @@ async def lifespan(app: FastAPI):
     from .lib.bookmarks.store import register_bookmark_hooks
     register_bookmark_hooks()
 
+    # LLM inference usage: retention config key, deletion of expired records
+    try:
+        from .lib.llm.usage_store import get_usage_store, register_usage_config
+        register_usage_config()
+        get_usage_store(settings.db_dir).prune_expired()
+    except Exception as e:
+        logger.error(f"Could not initialize the inference usage store: {e}")
+
     # Message index: re-index files on save and delete; build it once when it does not exist yet
     from .lib.messages.service import get_message_store, message_index_exists, rebuild_index, register_message_hooks
     message_index_existed = message_index_exists(settings.db_dir)

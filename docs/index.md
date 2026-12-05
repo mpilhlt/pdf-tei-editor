@@ -19,6 +19,7 @@ A viewer/editor web application for comparing PDF sources with TEI extraction an
 - **[Import & Export](user-manual/import-export.md)** - Bulk import/export of files
 - **[Plugins](user-manual/plugins.md)** - Functions added by plugins and where to find their documentation
 - **[Choosing a Language Model](user-manual/language-models.md)** - The default model, your own choice and API keys
+- **[Inference Usage](user-manual/inference-usage.md)** - Requests, tokens and rate limits of the language models you used
 
 ### Tutorials
 
