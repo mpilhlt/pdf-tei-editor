@@ -50,6 +50,7 @@ const program = createTestRunnerCommand({
     new Option('--workers <number>', 'number of parallel workers')
       .default('1'),
     new Option('--bail', 'abort on first test failure'),
+    new Option('--shard <shard>', 'run only this shard of the test files, e.g. 2/4 (Playwright --shard, split by file)'),
   ],
   examples: [
     '# Fast local iteration',
@@ -69,6 +70,9 @@ const program = createTestRunnerCommand({
     '# Capture debug artifacts on failure',
     'node tests/e2e-runner.js --debug-on-failure',
     'node tests/e2e-runner.js --debug-on-failure --grep "new version"',
+    '',
+    '# Run the second of four shards (as the CI jobs do)',
+    'node tests/e2e-runner.js --shard 2/4',
     '',
     '# Use minimal fixture for smoke tests',
     'node tests/e2e-runner.js --fixture minimal',
@@ -109,6 +113,7 @@ const testFiles = program.args;
  * @property {string|null} grep - Test filter pattern (matches test names)
  * @property {string|null} grepInvert - Test exclude pattern (matches test names)
  * @property {boolean} bail - Abort on first failure
+ * @property {string|null} shard - Shard to run, e.g. `2/4`
  * @property {string[]} testFiles - Specific test files to run
  */
 
@@ -322,6 +327,9 @@ class PlaywrightRunner {
     if (options.grepInvert) {
       cmd.push('--grep-invert', options.grepInvert);
     }
+    if (options.shard) {
+      cmd.push(`--shard=${options.shard}`);
+    }
     if (options.bail || options.debugOnFailure) {
       // Debug-on-failure requires stopping on first failure
       cmd.push('--max-failures=1');
@@ -343,6 +351,8 @@ class PlaywrightRunner {
         E2E_MODE: mode,
         E2E_DEBUG: options.debugMessages ? 'true' : 'false',
         E2E_DEBUG_ON_FAILURE: options.debugOnFailure ? 'true' : 'false',
+        // Shards split by file, so that the tests of a file keep running in order (playwright.config.js)
+        ...(options.shard ? { E2E_SHARD: options.shard } : {}),
       },
     });
 
@@ -413,6 +423,7 @@ class PlaywrightRunner {
       grep: cliOptions.grep || null,
       grepInvert: cliOptions.grepInvert || null,
       bail: cliOptions.bail,
+      shard: cliOptions.shard || null,
       testFiles: testFiles || [],
     };
 

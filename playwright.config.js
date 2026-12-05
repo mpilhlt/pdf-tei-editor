@@ -22,8 +22,9 @@ export default defineConfig({
   testDir: './tests/e2e',
   /* Global setup for configuration */
   globalSetup: './tests/e2e/global-setup.js',
-  /* Run tests in files in parallel */
-  fullyParallel: true,
+  /* Run tests in files in parallel. Sharded runs (E2E_SHARD, set by tests/e2e-runner.js --shard)
+     split by file instead, so that the tests of a file run in order on the same server */
+  fullyParallel: !process.env.E2E_SHARD,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */

@@ -33,8 +33,23 @@ export async function performLogin(page, username = 'testuser', password = 'test
   // Wait for login to complete
   await page.waitForSelector('sl-dialog[name="loginDialog"]:not([open])', { state: 'attached', timeout: 5000 });
 
-  // Wait for UI to be fully ready
-  await page.waitForTimeout(2000);
+  await waitForAppReady(page);
+}
+
+/**
+ * Waits until the application marks itself ready after startup or a re-login
+ * (`data-app-ready` on `<body>`, set by `setAppReady()` in app/src/modules/test-log.js).
+ * If the marker does not appear (e.g. a page that is not the main application), it
+ * continues after the timeout instead of failing.
+ * @param {Page} page - Playwright page object
+ * @param {number} [timeout=15000] - Maximum wait in milliseconds
+ */
+export async function waitForAppReady(page, timeout = 15000) {
+  try {
+    await page.waitForSelector('body[data-app-ready]', { state: 'attached', timeout });
+  } catch {
+    console.warn(`waitForAppReady: application not marked ready after ${timeout} ms, continuing`);
+  }
 }
 
 /**
