@@ -169,6 +169,9 @@ function createIcon(name, slot) {
   return icon
 }
 
+/** Show/hide events of `sl-tooltip`, which bubble */
+const TOOLTIP_EVENTS = ['sl-show', 'sl-after-show', 'sl-hide', 'sl-after-hide']
+
 /**
  * Creates the information icon with the tooltip of a variant, for the suffix slot of its option.
  * The tooltip is hoisted, so that the listbox does not clip it, and opens to the right of the menu.
@@ -196,6 +199,11 @@ function createInfoTooltip(variant) {
   tooltip.append(content, createIcon('info-circle'))
   // The select chooses an option on mouseup: a click on the icon only shows the description
   tooltip.addEventListener('mouseup', event => event.stopPropagation())
+  // The tooltip's show/hide events bubble to the select, whose listeners take them for the
+  // listbox opening or closing (the toolbar would drop the listbox behind other toolbars)
+  for (const type of TOOLTIP_EVENTS) {
+    tooltip.addEventListener(type, event => event.stopPropagation())
+  }
   return tooltip
 }
 

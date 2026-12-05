@@ -76,6 +76,10 @@ When using Shoelace icons programmatically (via `icon` attribute or StatusText w
 
 This is not needed when the icon tag already exists verbatim in templates or HTML.
 
+### Shoelace Show/Hide Events Bubble
+
+`sl-show`, `sl-after-show`, `sl-hide` and `sl-after-hide` bubble. A listener on a select, dropdown or dialog also receives these events from nested components such as an `sl-tooltip` in an option. Check `event.target` in such listeners, or stop the propagation at the nested component (see `createInfoTooltip()` in `app/src/modules/variant-options.js`).
+
 ### Debug Logging
 
 When adding temporary debug statements for interactive testing, use `console.log("DEBUG ...")` instead of `logger.debug()`. Always prefix the message with "DEBUG" to make them easily searchable and removable.

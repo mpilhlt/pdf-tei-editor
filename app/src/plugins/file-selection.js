@@ -139,7 +139,9 @@ class FileSelectionPlugin extends Plugin {
     ];
 
     for (const [select, , handler] of handlers) {
-      select.addEventListener('sl-show', () => {
+      // Only the select's own events: those of tooltips in its options bubble up to it
+      select.addEventListener('sl-show', event => {
+        if (event.target !== select) return;
         this.#userOpenedDropdown.add(select);
         select.closest('tool-bar')?.classList.add('dropdown-open');
       });
@@ -150,7 +152,8 @@ class FileSelectionPlugin extends Plugin {
         await handler(select.value);
       });
 
-      select.addEventListener('sl-hide', () => {
+      select.addEventListener('sl-hide', event => {
+        if (event.target !== select) return;
         setTimeout(() => {
           this.#userOpenedDropdown.delete(select);
           if (this.#userOpenedDropdown.size === 0) {
