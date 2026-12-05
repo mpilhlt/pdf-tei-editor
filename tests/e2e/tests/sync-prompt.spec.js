@@ -39,8 +39,10 @@ const SOURCE = 'e2e-sync';
 
 /**
  * Loads an editable copy (a new version) of the document loaded by selectFirstDocuments().
+ * The caller deletes it with {@link deleteVersion}, since the new version supersedes the
+ * fixture document and would make it read-only for the spec files that run after this one.
  * @param {Page} page
- * @returns {Promise<void>}
+ * @returns {Promise<string>} The id of the new version
  */
 async function loadEditableVersion(page) {
   const stableId = await page.evaluate(async () => {
@@ -58,6 +60,20 @@ async function loadEditableVersion(page) {
     const app = /** @type {any} */ (window).app;
     return app.getCurrentState().xml === expectedXml && app.getCurrentState().editorReadOnly === false;
   }, stableId, { timeout: 20000 });
+  return stableId;
+}
+
+/**
+ * Deletes a version created by {@link loadEditableVersion}.
+ * @param {Page} page
+ * @param {string|null} versionId
+ * @returns {Promise<void>}
+ */
+async function deleteVersion(page, versionId) {
+  if (!versionId) return;
+  await page.evaluate(async (id) => {
+    await /** @type {any} */ (window).client.apiClient.filesDelete({ files: [id] });
+  }, versionId).catch(() => {});
 }
 
 /**
@@ -181,12 +197,14 @@ test.describe('Sync prompt', () => {
     test.setTimeout(90000);
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    /** @type {string|null} */
+    let versionId = null;
 
     try {
       await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
       const loadResult = await selectFirstDocuments(page);
       expect(loadResult.success).toBe(true);
-      await loadEditableVersion(page);
+      versionId = await loadEditableVersion(page);
       await page.evaluate(() => /** @type {any} */ (window).app.getDependency('sync-prompt').uiStorage.remove('dontAskDocuments'));
       await registerSyncSource(page);
 
@@ -256,6 +274,7 @@ test.describe('Sync prompt', () => {
     } finally {
       await page.evaluate(() => /** @type {any} */ (window).app.getDependency('sync-prompt').uiStorage.remove('dontAskDocuments')).catch(() => {});
       await releaseAllLocks(page);
+      await deleteVersion(page, versionId);
       await performLogout(page);
       stopErrorMonitoring();
     }
@@ -264,12 +283,14 @@ test.describe('Sync prompt', () => {
   test('checks, reverts and exports all differences, and lists them read-only (#1016)', async ({ page }) => {
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    /** @type {string|null} */
+    let versionId = null;
 
     try {
       await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
       const loadResult = await selectFirstDocuments(page);
       expect(loadResult.success).toBe(true);
-      await loadEditableVersion(page);
+      versionId = await loadEditableVersion(page);
       // no prompt in this test
       await page.evaluate(() => { /** @type {any} */ (window).app.getDependency('sync-prompt').check = async () => null; });
       // the loaded document may be a version with the tokens of another test
@@ -320,6 +341,7 @@ test.describe('Sync prompt', () => {
       expect(await page.evaluate(() => /** @type {any} */ (window).app.getDependency('xmleditor').getView().state.doc.toString().includes('SYNC'))).toBe(false);
     } finally {
       await releaseAllLocks(page);
+      await deleteVersion(page, versionId);
       await performLogout(page);
       stopErrorMonitoring();
     }
