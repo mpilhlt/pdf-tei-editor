@@ -95,7 +95,7 @@ Limit the variants listed in the **Model Variant** selectbox of the toolbar and 
 | `variant-filter.include` | If not empty, only variants matching at least one pattern are listed. |
 | `variant-filter.exclude` | Variants matching at least one pattern are not listed, even if they match an include pattern. |
 
-Both are empty by default, so all variants are listed. The settings only change which variants can be chosen in the selectboxes; documents of hidden variants are still shown when **All** is selected. Invalid patterns are ignored and reported in the browser console. Changes take effect after the page is reloaded.
+Both are empty by default, so all variants are listed. The settings only change which variants can be chosen in the selectboxes; documents of hidden variants are still shown when **All** is selected. Invalid patterns are ignored and reported in the browser console. Changes take effect after the page is reloaded. As [project config overrides](rbac-manager.md#config-overrides), the settings apply while a document of one of the project's collections is selected.
 
 **Example** — list only the GROBID training variants, but not the one for references:
 
