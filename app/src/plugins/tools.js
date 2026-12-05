@@ -20,7 +20,7 @@
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
- * @import { SlDropdown, SlMenu, SlTooltip } from '../ui.js'
+ * @import { SlDropdown, SlMenu, SlMenuItem, SlTooltip } from '../ui.js'
  * @import { toolsGroupPart } from '../templates/tools-button.types.js'
  * @import { adminGroupPart } from '../templates/admin-button.types.js'
  */
@@ -343,6 +343,11 @@ class ToolsPlugin extends Plugin {
       .map(id => this.#menus.get(id).wrapper)
       .find(el => el.parentElement === group)
     group.insertBefore(wrapper, next ?? null)
+    // A menu item that rendered while detached renders its submenu as a hidden slot and does not
+    // render again on reconnect, so its submenu would never open
+    for (const item of wrapper.querySelectorAll('sl-menu-item')) {
+      /** @type {SlMenuItem} */ (item).requestUpdate()
+    }
   }
 
   /**
