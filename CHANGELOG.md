@@ -2,6 +2,23 @@
 
 Maintained automatically by [semantic-release](https://github.com/semantic-release/semantic-release) from Conventional Commit messages. Releases up to and including **v0.57.2** are listed only on the [GitHub Releases page](https://github.com/mpilhlt/pdf-tei-editor/releases).
 
+# [0.98.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.97.0...v0.98.0) (2026-12-05)
+
+### Bug Fixes
+
+* **toolbar:** re-render menu items when a task menu returns to its group ([9d5a016](https://github.com/mpilhlt/pdf-tei-editor/commit/9d5a016c19b70f24b7ca943ba6fdb4c7a1b64b75))
+
+### Features
+
+* **extraction:** labels, descriptions and extractor groups in the Model Variant menu ([f80bf24](https://github.com/mpilhlt/pdf-tei-editor/commit/f80bf24641eac940f8a2e911d358e6914951d28a))
+* **extraction:** show variant descriptions in an info icon tooltip ([0292d28](https://github.com/mpilhlt/pdf-tei-editor/commit/0292d2870f7d6e9ba93e637de68261bf6cb760ec))
+* **file-selection:** filter the Model Variant selectbox by config regexes ([4612e77](https://github.com/mpilhlt/pdf-tei-editor/commit/4612e77f214d8a23d90d0ae12f741b7d61ced437))
+* **inference:** favorite models in the inference menu, stored per user ([58e67a0](https://github.com/mpilhlt/pdf-tei-editor/commit/58e67a08a2b372e1d4668477a5594b6fb911f0fb)), closes [#1085](https://github.com/mpilhlt/pdf-tei-editor/issues/1085)
+* **llm:** export report_attempt and MeteredProvider in the plugin API ([7046198](https://github.com/mpilhlt/pdf-tei-editor/commit/70461980fa455732d115b5e46906d5439c6416c5)), closes [#1012](https://github.com/mpilhlt/pdf-tei-editor/issues/1012)
+* **llm:** record inference usage and show it in the inference-usage plugin ([7dd4a12](https://github.com/mpilhlt/pdf-tei-editor/commit/7dd4a12cfcb330c827b934d4bf4ce928d5f280b2)), closes [#1012](https://github.com/mpilhlt/pdf-tei-editor/issues/1012)
+* **toolbar:** task menus AI tools, Tools, Reports and an Admin menu ([b4e1fbc](https://github.com/mpilhlt/pdf-tei-editor/commit/b4e1fbccb3c2b2502624e1a9866c56a8e9170164))
+* **xmleditor:** spinner in busy focus-mode buttons ([8ba3873](https://github.com/mpilhlt/pdf-tei-editor/commit/8ba3873f4d53f8e168f6e005f54b707c8611a6fb))
+
 # [0.97.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.96.0...v0.97.0) (2026-12-04)
 
 ### Bug Fixes
