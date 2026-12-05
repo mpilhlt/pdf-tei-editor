@@ -17,6 +17,13 @@ global.HTMLElement = dom.window.HTMLElement;
 global.Node = dom.window.Node;
 global.MutationObserver = dom.window.MutationObserver;
 
+// Stand-in for Shoelace's menu item, which the tools plugin asks to render again when a menu returns to its group
+class MenuItemStub extends dom.window.HTMLElement {
+  updates = 0;
+  requestUpdate() { this.updates++; }
+}
+dom.window.customElements.define('sl-menu-item', MenuItemStub);
+
 /** @type {Record<string, string>} */
 const templates = {
   'tools-button': readFileSync(new URL('../../../app/src/templates/tools-button.html', import.meta.url), 'utf-8'),
@@ -142,6 +149,21 @@ describe('Toolbar task menus', () => {
     await new Promise(resolve => setTimeout(resolve, 0)); // MutationObserver
     assert.deepStrictEqual(dropdowns(toolsGroup), ['aiDropdown']);
     assert.deepStrictEqual(sequence(tools.getMenu('reports')), []);
+  });
+
+  it('renders the items of a menu again when the menu returns to its group', async () => {
+    const tools = createTools();
+    const [toolsGroup] = tools[ep.toolbar.contentItems]().map(c => c.element);
+    const report = /** @type {MenuItemStub} */ (item('Progress'));
+    tools.addMenuItems([report], 'collection');
+    report.style.display = 'none';
+    await new Promise(resolve => setTimeout(resolve, 0)); // MutationObserver
+    assert.deepStrictEqual(dropdowns(toolsGroup), []);
+    const before = report.updates;
+    report.style.display = '';
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepStrictEqual(dropdowns(toolsGroup), ['reportsDropdown']);
+    assert.ok(report.updates > before);
   });
 
   it('removes items and their emptied sections', () => {
