@@ -17,6 +17,7 @@ from unittest.mock import MagicMock, patch
 from cryptography.fernet import Fernet
 
 from fastapi_app.lib.bookmarks.store import BookmarkStore
+from fastapi_app.lib.user_preferences.store import UserPreferenceStore
 from fastapi_app.lib.core.access_tokens import AccessTokenStore
 from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.core.sessions import SessionManager
@@ -91,6 +92,8 @@ class TestRenameUser(RenameTestCase):
         self.secrets.set("alice", "kisski", "secret-value")
         bookmarks = BookmarkStore(self.db_dir)
         bookmarks.add("alice", "f1", "f1", "/TEI", None, "p", "Title", None)
+        preferences = UserPreferenceStore(self.db_dir)
+        preferences.put("alice", "inference-settings.favorites", ["x"])
         messages = MessageStore(self.db_dir)
         messages.add_direct_message("d:k1", "alice", "f1", "f1", "bob", "Bob", "hello")
         messages.set_read("alice", ["d:k1"], True)
@@ -111,6 +114,7 @@ class TestRenameUser(RenameTestCase):
         self.assertEqual(self.secrets.get("carol", "kisski"), "secret-value")
         self.assertIsNone(self.secrets.get("alice", "kisski"))
         self.assertEqual(len(bookmarks.list("carol")), 1)
+        self.assertEqual(preferences.get("carol", "inference-settings.favorites"), ["x"])
         self.assertEqual([m.key for m in messages.list_messages("carol")], ["d:k1"])
         self.assertTrue(messages.list_messages("carol")[0].read)
         permissions = get_document_permissions("f1", permissions_db)

@@ -3,8 +3,9 @@
  *
  * Covers the admin-only button in each model entry of the Tools menu's
  * inference submenu that copies the full "<provider id>/<model id>" to the
- * clipboard without selecting the model. The provider list is mocked, since
- * the test installation has no LLM provider configured.
+ * clipboard without selecting the model, and the favorites (star button,
+ * "Favorites" group, stored per user on the server). The provider list is
+ * mocked, since the test installation has no LLM provider configured.
  *
  * @testCovers app/src/plugins/inference-settings.js
  */
@@ -56,7 +57,7 @@ async function openInferenceSubmenu(page) {
   const parent = page.locator('sl-menu[name="toolsMenu"] sl-menu-item:has(> sl-menu[slot="submenu"] [data-model-id])');
   await expect(parent).toBeVisible();
   await parent.hover();
-  await expect(page.locator('sl-menu-item[data-model-id="gemma-3-27b-it"]')).toBeVisible();
+  await expect(page.locator('sl-menu-item[data-model-id="gemma-3-27b-it"]').first()).toBeVisible();
 }
 
 test.describe('Inference model submenu', () => {
@@ -72,7 +73,7 @@ test.describe('Inference model submenu', () => {
       await navigateAndLogin(page, 'testadmin', 'adminpass');
       await openInferenceSubmenu(page);
 
-      const item = page.locator('sl-menu-item[data-model-id="gemma-3-27b-it"]');
+      const item = page.locator('sl-menu-item:not(.inference-favorite)[data-model-id="gemma-3-27b-it"]');
       const copyButton = item.locator('sl-icon-button[data-copy-model-id]');
       await expect(copyButton).toBeVisible();
       await expect(copyButton).toHaveAttribute('data-copy-model-id', 'e2e-provider/gemma-3-27b-it');
@@ -80,7 +81,7 @@ test.describe('Inference model submenu', () => {
       const heightWithButton = (await item.boundingBox())?.height;
       const heightWithout = await page.evaluate(() => {
         const plain = /** @type {HTMLElement} */ (document.querySelector('sl-menu-item[data-model-id="glm-4.7"]').cloneNode(true));
-        plain.querySelector('sl-icon-button')?.remove();
+        plain.querySelectorAll('sl-icon-button').forEach(button => button.remove());
         plain.querySelector('sl-tooltip')?.remove();
         document.querySelector('sl-menu-item[data-model-id="glm-4.7"]').after(plain);
         return new Promise(resolve => requestAnimationFrame(() => {
@@ -116,9 +117,70 @@ test.describe('Inference model submenu', () => {
       await mockProviders(page);
       await navigateAndLogin(page, 'testuser', 'testpass');
       await openInferenceSubmenu(page);
-      await expect(page.locator('sl-menu-item[data-model-id] sl-icon-button')).toHaveCount(0);
+      await expect(page.locator('sl-menu-item[data-model-id] [data-copy-model-id]')).toHaveCount(0);
 
       await page.keyboard.press('Escape');
+      await performLogout(page);
+    } finally {
+      stopErrorMonitoring();
+    }
+  });
+
+  test('users add favorites with the star, select and remove them, and keep them across sessions', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    const providerItem = page.locator('sl-menu-item:not(.inference-favorite)[data-model-id="glm-4.7"]');
+    const favoriteItem = page.locator('sl-menu-item.inference-favorite[data-model-id="glm-4.7"]');
+
+    try {
+      await mockProviders(page);
+      await navigateAndLogin(page, 'testuser', 'testpass');
+      // Start without favorites, whatever an earlier run left behind
+      await page.evaluate(() => /** @type {any} */ (window).client.apiClient.userPreferencesDelete('inference-settings.favorites'));
+      await performLogout(page);
+      await navigateAndLogin(page, 'testuser', 'testpass');
+      await openInferenceSubmenu(page);
+      await expect(page.locator('sl-menu[slot="submenu"] > small', { hasText: 'Favorites' })).toHaveCount(0);
+
+      // The star adds the model to the Favorites group without selecting it
+      await providerItem.hover();
+      const star = providerItem.locator('.inference-favorite-toggle');
+      await expect(star).toHaveAttribute('title', 'Add to favorites');
+      await star.click();
+      await expect(favoriteItem).toBeVisible();
+      await expect(favoriteItem).toContainText('E2E Provider');
+      await expect(providerItem.locator('.inference-favorite-toggle')).toHaveClass(/is-favorite/);
+      await expect(providerItem).not.toHaveAttribute('checked', '');
+      if (process.env.E2E_SCREENSHOT_DIR) {
+        await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/inference-favorites.png` });
+      }
+      await page.keyboard.press('Escape');
+
+      // Stored on the server: still there in a new session
+      await performLogout(page);
+      await navigateAndLogin(page, 'testuser', 'testpass');
+      await openInferenceSubmenu(page);
+      await expect(favoriteItem).toBeVisible();
+
+      // Selecting the favorite checks it in both groups
+      await favoriteItem.click();
+      await expect(page.locator('sl-alert', { hasText: 'Inference model for this session' })).toContainText('GLM 4.7');
+      await openInferenceSubmenu(page);
+      await expect(favoriteItem).toHaveAttribute('checked', '');
+      await expect(providerItem).toHaveAttribute('checked', '');
+
+      // The filled star in the Favorites group removes it; the entry stays until the submenu is reopened
+      await favoriteItem.locator('.inference-favorite-toggle').click();
+      await expect(favoriteItem.locator('.inference-favorite-toggle')).not.toHaveClass(/is-favorite/);
+      await expect(providerItem.locator('.inference-favorite-toggle')).not.toHaveClass(/is-favorite/);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('sl-menu[name="toolsMenu"]')).toBeHidden();
+      await openInferenceSubmenu(page);
+      await expect(favoriteItem).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      const stored = await page.evaluate(() => /** @type {any} */ (window).client.apiClient.userPreferencesGet('inference-settings.favorites'));
+      expect(stored.value).toEqual([]);
+
       await performLogout(page);
     } finally {
       stopErrorMonitoring();

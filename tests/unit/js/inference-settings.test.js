@@ -104,14 +104,14 @@ describe('InferenceSettingsPlugin copy model id button', () => {
     const plugin = makePlugin();
     plugin._isAdmin = () => false;
     const item = plugin._buildModelItem(provider, model, null);
-    assert.strictEqual(item.querySelector('sl-icon-button'), null);
+    assert.strictEqual(item.querySelector('.inference-copy-model-id'), null);
   });
 
   it('is shown to admins in the suffix slot, carrying the full provider/model id', () => {
     const plugin = makePlugin();
     plugin._isAdmin = () => true;
     const item = plugin._buildModelItem(provider, model, null);
-    const button = item.querySelector('sl-icon-button');
+    const button = item.querySelector('.inference-copy-model-id');
     assert.ok(button);
     assert.strictEqual(button.slot, 'suffix');
     assert.strictEqual(button.name, 'clipboard');
@@ -129,7 +129,7 @@ describe('InferenceSettingsPlugin copy model id button', () => {
     menu.addEventListener('click', onMenuClick);
     const item = plugin._buildModelItem(provider, model, null);
     menu.appendChild(item);
-    item.querySelector('sl-icon-button').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    item.querySelector('.inference-copy-model-id').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     await flushMicrotasks();
     assert.strictEqual(onMenuClick.mock.callCount(), 0);
     assert.deepStrictEqual(writeText.mock.calls[0].arguments, ['kisski/gemma-3-27b-it']);
@@ -1085,5 +1085,154 @@ describe('InferenceSettingsPlugin without a session', () => {
     assert.deepStrictEqual(plugin._providers, []);
     assert.strictEqual(plugin.getDefaultModel(), null);
     assert.strictEqual(plugin._menuItem.style.display, 'none');
+  });
+});
+
+describe('InferenceSettingsPlugin favorites', () => {
+  beforeEach(() => { notifyCalls.length = 0; });
+
+  const providers = [
+    { id: 'e2e', label: 'E2E Provider', models: [{ id: 'gemma', label: 'Gemma', capabilities: ['chat'], status: null }] },
+    { id: 'kisski', label: 'KISSKI', models: [
+      { id: 'glm', label: 'GLM', capabilities: ['chat'], status: null },
+      { id: 'qwen', label: 'Qwen', capabilities: ['chat'], status: null },
+    ] },
+  ];
+
+  /**
+   * @param {{set?: Function}} [api]
+   */
+  function favoritesPlugin(api = {}) {
+    const plugin = makePlugin();
+    plugin._submenu = document.createElement('sl-menu');
+    plugin._providers = providers;
+    const userPreferencesSet = api.set ?? mock.fn(async (key, body) => ({ key, value: body.value }));
+    plugin.getDependency = (name) => (name === 'client' ? { apiClient: { userPreferencesSet } } : undefined);
+    return { plugin, userPreferencesSet };
+  }
+
+  /** @param {Element} menu */
+  const texts = (menu) => [...menu.children].map(el => `${el.tagName.toLowerCase()}:${el.textContent}`);
+
+  it('shows no Favorites group without favorites, but a star on every model', () => {
+    const { plugin } = favoritesPlugin();
+    plugin._populateSubmenu(providers);
+    assert.deepStrictEqual(texts(plugin._submenu), [
+      'small:E2E Provider', 'sl-menu-item:Gemma', 'small:KISSKI', 'sl-menu-item:GLM', 'sl-menu-item:Qwen',
+    ]);
+    const star = plugin._submenu.querySelector('.inference-favorite-toggle');
+    assert.strictEqual(star.name, 'star');
+    assert.strictEqual(star.label, 'Add to favorites');
+    assert.ok(!star.classList.contains('is-favorite'));
+  });
+
+  it('lists favorites first in provider order, with the provider label, then unlisted ones greyed out', () => {
+    const { plugin } = favoritesPlugin();
+    plugin._favorites = [
+      { provider_id: 'gone', model_id: 'old', label: 'Gone/Old' },
+      { provider_id: 'kisski', model_id: 'glm', label: 'KISSKI/GLM' },
+      { provider_id: 'e2e', model_id: 'gemma', label: 'E2E Provider/Gemma' },
+    ];
+    plugin._populateSubmenu(providers);
+    assert.deepStrictEqual(texts(plugin._submenu).slice(0, 5), [
+      'small:Favorites', 'sl-menu-item:GemmaE2E Provider', 'sl-menu-item:GLMKISSKI', 'sl-menu-item:Gone/Old', 'sl-divider:',
+    ]);
+    const unavailable = plugin._submenu.children[3];
+    assert.ok(unavailable.classList.contains('inference-favorite-unavailable'));
+    assert.strictEqual(unavailable.dataset.providerId, undefined);
+    assert.strictEqual(unavailable.querySelector('.inference-favorite-toggle').name, 'star-fill');
+    const glmStars = [...plugin._submenu.querySelectorAll('[data-favorite-toggle="kisski/glm"]')];
+    assert.strictEqual(glmStars.length, 2);
+    assert.ok(glmStars.every(star => star.name === 'star-fill' && star.classList.contains('is-favorite')));
+  });
+
+  it('checks the selected model in its provider group and in Favorites', () => {
+    const { plugin } = favoritesPlugin();
+    plugin._favorites = [{ provider_id: 'kisski', model_id: 'glm', label: 'KISSKI/GLM' }];
+    plugin._populateSubmenu(providers);
+    plugin.setSessionModel('kisski', 'glm');
+    const checked = [...plugin._submenu.querySelectorAll('sl-menu-item')].filter(el => el.checked);
+    assert.strictEqual(checked.length, 2);
+    assert.ok(checked.every(el => el.dataset.modelId === 'glm'));
+  });
+
+  it('toggles a favorite with the star without the click reaching the menu, and stores the list', async () => {
+    const { plugin, userPreferencesSet } = favoritesPlugin();
+    plugin._populateSubmenu(providers);
+    const onMenuClick = mock.fn();
+    plugin._submenu.addEventListener('click', onMenuClick);
+    plugin._submenu.querySelector('[data-favorite-toggle="kisski/qwen"]')
+      .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    await flushMicrotasks();
+    assert.strictEqual(onMenuClick.mock.callCount(), 0);
+    assert.deepStrictEqual(plugin.getFavorites(), [{ providerId: 'kisski', modelId: 'qwen', label: 'KISSKI/Qwen' }]);
+    assert.deepStrictEqual(userPreferencesSet.mock.calls[0].arguments, [
+      'inference-settings.favorites', { value: [{ provider_id: 'kisski', model_id: 'qwen', label: 'KISSKI/Qwen' }] },
+    ]);
+    assert.strictEqual(plugin._submenu.children[0].textContent, 'Favorites');
+
+    plugin._submenu.querySelector('[data-favorite-toggle="kisski/qwen"]')
+      .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    await flushMicrotasks();
+    assert.strictEqual(plugin.isFavorite('kisski', 'qwen'), false);
+    assert.deepStrictEqual(userPreferencesSet.mock.calls[1].arguments[1], { value: [] });
+    // No entry is removed while the submenu may be open; the next rebuild drops it
+    const stars = [...plugin._submenu.querySelectorAll('[data-favorite-toggle="kisski/qwen"]')];
+    assert.strictEqual(stars.length, 2);
+    assert.ok(stars.every(star => star.name === 'star' && !star.classList.contains('is-favorite')));
+    assert.strictEqual(plugin._menuSignature, '');
+    plugin._populateSubmenu(providers);
+    assert.strictEqual(plugin._submenu.children[0].textContent, 'E2E Provider');
+  });
+
+  it('inserts an added favorite into the open submenu in provider order, removing nothing', () => {
+    const { plugin } = favoritesPlugin();
+    plugin._favorites = [{ provider_id: 'kisski', model_id: 'qwen', label: 'KISSKI/Qwen' }];
+    plugin._populateSubmenu(providers);
+    const before = [...plugin._submenu.children];
+    plugin.toggleFavorite('kisski', 'glm');
+    plugin.toggleFavorite('e2e', 'gemma');
+    assert.ok(before.every(el => el.parentNode === plugin._submenu));
+    assert.deepStrictEqual(texts(plugin._submenu).slice(0, 5), [
+      'small:Favorites', 'sl-menu-item:GemmaE2E Provider', 'sl-menu-item:GLMKISSKI', 'sl-menu-item:QwenKISSKI', 'sl-divider:',
+    ]);
+    assert.strictEqual(plugin._menuSignature, plugin._signature(providers));
+  });
+
+  it('restores the previous favorites and warns when storing fails', async () => {
+    const { plugin } = favoritesPlugin({ set: async () => { throw new Error('offline'); } });
+    plugin._populateSubmenu(providers);
+    await plugin.toggleFavorite('e2e', 'gemma');
+    assert.deepStrictEqual(plugin.getFavorites(), []);
+    const stars = [...plugin._submenu.querySelectorAll('[data-favorite-toggle="e2e/gemma"]')];
+    assert.ok(stars.length > 0 && stars.every(star => !star.classList.contains('is-favorite')));
+    assert.match(notifyCalls[0][0], /offline/);
+  });
+
+  it('ignores selecting an unlisted favorite', async () => {
+    const { plugin } = favoritesPlugin();
+    plugin._favorites = [{ provider_id: 'gone', model_id: 'old', label: 'Gone/Old' }];
+    plugin._populateSubmenu(providers);
+    const item = plugin._submenu.querySelector('.inference-favorite-unavailable');
+    await plugin._onSelect(new window.CustomEvent('sl-select', { detail: { item } }));
+    assert.strictEqual(plugin.getDefaultModel(), null);
+    assert.strictEqual(notifyCalls.length, 0);
+  });
+
+  it('loads the favorites on refresh and drops them on logout', async () => {
+    const plugin = makePlugin();
+    plugin._submenu = document.createElement('sl-menu');
+    const favorites = [{ provider_id: 'kisski', model_id: 'glm', label: 'KISSKI/GLM' }];
+    plugin.getDependency = (name) => (name === 'client' ? { apiClient: {
+      llmProviders: async () => providers,
+      llmListDefaultModel: async () => null,
+      userPreferencesGet: async (key) => ({ key, value: favorites }),
+    } } : undefined);
+    await plugin._refresh();
+    assert.deepStrictEqual(plugin._favorites, favorites);
+    assert.strictEqual(plugin._submenu.children[0].textContent, 'Favorites');
+    Object.defineProperty(plugin, 'state', { get: () => ({ sessionId: null }), configurable: true });
+    await plugin._refresh();
+    assert.deepStrictEqual(plugin._favorites, []);
   });
 });

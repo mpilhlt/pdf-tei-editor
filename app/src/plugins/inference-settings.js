@@ -14,9 +14,20 @@
  * Adds a Tools menu entry (new "inference" category) listing every available provider's models,
  * fetched from GET /api/v1/llm/providers, with a warning icon when a
  * model's live status isn't "available", an eye icon for models that accept images ("vision" capability), and, for admins only, a button that
- * copies the model's full "<provider id>/<model id>" for use in scripts. The entry's own label reads
+ * copies the model's full "<provider id>/<model id>" for use in scripts. A star button on every
+ * model adds it to or removes it from the user's favorites, which are listed in a "Favorites" group
+ * above the provider groups and stored per user on the server (user preference
+ * `inference-settings.favorites`, see "Favorites" below). The entry's own label reads
  * "Default Model" until a selection is made, then "<provider>/<model>";
  * selecting a model also toasts a confirmation naming it.
+ *
+ * Favorites: the group repeats the favorite models' entries (same data attributes, so the selected
+ * model is checked in both places) in provider order, followed by favorites the last fetch does not
+ * list (provider error, missing key, model removed or not offered to this user). Those are shown
+ * greyed out with the label stored when they were added and cannot be selected; they are never
+ * removed automatically, only by their star (a removed favorite keeps its entry until the submenu
+ * is next opened). The outline star of a non-favorite only shows while
+ * its row is hovered (app.css). A star click toggles the favorite without selecting the model.
  *
  * See docs/superpowers/specs/2026-09-24-llm-annotation-review-design.md
  * (Part F) for the design rationale.
@@ -47,10 +58,17 @@ import { notify } from '../modules/sl-utils.js';
 import { userIsAdmin } from '../modules/acl-utils.js';
 
 const SESSION_MODEL_KEY = 'inference-settings.sessionModel';
+const FAVORITES_PREFERENCE_KEY = 'inference-settings.favorites';
 
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ProviderResponse, ModelResponse } from '../modules/api-client-v1.js'
+ */
+
+/**
+ * A favorite model as stored in the user preference `inference-settings.favorites`. `label` is the
+ * "<provider>/<model>" label when it was added, shown while the model is not listed.
+ * @typedef {{provider_id: string, model_id: string, label: string}} FavoriteModel
  */
 
 /**
@@ -132,11 +150,18 @@ export class InferenceSettingsPlugin extends Plugin {
 
   /**
    * Signature of the data the submenu was last built from (providers,
-   * configured default, admin status); the submenu is only rebuilt when it
+   * configured default, admin status, favorites); the submenu is only rebuilt when it
    * changes.
    * @type {string}
    */
   _menuSignature = '';
+
+  /**
+   * The current user's favorite models (user preference `inference-settings.favorites`), in the
+   * order they were added. Empty before the first successful fetch and after logout.
+   * @type {Array<FavoriteModel>}
+   */
+  _favorites = [];
 
   /**
    * Listeners notified after `_providers` was (re)set.
@@ -243,6 +268,121 @@ export class InferenceSettingsPlugin extends Plugin {
   }
 
   /**
+   * The current user's favorite models, in the order they were added.
+   * @returns {Array<ModelChoice>}
+   */
+  getFavorites() {
+    return this._favorites.map(f => ({ providerId: f.provider_id, modelId: f.model_id, label: f.label }));
+  }
+
+  /**
+   * @param {string} providerId
+   * @param {string} modelId
+   * @returns {boolean} True if the model is one of the current user's favorites.
+   */
+  isFavorite(providerId, modelId) {
+    return this._favorites.some(f => f.provider_id === providerId && f.model_id === modelId);
+  }
+
+  /**
+   * Add a model to the current user's favorites, or remove it, and store the list on the server;
+   * if storing fails, the previous list is restored. The open submenu is updated in place (see
+   * _syncFavoriteInSubmenu()).
+   * @param {string} providerId
+   * @param {string} modelId
+   * @returns {Promise<void>}
+   */
+  async toggleFavorite(providerId, modelId) {
+    const previous = this._favorites;
+    this._favorites = this.isFavorite(providerId, modelId)
+      ? previous.filter(f => !(f.provider_id === providerId && f.model_id === modelId))
+      : [...previous, { provider_id: providerId, model_id: modelId, label: this.getModelLabel(providerId, modelId) }];
+    this._syncFavoriteInSubmenu(providerId, modelId);
+    try {
+      await this.#client.apiClient.userPreferencesSet(FAVORITES_PREFERENCE_KEY, { value: this._favorites });
+    } catch (error) {
+      this._favorites = previous;
+      this._syncFavoriteInSubmenu(providerId, modelId);
+      notify(`Could not save your favorite models: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon');
+    }
+  }
+
+  /**
+   * Show a changed favorite in the submenu without removing any entry: Shoelace closes an open
+   * submenu when the entry under the pointer is removed, so the submenu is not rebuilt. All star
+   * buttons of the model are updated. An added favorite gets its entry in the Favorites group (the
+   * group is created if needed). A removed favorite keeps its entry, with an outline star, until
+   * the submenu is rebuilt the next time it opens (the cleared signature forces that).
+   * @param {string} providerId
+   * @param {string} modelId
+   */
+  _syncFavoriteInSubmenu(providerId, modelId) {
+    if (!this._submenu) return;
+    const favorite = this.isFavorite(providerId, modelId);
+    const key = `${providerId}/${modelId}`;
+    this._submenu.querySelectorAll('.inference-favorite-toggle').forEach(button => {
+      if (/** @type {HTMLElement} */ (button).dataset.favoriteToggle === key) {
+        this._setFavoriteButtonState(/** @type {HTMLElement & {name: string, label: string}} */ (button), favorite);
+      }
+    });
+    if (!favorite) {
+      this._menuSignature = '';
+      return;
+    }
+    const rows = [...this._submenu.children].filter(el =>
+      el.classList.contains('inference-favorite') || el.classList.contains('inference-favorite-unavailable'));
+    if (rows.some(el => /** @type {HTMLElement} */ (el).querySelector('.inference-favorite-toggle')?.dataset.favoriteToggle === key)) {
+      this._menuSignature = this._signature(this._providers);
+      return;
+    }
+    let divider = this._submenu.querySelector(':scope > .inference-favorites-divider');
+    if (!divider) {
+      divider = this._buildFavoritesDivider();
+      this._submenu.prepend(this._buildFavoritesLabel(), divider);
+    }
+    const provider = this._providers.find(p => p.id === providerId);
+    const model = provider?.models.find(m => m.id === modelId);
+    if (!provider || !model) {
+      const stored = this._favorites.find(f => f.provider_id === providerId && f.model_id === modelId);
+      if (stored) divider.before(this._buildUnavailableFavoriteItem(stored));
+    } else {
+      // Keep provider order: insert before the entry of the next listed favorite that has one
+      const order = this._providers.flatMap(p => p.models.map(m => `${p.id}/${m.id}`));
+      const position = order.indexOf(key);
+      const next = rows.find(el => {
+        const { providerId: p, modelId: m } = /** @type {HTMLElement} */ (el).dataset;
+        return el.classList.contains('inference-favorite-unavailable') || order.indexOf(`${p}/${m}`) > position;
+      });
+      (next ?? divider).before(this._buildModelItem(provider, model, this.getDefaultModel(), true));
+    }
+    this._menuSignature = this._signature(this._providers);
+  }
+
+  /** @returns {HTMLElement} The "Favorites" group label. */
+  _buildFavoritesLabel() {
+    const label = document.createElement('small');
+    label.className = 'inference-favorites-label';
+    label.textContent = 'Favorites';
+    return label;
+  }
+
+  /** @returns {HTMLElement} The divider below the Favorites group. */
+  _buildFavoritesDivider() {
+    const divider = document.createElement('sl-divider');
+    divider.className = 'inference-favorites-divider';
+    return divider;
+  }
+
+  /**
+   * Signature of the data the submenu is built from.
+   * @param {Array<ProviderResponse>} providers
+   * @returns {string}
+   */
+  _signature(providers) {
+    return JSON.stringify([providers, this._configuredDefault, this._isAdmin(), this._favorites]);
+  }
+
+  /**
    * Choose the model for this browser session (any user).
    * @param {string} providerId
    * @param {string} modelId
@@ -306,6 +446,7 @@ export class InferenceSettingsPlugin extends Plugin {
   _populateSubmenu(providers) {
     this._submenu.innerHTML = '';
     const current = this.getDefaultModel();
+    this._appendFavorites(providers, current);
     for (const provider of providers) {
       if (provider.models.length === 0 && !provider.key_required && !provider.error) continue;
       const label = document.createElement('small');
@@ -323,6 +464,82 @@ export class InferenceSettingsPlugin extends Plugin {
         this._submenu.appendChild(this._buildModelItem(provider, model, current));
       }
     }
+  }
+
+  /**
+   * Append the "Favorites" group: the favorites listed in `providers`, in provider order, then
+   * those not listed, greyed out. Nothing when the user has no favorites.
+   * @param {Array<ProviderResponse>} providers
+   * @param {{providerId: string, modelId: string}|null} current
+   */
+  _appendFavorites(providers, current) {
+    if (this._favorites.length === 0) return;
+    this._submenu.appendChild(this._buildFavoritesLabel());
+    /** @type {Set<FavoriteModel>} */
+    const listed = new Set();
+    for (const provider of providers) {
+      for (const model of provider.models) {
+        const favorite = this._favorites.find(f => f.provider_id === provider.id && f.model_id === model.id);
+        if (!favorite) continue;
+        listed.add(favorite);
+        this._submenu.appendChild(this._buildModelItem(provider, model, current, true));
+      }
+    }
+    for (const favorite of this._favorites) {
+      if (!listed.has(favorite)) this._submenu.appendChild(this._buildUnavailableFavoriteItem(favorite));
+    }
+    this._submenu.appendChild(this._buildFavoritesDivider());
+  }
+
+  /**
+   * Build the greyed-out entry of a favorite the last fetch does not list. It cannot be selected
+   * (no data-provider-id/data-model-id, so _onSelect ignores it); its star removes it.
+   * @param {FavoriteModel} favorite
+   * @returns {HTMLElement}
+   */
+  _buildUnavailableFavoriteItem(favorite) {
+    const item = document.createElement('sl-menu-item');
+    item.classList.add('inference-favorite-unavailable');
+    item.setAttribute('aria-disabled', 'true');
+    item.title = 'Not available at the moment. Click the star to remove it.';
+    item.textContent = favorite.label;
+    item.appendChild(this._buildFavoriteButton(favorite.provider_id, favorite.model_id));
+    return item;
+  }
+
+  /**
+   * Build the star button that adds a model to the favorites or removes it. Its click is stopped
+   * from reaching the menu, so it does not select the model.
+   * @param {string} providerId
+   * @param {string} modelId
+   * @returns {HTMLElement}
+   */
+  _buildFavoriteButton(providerId, modelId) {
+    const button = /** @type {HTMLElement & {name: string, label: string, slot: string}} */
+      (document.createElement('sl-icon-button'));
+    button.slot = 'suffix';
+    button.classList.add('inference-favorite-toggle');
+    this._setFavoriteButtonState(button, this.isFavorite(providerId, modelId));
+    button.dataset.favoriteToggle = `${providerId}/${modelId}`;
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      event.preventDefault();
+      this.toggleFavorite(providerId, modelId);
+    });
+    return button;
+  }
+
+  /**
+   * Show a star button as filled ("Remove from favorites") or outlined ("Add to favorites").
+   * @param {HTMLElement & {name: string, label: string}} button
+   * @param {boolean} favorite
+   */
+  _setFavoriteButtonState(button, favorite) {
+    // <sl-icon name="star"></sl-icon> <sl-icon name="star-fill"></sl-icon>
+    button.name = favorite ? 'star-fill' : 'star';
+    button.label = favorite ? 'Remove from favorites' : 'Add to favorites';
+    button.title = button.label;
+    button.classList.toggle('is-favorite', favorite);
   }
 
   /**
@@ -356,16 +573,25 @@ export class InferenceSettingsPlugin extends Plugin {
    * item. `status` is null for providers that don't expose live load
    * data: no icon in that case, silence rather than a false "available"
    * signal.
+   * In the Favorites group (`inFavorites`), the provider label follows the model label.
    * @param {ProviderResponse} provider
    * @param {ModelResponse} model
    * @param {{providerId: string, modelId: string}|null} current
+   * @param {boolean} [inFavorites]
    * @returns {HTMLElement}
    */
-  _buildModelItem(provider, model, current) {
+  _buildModelItem(provider, model, current, inFavorites = false) {
     const item = /** @type {HTMLElement & {type: string, checked: boolean}} */
       (document.createElement('sl-menu-item'));
     item.type = 'checkbox';
     item.textContent = model.label;
+    if (inFavorites) {
+      item.classList.add('inference-favorite');
+      const providerLabel = document.createElement('span');
+      providerLabel.className = 'inference-favorite-provider';
+      providerLabel.textContent = provider.label;
+      item.appendChild(providerLabel);
+    }
     item.dataset.providerId = provider.id;
     item.dataset.modelId = model.id;
     item.checked = !!current && current.providerId === provider.id && current.modelId === model.id;
@@ -387,6 +613,7 @@ export class InferenceSettingsPlugin extends Plugin {
       tooltip.innerHTML = '<sl-icon name="eye" data-test-id="inference-model-vision"></sl-icon>';
       item.appendChild(tooltip);
     }
+    item.appendChild(this._buildFavoriteButton(provider.id, model.id));
     if (this._isAdmin()) {
       item.appendChild(this._buildCopyButton(`${provider.id}/${model.id}`));
     }
@@ -566,6 +793,7 @@ export class InferenceSettingsPlugin extends Plugin {
   _resetUnauthenticated() {
     this._providers = [];
     this._configuredDefault = null;
+    this._favorites = [];
     this._menuSignature = '';
     this._storeSessionModel(null);
     if (this._menuItem) this._menuItem.style.display = 'none';
@@ -594,7 +822,13 @@ export class InferenceSettingsPlugin extends Plugin {
     } catch (error) {
       console.warn('inference-settings: could not load the default model:', error);
     }
-    const signature = JSON.stringify([providers, this._configuredDefault, this._isAdmin()]);
+    try {
+      const preference = await this.#client.apiClient.userPreferencesGet(FAVORITES_PREFERENCE_KEY);
+      this._favorites = Array.isArray(preference?.value) ? preference.value : [];
+    } catch (error) {
+      console.warn('inference-settings: could not load the favorite models:', error);
+    }
+    const signature = this._signature(providers);
     const changed = signature !== this._menuSignature;
     this._menuSignature = signature;
     this._providers = providers;
