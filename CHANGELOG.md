@@ -2,6 +2,12 @@
 
 Maintained automatically by [semantic-release](https://github.com/semantic-release/semantic-release) from Conventional Commit messages. Releases up to and including **v0.57.2** are listed only on the [GitHub Releases page](https://github.com/mpilhlt/pdf-tei-editor/releases).
 
+## [0.98.2](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.98.1...v0.98.2) (2026-12-05)
+
+### Bug Fixes
+
+* **file-selection:** keep variant info tooltips from closing the listbox ([8f0734a](https://github.com/mpilhlt/pdf-tei-editor/commit/8f0734a77616d6111361aa272d21d958ff227e61))
+
 ## [0.98.1](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.98.0...v0.98.1) (2026-12-05)
 
 ### Bug Fixes
