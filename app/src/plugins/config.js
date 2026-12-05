@@ -4,7 +4,10 @@
  * changes to the application's behavior are intended.
  */
 
-/** @import { PluginContext } from '../modules/plugin-context.js' */
+/**
+ * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { ApplicationState } from '../state.js'
+ */
 
 import Plugin from '../modules/plugin-base.js';
 
@@ -17,6 +20,14 @@ class ConfigPlugin extends Plugin {
     });
     /** @type {Object<string, any>|undefined} */
     this._configMap = undefined;
+    /**
+     * The running load of the configuration; `get()` waits for it, so that a value read right
+     * after a project change has the overrides of the new project.
+     * @type {Promise<void>|null}
+     */
+    this._loading = null;
+    /** Counts the loads, so that only the result of the latest one is kept */
+    this._loadCount = 0;
   }
 
   /**
@@ -29,12 +40,32 @@ class ConfigPlugin extends Plugin {
   }
 
   /**
-   * Fetches the configuration data from the server and updates the local map.
+   * Fetches the configuration data from the server and updates the local map. The overrides of the
+   * project of the current collection (`state.project`) are applied.
    * @returns {Promise<void>}
    */
   async load() {
-    this.getDependency('logger').debug('Updating configuration data.');
-    this._configMap = await this.getDependency('client').getConfigData();
+    await this.#load(this.state?.project ?? null);
+  }
+
+  /**
+   * Fetches the configuration with the overrides of the given project. The fetch starts
+   * synchronously, so a `get()` called after this method returns waits for it.
+   * @param {string|null} project
+   * @returns {Promise<void>}
+   */
+  #load(project) {
+    this.getDependency('logger').debug(`Updating configuration data for project: ${project}`);
+    const count = ++this._loadCount;
+    const loading = (async () => {
+      const data = await this.getDependency('client').getConfigData(project);
+      if (count === this._loadCount) this._configMap = data || {};
+    })();
+    this._loading = loading;
+    loading.finally(() => {
+      if (this._loading === loading) this._loading = null;
+    }).catch(() => {});
+    return loading;
   }
 
   /**
@@ -55,6 +86,8 @@ class ConfigPlugin extends Plugin {
   async get(key, defaultValue, updateFirst = false) {
     if (!this._configMap || updateFirst) {
       await this.load();
+    } else if (this._loading) {
+      await this._loading.catch(() => {});
     }
     if (this._configMap === undefined) {
       throw new Error('Configuration data has not been loaded yet');
@@ -69,16 +102,17 @@ class ConfigPlugin extends Plugin {
   }
 
   /**
-   * Called when the active project changes.
-   * Reloads configuration with project-specific overrides applied.
-   * @param {string|null} newProject
+   * Reloads the configuration with the overrides of the new project when the project of the
+   * current collection changes. Runs in the `onStateUpdate` phase, before the per-key handlers, so
+   * that plugins reading config values on the same state change wait for the new values.
+   * @param {string[]} changedKeys
+   * @param {ApplicationState} state
    * @returns {Promise<void>}
    */
-  async onProjectChange(newProject) {
-    this.getDependency('logger').debug(`Reloading config for project: ${newProject}`);
+  async onStateUpdate(changedKeys, state) {
+    if (!changedKeys.includes('project') || !this._configMap) return;
     try {
-      const response = await this.getDependency('client').getConfigData(newProject || null);
-      this._configMap = response || {};
+      await this.#load(state.project ?? null);
     } catch (error) {
       this.getDependency('logger').error('Failed to reload config for project:', String(error));
     }

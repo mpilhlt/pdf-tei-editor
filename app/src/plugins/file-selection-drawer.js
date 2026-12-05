@@ -193,7 +193,7 @@ class FileSelectionDrawerPlugin extends Plugin {
     const state = this.state;
     if (!state) return;
 
-    if (['xml', 'pdf', 'variant', 'fileData', 'collections', 'projects'].some(k => changedKeys.includes(k)) && state.fileData) {
+    if (['xml', 'pdf', 'variant', 'fileData', 'collections', 'projects', 'project'].some(k => changedKeys.includes(k)) && state.fileData) {
       await this.#populateVariantSelect(state);
 
       const drawer = this.#drawerUi;

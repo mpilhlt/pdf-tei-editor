@@ -190,7 +190,7 @@ class FileSelectionPlugin extends Plugin {
       await this.#populateCollectionSelectbox(state);
     }
 
-    if (changedKeys.some(k => ['xml', 'pdf', 'variant', 'fileData', 'collectionFilter', 'projects'].includes(k)) && state.fileData) {
+    if (changedKeys.some(k => ['xml', 'pdf', 'variant', 'fileData', 'collectionFilter', 'projects', 'project'].includes(k)) && state.fileData) {
       // Schedule outside the state propagation window: #populateSelectboxes has many async
       // steps that can take seconds for large file lists, and holding #isUpdatingState=true
       // that long blocks user interactions from dispatching their own state changes.

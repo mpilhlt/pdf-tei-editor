@@ -143,6 +143,8 @@ To add an override:
 
 To remove an override, click the delete icon next to the row, then save the entity.
 
+The overrides of a project apply in the browser when a document of one of its collections is selected, and when the page is reloaded.
+
 Common use cases: enabling a specific extraction variant for one collection, restricting the annotation lifecycle statuses available in a project, or adjusting validation settings per collection.
 
 ---
