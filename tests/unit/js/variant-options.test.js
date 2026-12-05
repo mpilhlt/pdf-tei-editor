@@ -97,6 +97,19 @@ describe('createVariantOption', () => {
     assert.strictEqual(option.querySelector('sl-tooltip'), null);
     assert.strictEqual(option.querySelector('sl-icon'), null);
   });
+
+  it('keeps the show/hide events of the tooltip from reaching the select', () => {
+    const select = document.createElement('sl-select');
+    const option = createVariantOption({ id: 'x.y', label: 'X', description: 'D', icon: null });
+    select.append(option);
+    /** @type {string[]} */
+    const received = [];
+    for (const type of ['sl-show', 'sl-after-show', 'sl-hide', 'sl-after-hide']) {
+      select.addEventListener(type, () => received.push(type));
+      option.querySelector('sl-tooltip')?.dispatchEvent(new window.Event(type, { bubbles: true, composed: true }));
+    }
+    assert.deepStrictEqual(received, []);
+  });
 });
 
 describe('appendVariantOptions', () => {
