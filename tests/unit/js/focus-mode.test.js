@@ -10,6 +10,7 @@ import assert from 'node:assert';
 import { EditorState } from '@codemirror/state';
 import { focusModeExtension, setFocusRangeEffect, focusActionsFacet } from '../../../app/src/modules/codemirror/focus-mode.js';
 import { EditorView } from '@codemirror/view';
+import { JSDOM } from 'jsdom';
 
 const DOC = '<a><b>one</b><b>two</b><b>three</b></a>';
 
@@ -84,5 +85,30 @@ describe('focus mode extension', () => {
     }
     assert.deepStrictEqual(widgets, [[state.doc.lineAt(to).to, [action]]]);
     assert.ok(!decorations(base).length, 'no widget without a focus range');
+  });
+
+  it('renders a busy action disabled, with a spinner before its label', () => {
+    const { document } = new JSDOM('').window;
+    const previous = globalThis.document;
+    globalThis.document = document;
+    try {
+      const doc = MULTILINE;
+      const from = doc.indexOf('<b>two</b>');
+      const actions = [{ label: 'Idle', run: () => {} }, { label: 'Running', busy: true, run: () => {} }];
+      const base = EditorState.create({ doc, extensions: [focusModeExtension, focusActionsFacet.of(actions)] });
+      const state = base.update({ effects: setFocusRangeEffect.of({ from, to: from + 10 }) }).state;
+      let widget = null;
+      for (const source of state.facet(EditorView.decorations)) {
+        if (typeof source === 'function') continue;
+        source.between(0, state.doc.length, (f, t, value) => { if (value.spec.widget) widget = value.spec.widget; });
+      }
+      const buttons = [...widget.toDOM(/** @type {any} */ ({})).querySelectorAll('button')];
+      assert.deepStrictEqual(buttons.map(b => [b.textContent, b.disabled, Boolean(b.querySelector('sl-spinner'))]), [
+        ['Idle', false, false],
+        ['Running', true, true],
+      ]);
+    } finally {
+      globalThis.document = previous;
+    }
   });
 });
