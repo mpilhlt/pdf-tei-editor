@@ -354,7 +354,7 @@ API tests use a two-phase fixture loading system:
 - **Run**: `npm run test:e2e`
 - **Features**: Playwright, `window.ui` navigation, `testLog()` for state verification
 - **Login**: `performLogin()` / `navigateAndLogin()` (`tests/e2e/tests/helpers/login-helper.js`) return once the application marks itself ready (`data-app-ready` on `<body>`, set by `setAppReady()` in `app/src/modules/test-log.js` after startup and after a re-login, removed on logout). Use `waitForAppReady(page)` after other ways of logging in or reloading. Do not add fixed sleeps after a login.
-- **Independence**: CI runs the suite in 4 shards, split by file, each on its own server. Tests within a file run in order, but a spec file must not depend on another spec file having run before it.
+- **Independence**: CI runs the suite in 4 shards, split by file, each on its own server. Tests within a file run in order, but a spec file must not depend on another spec file having run before it. A test that creates versions of a fixture document must delete them, or the fixture stays frozen (read-only) for later spec files: take `listVersionIds(page)` before and call `deleteVersionsCreatedSince(page, before)` in `finally` (`tests/e2e/tests/helpers/version-cleanup.js`), which also deletes versions the application created during the test, copies first.
 
 #### Isolated Component Harness Tests
 
