@@ -617,12 +617,20 @@
  * @property {boolean=} uses_inference_model - Whether the extractor runs on the LLM model chosen under Tools > Default Model; the client then sends it as the provider_id/model_id options
  * @property {Object<string, any>=} options - Configuration options supported by the extractor
  * @property {Array<string>=} variants - List of supported variant identifiers
+ * @property {Object<string, VariantInfo>=} variantInfo - Display metadata of the variants, keyed by variant_id; variants without an entry are shown by their id
  * @property {Object<string, any>=} navigation_xpath - XPath expressions for navigation, keyed by variant_id
  * @property {Array<AnnotationGuideInfo>=} annotationGuides - Annotation guide URLs for each variant
  * @property {Object<string, any>=} annotationTags - Annotation tag definitions keyed by variant_id
  * @property {Object<string, any>=} annotationTagsCutoff - Per-variant count of top-level menu items; tags beyond this go in 'More...' submenu
  * @property {Object<string, string>=} reviewUnits - Per-variant path of the review units below TEI/text for unit review mode, keyed by variant_id; `pages` for the page units of zone documents
  * @property {Object<string, Array<ZoneLabelDef>>=} zoneLabels - Per-variant zone labels of zone documents (the children of `<text>` partition the text), keyed by variant_id
+ */
+
+/**
+ * @typedef {Object} VariantInfo
+ * @property {string} label - Human-readable label of the variant, shown in the Model Variant menu
+ * @property {string=} description - Longer description, shown as tooltip
+ * @property {string=} icon - Name of a Shoelace/Bootstrap icon shown before the label
  */
 
 /**

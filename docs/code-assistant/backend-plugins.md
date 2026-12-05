@@ -241,6 +241,22 @@ OcrEngineRegistry.get_instance().register(MyEngine())
 - Frontend: the `ocr` plugin (`app/src/plugins/ocr.js`) wraps the API and the options dialog; the generic language chooser is `app/src/modules/language-chooser.js`.
 - PDFs of a document (#944): every TEI file is attached to the PDF it was made from (`pdf_stable_id`; `insert_file()` sets it to the canonical PDF if the caller passes none, and attaches TEI files without one when a PDF of their document is inserted). PDFs never change: text recognition, the LLM correction and writing text corrections store their result with `FileRepository.create_pdf_version()` as a new PDF row (same `doc_id` and document fields, new content hash and `stable_id`); the TEI files attached to the source stay attached to it, and only the version made by the operation (an extraction, the new version of the text corrections) is attached to the new PDF. Different lineages of versions can thus lead to different PDFs. The canonical PDF of a document (`get_pdf_for_document()`, SQL in `canonical_pdf_sql()`) is the PDF of its most recently changed gold version, else its most recently created PDF; it stands for the document where no version is involved (file list source, document fields, new versions without a source). Plugins that need the PDF of a version (text layer, feature files) must use `file_repo.get_pdf_for_file(tei_file)`. `get_files_by_doc_id`, `list_files`, `get_all_files` and `get_files_by_collection` list only the canonical PDF unless `include_all_pdfs=True` is passed; `get_document_pdfs()` returns all of them. The document fields (`doc_collections`, `doc_metadata`) are shared by the PDFs of a document: `update_file()` copies changes to the other PDFs. The GC task `superseded-pdfs` purges a PDF that no file record (also no soft-deleted one) references and that is neither the canonical nor the most recent PDF of its document. The file list returns all PDFs of a document in `pdfs` and the PDF of each artifact in `pdf_id`; the frontend loads a version with its PDF, which becomes `state.pdf` (`ServicesPlugin.load()`), and finds the document of any of its PDFs (`findFileBySourceId()`, `documentHasPdf()` in `app/src/modules/file-data-utils.js`); the file selection drawer lists the PDFs of a document with more than one in a "PDFs" section (`getDocumentPdfs()`, items of type `pdf-file`), from which a PDF is opened without a version. Migration 015 attached the TEI files to the PDF of their document and dropped the `superseded_by` column.
 
+## Variant Labels
+
+The "Model Variant" menu of the toolbar groups the variants of the loaded files under the `name` of the extractor that lists them in `variants`; variants that no installed extractor lists come last under "Other". An extractor gives its variants a label, a description and an icon in `get_info()` under `variantInfo` (plugin API 1.14):
+
+```python
+"variantInfo": {
+    "grobid.training.segmentation": {
+        "label": "Document segmentation",
+        "description": "GROBID model 'segmentation': divides the pages into zones such as header, body, footnotes and bibliography",
+        "icon": None,  # optional Bootstrap icon name, e.g. "layout-text-window"
+    },
+},
+```
+
+The menu shows the icon before the label (else the variant id) and an information icon after it, whose tooltip shows the description and the variant id. Cores before 1.14 ignore `variantInfo`. The menu is populated by `app/src/modules/variant-options.js`.
+
 ## Annotation Tags (Visual Mode)
 
 The XML editor offers its visual annotation mode for a variant only when an extractor declares chips for it in `get_info()` under `annotationTags[variant_id]`. Generate them from the variant's RelaxNG schema with `generate_annotation_tags()` instead of writing them by hand:
