@@ -794,8 +794,9 @@ class TestOcrRouter(OcrJobsHarness, unittest.TestCase):
 
     def test_job_must_hold_the_lock_of_its_pdf(self):
         # a job submitted through the job API without the resource of its PDF is refused
-        job = self.client.portal.call(partial(self.manager.submit, "ocr", {"stable_id": "pdf1", "engine": "fake"}, owner="alice", resources=["file:pdf2"]))
+        # the job can fail and log before submit() returns: listen for the log before submitting
         with self.assertLogs("fastapi_jobqueue", level="ERROR"):
+            job = self.client.portal.call(partial(self.manager.submit, "ocr", {"stable_id": "pdf1", "engine": "fake"}, owner="alice", resources=["file:pdf2"]))
             finished = self.wait_for(job.model_dump(mode="json"))
         self.assertEqual((finished["status"], finished["error"]["status"]), ("error", 400))
         self.assertEqual(self.engine.calls, [])
