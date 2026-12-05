@@ -79,11 +79,11 @@ The toolbar is organized into logical sections. The application itself provides 
 ### File Selection
 
 - <sl-icon name="folder2"></sl-icon> **Collection & Files**: Opens the file selection drawer
-- **Collection**, **Model Variant**, **Source File**, **Target XML**: Select the document and the XML version to edit. **Model Variant** lists the variants of the documents under the name of the extraction engine that produces them. Variants are shown by the label their engine gives them; hover over one to see its description and its id
+- **Collection**, **Model Variant**, **Source File**, **Target XML**: Select the document and the XML version to edit. **Model Variant** lists the variants of the documents under the name of the extraction engine that produces them. Variants are shown by the label their engine gives them; hover over the <sl-icon name="info-circle"></sl-icon> icon of a variant to see its description and its id
 
-  ![The open Model Variant menu: All and None, then the group GROBID Extraction with Document segmentation, Full text, Header and References, and the group Other with a variant of an engine that is not installed](../images/interface-overview-variant-menu.png)
+  ![The open Model Variant menu: All and None, then the group GROBID Extraction with Document segmentation, Full text, Header and References, each with an information icon, and the group Other with a variant of an engine that is not installed. The tooltip of Document segmentation describes the GROBID model segmentation and shows the variant id](../images/interface-overview-variant-menu.png)
 
-  *The Model Variant menu, with the variants grouped by extraction engine.*
+  *The Model Variant menu, with the variants grouped by extraction engine and the description of a variant.*
 - <sl-icon name="x-circle-fill"></sl-icon> in **Source File** and **Target XML**: Close the document without opening another one. In **Source File** it closes the PDF and the XML version, in **Target XML** only the XML version. Closing a version releases its lock, so that others can edit it
 - **Compare with version**: Select a version for side-by-side comparison
 

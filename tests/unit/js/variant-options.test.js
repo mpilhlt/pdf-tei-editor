@@ -20,7 +20,8 @@ mock.module('../../../app/src/ui.js', {
   namedExports: {
     SlOption: function SlOption() { return document.createElement('sl-option'); },
     SlIcon: function SlIcon() { return document.createElement('sl-icon'); },
-    SlDivider: function SlDivider() { return document.createElement('sl-divider'); }
+    SlDivider: function SlDivider() { return document.createElement('sl-divider'); },
+    SlTooltip: function SlTooltip() { return document.createElement('sl-tooltip'); }
   }
 });
 
@@ -67,19 +68,33 @@ describe('groupVariants', () => {
 });
 
 describe('createVariantOption', () => {
-  it('shows the label, the description and id as tooltip, and the icon as prefix', () => {
+  it('shows the icon as prefix, the label, and the description and id in the tooltip of an info icon', () => {
     const option = /** @type {any} */ (createVariantOption({ id: 'grobid.training.references', label: 'References', description: 'Model "citation"', icon: 'quote' }));
     assert.strictEqual(option.value, 'grobid.training.references');
-    assert.strictEqual(option.textContent, 'References');
-    assert.strictEqual(option.title, 'Model "citation"\n\ngrobid.training.references');
-    const icon = option.querySelector('sl-icon');
-    assert.strictEqual(icon.slot, 'prefix');
-    assert.strictEqual(icon.getAttribute('name'), 'quote');
+    const prefix = option.querySelector(':scope > sl-icon[slot="prefix"]');
+    assert.strictEqual(prefix.getAttribute('name'), 'quote');
+    const tooltip = option.querySelector(':scope > sl-tooltip[slot="suffix"]');
+    assert.strictEqual(tooltip.getAttribute('placement'), 'right');
+    assert.ok(tooltip.hasAttribute('hoist'));
+    assert.strictEqual(tooltip.querySelector('sl-icon').getAttribute('name'), 'info-circle');
+    const content = tooltip.querySelector('[slot="content"]');
+    assert.strictEqual(content.querySelector('div').textContent, 'Model "citation"');
+    assert.strictEqual(content.querySelector('code').textContent, 'grobid.training.references');
+    // Shoelace takes the option label from the text and the elements without a slot
+    const label = [...option.childNodes].filter(n => n.nodeType === 3 || !n.hasAttribute('slot')).map(n => n.textContent).join('').trim();
+    assert.strictEqual(label, 'References');
   });
 
-  it('has no tooltip and no icon for an undeclared variant', () => {
+  it('shows only the id in the tooltip of a labelled variant without description', () => {
+    const option = /** @type {any} */ (createVariantOption({ id: 'x.y', label: 'X', description: null, icon: null }));
+    const content = option.querySelector('sl-tooltip [slot="content"]');
+    assert.strictEqual(content.textContent, 'x.y');
+    assert.strictEqual(option.querySelector(':scope > sl-icon'), null);
+  });
+
+  it('has no info icon and no icon for an undeclared variant', () => {
     const option = /** @type {any} */ (createVariantOption({ id: 'x', label: 'x', description: null, icon: null }));
-    assert.strictEqual(option.title, '');
+    assert.strictEqual(option.querySelector('sl-tooltip'), null);
     assert.strictEqual(option.querySelector('sl-icon'), null);
   });
 });

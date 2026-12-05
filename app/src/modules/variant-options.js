@@ -1,13 +1,14 @@
 /**
  * Options of the "Model Variant" selectbox: the variants of the loaded files, grouped by the
  * extractor that declares them, with the label, description and icon the extractor gives each
- * variant (`variantInfo` of the extractor list).
+ * variant (`variantInfo` of the extractor list). The description is shown in the Shoelace tooltip
+ * of an information icon at the right of the option.
  */
 
 /**
  * @import { ExtractorInfo, VariantInfo } from './api-client-v1.js'
  */
-import { SlOption, SlIcon, SlDivider } from '../ui.js'
+import { SlOption, SlIcon, SlDivider, SlTooltip } from '../ui.js'
 
 /**
  * @typedef {object} VariantOption
@@ -69,8 +70,9 @@ export function groupVariants(variantIds, extractors) {
 }
 
 /**
- * Creates the option for a variant: its label, its description as tooltip (the variant id is
- * appended so that it stays findable) and its icon as prefix.
+ * Creates the option for a variant: its icon as prefix, its label, and an information icon as
+ * suffix whose tooltip shows the description and the variant id. Variants shown by their id
+ * without description get no information icon.
  * @param {VariantOption} variant
  * @returns {HTMLElement}
  */
@@ -79,16 +81,56 @@ export function createVariantOption(variant) {
   option.value = variant.id
   option.size = 'small'
   if (variant.icon) {
-    const icon = /** @type {HTMLElement & {name: string}} */ (new SlIcon())
-    icon.slot = 'prefix'
-    icon.name = variant.icon
-    icon.setAttribute('name', variant.icon)
-    option.append(icon)
+    option.append(createIcon(variant.icon, 'prefix'))
   }
   option.append(document.createTextNode(variant.label))
-  const title = [variant.description, variant.label !== variant.id ? variant.id : null].filter(Boolean).join('\n\n')
-  if (title) option.title = title
+  if (variant.description || variant.label !== variant.id) {
+    option.append(createInfoTooltip(variant))
+  }
   return option
+}
+
+/**
+ * @param {string} name - Icon name
+ * @param {string} [slot] - Slot of the icon in its parent
+ * @returns {HTMLElement}
+ */
+function createIcon(name, slot) {
+  const icon = /** @type {HTMLElement & {name: string}} */ (new SlIcon())
+  if (slot) icon.slot = slot
+  icon.name = name
+  icon.setAttribute('name', name)
+  return icon
+}
+
+/**
+ * Creates the information icon with the tooltip of a variant, for the suffix slot of its option.
+ * The tooltip is hoisted, so that the listbox does not clip it, and opens to the right of the menu.
+ * Clicking the icon does not select the option.
+ * @param {VariantOption} variant
+ * @returns {HTMLElement}
+ */
+function createInfoTooltip(variant) {
+  const tooltip = /** @type {HTMLElement & {placement: string, hoist: boolean}} */ (new SlTooltip())
+  tooltip.slot = 'suffix'
+  tooltip.className = 'variant-info'
+  tooltip.setAttribute('placement', 'right')
+  tooltip.setAttribute('hoist', '')
+  const content = document.createElement('div')
+  content.slot = 'content'
+  if (variant.description) {
+    const description = document.createElement('div')
+    description.textContent = variant.description
+    content.append(description)
+  }
+  const id = document.createElement('code')
+  id.className = 'variant-info-id'
+  id.textContent = variant.id
+  content.append(id)
+  tooltip.append(content, createIcon('info-circle'))
+  // The select chooses an option on mouseup: a click on the icon only shows the description
+  tooltip.addEventListener('mouseup', event => event.stopPropagation())
+  return tooltip
 }
 
 /**

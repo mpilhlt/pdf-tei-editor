@@ -255,7 +255,7 @@ The "Model Variant" menu of the toolbar groups the variants of the loaded files 
 },
 ```
 
-The menu shows the label (else the variant id), the description and the variant id as tooltip, and the icon before the label. Cores before 1.14 ignore `variantInfo`. The menu is populated by `app/src/modules/variant-options.js`.
+The menu shows the icon before the label (else the variant id) and an information icon after it, whose tooltip shows the description and the variant id. Cores before 1.14 ignore `variantInfo`. The menu is populated by `app/src/modules/variant-options.js`.
 
 ## Annotation Tags (Visual Mode)
 

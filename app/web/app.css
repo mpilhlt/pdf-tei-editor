@@ -170,6 +170,29 @@ sl-select small.variant-group-header {
   padding: var(--sl-spacing-2x-small) var(--sl-spacing-small);
 }
 
+/* Information icon of a variant option and its tooltip (variant-options.js) */
+sl-select sl-tooltip.variant-info sl-icon {
+  color: var(--sl-color-neutral-500);
+  font-size: var(--sl-font-size-small);
+  margin-left: var(--sl-spacing-x-small);
+}
+
+sl-select sl-option[aria-selected="true"] sl-tooltip.variant-info sl-icon,
+sl-select sl-option[current] sl-tooltip.variant-info sl-icon {
+  color: inherit;
+}
+
+sl-tooltip.variant-info::part(body) {
+  max-width: 320px;
+}
+
+sl-tooltip.variant-info .variant-info-id {
+  display: block;
+  margin-top: var(--sl-spacing-2x-small);
+  opacity: 0.75;
+  font-size: var(--sl-font-size-x-small);
+}
+
 /* Loading state for file selection selectboxes */
 sl-select.loading::part(combobox) {
   opacity: 0.6;
