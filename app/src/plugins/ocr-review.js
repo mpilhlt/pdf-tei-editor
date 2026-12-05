@@ -214,7 +214,7 @@ class OcrReviewPlugin extends Plugin {
   }
 
   /** The write button, disabled while the corrections are written */
-  #writeActionBusy = { ...this.#writeAction, disabled: true, title: 'The corrections are being written to the PDF' }
+  #writeActionBusy = { ...this.#writeAction, disabled: true, busy: true, title: 'The corrections are being written to the PDF' }
 
   /**
    * Per document (stable_id): the nodes (XPath) whose pages a review found errors in and whose
@@ -300,7 +300,7 @@ class OcrReviewPlugin extends Plugin {
   }
 
   /** Button shown, disabled, while a review runs */
-  #focusActionBusy = { ...this.#focusAction, disabled: true, title: 'An OCR review is running' }
+  #focusActionBusy = { ...this.#focusAction, disabled: true, busy: true, title: 'An OCR review is running' }
 
   /**
    * The pages of the focused node if a review found errors on them that have not been written to
