@@ -98,7 +98,7 @@ class RbacManagerPlugin extends Plugin {
 
   async start() {
     this.#menuItem = createSingleFromTemplate('rbac-manager-menu-item')
-    this.getDependency('tools').addMenuItems([this.#menuItem], 'administration')
+    this.getDependency('tools').addMenuItems([this.#menuItem], 'admin-access')
     this.#menuItem.addEventListener('click', () => this.#openDialog())
     this.#menuItem.style.display = userIsAdmin(this.state.user) ? '' : 'none'
   }

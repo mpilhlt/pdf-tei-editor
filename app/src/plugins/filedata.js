@@ -259,7 +259,7 @@ class FiledataPlugin extends Plugin {
   async start() {
     const gcElement = createSingleFromTemplate('gc-menu-item');
     this._gcItem = gcElement;
-    this.getDependency('tools').addMenuItems([gcElement], 'administration');
+    this.getDependency('tools').addMenuItems([gcElement], 'admin-data');
 
     gcElement.querySelector('[name="gcMenuItem"]').addEventListener('click', () => {
       this.showGarbageCollectionDialog();

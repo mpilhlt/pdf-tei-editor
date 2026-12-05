@@ -61,7 +61,7 @@ Be aware of what each role means:
 
 ### Open the plugin
 
-Open **Backup & Restore** from the plugins menu (category "Administration"). The dialog shows only the sections your roles permit: *Download Backup* needs `backup`, *Restore from Backup* needs `restore`.
+Open **Backup & Restore** from the Admin menu (section "Data"). The dialog shows only the sections your roles permit: *Download Backup* needs `backup`, *Restore from Backup* needs `restore`.
 
 ### Make a backup
 

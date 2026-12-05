@@ -208,7 +208,7 @@ class SyncPromptPlugin extends Plugin {
     const pages = [...new Set(diagnostics.map(d => d.page).filter(p => Number.isInteger(p)))]
       .map(p => /** @type {number} */ (p)).sort((a, b) => a - b)
     if (pages.length === 0) {
-      notify('These differences cannot be written page by page. Use Tools › OCR › Write text corrections to PDF.', 'primary', 'info-circle')
+      notify('These differences cannot be written page by page. Use Tools › PDF text layer › Write text corrections to PDF.', 'primary', 'info-circle')
       return
     }
     testLog('SYNC_WRITE_PAGES', { pages })

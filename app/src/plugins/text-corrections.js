@@ -99,7 +99,7 @@ class TextCorrectionsPlugin extends Plugin {
     this.#menuItem.addEventListener('click', () => {
       this.run().catch(error => this.#fail(error))
     })
-    this.getDependency('tools').addMenuItems([this.#menuItem], 'ocr')
+    this.getDependency('tools').addMenuItems([this.#menuItem], 'text-layer')
     this.#updateMenuItem()
   }
 

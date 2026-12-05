@@ -1,8 +1,8 @@
 /**
  * Backend Plugins Integration Plugin
  *
- * Discovers and executes backend plugins through a toolbar dropdown.
- * Organizes plugins by category and manages execution UI.
+ * Discovers backend plugins and adds their endpoints to the toolbar's task menus (tools plugin),
+ * in the section named by the endpoint's `category` (or the plugin's), and manages execution UI.
  */
 
 import { Plugin } from '../modules/plugin-base.js';
@@ -23,7 +23,6 @@ import { UrlHash } from '../modules/browser-utils.js';
 
 // Register templates
 await registerTemplate('backend-plugins-result-dialog', 'backend-plugins-result-dialog.html');
-await registerTemplate('backend-plugins-dropdown', 'backend-plugins-dropdown.html');
 
 /** State keys of the loaded document: endpoints requiring them need a loaded document */
 const DOCUMENT_STATE_PARAMS = ['pdf', 'xml'];
@@ -48,8 +47,8 @@ export class BackendPluginsPlugin extends Plugin {
     /** @type {PluginSandbox|null} */
     this.pluginSandbox = null;
 
-    /** @type {HTMLElement|null} The split button added to the tools button group */
-    this._dropdown = null;
+    /** @type {SlMenuItem[]} The menu items of the endpoints, in the tools plugin's menus */
+    this._menuItems = [];
   }
 
   get #logger() { return this.getDependency('logger') }
@@ -86,21 +85,9 @@ export class BackendPluginsPlugin extends Plugin {
   }
 
   async start() {
-    // Create the backend-plugins split button and add it to the tools button group
-    this._dropdown = createSingleFromTemplate('backend-plugins-dropdown');
-    this.#tools.addButton(this._dropdown);
-
-    // Attach menu selection handler once on this plugin's own menu
-    this._dropdown.querySelector('[name="pluginsMenu"]').addEventListener('sl-select', (event) => {
-      this.handlePluginSelection(event);
-    });
-
-    // Discover available plugins and populate menu
+    // Discover available plugins and add their endpoints to the menus
     await this.discoverPlugins();
-    this._updateDropdownVisibility();
-    if (this.plugins.length > 0) {
-      this.populateMenu();
-    }
+    this.populateMenu();
 
     // Open an endpoint given in the URL hash, now or when it is added to the hash later
     window.addEventListener('hashchange', () => this.openFromUrlHash());
@@ -109,7 +96,6 @@ export class BackendPluginsPlugin extends Plugin {
 
   async onSessionIdChange() {
     await this.discoverPlugins();
-    this._updateDropdownVisibility();
     this.populateMenu();
     // the plugins of a link opened before login are only known now
     await this.openFromUrlHash();
@@ -152,16 +138,6 @@ export class BackendPluginsPlugin extends Plugin {
   }
 
   /**
-   * Show the split button when backend plugins exist; hide it otherwise.
-   * Notifies the tools group to recalculate its own visibility.
-   */
-  _updateDropdownVisibility() {
-    if (!this._dropdown) return;
-    this._dropdown.style.display = this.plugins.length > 0 ? '' : 'none';
-    this.#tools.updateVisibility();
-  }
-
-  /**
    * Discover available backend plugins from the server
    */
   async discoverPlugins() {
@@ -178,9 +154,8 @@ export class BackendPluginsPlugin extends Plugin {
    * @param {ApplicationState} state
    */
   async onStateUpdate(changedKeys, state) {
-    if (!this._dropdown || !changedKeys.some(key => DOCUMENT_STATE_PARAMS.includes(key))) return;
-    const pluginsMenu = this._dropdown.querySelector('[name="pluginsMenu"]');
-    this.#updateMenuItemStates(Array.from(pluginsMenu.querySelectorAll('sl-menu-item')), state);
+    if (!changedKeys.some(key => DOCUMENT_STATE_PARAMS.includes(key))) return;
+    this.#updateMenuItemStates(this._menuItems, state);
   }
 
   /**
@@ -197,18 +172,18 @@ export class BackendPluginsPlugin extends Plugin {
   }
 
   /**
-   * Populate the backend plugins dropdown with endpoints organized by category.
+   * Add the endpoints of all backend plugins to the toolbar's task menus, replacing the items
+   * added before. The section is the endpoint's `category`, falling back to the plugin's, see
+   * the tools plugin's `SECTIONS`; entries within a section are sorted by label.
    */
   populateMenu() {
-    const pluginsMenu = this._dropdown.querySelector('[name="pluginsMenu"]');
-    pluginsMenu.innerHTML = '';
+    this.#tools.removeMenuItems(this._menuItems);
+    this._menuItems = [];
 
     const endpointsByCategory = this.groupEndpointsByCategory();
-    const categories = Object.keys(endpointsByCategory).sort();
-
-    categories.forEach((category, index) => {
-      const items = endpointsByCategory[category].map(({ plugin, endpoint }) => {
-        const menuItem = document.createElement('sl-menu-item');
+    for (const [category, entries] of Object.entries(endpointsByCategory)) {
+      const items = entries.map(({ plugin, endpoint }) => {
+        const menuItem = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'));
         menuItem.dataset.pluginId = plugin.id;
         menuItem.dataset.endpointName = endpoint.name;
         menuItem.dataset.stateParams = JSON.stringify(endpoint.state_params);
@@ -222,23 +197,14 @@ export class BackendPluginsPlugin extends Plugin {
         if (endpoint.description) {
           menuItem.title = endpoint.description;
         }
+        menuItem.addEventListener('click', () => this.handlePluginSelection(menuItem));
         return menuItem;
       });
       this.#updateMenuItemStates(items);
-
-      if (items.length === 0) {
-        return;
-      }
-
-      const categoryLabel = document.createElement('small');
-      categoryLabel.textContent = this.formatCategoryName(category);
-      pluginsMenu.appendChild(categoryLabel);
-      items.forEach(item => pluginsMenu.appendChild(item));
-
-      if (index < categories.length - 1) {
-        pluginsMenu.appendChild(document.createElement('sl-divider'));
-      }
-    });
+      // after the entries of frontend plugins, whichever plugin starts first
+      this.#tools.addMenuItems(items, category, { order: 100 });
+      this._menuItems.push(...items);
+    }
   }
 
   /**
@@ -266,19 +232,6 @@ export class BackendPluginsPlugin extends Plugin {
     });
 
     return grouped;
-  }
-
-  /**
-   * Format category name for display
-   * @param {string} category
-   * @returns {string}
-   */
-  formatCategoryName(category) {
-    // Capitalize first letter and replace hyphens with spaces
-    return category
-      .split('-')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ');
   }
 
   /**
@@ -325,11 +278,11 @@ export class BackendPluginsPlugin extends Plugin {
   }
 
   /**
-   * Handle plugin selection from dropdown
-   * @param {CustomEvent} event
+   * Execute the endpoint of a menu item created by {@link BackendPluginsPlugin#populateMenu}
+   * @param {HTMLElement} menuItem
    */
-  async handlePluginSelection(event) {
-    const menuItem = event.detail.item;
+  async handlePluginSelection(menuItem) {
+    if (/** @type {SlMenuItem} */ (menuItem).disabled) return;
     const pluginId = menuItem.dataset.pluginId;
     const endpointName = menuItem.dataset.endpointName;
     const stateParams = JSON.parse(menuItem.dataset.stateParams || '[]');

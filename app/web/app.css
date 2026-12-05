@@ -624,9 +624,11 @@ sl-tree-item sl-icon[slot="prefix"] {
   margin-right: 0.5rem;
 }
 
-/* Tools menu category label styling (applies to both native and backend-plugins menus) */
+/* Section labels of the toolbar's task menus (tools plugin) */
+sl-menu[name="aiMenu"] small,
 sl-menu[name="toolsMenu"] small,
-sl-menu[name="pluginsMenu"] small {
+sl-menu[name="reportsMenu"] small,
+sl-menu[name="adminMenu"] small {
   display: block;
   padding: 0.5rem 1rem 0.25rem;
   color: var(--sl-color-neutral-500);

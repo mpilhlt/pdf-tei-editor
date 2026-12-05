@@ -1,5 +1,5 @@
 /**
- * Jobs admin plugin: an admin-only dialog (Tools menu, "Administration" > "Jobs") that lists the
+ * Jobs admin plugin: an admin-only dialog (Admin menu, "System" > "Jobs") that lists the
  * jobs of all users with their type, owner, status, progress and times. Admins cancel unfinished
  * jobs, delete finished ones, or cancel all unfinished jobs at once. While the dialog is open it
  * refreshes with `jobsList()` every 5 s (the SSE stream of an admin carries the events of other
@@ -97,7 +97,7 @@ class JobsAdminPlugin extends Plugin {
   async start() {
     this.#menuItem = createSingleFromTemplate('jobs-admin-menu-item')
     const tools = /** @type {ToolsPlugin} */ (this.getDependency('tools'))
-    tools.addMenuItems([this.#menuItem], 'administration')
+    tools.addMenuItems([this.#menuItem], 'admin-system')
     this.#menuItem.addEventListener('click', () => this.#open())
     this.#menuItem.style.display = userIsAdmin(this.state.user) ? '' : 'none'
   }

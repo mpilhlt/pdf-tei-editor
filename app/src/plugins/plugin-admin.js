@@ -1,7 +1,7 @@
 /**
  * Plugin Manager UI
  *
- * Admin-only dialog (Tools menu, "Administration") to inspect backend plugins and
+ * Admin-only dialog (Admin menu, "System") to inspect backend plugins and
  * enable/disable them at runtime, with dependency cascade warnings. If the operator
  * enabled runtime install (PTE_PLUGIN_INSTALL), the "Available" tab lists the plugins
  * of the plugin repositories for installation and upgrade; upgrades and removals
@@ -239,7 +239,7 @@ class PluginAdminPlugin extends Plugin {
 
   async start() {
     this.#menuItem = createSingleFromTemplate('plugin-admin-menu-item')
-    this.getDependency('tools').addMenuItems([this.#menuItem], 'administration')
+    this.getDependency('tools').addMenuItems([this.#menuItem], 'admin-system')
     this.#menuItem.addEventListener('click', () => this.#open())
     this.#menuItem.style.display = userIsAdmin(this.state.user) ? '' : 'none'
     this.#checkForUpdates(this.state.user)

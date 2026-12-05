@@ -202,7 +202,7 @@ test.describe('OCR dialog: LLM correction', () => {
         const box = /** @type {any} */(document.querySelector(selector));
         return { disabled: box.disabled, checked: box.checked, title: box.title };
       }, CHECKBOX);
-      expect(state).toEqual({ disabled: true, checked: false, title: 'Select a default model in Tools > Inference first.' });
+      expect(state).toEqual({ disabled: true, checked: false, title: 'Select a default model under AI tools > Model first.' });
       await page.waitForTimeout(500);
       await page.locator('sl-dialog[name="ocrOptionsDialog"] sl-button[name="cancel"]').click();
       await page.evaluate(() => /** @type {any} */(window).app.getDependency('ocr').uiStorage.set('llmCorrection', false));
