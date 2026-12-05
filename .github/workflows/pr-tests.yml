@@ -5,6 +5,13 @@ on:
     branches:
       - main
       - devel
+  push:
+    # Only builds the CI images, so that their layer cache is stored for the branch and PRs
+    # into it start from a warm cache (GitHub Actions caches written by a PR are visible to
+    # that PR only). No tests run on pushes.
+    branches:
+      - main
+      - devel
   workflow_call:
 
 env:
@@ -15,20 +22,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    # Every PR runs the whole unit, API and E2E suites with all first-party plugins,
-    # so that PRs into devel do not fail later on the devel -> main PR. Agents only
-    # run the tests for changed code locally (CLAUDE.md).
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      # Explicit, because GitHub forces a read-only GITHUB_TOKEN on workflow
-      # runs triggered by Dependabot unless permissions are declared here —
-      # without this, the "Comment PR with test results" step 403s and fails
-      # the whole job on every Dependabot PR, even when tests actually passed.
-      contents: read
-      pull-requests: write
+  # Every PR runs the whole unit, API and E2E suites twice: with all first-party plugins
+  # and with all plugins removed, so that PRs into devel do not fail later on the
+  # devel -> main PR. The E2E suites are split into 4 shards per setup; each shard runs in
+  # its own container with its own server and database. Agents only run the tests for
+  # changed code locally (CLAUDE.md). See docs/development/ci-cd-pipeline.md.
 
+  build:
+    # Builds the CI image with all plugins once and stores its layers in the GitHub Actions
+    # cache; the test jobs below load it from there
+    name: Build CI image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -42,57 +49,111 @@ jobs:
           context: .
           target: ci
           push: false
+          cache-from: |
+            type=gha,scope=buildkit-ci
+          cache-to: type=gha,mode=max,scope=buildkit-ci
+
+  build-core:
+    # Same for the CI image without plugins
+    name: Build CI image without plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Remove all plugins
+        run: find fastapi_app/plugins -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build Docker image for tests
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ci
+          push: false
+          cache-from: |
+            type=gha,scope=buildkit-ci-core
+            type=gha,scope=buildkit-ci
+          cache-to: type=gha,mode=max,scope=buildkit-ci-core
+
+  unit-api:
+    # JavaScript and Python unit tests and API tests with all plugins
+    name: Unit and API tests
+    needs: build
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Load Docker image for tests
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ci
+          push: false
           load: true
           tags: pdf-tei-editor:ci
           cache-from: |
             type=gha,scope=buildkit-ci
-            type=gha,scope=buildkit-ci-${{ github.base_ref || github.ref_name }}
-          cache-to: type=gha,mode=max,scope=buildkit-ci
 
-      - name: Run all tests in container
-        # Without arguments the CI entrypoint runs the smart test runner with --all
-        run: docker run --rm pdf-tei-editor:ci
+      - name: Run unit and API tests in container
+        run: docker run --rm --entrypoint node pdf-tei-editor:ci tests/smart-test-runner.js --all --suites js,py,api
 
-      - name: Comment PR with test results
-        if: always() && github.event_name == 'pull_request'
-        uses: actions/github-script@v9
+  e2e:
+    # E2E tests with all plugins, one shard per job
+    name: E2E tests (${{ matrix.shard }}/4)
+    needs: build
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Load Docker image for tests
+        uses: docker/build-push-action@v7
         with:
-          script: |
-            const jobStatus = '${{ job.status }}';
-            const runId = context.runId;
-            const serverUrl = context.serverUrl;
-            const repo = context.repo;
-            const logs = `${serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${runId}`;
+          context: .
+          target: ci
+          push: false
+          load: true
+          tags: pdf-tei-editor:ci
+          cache-from: |
+            type=gha,scope=buildkit-ci
 
-            let body = '## Test Results\n\n';
+      - name: Run E2E tests in container
+        run: docker run --rm --entrypoint node pdf-tei-editor:ci tests/smart-test-runner.js --all --suites e2e --shard ${{ matrix.shard }}/4
 
-            if (jobStatus === 'success') {
-              body += '✅ **All tests passed!**\n\n';
-              body += 'The whole unit, API and E2E suites ran in the CI container with all first-party plugins.\n';
-            } else {
-              body += '❌ **Tests failed**\n\n';
-              body += `- [📋 View full test logs](${logs})\n\n`;
-              body += '### Next Steps\n\n';
-              body += `1. Review the [test logs](${logs})\n`;
-              body += '2. Run the failing tests locally, e.g. `npm run test:e2e -- tests/e2e/tests/<file>.spec.js`\n';
-              body += '3. Run tests in container: `npm run test:container`\n';
-            }
-
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: body
-            });
-
-  core-without-plugins:
+  core-unit-api:
     # Core must work with every plugin removed, so that any plugin can be moved out of
     # the repository without core changes (docs/history/plugin-extraction-plan.md).
     # Runs the core suites with fastapi_app/plugins/ emptied; only the fixture plugins
-    # in tests/fixtures/plugins/ are loaded. Runs the whole E2E suite on every PR.
+    # in tests/fixtures/plugins/ are loaded.
+    name: Unit and API tests without plugins
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -123,10 +184,30 @@ jobs:
       - name: API tests
         run: npm run test:api
 
+  core-e2e:
+    # The whole E2E suite without plugins, one shard per job
+    name: E2E tests without plugins (${{ matrix.shard }}/4)
+    needs: build-core
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Remove all plugins
+        run: find fastapi_app/plugins -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Build Docker image for E2E tests
+      - name: Load Docker image for tests
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -135,11 +216,74 @@ jobs:
           load: true
           tags: pdf-tei-editor:ci-core
           cache-from: |
-            type=gha,scope=buildkit-ci
-            type=gha,scope=buildkit-ci-${{ github.base_ref || github.ref_name }}
+            type=gha,scope=buildkit-ci-core
 
-      - name: E2E tests
-        run: docker run --rm --entrypoint node pdf-tei-editor:ci-core tests/e2e-runner.js
+      - name: Run E2E tests in container
+        run: docker run --rm --entrypoint node pdf-tei-editor:ci-core tests/e2e-runner.js --shard ${{ matrix.shard }}/4
+
+  test:
+    # Result of all test jobs under the one check name that the main ruleset requires
+    name: test
+    needs: [build, build-core, unit-api, e2e, core-unit-api, core-e2e]
+    if: always() && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      # Explicit, because GitHub forces a read-only GITHUB_TOKEN on workflow
+      # runs triggered by Dependabot unless permissions are declared here —
+      # without this, the "Comment PR with test results" step 403s and fails
+      # the whole job on every Dependabot PR, even when tests actually passed.
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check test job results
+        id: results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          # skipped is fine: the jobs without plugins only run on pull requests; a job skipped
+          # because a build failed is caught by the build job's own result
+          failed="$(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')"
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+          if [ -n "$failed" ]; then
+            echo "::error::Failed test jobs: $failed"
+            exit 1
+          fi
+
+      - name: Comment PR with test results
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v9
+        env:
+          FAILED_JOBS: ${{ steps.results.outputs.failed }}
+        with:
+          script: |
+            const failed = process.env.FAILED_JOBS || '';
+            const runId = context.runId;
+            const serverUrl = context.serverUrl;
+            const repo = context.repo;
+            const logs = `${serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${runId}`;
+
+            let body = '## Test Results\n\n';
+
+            if (!failed) {
+              body += '✅ **All tests passed!**\n\n';
+              body += 'The whole unit, API and E2E suites ran in the CI container with all first-party plugins and without plugins.\n';
+            } else {
+              body += '❌ **Tests failed**\n\n';
+              body += `Failed jobs: ${failed}\n\n`;
+              body += `- [📋 View full test logs](${logs})\n\n`;
+              body += '### Next Steps\n\n';
+              body += `1. Review the [test logs](${logs})\n`;
+              body += '2. Run the failing tests locally, e.g. `npm run test:e2e -- tests/e2e/tests/<file>.spec.js`\n';
+              body += '3. Run tests in container: `npm run test:container`\n';
+            }
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
 
   release-preview:
     # Only for PRs whose TARGET branch is main (typically devel -> main, also any

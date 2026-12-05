@@ -5,6 +5,7 @@
  * @testCovers tests/e2e-runner.js
  */
 
+/** @import { RunOptions } from '../../smart-test-runner.js' */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert';
 import { execSync } from 'child_process';
@@ -195,6 +196,44 @@ test('dummy test', () => {});
     } finally {
       runner.getTestsToRun = originalGetTestsToRun;
     }
+  });
+
+  test('should restrict the run to the selected suites and pass the E2E shard', async () => {
+    const runner = new SmartTestRunner();
+    runner.getTestsToRun = async () => ({
+      tests: {
+        js: ['tests/unit/js/example.test.js'],
+        py: ['tests/unit/fastapi/test_example.py'],
+        api: ['tests/api/v1/example.test.js'],
+        e2e: ['tests/e2e/tests/example.spec.js']
+      },
+      analysisResult: { dependencies: {} }
+    });
+
+    /** @param {RunOptions} options */
+    const dryRunCommands = async (options) => {
+      let output = '';
+      const originalLog = console.log;
+      console.log = (...args) => { output += args.join(' ') + '\n'; };
+      try {
+        await runner.run({ dryRun: true, ...options });
+      } finally {
+        console.log = originalLog;
+      }
+      return output.slice(output.indexOf('Commands that would be executed'));
+    };
+
+    const e2eOnly = await dryRunCommands({ suites: ['e2e'], shard: '2/4' });
+    assert(e2eOnly.includes('node tests/e2e-runner.js') && e2eOnly.includes('--shard 2/4'), 'E2E command should pass the shard');
+    assert(!e2eOnly.includes('unit-test-runner') && !e2eOnly.includes('backend-test-runner'), 'Unit and API suites should not run');
+
+    const unitAndApi = await dryRunCommands({ suites: ['js', 'py', 'api'] });
+    assert(!unitAndApi.includes('e2e-runner'), 'E2E suite should not run');
+    assert(/unit-test-runner\.py --jobs \d+ /.test(unitAndApi), 'Python unit tests should run in parallel processes');
+    assert(unitAndApi.includes('backend-test-runner') && unitAndApi.includes('tests/unit-test-runner.js'), 'JS unit and API suites should run');
+
+    const tap = await dryRunCommands({ suites: ['py'], tap: true });
+    assert(!tap.includes('--jobs'), 'TAP output should come from one process');
   });
 
   test('should throw error when multiple .env files are specified in same suite', async () => {

@@ -26,3 +26,17 @@ export function configureTestLog(applicationMode) {
 export function testLog(message, data = {}) {
   _testLog(message, data)
 }
+
+/**
+ * Marks whether the application is ready for user input, as the `data-app-ready`
+ * attribute of `<body>`: set after startup and after a re-login, removed on logout.
+ * E2E tests wait for it after logging in instead of sleeping.
+ * @param {boolean} ready
+ */
+export function setAppReady(ready) {
+  if (ready) {
+    document.body.dataset.appReady = 'true'
+  } else {
+    delete document.body.dataset.appReady
+  }
+}

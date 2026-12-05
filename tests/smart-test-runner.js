@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { execSync } from 'child_process';
+import { availableParallelism } from 'os';
 import { readFileSync, existsSync } from 'fs';
 import { join, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
@@ -27,6 +28,12 @@ const debugLog = (...args) => {
  * @type {string[]}
  */
 const FULL_SUITE_TRIGGERS = ['pyproject.toml', 'uv.lock'];
+
+/** Test suites that `--suites` can select */
+const SUITE_NAMES = ['js', 'py', 'api', 'e2e'];
+
+/** Maximum number of parallel processes for the Python unit tests */
+const MAX_PYTHON_JOBS = 4;
 
 /**
  * @typedef {Object} SmartTestRunnerOptions
@@ -685,6 +692,8 @@ class SmartTestRunner {
    * @property {boolean} [all] - Run all tests regardless of changes
    * @property {boolean} [bail] - Stop after first test suite failure
    * @property {string[] | null} [changedFiles] - Custom list of changed files to analyze
+   * @property {string[]} [suites] - Suites to run ('js', 'py', 'api', 'e2e'), default all
+   * @property {string} [shard] - Playwright shard of the E2E tests to run, e.g. `2/4`
    */
 
   /**
@@ -705,6 +714,13 @@ class SmartTestRunner {
 
     const { tests: testsToRun, analysisResult } = await this.getTestsToRun(options);
 
+    // Restrict to the selected suites (CI runs unit/API tests and the E2E shards in separate jobs)
+    if (options.suites) {
+      for (const suite of SUITE_NAMES) {
+        if (!options.suites.includes(suite)) testsToRun[suite] = [];
+      }
+    }
+
     // Handle --names-only mode: output only test file names
     if (namesOnly) {
       const allTests = [
@@ -721,7 +737,9 @@ class SmartTestRunner {
     }
 
     const jsCommand = testsToRun.js.length > 0 ? `node tests/unit-test-runner.js ${isTap ? '--tap' : ''} ${testsToRun.js.join(' ')}`.trim() : null;
-    const pyCommand = testsToRun.py.length > 0 ? `uv run python tests/unit-test-runner.py ${isTap ? '--tap' : ''} ${testsToRun.py.join(' ')}` : null;
+    // TAP output of parallel processes cannot be merged into one plan, so TAP runs in one process
+    const pyJobs = isTap ? 1 : Math.min(MAX_PYTHON_JOBS, availableParallelism());
+    const pyCommand = testsToRun.py.length > 0 ? `uv run python tests/unit-test-runner.py ${isTap ? '--tap' : `--jobs ${pyJobs}`} ${testsToRun.py.join(' ')}` : null;
 
     // Collect environment variables from API tests
     const apiEnvVars = new Set();
@@ -795,7 +813,8 @@ class SmartTestRunner {
 
       // Create E2E test suite entry for each browser
       // Test files must come AFTER options to e2e-runner (but will be placed before Playwright options internally)
-      const baseExtraArgs = [envArgsStr, envFileArg, failFast ? '--bail' : ''].filter(Boolean).join(' ');
+      const shardArg = options.shard ? `--shard ${options.shard}` : '';
+      const baseExtraArgs = [envArgsStr, envFileArg, failFast ? '--bail' : '', shardArg].filter(Boolean).join(' ');
       e2eCommands = browsers.map(browser => ({
         name: `E2E tests (${browser})`,
         command: `node tests/e2e-runner.js --browser ${browser} ${baseExtraArgs} ${testFilesArg}`.trim(),
@@ -942,6 +961,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         .option('--bail', 'stop after first test suite failure')
         .option('--debug', 'enable debug logging')
         .option('--browser <browsers>', 'browser(s) to use for E2E tests (comma-separated, default: chromium)', 'chromium')
+        .option('--suites <suites>', `comma-separated suites to run (${SUITE_NAMES.join(', ')}), default: all`)
+        .option('--shard <shard>', 'run only this Playwright shard of the E2E tests, e.g. 2/4')
         .arguments('[files...]')
         .usage('[options] [files...]')
         .addHelpText('after', `
@@ -955,6 +976,8 @@ Examples:
   node tests/smart-test-runner.js app/src/ui.js --dry-run --debug
   node tests/smart-test-runner.js --names-only  # Output only test file names
   node tests/smart-test-runner.js --tap
+  node tests/smart-test-runner.js --all --suites js,py,api
+  node tests/smart-test-runner.js --all --suites e2e --shard 2/4
 
 How it works:
   • Analyzes test files for @testCovers and @env annotations
@@ -972,6 +995,17 @@ How it works:
     // Set DEBUG flag for debugLog
     DEBUG = options.debug || false;
 
+    const suites = options.suites ? options.suites.split(',').map(s => s.trim()).filter(Boolean) : undefined;
+    const unknownSuites = (suites || []).filter(s => !SUITE_NAMES.includes(s));
+    if (unknownSuites.length > 0) {
+        console.error(`Unknown suite(s): ${unknownSuites.join(', ')}. Valid: ${SUITE_NAMES.join(', ')}`);
+        process.exit(1);
+    }
+    if (options.shard && !/^[1-9]\d*\/[1-9]\d*$/.test(options.shard)) {
+        console.error(`Invalid --shard ${options.shard}, expected <index>/<total>, e.g. 2/4`);
+        process.exit(1);
+    }
+
     const runner = new SmartTestRunner();
 
     const runOptions = {
@@ -981,7 +1015,9 @@ How it works:
         namesOnly: options.namesOnly || false,
         bail: options.bail || false,
         changedFiles: files.length > 0 ? files : null,
-        browser: options.browser
+        browser: options.browser,
+        suites,
+        shard: options.shard
     };
 
     runner.run(runOptions).catch(error => {

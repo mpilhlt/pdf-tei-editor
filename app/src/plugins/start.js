@@ -13,7 +13,7 @@
 import { Plugin } from '../modules/plugin-base.js'
 import ep from '../extension-points.js'
 import ui, { Spinner, updateUi } from '../ui.js'
-import { testLog } from '../modules/test-log.js'
+import { testLog, setAppReady } from '../modules/test-log.js'
 import { HeartbeatPlugin } from '../plugin-registry.js'
 import { UrlHash, renderTitleTemplate } from '../modules/browser-utils.js'
 import { parseNavigationXpath } from '../modules/navigation-xpath-utils.js'
@@ -176,6 +176,9 @@ class StartPlugin extends Plugin {
 
       // Notify all plugins that app startup is complete
       await this.context.invokePluginEndpoint(ep.ready)
+
+      // E2E tests wait for this after a login (tests/e2e/tests/helpers/login-helper.js)
+      setAppReady(true)
 
     } catch (error) {
       ui.spinner.hide()
