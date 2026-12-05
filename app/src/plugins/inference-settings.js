@@ -11,7 +11,7 @@
  * kept in sessionStorage and taking precedence over the default. The server
  * only lists the models the current user may use (for non-admins: free
  * models and the configured default), so every listed model is selectable.
- * Adds a Tools menu entry (new "inference" category) listing every available provider's models,
+ * Adds an AI tools menu entry ("inference" section, labelled "Model") listing every available provider's models,
  * fetched from GET /api/v1/llm/providers, with a warning icon when a
  * model's live status isn't "available", an eye icon for models that accept images ("vision" capability), and, for admins only, a button that
  * copies the model's full "<provider id>/<model id>" for use in scripts. A star button on every

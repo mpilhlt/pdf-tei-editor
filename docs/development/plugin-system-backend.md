@@ -100,7 +100,7 @@ class MyPlugin(Plugin):
             "id": "my-plugin",
             "name": "My Plugin",
             "description": "What it does",
-            "category": "analyzer",  # Used for UI grouping
+            "category": "document",  # Section of the toolbar menus, see "Frontend Integration"
             "version": "1.0.0",
             "required_roles": ["user"]  # or ["*"] for all
         }
@@ -182,7 +182,7 @@ def is_available(cls) -> bool:
 
 ## Runtime Enable/Disable
 
-Administrators can enable and disable plugins at runtime from the Tools menu ("Manage Plugins", see the [user manual](../user-manual/plugin-manager.md)). Plugins stay imported and their routes stay mounted; a persisted state (config key `plugins.disabled`, managed by the plugin manager, hidden in the config editor) gates them. Consequences for plugin authors:
+Administrators can enable and disable plugins at runtime from the Admin menu ("Manage Plugins", see the [user manual](../user-manual/plugin-manager.md)). Plugins stay imported and their routes stay mounted; a persisted state (config key `plugins.disabled`, managed by the plugin manager, hidden in the config editor) gates them. Consequences for plugin authors:
 
 - **`initialize()` and `cleanup()` must be re-entrant and symmetric.** `cleanup()` must undo everything `initialize()` did (service/extractor/provider registrations, event handlers, registrations with other plugins such as `tei-wizard` enhancements) so that `initialize()` can safely run again. Frontend extensions registered through `FrontendExtensionRegistry` are removed automatically. The test `TestBuiltinLifecycleConformance` in `tests/unit/fastapi/test_plugin_management.py` runs `initialize -> cleanup -> initialize` for all built-in plugins.
 - **Disabling cascades along `dependencies`.** Disabling a plugin makes its dependents `inactive`; they return when it is enabled again (unless they are disabled explicitly). Dependents are cleaned up first, dependencies are initialized first.
@@ -314,7 +314,16 @@ Wildcard `*` in user roles grants access to all plugins.
 
 ## Frontend Integration
 
-Plugins appear in toolbar dropdown, organized by category. Frontend calls:
+Each endpoint appears as an entry in one of the toolbar's task menus, next to the entries of frontend plugins. Its section is the endpoint's `category`, falling back to the plugin's; the section decides the menu (`SECTIONS` in `app/src/plugins/tools.js`):
+
+| Menu | Sections (`category`) |
+| --- | --- |
+| AI tools | `inference` (label "Model"), `annotation`, `ocr` |
+| Tools | `document-rules`, `text-layer`, `grobid`, `schema` (alias `converter`), `sync` |
+| Reports | `document` ("This document"), `collection` ("Collections") |
+| Admin | `admin-access` ("Users & access"), `admin-system` ("System", alias `admin`), `admin-data` ("Data") |
+
+Any other category becomes a section of its own at the end of the Tools menu. Give admin-only endpoints one of the `admin-*` categories, so that they appear in the Admin menu. Frontend calls:
 
 ```javascript
 // List plugins (role-filtered)

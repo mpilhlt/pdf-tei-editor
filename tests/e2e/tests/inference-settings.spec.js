@@ -53,8 +53,8 @@ async function mockProviders(page) {
  * @param {Page} page
  */
 async function openInferenceSubmenu(page) {
-  await page.click('sl-dropdown[name="toolsDropdown"] sl-button[name="toolsBtn"]');
-  const parent = page.locator('sl-menu[name="toolsMenu"] sl-menu-item:has(> sl-menu[slot="submenu"] [data-model-id])');
+  await page.click('sl-dropdown[name="aiDropdown"] sl-button[name="aiBtn"]');
+  const parent = page.locator('sl-menu[name="aiMenu"] sl-menu-item:has(> sl-menu[slot="submenu"] [data-model-id])');
   await expect(parent).toBeVisible();
   await parent.hover();
   await expect(page.locator('sl-menu-item[data-model-id="gemma-3-27b-it"]').first()).toBeVisible();
@@ -174,7 +174,7 @@ test.describe('Inference model submenu', () => {
       await expect(favoriteItem.locator('.inference-favorite-toggle')).not.toHaveClass(/is-favorite/);
       await expect(providerItem.locator('.inference-favorite-toggle')).not.toHaveClass(/is-favorite/);
       await page.keyboard.press('Escape');
-      await expect(page.locator('sl-menu[name="toolsMenu"]')).toBeHidden();
+      await expect(page.locator('sl-menu[name="aiMenu"]')).toBeHidden();
       await openInferenceSubmenu(page);
       await expect(favoriteItem).toHaveCount(0);
       await page.keyboard.press('Escape');

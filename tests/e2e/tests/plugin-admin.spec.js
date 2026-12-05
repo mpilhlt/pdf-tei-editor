@@ -330,7 +330,8 @@ test.describe('Plugin manager', () => {
         const item = document.querySelector('sl-menu-item[name="pluginAdminMenuItem"]');
         return item instanceof HTMLElement ? item.style.display : 'missing';
       });
-      expect(display).toBe('none');
+      // hidden, or not in the page at all when the Admin menu has no visible entry
+      expect(['none', 'missing']).toContain(display);
     } finally {
       stopErrorMonitoring();
       try {

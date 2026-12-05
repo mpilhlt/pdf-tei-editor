@@ -1,5 +1,5 @@
 /**
- * Tools action "Find OCR errors (LLM)": the document is reviewed page window by page window, and
+ * Tools action "Find OCR errors": the document is reviewed page window by page window, and
  * the suggestions of each window are shown as diagnostics. The backend routes and the layout route
  * are mocked (the real layout needs a GROBID feature file the test environment lacks; the review
  * itself is covered by the backend tests): a failing window keeps the findings of the earlier
@@ -118,9 +118,9 @@ async function cleanUp(page, ids) {
  * @param {import('@playwright/test').Page} page
  */
 async function runReview(page) {
-  await page.click('sl-dropdown[name="toolsDropdown"] sl-button[name="toolsBtn"]');
+  await page.click('sl-dropdown[name="aiDropdown"] sl-button[name="aiBtn"]');
   await page.waitForTimeout(500);
-  const item = page.locator('sl-menu-item:has-text("Find OCR errors (LLM)")');
+  const item = page.locator('sl-menu-item:has-text("Find OCR errors")');
   await item.waitFor({ state: 'visible', timeout: 15000 });
   await expect(item).toBeEnabled({ timeout: 15000 });
   await item.click();

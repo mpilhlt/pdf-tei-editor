@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Unit tests for the categories of the Tools menu.
+ * Unit tests for the task menus of the toolbar (AI tools, Tools, Reports, Admin) and their sections.
  * @testCovers app/src/plugins/tools.js
  */
 
@@ -17,16 +17,20 @@ global.HTMLElement = dom.window.HTMLElement;
 global.Node = dom.window.Node;
 global.MutationObserver = dom.window.MutationObserver;
 
-const templateHtml = readFileSync(new URL('../../../app/src/templates/tools-button.html', import.meta.url), 'utf-8');
+/** @type {Record<string, string>} */
+const templates = {
+  'tools-button': readFileSync(new URL('../../../app/src/templates/tools-button.html', import.meta.url), 'utf-8'),
+  'admin-button': readFileSync(new URL('../../../app/src/templates/admin-button.html', import.meta.url), 'utf-8'),
+};
 const { createNavigableElement } = await import('../../../app/src/modules/navigable-element.js');
 
-// The real ui-system loads templates over HTTP; build the button from the template file instead
+// The real ui-system loads templates over HTTP; build the button groups from the template files instead
 mock.module('../../../app/src/modules/ui-system.js', {
   namedExports: {
     registerTemplate: async () => {},
-    createSingleFromTemplate: () => {
+    createSingleFromTemplate: (/** @type {string} */ name) => {
       const container = document.createElement('div');
-      container.innerHTML = templateHtml;
+      container.innerHTML = templates[name];
       return /** @type {HTMLElement} */ (container.querySelector('sl-button-group'));
     },
     createNavigableElement,
@@ -46,20 +50,124 @@ function item(text) {
   return el;
 }
 
-describe('Tools menu categories', () => {
-  it('adds items to an existing category after its last item, not at the end of the menu', () => {
-    const tools = new ToolsPlugin(/** @type {any} */ ({}));
-    tools[ep.toolbar.contentItems]();
-    tools.addMenuItems([item('Model')], 'inference');
-    tools.addMenuItems([item('Edit rules')], 'document-rules');
+/**
+ * The visible children of a menu: section labels, items and `---` for dividers
+ * @param {Element} menu
+ * @returns {string[]}
+ */
+function sequence(menu) {
+  return [...menu.children]
+    .filter(el => /** @type {HTMLElement} */ (el).style.display !== 'none')
+    .map(el => el.tagName === 'SL-DIVIDER' ? '---' : el.textContent);
+}
+
+/** @returns {ToolsPlugin} A tools plugin with its button groups created */
+function createTools() {
+  const tools = new ToolsPlugin(/** @type {any} */ ({}));
+  tools[ep.toolbar.contentItems]();
+  return tools;
+}
+
+/**
+ * Names of the dropdowns in a button group, in order
+ * @param {Element} group
+ * @returns {string[]}
+ */
+function dropdowns(group) {
+  return [...group.querySelectorAll('sl-dropdown')].map(el => el.getAttribute('name'));
+}
+
+describe('Toolbar task menus', () => {
+  it('adds items to an existing section after its last item, and orders sections as in SECTIONS', () => {
+    const tools = createTools();
     tools.addMenuItems([item('Correct')], 'annotation');
+    tools.addMenuItems([item('Model')], 'inference');
     tools.addMenuItems([item('Test model'), item('Test results')], 'inference');
     tools.addMenuItems([item('Review')], 'annotation');
-    const sequence = [...tools.menu.children].map(el => el.tagName === 'SL-DIVIDER' ? '---' : el.textContent);
-    assert.deepStrictEqual(sequence, [
-      'Inference', 'Model', 'Test model', 'Test results', '---',
-      'Document Rules', 'Edit rules', '---',
+    assert.deepStrictEqual(sequence(tools.getMenu('ai')), [
+      'Model', 'Model', 'Test model', 'Test results', '---',
       'Annotation', 'Correct', 'Review',
+    ]);
+  });
+
+  it('puts each section into its menu, aliases included', () => {
+    const tools = createTools();
+    tools.addMenuItems([item('Find OCR errors')], 'ocr');
+    tools.addMenuItems([item('Edit rules')], 'document-rules');
+    tools.addMenuItems([item('Generate RelaxNG schema')], 'converter');
+    tools.addMenuItems([item('Annotation history')], 'document');
+    tools.addMenuItems([item('Show Logs')], 'admin');
+    tools.addMenuItems([item('Garbage Collection')], 'admin-data');
+    tools.addMenuItems([item('Manage Access')], 'admin-access');
+    assert.deepStrictEqual(sequence(tools.getMenu('ai')), ['OCR', 'Find OCR errors']);
+    assert.deepStrictEqual(sequence(tools.getMenu('tools')), ['Document rules', 'Edit rules', '---', 'Schema', 'Generate RelaxNG schema']);
+    assert.deepStrictEqual(sequence(tools.getMenu('reports')), ['This document', 'Annotation history']);
+    assert.deepStrictEqual(sequence(tools.getMenu('admin')), [
+      'Users & access', 'Manage Access', '---', 'System', 'Show Logs', '---', 'Data', 'Garbage Collection',
+    ]);
+  });
+
+  it('opens an unknown section at the end of the Tools menu, or of the menu given', () => {
+    const tools = createTools();
+    tools.addMenuItems([item('Export')], 'exporter');
+    tools.addMenuItems([item('Sync')], 'sync');
+    tools.addMenuItems([item('Stats')], 'usage-stats', { menu: 'reports', label: 'Usage' });
+    assert.deepStrictEqual(sequence(tools.getMenu('tools')), ['Sync', 'Sync', '---', 'Exporter', 'Export']);
+    assert.deepStrictEqual(sequence(tools.getMenu('reports')), ['Usage', 'Stats']);
+  });
+
+  it('shows only menus with visible items, in their order, and hides empty groups', () => {
+    const tools = createTools();
+    const [toolsGroup, adminGroup] = tools[ep.toolbar.contentItems]().map(c => c.element);
+    assert.strictEqual(toolsGroup.style.display, 'none');
+    const report = item('Progress');
+    tools.addMenuItems([report], 'collection');
+    tools.addMenuItems([item('Model')], 'inference');
+    assert.deepStrictEqual(dropdowns(toolsGroup), ['aiDropdown', 'reportsDropdown']);
+    assert.strictEqual(toolsGroup.style.display, 'inline-flex');
+    assert.strictEqual(adminGroup.style.display, 'none');
+
+    const rules = item('Edit rules');
+    tools.addMenuItems([rules], 'document-rules');
+    assert.deepStrictEqual(dropdowns(toolsGroup), ['aiDropdown', 'toolsDropdown', 'reportsDropdown']);
+  });
+
+  it('takes a menu out when all its items are hidden, and the section label too', async () => {
+    const tools = createTools();
+    const [toolsGroup] = tools[ep.toolbar.contentItems]().map(c => c.element);
+    const report = item('Progress');
+    tools.addMenuItems([report], 'collection');
+    tools.addMenuItems([item('Model')], 'inference');
+    report.style.display = 'none';
+    await new Promise(resolve => setTimeout(resolve, 0)); // MutationObserver
+    assert.deepStrictEqual(dropdowns(toolsGroup), ['aiDropdown']);
+    assert.deepStrictEqual(sequence(tools.getMenu('reports')), []);
+  });
+
+  it('removes items and their emptied sections', () => {
+    const tools = createTools();
+    const [toolsGroup] = tools[ep.toolbar.contentItems]().map(c => c.element);
+    const a = item('A');
+    const b = item('B');
+    tools.addMenuItems([a], 'grobid');
+    tools.addMenuItems([b], 'sync');
+    tools.removeMenuItems([a]);
+    assert.deepStrictEqual(sequence(tools.getMenu('tools')), ['Sync', 'B']);
+    tools.removeMenuItems([b]);
+    assert.deepStrictEqual([...tools.getMenu('tools').children], []);
+    assert.strictEqual(toolsGroup.style.display, 'none');
+  });
+});
+
+describe('Toolbar task menus: order within a section', () => {
+  it('puts items with a higher order after the others, whenever they are added', () => {
+    const tools = createTools();
+    tools.addMenuItems([item('Show Logs')], 'admin-system', { order: 100 });
+    tools.addMenuItems([item('Configuration Editor')], 'admin-system');
+    tools.addMenuItems([item('Jobs')], 'admin-system');
+    tools.addMenuItems([item('Inference endpoints')], 'admin-system', { order: 100 });
+    assert.deepStrictEqual(sequence(tools.getMenu('admin')), [
+      'System', 'Configuration Editor', 'Jobs', 'Show Logs', 'Inference endpoints',
     ]);
   });
 });

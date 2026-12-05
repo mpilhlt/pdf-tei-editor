@@ -124,6 +124,7 @@ class BackupRestorePlugin(Plugin):
                 {
                     "name": "manage",
                     "label": "Backup & Restore",
+                    "category": "admin-data",
                     "description": "Download a backup or restore from a ZIP file",
                     "icon": "archive",
                     "url_openable": True,

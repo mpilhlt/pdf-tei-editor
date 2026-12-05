@@ -92,12 +92,12 @@ const plugins = [
   AccessTokensPlugin,  // Access Tokens (reviewers and admins), below API Keys
   UserAccountPlugin,   // User Profile + Logout (last)
 
-  // Tools menu — Administration section (admin only, order determines item order)
-  FiledataPlugin,      // Garbage Collection
-  RbacManagerPlugin,   // Manage Access & Projects
-  ConfigEditorPlugin,  // Configuration Editor
-  PluginAdminPlugin,   // Manage Plugins
-  JobsAdminPlugin,     // Jobs
+  // Admin menu (admin only, order determines item order within a section)
+  FiledataPlugin,      // Data: Garbage Collection
+  RbacManagerPlugin,   // Users & access: Manage Access & Projects
+  ConfigEditorPlugin,  // System: Configuration Editor
+  PluginAdminPlugin,   // System: Manage Plugins
+  JobsAdminPlugin,     // System: Jobs
 
   // Other plugins
   InfoPlugin,          // User Manual (first)
@@ -124,10 +124,10 @@ const plugins = [
   OcrPlugin,              // text recognition (OCR) engines and options dialog, used by ExtractionPlugin
   ExtractionPlugin,
   ToolsPlugin,
-  TextCorrectionsPlugin,  // Tools menu — OCR section: write text corrections to the PDF
-  OcrReviewPlugin,        // Tools menu — OCR section: find OCR errors with an LLM
-  OcrCorrectionPlugin,    // Tools menu — OCR section: correct OCR errors of the PDF text layer with an LLM
-  InferenceSettingsPlugin, // Tools menu — Inference section (default LLM model picker)
+  TextCorrectionsPlugin,  // Tools menu — PDF text layer section: write text corrections to the PDF
+  OcrReviewPlugin,        // AI tools menu — OCR section: find OCR errors with an LLM
+  OcrCorrectionPlugin,    // AI tools menu — OCR section: correct OCR errors of the PDF text layer with an LLM
+  InferenceSettingsPlugin, // AI tools menu — Model section (default LLM model picker)
   DocumentRulesPlugin,     // Tools menu — Document rules section (edit prompts/schemas, refresh)
   TeiValidationPlugin,
   DiagnosticsDrawerPlugin, // lists editor diagnostics in a drawer over the PDF viewer

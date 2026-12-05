@@ -1,5 +1,5 @@
 /**
- * Tools action "Find OCR errors (LLM)": reviews the open TEI document page window by page window
+ * AI tools action "Find OCR errors": reviews the open TEI document page window by page window
  * with an LLM through the backend and shows the suggested corrections as diagnostics, each with a
  * "Propose fix" action that opens the merge view. In focus mode, the "OCR auto-corrections" button
  * reviews the pages of the focused node without asking (the review of the whole document asks for
@@ -228,7 +228,7 @@ class OcrReviewPlugin extends Plugin {
 
   async start() {
     const item = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'))
-    item.textContent = 'Find OCR errors (LLM)'
+    item.textContent = 'Find OCR errors'
     item.disabled = true
     item.addEventListener('click', () => {
       this.run({ wholeDocument: true }).catch(error => this.#fail(error))
@@ -493,7 +493,7 @@ class OcrReviewPlugin extends Plugin {
     const inferenceSettings = this.getDependency('inference-settings')
     const model = inferenceSettings.getDefaultModel()
     if (!model) {
-      notify('No default model configured. Set one via Tools > Inference > Default Model.', 'warning', 'exclamation-triangle')
+      notify('No default model configured. Choose one under AI tools > Model.', 'warning', 'exclamation-triangle')
       return
     }
     const xpath = options.wholeDocument ? null : (this.state?.xpath || null)

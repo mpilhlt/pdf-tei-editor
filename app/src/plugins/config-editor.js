@@ -77,7 +77,7 @@ class ConfigEditorPlugin extends Plugin {
 
   async start() {
     this.#menuItem = createSingleFromTemplate('config-editor-menu-item')
-    this.getDependency('tools').addMenuItems([this.#menuItem], 'administration')
+    this.getDependency('tools').addMenuItems([this.#menuItem], 'admin-system')
     this.#menuItem.addEventListener('click', () => this.#openDialog())
     this.#menuItem.style.display = userIsAdmin(this.state.user) ? '' : 'none'
   }

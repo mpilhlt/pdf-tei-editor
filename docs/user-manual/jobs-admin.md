@@ -1,6 +1,6 @@
 # Jobs
 
-Long-running operations such as text recognition, extraction and backups run as jobs on the server. Administrators see the jobs of all users in **Tools** > **Administration** > **Jobs**. The entry is only shown to users with the admin role.
+Long-running operations such as text recognition, extraction and backups run as jobs on the server. Administrators see the jobs of all users in **Admin** > **Jobs**. The entry is only shown to users with the admin role.
 
 The dialog lists one job per row with its type, owner, status, progress, creation time and time of the last update, newest first. It refreshes every five seconds while it is open.
 

@@ -8,11 +8,15 @@
 - [Jobs](./jobs-admin.md)
 - [Import/Export — CLI, API, Backup](./import-export-admin.md)
 
-Administrators reach the administration tools in the **Tools** menu of the toolbar, after the Document and Extraction buttons.
+Administrators reach the administration tools with the <sl-icon name="shield-lock"></sl-icon> **Admin** button of the toolbar, between the Tools group and the user menu. The menu has three sections:
 
-![The open Tools menu with the sections Administration (Garbage Collection, Manage Access & Projects, Configuration Editor, Manage Plugins), Inference, Document rules and Annotation](../images/admin-tools-menu.png)
+- **Users & access**: Manage Access & Projects, Active Sessions
+- **System**: Configuration Editor, Manage Plugins, Jobs, Show Logs, and administration tools of plugins such as Inference endpoints
+- **Data**: Backup & Restore, Garbage Collection, and plugin tools such as Update All Metadata
 
-*The Tools menu of an administrator.*
+![The open Admin menu with the sections Users & access (Manage Access & Projects, Active Sessions), System (Configuration Editor, Manage Plugins, Jobs, Inference endpoints, Show Logs) and Data (Garbage Collection, Backfill Missing Metadata, Backup & Restore, Update All Metadata)](../images/admin-tools-menu.png)
+
+*The Admin menu. Inference endpoints, Backfill Missing Metadata and Update All Metadata are added by plugins.*
 
 ## Configuring plugins
 

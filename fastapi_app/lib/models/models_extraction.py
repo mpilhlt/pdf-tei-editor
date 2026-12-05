@@ -135,7 +135,7 @@ class ExtractorInfo(BaseModel):
     )
     uses_inference_model: bool = Field(
         False,
-        description="Whether the extractor runs on the LLM model chosen under Tools > Default Model; the client then sends it as the provider_id/model_id options"
+        description="Whether the extractor runs on the LLM model chosen under AI tools > Model; the client then sends it as the provider_id/model_id options"
     )
     options: Optional[Dict[str, Any]] = Field(
         None,

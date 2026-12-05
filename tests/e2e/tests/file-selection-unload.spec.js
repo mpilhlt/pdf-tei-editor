@@ -46,11 +46,9 @@ async function documentState(page) {
       xmlShown: win.app.getDependency('xmleditor').hasDocument(),
       xmlToolbarInert: win.ui.xmlEditor.toolbar.inert,
       pdfToolbarInert: win.ui.pdfViewer.toolbar.inert,
-      // enabled Tools/backend plugin menu entries that act on the open document
-      enabledDocumentMenuItems: [
-        ...Array.from(win.app.getDependency('tools').menu.querySelectorAll('sl-menu-item')),
-        ...Array.from(win.ui.toolbar.querySelectorAll('[name="pluginsMenu"] sl-menu-item')),
-      ].filter(item => !item.disabled && /refresh document rules|analyze current xml/i.test(item.textContent))
+      // enabled entries of the toolbar menus (frontend and backend plugins) that act on the open document
+      enabledDocumentMenuItems: ['ai', 'tools', 'reports', 'admin']
+        .flatMap(id => Array.from(win.app.getDependency('tools').getMenu(id).querySelectorAll('sl-menu-item'))).filter(item => !item.disabled && /refresh document rules|analyze current xml/i.test(item.textContent))
         .map(item => item.textContent.trim()),
       editorScrollerVisible: getComputedStyle(document.querySelector('#codemirror-container .cm-scroller')).visibility !== 'hidden',
     };

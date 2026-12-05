@@ -239,7 +239,7 @@ npm run manage-remote -- maintenance reload
 
 ### Garbage Collection
 
-`maintenance gc` runs the same cleanup as **Tools > Administration > Garbage Collection**. Each task reports what it deleted:
+`maintenance gc` runs the same cleanup as **Admin > Garbage Collection**. Each task reports what it deleted:
 
 | Task id | What it cleans up |
 | --- | --- |
