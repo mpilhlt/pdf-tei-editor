@@ -161,6 +161,15 @@ sl-input::part(form-control-label) {
   font-weight: var(--sl-font-weight-normal);
 }
 
+/* Extractor group headers in the Model Variant selectbox (variant-options.js) */
+sl-select small.variant-group-header {
+  display: block;
+  font-size: var(--sl-font-size-x-small);
+  font-weight: var(--sl-font-weight-semibold);
+  color: var(--sl-color-neutral-500);
+  padding: var(--sl-spacing-2x-small) var(--sl-spacing-small);
+}
+
 /* Loading state for file selection selectboxes */
 sl-select.loading::part(combobox) {
   opacity: 0.6;
