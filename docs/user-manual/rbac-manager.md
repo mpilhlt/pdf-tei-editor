@@ -122,7 +122,7 @@ The ID is replaced everywhere the application refers to it:
 
 | Renamed | Updated references |
 | --- | --- |
-| User | Project members, collection owners, document creators and owners, sessions, personal access tokens, stored API keys, bookmarks and messages. The user stays logged in, and existing access tokens keep working with the new username. |
+| User | Project members, collection owners, document creators and owners, sessions, personal access tokens, stored API keys, bookmarks, messages and preferences such as favorite models. The user stays logged in, and existing access tokens keep working with the new username. |
 | Project | The `rbac.default-project` setting, if it names the project. Members, collections and config overrides belong to the project and are kept. |
 | Collection | The collection lists of projects and groups, and the collections of all documents in it, including deleted ones. Synchronized documents are marked as modified so the change reaches the sync target. |
 

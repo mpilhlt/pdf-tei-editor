@@ -308,6 +308,7 @@ from .routers import (
     projects,
     messages,
     bookmarks,
+    user_preferences,
     navigation_xpath,
     manual,
     annotation_guides,
@@ -327,6 +328,7 @@ api_v1.include_router(auth.router)
 api_v1.include_router(access_tokens.router)  # Personal access tokens (/auth/tokens)
 api_v1.include_router(config.router)
 api_v1.include_router(collections.router)
+api_v1.include_router(user_preferences.router)  # Preferences of the current user (before users: /users/me/...)
 api_v1.include_router(users.router)
 api_v1.include_router(projects.router)
 api_v1.include_router(groups.router)
