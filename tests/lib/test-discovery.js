@@ -102,6 +102,49 @@ export function namingProblemOf(file) {
   return null;
 }
 
+/** File names that look like tests but match no suffix of the scheme */
+const NEAR_MISS = /(?:_(?:test|spec)\.(?:c|m)?[jt]s$)|(?:\.(?:test|spec)\.(?:c|m|t)s$)|(?:\.(?:test|spec)\.mjs$)|(?:^test_.*\.(?:c|m)?[jt]s$)/;
+
+/**
+ * Find test files whose names break the naming scheme in the given directories: old-style
+ * names (see {@link namingProblemOf}) and files that look like tests but match no suffix
+ * (`foo_test.js`, `foo.spec.ts`, `test_foo.js`), which no runner would pick up.
+ * @param {string[]} dirs - Directories, absolute or relative to the project root
+ * @returns {{file: string, problem: string}[]} Paths relative to the project root
+ */
+export function findNamingProblems(dirs) {
+  /** @type {{file: string, problem: string}[]} */
+  const problems = [];
+  /**
+   * @param {string} dir
+   */
+  const visit = dir => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!entry.name.startsWith('.') && !SKIPPED_DIRS.has(entry.name)) visit(path);
+        continue;
+      }
+      if (!entry.isFile() || entry.name.startsWith(STAGED_PREFIX)) continue;
+      const rel = toPosix(relative(projectRoot, path));
+      if (classifyTestFile(entry.name)) {
+        const problem = namingProblemOf(rel);
+        if (problem) problems.push({ file: rel, problem });
+      } else if (NEAR_MISS.test(entry.name)) {
+        problems.push({ file: rel, problem: 'no runner picks up this name, use *.test.js, *.api.test.js, *.integration.test.js, *.spec.js or test_*.py' });
+      }
+    }
+  };
+  for (const dir of dirs) visit(resolve(projectRoot, dir));
+  return problems.sort((a, b) => a.file.localeCompare(b.file));
+}
+
 /**
  * The directories to search for tests.
  * @param {string[]} [extraDirs=[]] - Additional directories (`--plugin-tests`)

@@ -9,7 +9,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import {
-  classifyTestFile, discoverAllTests, legacyKindOf, missingPlugins, namingProblemOf, parseRequiredPlugins,
+  classifyTestFile, discoverAllTests, findNamingProblems, legacyKindOf, missingPlugins, namingProblemOf, parseRequiredPlugins,
   partitionByRequiredPlugins, pluginExists, projectRoot,
 } from '../../lib/test-discovery.js';
 
@@ -131,5 +131,20 @@ describe('@requiresPlugins', () => {
     const { runnable, skipped } = partitionByRequiredPlugins([file, ok]);
     assert.deepStrictEqual(runnable, [ok]);
     assert.deepStrictEqual(skipped, [{ file, missing: ['no-such-plugin'] }]);
+  });
+});
+
+describe('findNamingProblems', () => {
+  test('reports old-style names and names no runner picks up', () => {
+    touch('names/p/tests/api/old.test.js');
+    touch('names/p/tests/api/new.api.test.js');
+    touch('names/p/tests/foo_test.js');
+    touch('names/p/tests/foo.test.mjs');
+    touch('names/p/tests/test_foo.js');
+    touch('names/p/tests/ok.test.js');
+    touch('names/p/tests/plugin-tests.js');
+    touch('names/p/tests/test_ok.py');
+    const problems = findNamingProblems([join(tmp, 'names')]).map(p => p.file.split('/').slice(-2).join('/'));
+    assert.deepStrictEqual(problems.sort(), ['api/old.test.js', 'tests/foo.test.mjs', 'tests/foo_test.js', 'tests/test_foo.js']);
   });
 });

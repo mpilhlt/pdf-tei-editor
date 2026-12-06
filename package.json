@@ -66,7 +66,8 @@
         "docs:backend:json": "uv run python scripts/dev/generate-python-api-json.py",
         "docs:serve": "python -m http.server -d docs/api 8080",
         "docs:clean": "rm -rf docs/api/frontend docs/api/backend docs/api/*.json",
-        "git:branch:prune": "git fetch -p && git branch -vv | grep ': gone]' | awk '{print $1}' | xargs git branch -D"
+        "git:branch:prune": "git fetch -p && git branch -vv | grep ': gone]' | awk '{print $1}' | xargs git branch -D",
+        "check:test-names": "node scripts/build/check-test-names.js"
     },
     "dependencies": {
         "@codemirror/autocomplete": "^6.20.4",
