@@ -143,6 +143,46 @@ class TestProjectUtils(unittest.TestCase):
         result = project_config_get(self.db_dir, 'p1', 'some.key')
         self.assertEqual(result, 'value1')
 
+    def _write_global_config(self, data):
+        import json
+        (self.db_dir / 'config.json').write_text(json.dumps(data), encoding='utf-8')
+
+    def test_validate_project_config_override(self):
+        from fastapi_app.lib.utils.project_utils import validate_project_config_override
+        self._write_global_config({
+            'session.timeout': 86400,
+            'application.mode': 'development',
+            'application.mode.values': ['development', 'production'],
+            'annotation.lifecycle.order': ['draft', 'checked'],
+            'annotation.lifecycle.order.type': 'array',
+            'variant-filter.include': '',
+            'variant-filter.include.type': 'string',
+            'some.secret': 'xxx',
+            'some.secret.masked': True,
+            'nullable.key': None,
+        })
+        valid = [
+            ('session.timeout', 3600),
+            ('application.mode', 'production'),
+            ('annotation.lifecycle.order', ['draft']),
+            ('variant-filter.include', '"grobid"'),
+            ('nullable.key', {'any': 'value'}),
+        ]
+        for key, value in valid:
+            self.assertIsNone(validate_project_config_override(self.db_dir, key, value), key)
+        invalid = [
+            ('unknown.key', 'x'),
+            ('session.timeout.type', 'number'),
+            ('some.secret', 'yyy'),
+            ('session.timeout', '3600'),
+            ('session.timeout', True),
+            ('session.timeout', None),
+            ('application.mode', 'staging'),
+            ('annotation.lifecycle.order', 'draft'),
+        ]
+        for key, value in invalid:
+            self.assertIsNotNone(validate_project_config_override(self.db_dir, key, value), f"{key}={value!r}")
+
     def test_project_config_get_fallback(self):
         from fastapi_app.lib.utils.project_utils import create_project, project_config_get
         save_entity_data(self.db_dir, 'projects', [create_project('p1', 'P1', '', [], [])])

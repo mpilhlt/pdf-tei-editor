@@ -136,12 +136,16 @@ Projects support per-entity configuration overrides layered on top of the global
 
 To add an override:
 
-1. Select the project or collection.
+1. Select the project.
 2. Scroll to the **Config Overrides** section and click **Add**.
-3. Enter the config key (auto-suggested from the global config) and the desired value.
-4. Click **Save** on the entity to persist.
+3. Search and select the config key, then click **Add**. The override starts with the global value.
+4. Edit the value. It is saved when you leave the field or press Enter.
 
-To remove an override, click the delete icon next to the row, then save the entity.
+Hover over the info icon next to a key to see its description.
+
+Overrides are validated against the global configuration: the key must exist there, and the value must have the same type (number, text, list, ...) and be one of the allowed values if the key has any. Invalid values are rejected and the field shows the saved value again. Secret (masked) settings, such as API keys, cannot be overridden.
+
+To remove an override, click the delete icon next to the row.
 
 The overrides of a project apply in the browser when a document of one of its collections is selected, and when the page is reloaded.
 

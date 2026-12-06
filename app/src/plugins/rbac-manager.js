@@ -20,7 +20,7 @@ import { renderEntityForm, extractFormData, displayFormErrors, clearFormErrors }
 import { createEntityManagers } from '../modules/rbac/entity-manager.js'
 import { userIsAdmin } from '../modules/acl-utils.js'
 import { notify } from '../modules/sl-utils.js'
-import { createValueEditor } from '../modules/config-value-editor.js'
+import { createValueEditor, validateConfigOverride } from '../modules/config-value-editor.js'
 import { createMemberPicker } from '../modules/rbac/member-picker.js'
 import '../modules/filtered-combobox.js'
 import ep from '../extension-points.js'
@@ -696,14 +696,25 @@ class RbacManagerPlugin extends Plugin {
     row.style.cssText = 'display: flex; align-items: center; gap: 0.5rem;'
     row.dataset.key = key
 
+    const keyCell = document.createElement('span')
+    keyCell.style.cssText = 'flex: 0 0 40%; display: flex; align-items: center; gap: 0.25rem; min-width: 0;'
     const keyLabel = document.createElement('span')
-    keyLabel.style.cssText = 'flex: 0 0 40%; font-family: monospace; font-size: 0.85em; word-break: break-all;'
+    keyLabel.style.cssText = 'font-family: monospace; font-size: 0.85em; word-break: break-all;'
     keyLabel.textContent = key
-    row.appendChild(keyLabel)
+    keyCell.appendChild(keyLabel)
+    const description = this.#globalConfigData[`${key}.description`]
+    if (description) keyCell.appendChild(this.#createConfigInfoIcon(String(description)))
+    row.appendChild(keyCell)
 
     const { container: editorContainer } = createValueEditor(key, value, allowedValues, false, async (k, newVal) => {
       await this.#saveCollectionConfigKey(collectionId, k, newVal)
-    }, { commitOnChange: true })
+    }, {
+      commitOnChange: true,
+      onInvalid: (message) => {
+        notify(message, 'warning', 'exclamation-triangle')
+        this.#renderCollectionConfigList(collectionId)
+      }
+    })
     editorContainer.style.flex = '1'
     row.appendChild(editorContainer)
 
@@ -718,6 +729,24 @@ class RbacManagerPlugin extends Plugin {
     return row
   }
 
+  /**
+   * Create an info icon whose tooltip shows a config key's description.
+   * @param {string} description
+   * @returns {HTMLElement}
+   */
+  #createConfigInfoIcon(description) {
+    const tooltip = document.createElement('sl-tooltip')
+    tooltip.setAttribute('content', description)
+    tooltip.setAttribute('hoist', '')
+    tooltip.style.setProperty('--max-width', '24rem')
+    const icon = document.createElement('sl-icon')
+    icon.setAttribute('name', 'info-circle')
+    icon.setAttribute('label', 'Description')
+    icon.style.cssText = 'flex: none; color: var(--sl-color-neutral-500); cursor: help;'
+    tooltip.appendChild(icon)
+    return tooltip
+  }
+
   /** Show a row to add a new config key override. */
   #addCollectionConfigRow() {
     const listEl = this.#ui.querySelector('[name="entityConfigList"]')
@@ -730,7 +759,8 @@ class RbacManagerPlugin extends Plugin {
     addRow.style.cssText = 'display: flex; align-items: center; gap: 0.5rem;'
 
     const globalKeys = Object.keys(this.#globalConfigData)
-      .filter(k => !k.endsWith('.type') && !k.endsWith('.values') && !k.endsWith('.description'))
+      .filter(k => !/\.(type|values|description|masked)$/.test(k))
+      .filter(k => this.#globalConfigData[`${k}.masked`] !== true)
       .filter(k => !(k in this.#collectionConfig))
       .sort()
 
@@ -765,6 +795,7 @@ class RbacManagerPlugin extends Plugin {
       hintSpan.textContent = selectedKey
         ? `Global default: ${JSON.stringify(this.#globalConfigData[selectedKey])}`
         : 'Search and select a key'
+      hintSpan.title = selectedKey ? String(this.#globalConfigData[`${selectedKey}.description`] || '') : ''
     })
 
     confirmBtn.addEventListener('click', async () => {
@@ -786,6 +817,13 @@ class RbacManagerPlugin extends Plugin {
    * @param {any} value
    */
   async #saveCollectionConfigKey(entityId, key, value) {
+    const error = validateConfigOverride(this.#globalConfigData, key, value)
+    if (error) {
+      notify(`Invalid config override: ${error}`, 'warning', 'exclamation-triangle')
+      // Restore the saved value in the editor
+      this.#renderCollectionConfigList(entityId)
+      return
+    }
     try {
       const apiClient = this.getDependency('client').apiClient
       await apiClient.projectsCreateConfig(entityId, { key, value })
@@ -796,6 +834,7 @@ class RbacManagerPlugin extends Plugin {
       if (isNewKey) this.#renderCollectionConfigList(entityId)
     } catch (err) {
       notify(`Failed to save config override: ${err}`, 'danger', 'exclamation-octagon')
+      this.#renderCollectionConfigList(entityId)
     }
   }
 

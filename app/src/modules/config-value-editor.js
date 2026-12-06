@@ -14,6 +14,8 @@
  * @property {boolean} [commitOnChange] - Call `onChange` for text and number inputs only when the
  *   user commits the value (blur or Enter) instead of on every keystroke. Use it when `onChange`
  *   saves the value or re-renders the editor.
+ * @property {(message: string) => void} [onInvalid] - With `commitOnChange`, called instead of `onChange`
+ *   when the committed text of an object/array input is not valid JSON.
  */
 
 /**
@@ -120,7 +122,14 @@ export function createValueEditor(key, value, allowedValues, isReadOnly = true, 
           onChange(key, input.value)
           return
         }
-        try { onChange(key, JSON.parse(input.value)) } catch { /* ignore invalid JSON */ }
+        let parsed
+        try {
+          parsed = JSON.parse(input.value)
+        } catch {
+          options.onInvalid?.(`Invalid JSON for "${key}"`)
+          return
+        }
+        onChange(key, parsed)
       })
     }
     container.appendChild(input)
@@ -144,6 +153,50 @@ export function createValueEditor(key, value, allowedValues, isReadOnly = true, 
     setReadOnly: (readonly) => { input.readonly = readonly; applyReadOnlyStyle(input, readonly) },
     getValue: () => input.value
   }
+}
+
+/**
+ * Return the JSON type name of a value, as the backend's config validation names it.
+ * @param {any} value
+ * @returns {'null'|'array'|'boolean'|'number'|'string'|'object'|'unknown'}
+ */
+export function getJsonType(value) {
+  if (value === null || value === undefined) return 'null'
+  if (Array.isArray(value)) return 'array'
+  switch (typeof value) {
+    case 'boolean': return 'boolean'
+    case 'number': return Number.isFinite(value) ? 'number' : 'unknown'
+    case 'string': return 'string'
+    case 'object': return 'object'
+    default: return 'unknown'
+  }
+}
+
+/**
+ * Validate a config override value against the global configuration, mirroring
+ * `validate_project_config_override()` in the backend: the key must be a non-masked value key of the
+ * global config, the value must be one of `key.values` if declared and have the type `key.type` (or the
+ * type of the global value if no type is declared).
+ * @param {Record<string, any>} globalConfig - Global config including metadata keys (`.type`, `.values`, ...)
+ * @param {string} key - Config key
+ * @param {any} value - Value to validate
+ * @returns {string|null} An error message, or null if the value is valid
+ */
+export function validateConfigOverride(globalConfig, key, value) {
+  if (!key || /\.(type|values|description|masked)$/.test(key)) return `"${key}" is not a configuration key`
+  if (!(key in globalConfig)) return `Unknown configuration key "${key}"`
+  if (globalConfig[`${key}.masked`] === true) return `"${key}" is a secret value and cannot be overridden per project`
+  const allowedValues = globalConfig[`${key}.values`]
+  if (Array.isArray(allowedValues) && !allowedValues.includes(value)) {
+    return `Value ${JSON.stringify(value)} for "${key}" is not one of ${JSON.stringify(allowedValues)}`
+  }
+  const globalValue = globalConfig[key]
+  const requiredType = globalConfig[`${key}.type`] || (globalValue !== null && globalValue !== undefined ? getJsonType(globalValue) : null)
+  const actualType = getJsonType(value)
+  if (requiredType && actualType !== requiredType) {
+    return `Value for "${key}" must be of type ${requiredType}, got ${actualType}`
+  }
+  return null
 }
 
 /**
