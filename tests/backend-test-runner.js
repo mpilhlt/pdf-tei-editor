@@ -74,21 +74,24 @@ const cliOptions = program.opts();
 /**
  * Discover API test files (`*.api.test.js`) below the test directory. Plain `*.test.js` files
  * below a `tests/api/` directory are accepted with a warning while external plugins still use
- * the old names (see tests/lib/test-discovery.js).
+ * the old names (see tests/lib/test-discovery.js). Manual integration tests
+ * (`*.integration.test.js`) are only run when a test directory is given explicitly.
  *
  * @param {string} testDir - Test directory, relative to the project root
+ * @param {boolean} includeIntegration - Also run `*.integration.test.js` files
  * @returns {Promise<string[]>} Array of test file paths
  */
-async function discoverTests(testDir) {
+async function discoverTests(testDir, includeIntegration) {
+  const kinds = includeIntegration ? ['api', 'integration'] : ['api'];
   // Normalize to forward slashes for glob (required on Windows)
   const pattern = join(projectRoot, testDir, '**', '*.test.js').replace(/\\/g, '/');
-  const files = (await glob(pattern)).sort();
-  const apiTests = files.filter(file => classifyTestFile(relative(projectRoot, file)) === 'api');
-  for (const file of apiTests) {
+  const files = (await glob(pattern, { ignore: '**/node_modules/**' })).sort();
+  const selected = files.filter(file => kinds.includes(/** @type {string} */ (classifyTestFile(relative(projectRoot, file)))));
+  for (const file of selected) {
     const problem = namingProblemOf(relative(projectRoot, file));
     if (problem) logger.warn(`${relative(projectRoot, file)}: ${problem}`);
   }
-  return apiTests;
+  return selected;
 }
 
 /**
@@ -346,7 +349,7 @@ async function main() {
     if (testDir === 'tests/api/v1') {
       stagePluginTests('api', cliOptions.pluginTests || []);
     }
-    const discovered = await discoverTests(options.testDir);
+    const discovered = await discoverTests(options.testDir, Boolean(cliOptions.testDir));
     const { runnable: allTests, skipped } = partitionByRequiredPlugins(discovered, cliOptions.pluginTests || []);
     reportSkipped(skipped, line => logger.info(line));
 
