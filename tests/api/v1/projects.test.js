@@ -100,10 +100,26 @@ describe('Projects API', () => {
   test('Admin can set project config', async () => {
     const result = await authenticatedApiCall(
       adminSessionId, `/projects/${testProjectId}/config`, 'POST',
-      { key: 'test.key', value: 'test-value' }, BASE_URL
+      { key: 'session.timeout', value: 3600 }, BASE_URL
     );
-    assert.equal(result.key, 'test.key');
-    assert.equal(result.value, 'test-value');
+    assert.equal(result.key, 'session.timeout');
+    assert.equal(result.value, 3600);
+  });
+
+  test('Setting project config rejects invalid overrides', async () => {
+    const invalid = [
+      { key: 'no.such.key', value: 'x' },
+      { key: 'session.timeout.description', value: 'x' },
+      { key: 'session.timeout', value: 'not a number' },
+      { key: 'application.mode', value: 42 },
+    ];
+    for (const body of invalid) {
+      await assert.rejects(
+        authenticatedApiCall(adminSessionId, `/projects/${testProjectId}/config`, 'POST', body, BASE_URL),
+        (/** @type {Error} */ e) => e.message.includes(' 400 '),
+        `expected 400 for ${JSON.stringify(body)}`
+      );
+    }
   });
 
   test('Admin can get project config', async () => {
@@ -111,17 +127,18 @@ describe('Projects API', () => {
       adminSessionId, `/projects/${testProjectId}/config`, 'GET', null, BASE_URL
     );
     assert.ok(result.config);
-    assert.equal(result.config['test.key'], 'test-value');
+    assert.equal(result.config['session.timeout'], 3600);
+    assert.ok(!('no.such.key' in result.config));
   });
 
   test('Admin can delete project config key', async () => {
     await authenticatedApiCall(
-      adminSessionId, `/projects/${testProjectId}/config/test.key`, 'DELETE', null, BASE_URL
+      adminSessionId, `/projects/${testProjectId}/config/session.timeout`, 'DELETE', null, BASE_URL
     );
     const result = await authenticatedApiCall(
       adminSessionId, `/projects/${testProjectId}/config`, 'GET', null, BASE_URL
     );
-    assert.ok(!('test.key' in result.config));
+    assert.ok(!('session.timeout' in result.config));
   });
 
   test('Admin can delete the project', async () => {

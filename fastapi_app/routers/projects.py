@@ -25,6 +25,7 @@ from ..lib.utils.project_utils import (
     project_config_get_all,
     project_config_set,
     project_config_delete,
+    validate_project_config_override,
 )
 from ..lib.utils.data_utils import save_entity_data
 from ..lib.core.dependencies import get_current_user
@@ -221,6 +222,9 @@ def set_project_config(project_id: str, request_data: ProjectConfigSetRequest,
     all_projects = get_projects_with_details(settings.db_dir)
     if not find_project(project_id, all_projects):
         raise HTTPException(status_code=404, detail=f"Project '{project_id}' not found")
+    error = validate_project_config_override(settings.db_dir, request_data.key, request_data.value)
+    if error:
+        raise HTTPException(status_code=400, detail=error)
     ok, msg = project_config_set(settings.db_dir, project_id, request_data.key, request_data.value)
     if not ok:
         raise HTTPException(status_code=400, detail=msg)

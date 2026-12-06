@@ -69,7 +69,7 @@ On server startup ([fastapi_app/lib/core/db_init.py](../../fastapi_app/lib/core/
 
 1. Check if `data/db/*.json` files exist
 2. If missing, copy from `config/*.json`
-3. Merge missing keys into `data/db/config.json` (preserves existing values)
+3. Merge missing keys into `data/db/config.json` (preserves existing values) and overwrite metadata entries (`.type`, `.values`, `.description`, `.masked`, `.format`) that differ from `config/config.json`, so that changed descriptions, allowed values or formats reach existing installations. Metadata of keys not in the template (e.g. plugin settings) is kept
 4. SQLite databases created on first access (on-demand)
 
 This ensures:

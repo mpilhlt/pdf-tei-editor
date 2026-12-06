@@ -16,7 +16,7 @@ import { Plugin } from '../modules/plugin-base.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { userIsAdmin } from '../modules/acl-utils.js'
 import { notify } from '../modules/sl-utils.js'
-import { createValueEditor, createMaskedValueEditor, applyReadOnlyStyle } from '../modules/config-value-editor.js'
+import { createValueEditor, createMaskedValueEditor, applyReadOnlyStyle, validateConfigFormat, CONFIG_METADATA_KEY_RE } from '../modules/config-value-editor.js'
 
 // Register templates
 await registerTemplate('config-editor-dialog', 'config-editor-dialog.html')
@@ -134,7 +134,7 @@ class ConfigEditorPlugin extends Plugin {
 
     const configKeys = Object.keys(this.#originalConfig)
       .filter(key => key !== 'plugins.disabled') // former plugin manager state, migrated to data/db/plugins-state.json
-      .filter(key => !key.endsWith('.type') && !key.endsWith('.values') && !key.endsWith('.description') && !key.endsWith('.masked'))
+      .filter(key => !CONFIG_METADATA_KEY_RE.test(key))
       .filter(key => !filterText || (
         key.toLowerCase().includes(filterText.toLowerCase()) ||
         (this.#originalConfig[`${key}.description`] || '').toLowerCase().includes(filterText.toLowerCase())
@@ -323,6 +323,13 @@ class ConfigEditorPlugin extends Plugin {
         }
       }
 
+      const format = this.#originalConfig[`${key}.format`]
+      const formatError = format ? validateConfigFormat(format, valueToSave) : null
+      if (formatError) {
+        notify(`Invalid value for ${key}: ${formatError}`, 'warning', 'exclamation-triangle')
+        return
+      }
+
       await this.getDependency('client').apiClient.configSet({ key, value: valueToSave })
 
       // Masked keys must never cache the real value client-side after a save -
@@ -342,7 +349,8 @@ class ConfigEditorPlugin extends Plugin {
       this.#renderConfigList(this.#dialogUi.searchInput.value)
     } catch (error) {
       this.#logger.error('Failed to save config value:', error)
-      notify(`Failed to save ${key}`, 'danger', 'exclamation-octagon')
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      notify(`Failed to save ${key}: ${errorMessage}`, 'danger', 'exclamation-octagon')
     }
   }
 

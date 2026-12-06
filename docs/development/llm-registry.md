@@ -83,7 +83,7 @@ Administrators can restrict which models are offered and usable on the installat
 | `llm.model-filter.include` | `LLM_MODEL_FILTER_INCLUDE` | If non-empty, only models matching at least one pattern are allowed |
 | `llm.model-filter.exclude` | `LLM_MODEL_FILTER_EXCLUDE` | Models matching any pattern are rejected, even if they match an include pattern |
 
-The value is a comma-separated list of double-quoted regular expressions: `"^Google Gemini/.*[Ff]lash", "^KISSKI/"`. A non-empty value without quotes is treated as one single pattern. Both keys are empty by default (no filtering). The keys are flat `llm.*` keys rather than `plugin.<name>.*` because the filter is not owned by a single plugin.
+The value is a comma-separated list of regular expressions: `^Google Gemini/.*[Ff]lash, ^KISSKI/`. A pattern that contains a comma is enclosed in double quotes (`"[a-z]{1,3}"`); quoting other patterns is allowed. The keys declare the `regex-list` value format, so malformed values are rejected when they are set (see [configuration.md](configuration.md)). Both keys are empty by default (no filtering). The keys are flat `llm.*` keys rather than `plugin.<name>.*` because the filter is not owned by a single plugin.
 
 The filter is enforced in two places: `GET /api/v1/llm/providers` omits rejected models, and `check_model_access()` rejects them at inference time (HTTP 403). `PUT /api/v1/llm/default-model` also refuses them.
 

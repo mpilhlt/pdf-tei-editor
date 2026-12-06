@@ -29,6 +29,7 @@ class ConfigSetRequest(BaseModel):
     allowed_values: Optional[list[Any]] = None
     description: Optional[str] = None
     masked: Optional[bool] = None
+    value_format: Optional[str] = None
 
 
 _SENSITIVE_KEY_PATTERNS = ('api.key', 'api-key', 'password')
@@ -138,6 +139,7 @@ class ConfigMetadataResponse(BaseModel):
     values: Optional[list[Any]] = None
     description: Optional[str] = None
     masked: bool = False
+    format: Optional[str] = None
 
 
 @router.get("/metadata/{key}", response_model=ConfigMetadataResponse)
@@ -145,7 +147,7 @@ async def get_config_metadata_endpoint(
     key: str,
     user: dict = Depends(require_authenticated_user)
 ) -> ConfigMetadataResponse:
-    """Get metadata (type, allowed values, description) for a config key. Requires authentication."""
+    """Get metadata (type, allowed values, description, masked, format) for a config key. Requires authentication."""
     from ..config import get_settings
     settings = get_settings()
     meta = get_config_metadata(key, settings.db_dir)
@@ -176,6 +178,7 @@ async def set_config(
         allowed_values=request_data.allowed_values,
         description=request_data.description,
         masked=request_data.masked,
+        value_format=request_data.value_format,
     )
 
     if not success:

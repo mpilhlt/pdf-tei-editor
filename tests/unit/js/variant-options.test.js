@@ -135,8 +135,10 @@ describe('variant filter', () => {
     assert.deepStrictEqual(patterns.map(p => p.source), ['^grobid\\.', 'gemini$']);
   });
 
-  it('takes an unquoted value as one pattern and an empty value as none', () => {
+  it('splits unquoted values at commas, keeps quoted commas and takes an empty value as none', () => {
     assert.deepStrictEqual(parseVariantPatterns('segmentation|references').map(p => p.source), ['segmentation|references']);
+    assert.deepStrictEqual(parseVariantPatterns('^grobid\\., gemini$').map(p => p.source), ['^grobid\\.', 'gemini$']);
+    assert.deepStrictEqual(parseVariantPatterns('"a{1,3}", b').map(p => p.source), ['a{1,3}', 'b']);
     assert.deepStrictEqual(parseVariantPatterns('  '), []);
     assert.deepStrictEqual(parseVariantPatterns(undefined), []);
   });

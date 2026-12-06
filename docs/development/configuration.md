@@ -58,6 +58,8 @@ value = custom_config.get('key')
 
 - **Type validation**: If `<key>.type` exists, validates value matches required JSON type
 - **Values constraints**: If `<key>.values` exists, validates value is in allowed values
+- **Value formats**: If `<key>.format` exists, validates the value against that format (`validate_config_format()` in `config_utils.py`, mirrored by `validateConfigFormat()` in `app/src/modules/config-value-editor.js`). The only format is `regex-list`: regular expressions separated by commas, such as `flash, ^gpt-4`; a pattern that contains a comma is enclosed in double quotes (`"a{1,3}"`), an empty value has no pattern. Unbalanced quotes, empty items and quotes that do not enclose a whole pattern are rejected. Parsers use `split_pattern_list()` (frontend: `splitPatternList()` in `app/src/modules/pattern-list.js`). The server compiles the patterns with Python's `re`, the config editor with JavaScript's `RegExp`. Set the format with `value_format=` in `Config.set()`, `set_config_value()` and `get_plugin_config()`, or as a `<key>.format` entry in `config/config.json`
+- **Metadata keys**: `.type`, `.values`, `.description`, `.masked` and `.format` (`METADATA_SUFFIXES`, frontend: `CONFIG_METADATA_KEY_RE`) describe another key and are not shown as settings
 - **Auto-typing**: New keys automatically get a `.type` constraint based on value's JSON type
 - **Thread-safe**: Uses cross-platform file locking (fcntl on Unix, msvcrt on Windows)
 - **Dot notation**: Supports keys like `session.timeout` and `session.cookie.name`
@@ -139,7 +141,7 @@ REST API endpoints for configuration access:
   - Validates user authentication via session
   - Calls `set_config_value()` which performs validation
   - Logs the configuration change with username
-- **`DELETE /api/v1/config/{key}`**: Deletes a plugin setting together with its `.type`, `.values` and `.description` entries (requires the admin role)
+- **`DELETE /api/v1/config/{key}`**: Deletes a plugin setting together with its `.type`, `.values`, `.description` and `.format` entries (requires the admin role)
   - Only keys starting with `plugin.` can be deleted (400 otherwise); metadata keys cannot be deleted separately
   - The `.masked` flag is kept, so a secret registered again later stays hidden
   - The plugin registers the key again with its default (or environment variable) at the next server start, through `get_plugin_config()`
@@ -151,7 +153,11 @@ Keys with `{key}.masked = True` hold credentials. The API never returns their va
 - `get_config_value()` / `Config.get()` decrypt; `load_full_config()` / `Config.load()` return the tokens, since their callers discard masked values. With `apply_masks=True`, nothing is decrypted.
 - `check_config_secrets(db_dir)` decrypts every encrypted value; the server calls it at startup and does not start if one fails (`ConfigSecretError`).
 - `bin/migrations/encrypt-masked-config-values.py` encrypts masked values stored as plain text.
-- Project config overrides (`projects.json`) are not encrypted.
+- Project config overrides (`projects.json`) are not encrypted, so masked keys cannot be overridden per project.
+
+#### Project config overrides
+
+`POST /api/v1/projects/{id}/config` checks an override with `validate_project_config_override()` (`project_utils.py`): the key must be a non-masked value key of the global config, and the value must have the key's type (`.type`, or the type of the global value), be one of its `.values` and match its `.format`. The RBAC manager runs the same checks with `validateConfigOverride()` before saving.
 
 ### Frontend Integration
 

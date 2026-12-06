@@ -88,7 +88,7 @@ Number of days for which the records of [inference usage](inference-usage.md) (r
 
 ### `variant-filter.include` and `variant-filter.exclude`
 
-Limit the variants listed in the **Model Variant** selectbox of the toolbar and in the **Variant** selectbox of the file selection drawer. Both settings take a comma-separated list of regular expressions in double quotes, matched against the variant id (for example `grobid.training.segmentation`), not its label. A pattern matches if it occurs anywhere in the id; use `^` and `$` to match the whole id. A value without double quotes is one single pattern.
+Limit the variants listed in the **Model Variant** selectbox of the toolbar and in the **Variant** selectbox of the file selection drawer. Both settings take a comma-separated list of regular expressions, matched against the variant id (for example `grobid.training.segmentation`), not its label: `^grobid\., segmentation`. Enclose a pattern that contains a comma in double quotes, e.g. `"seg.{1,3}"`. A pattern matches if it occurs anywhere in the id; use `^` and `$` to match the whole id. Values with unbalanced quotes, empty items or invalid regular expressions are rejected.
 
 | Setting | Effect |
 | --- | --- |
