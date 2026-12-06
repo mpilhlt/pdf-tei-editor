@@ -331,6 +331,15 @@ class MergeViewPlugin extends Plugin {
       this.#userOpenedSelect = false
       await this.#onChangeSelection(/** @type {string} */ (select.value))
     })
+    // The clear (X) button closes the merge view, keeping the open document (#1111)
+    select.addEventListener('sl-clear', async () => {
+      this.#userOpenedSelect = false
+      try {
+        await this.hide()
+      } catch (error) {
+        this.#logger.error(String(error))
+      }
+    })
     select.addEventListener('sl-hide', () => {
       setTimeout(() => {
         this.#userOpenedSelect = false
