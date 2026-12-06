@@ -2,6 +2,13 @@
     "name": "pdf-tei-editor",
     "version": "0.98.2",
     "type": "module",
+    "imports": {
+        "#test-helpers/*": "./tests/lib/*",
+        "#api-helpers/*": "./tests/api/helpers/*",
+        "#e2e-helpers/*": "./tests/e2e/tests/helpers/*",
+        "#e2e-fixtures/*": "./tests/e2e/fixtures/*",
+        "#unit-fixtures/*": "./tests/unit/fixtures/*"
+    },
     "engines": {
         "node": ">=26"
     },
