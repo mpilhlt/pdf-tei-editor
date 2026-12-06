@@ -304,7 +304,7 @@ test('dummy test 2', () => {});
     }
   });
 
-  test('should detect dependencies via madge analysis', async () => {
+  test('should detect dependencies via import analysis', async () => {
     // Create test file that imports from app/src
     const testFile = join(projectRoot, 'tests', 'unit', 'js', 'temp-import-test.test.js');
     testFiles.push(testFile);
