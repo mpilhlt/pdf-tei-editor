@@ -35,13 +35,13 @@ function touch(rel, content = '') {
 describe('classifyTestFile', () => {
   const cases = [
     ['tests/unit/js/foo.test.js', 'unit'],
-    ['app/src/plugins/bookmarks/tests/bookmarks.test.js', 'unit'],
-    ['fastapi_app/plugins/dashboard/tests/dashboard.test.js', 'unit'],
+    ['app/src/plugins/my-plugin/tests/my-plugin.test.js', 'unit'],
+    ['fastapi_app/plugins/my_plugin/tests/my-plugin.test.js', 'unit'],
     ['tests/api/v1/auth.api.test.js', 'api'],
-    ['fastapi_app/plugins/tei_wizard/tests/api/enhancements.api.test.js', 'api'],
-    ['fastapi_app/plugins/log_viewer/tests/sse.integration.test.js', 'integration'],
+    ['fastapi_app/plugins/my_plugin/tests/api/routes.api.test.js', 'api'],
+    ['fastapi_app/plugins/my_plugin/tests/sse.integration.test.js', 'integration'],
     ['tests/e2e/tests/app-loading.spec.js', 'e2e'],
-    ['app/src/plugins/bookmarks/tests/e2e/bookmarks.spec.js', 'e2e'],
+    ['app/src/plugins/my-plugin/tests/e2e/my-plugin.spec.js', 'e2e'],
     ['tests/unit/fastapi/test_config.py', 'py'],
     ['tests/lib/test-discovery.js', null],
     ['tests/unit/fastapi/conftest.py', null],
@@ -119,15 +119,14 @@ describe('@requiresPlugins', () => {
   });
 
   test('finds existing plugins and reports missing ones', () => {
-    assert.ok(pluginExists('bookmarks'), 'frontend plugin');
-    assert.ok(pluginExists('dashboard'), 'backend plugin');
+    assert.ok(pluginExists('logger'), 'frontend plugin');
     assert.ok(!pluginExists('no-such-plugin'));
     touch('plugins/sub/ext_plugin/plugin.py');
     assert.ok(pluginExists('ext_plugin', [join(tmp, 'plugins')]), 'plugin in extra directory');
 
-    const file = touch('req/b.test.js', `${OPEN} ${TAG} bookmarks, no-such-plugin */`);
+    const file = touch('req/b.test.js', `${OPEN} ${TAG} logger, no-such-plugin */`);
     assert.deepStrictEqual(missingPlugins(file), ['no-such-plugin']);
-    const ok = touch('req/c.test.js', `${OPEN} ${TAG} bookmarks */`);
+    const ok = touch('req/c.test.js', `${OPEN} ${TAG} logger */`);
     const { runnable, skipped } = partitionByRequiredPlugins([file, ok]);
     assert.deepStrictEqual(runnable, [ok]);
     assert.deepStrictEqual(skipped, [{ file, missing: ['no-such-plugin'] }]);

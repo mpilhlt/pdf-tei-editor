@@ -68,7 +68,7 @@ export function mapSubpathImport(specifier, subpathImports) {
     const suffix = key.slice(star + 1);
     if (specifier.startsWith(prefix) && specifier.endsWith(suffix) && specifier.length >= prefix.length + suffix.length) {
       const match = specifier.slice(prefix.length, specifier.length - suffix.length);
-      return target.replace('*', match).replace(/^\.\//, '');
+      return target.replaceAll('*', match).replace(/^\.\//, '');
     }
   }
   return null;
