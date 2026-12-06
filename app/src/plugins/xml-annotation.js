@@ -87,7 +87,7 @@ class XmlAnnotationPlugin extends Plugin {
     this.#switch.addEventListener('widget-change', () => {
       this.dispatchStateChange({ view: this.#switch.checked ? 'annotation' : null })
     })
-    this.#xmlEditor.addStatusbarWidget(this.#switch, 'left', 3)
+    this.#xmlEditor.addStatusbarWidget(this.#switch, 'left', 3, 30)
 
     // Mount the properties popup
     const editorContainer = document.getElementById('codemirror-container')

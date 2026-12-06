@@ -226,7 +226,7 @@ class BookmarksPlugin extends Plugin {
       item.hidden = !visible
       if (visible) item.disabled = this.#bookmarkableAt(pos) === null
     }
-    return [{ element: item, prepend: true, onBeforeShow }]
+    return [{ element: item, section: 'top', order: 10, onBeforeShow }]
   }
 
   /**

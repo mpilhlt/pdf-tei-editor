@@ -11,6 +11,16 @@
  * @import { diagnosticsDrawerPart, diagnosticsButtonPart } from '../templates/diagnostics-drawer.types.js'
  */
 
+/**
+ * A widget for the PDF viewer's statusbar (`ep.pdfViewer.statusbarItems`)
+ * @typedef {object} PdfViewerStatusbarContribution
+ * @property {HTMLElement} element
+ * @property {'left'|'center'|'right'} [section='left']
+ * @property {number} [order=0] - Position within the section, ascending
+ * @property {number} [priority=0] - Higher priority widgets stay visible longer when space is short
+ * @property {'left'|'center'|'right'} [position] - Deprecated, use `section`
+ */
+
 import { PDFJSViewer } from '../modules/pdfviewer.js'
 import { PanelUtils, StatusText } from '../modules/panels/index.js'
 import ui from '../ui.js'
@@ -21,6 +31,7 @@ import { userHasRole } from '../modules/acl-utils.js'
 import { encodeFilename, decodeFilename } from '../modules/doi-utils.js'
 import Plugin from '../modules/plugin-base.js'
 import ep from '../extension-points.js'
+import { warnDeprecatedField } from '../modules/contributions.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { buildPdfInfoSections, renderPdfInfoSections } from '../modules/pdf-info.js'
 
@@ -391,12 +402,15 @@ class PdfViewerPlugin extends Plugin {
       ep.pdfViewer.statusbarItems, [], { result: 'values', throws: false }
     );
     const statusBar = ui.pdfViewer.statusbar;
-    for (const items of results) {
-      if (!Array.isArray(items)) continue;
-      for (const { element, position = 'left', priority = 0 } of items) {
-        if (element instanceof HTMLElement && !element.isConnected) {
-          statusBar.add(element, position, priority);
-        }
+    /** @type {PdfViewerStatusbarContribution[]} */
+    const contributions = results.flatMap(items => Array.isArray(items) ? items : []);
+    for (const contribution of contributions) {
+      if (contribution.position !== undefined) {
+        warnDeprecatedField(ep.pdfViewer.statusbarItems, 'position', '"section"', contribution);
+      }
+      const { element, section = contribution.position ?? 'left', order = 0, priority = 0 } = contribution;
+      if (element instanceof HTMLElement && !element.isConnected) {
+        statusBar.add(element, section, priority, order);
       }
     }
   }

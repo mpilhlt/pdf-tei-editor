@@ -66,6 +66,38 @@ export function sortContributions(contributions, sections = [], defaultSection =
 }
 
 /**
+ * The element before which an element with the given `order` and `name` belongs among
+ * `siblings`, which are in display order: the first sibling with a higher order, or with the same
+ * order and a later name. Siblings without a `data-order` attribute count as order 0. Elements
+ * without a name go after the siblings with the same order, in the order in which they are inserted.
+ * @param {Element[]} siblings
+ * @param {number} order
+ * @param {string} [name='']
+ * @returns {Element|null} `null` to append after the last sibling
+ */
+export function findInsertionPoint(siblings, order, name = '') {
+  return siblings.find(sibling => {
+    const siblingOrder = Number(/** @type {HTMLElement} */ (sibling).dataset?.order ?? 0) || 0;
+    if (siblingOrder !== order) return siblingOrder > order;
+    return name !== '' && (sibling.getAttribute('name') ?? '').localeCompare(name) > 0;
+  }) ?? null;
+}
+
+/**
+ * Insert an element into a container by ascending `order` (stored as `data-order`), then by its
+ * `name` attribute, independent of the order of the calls. Children without `data-order` count as
+ * order 0, so static children of a template come before contributions with a positive order.
+ * @param {Element} container
+ * @param {HTMLElement} element
+ * @param {number} [order=0]
+ */
+export function insertByOrder(container, element, order = 0) {
+  element.dataset.order = String(order);
+  const siblings = [...container.children].filter(child => child !== element);
+  container.insertBefore(element, findInsertionPoint(siblings, order, element.getAttribute('name') ?? ''));
+}
+
+/**
  * Group sorted contributions by section, keeping their order.
  * @template {Contribution} T
  * @param {T[]} sorted - Output of {@link sortContributions}

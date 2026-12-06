@@ -863,7 +863,7 @@ class DocumentRulesPlugin extends Plugin {
     }
     const hasOverrides = this._selections.some(s => s.selected)
     if (hasOverrides) {
-      if (!this._overridesWidget.isConnected) this.#xmlEditor.addHeaderbarWidget(this._overridesWidget, 'right', 3)
+      if (!this._overridesWidget.isConnected) this.#xmlEditor.addHeaderbarWidget(this._overridesWidget, 'right', 3, 20)
     } else if (this._overridesWidget.isConnected) {
       this.#xmlEditor.removeHeaderbarWidget(this._overridesWidget.id)
     }

@@ -194,7 +194,7 @@ Only add a plugin to `deps` when it must be fully installed before this plugin's
 
 ## Adding Buttons to the XML Editor
 
-The `xmleditor` dependency adds widgets to the editor's bars: `addToolbarWidget(widget, priority, section, order)`, `addStatusbarWidget(widget, position, priority)` and `addHeaderbarWidget(widget, position, priority)`. The priority decides which widgets stay visible longest when the bar runs out of space.
+The `xmleditor` dependency adds widgets to the editor's bars: `addToolbarWidget(widget, priority, section, order)`, `addStatusbarWidget(widget, position, priority, order)` and `addHeaderbarWidget(widget, position, priority, order)`. The priority decides which widgets stay visible longest when the bar runs out of space; the order decides the position, so that it does not depend on the order in which plugins are installed. In the status bar and header bar, widgets are sorted by ascending order (the editor's own widgets have order 0); in the toolbar sections, the highest order is leftmost. Widgets added to a container that another plugin owns without such an API (e.g. `ui.xmlEditor.toolbar.headerGroup`) use `insertByOrder(container, element, order)` from `app/src/modules/contributions.js`.
 
 The toolbar has a group of sections at its start and one on its right-hand side (ToolBar sections, see `app/src/modules/panels/README.md`), separated by separators that are only shown while both neighbouring sections have a visible button:
 

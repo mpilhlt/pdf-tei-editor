@@ -231,7 +231,7 @@ class UnitReviewPlugin extends Plugin {
     this.#xmlEditor.addToolbarWidget(this.#toggle, 93, 'review', 1)
 
     this.#meter = this.#createMeter()
-    this.#xmlEditor.addStatusbarWidget(this.#meter, 'right', 4)
+    this.#xmlEditor.addStatusbarWidget(this.#meter, 'right', 4, 10)
 
     this.#xmlEditor.addUpdateListener(update => this.#onEditorUpdate(update))
     this.#xmlEditor.on('editorAfterLoad', () => this.#onDocumentLoaded())
@@ -1513,7 +1513,7 @@ class UnitReviewPlugin extends Plugin {
         btn.disabled = !spec.nav && !canMark
       }
     }
-    return [{ element: row, row: true, onBeforeShow }]
+    return [{ element: row, section: 'rows', order: 10, onBeforeShow }]
   }
 
   /**

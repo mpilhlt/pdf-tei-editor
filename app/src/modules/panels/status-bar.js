@@ -4,6 +4,8 @@
  * Provides consistent event handling with other panel components
  */
 
+import { findInsertionPoint } from '../contributions.js';
+
 class StatusBar extends HTMLElement {
   constructor() {
     super();
@@ -430,8 +432,11 @@ class StatusBar extends HTMLElement {
    * @param {HTMLElement} widget - The widget element
    * @param {string} position - 'left', 'center', or 'right'
    * @param {number} priority - Higher priority widgets stay visible longer (default: 0)
+   * @param {number} [order=0] - Position within `position`, ascending (left to right); widgets with
+   *   the same order keep the order in which they were added, unless they have a `name` attribute,
+   *   by which they are then sorted. See {@link findInsertionPoint}.
    */
-  add(widget, position = 'left', priority = 0) {
+  add(widget, position = 'left', priority = 0, order = 0) {
     if (!['left', 'center', 'right'].includes(position)) {
       throw new Error('Position must be "left", "center", or "right"');
     }
@@ -440,6 +445,7 @@ class StatusBar extends HTMLElement {
     widget.id = widgetId;
     widget.slot = position;
     widget.dataset.priority = String(priority);
+    widget.dataset.order = String(order);
 
     this.widgets.set(widgetId, { element: widget, position, priority });
     this.positions[position].push({ id: widgetId, priority });
@@ -447,7 +453,9 @@ class StatusBar extends HTMLElement {
     // Sort by priority (higher first)
     this.positions[position].sort((a, b) => b.priority - a.priority);
     
-    this.appendChild(widget);
+    const siblings = [...this.children].filter(child => child !== widget && child.getAttribute('slot') === position);
+    const before = findInsertionPoint(siblings, order, widget.getAttribute('name') ?? '');
+    this.insertBefore(widget, before ?? siblings.at(-1)?.nextSibling ?? null);
     this.resizeObserver?.observe(widget);
     
     // Check for overflow after adding

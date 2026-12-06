@@ -521,7 +521,7 @@ class FiledataPlugin extends Plugin {
     try {
       // Show saving status in the headerbar (right-aligned).
       if (this.savingStatusWidget) {
-        this.getDependency('xmleditor').addHeaderbarWidget(this.savingStatusWidget, 'right', 3);
+        this.getDependency('xmleditor').addHeaderbarWidget(this.savingStatusWidget, 'right', 3, 10);
       }
       const xmlContent = this.#xmlEditor.getXML()
       if (standOffOnly) {

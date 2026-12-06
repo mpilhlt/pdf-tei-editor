@@ -35,6 +35,7 @@ import * as tei_utils from '../modules/tei-utils.js'
 import { prettyPrintXmlDom } from '../modules/xml-utils.js'
 import Plugin from '../modules/plugin-base.js'
 import ep from '../extension-points.js'
+import { sortContributions, warnDeprecatedField } from '../modules/contributions.js'
 import XmlEditorDraftStore from '../modules/xml-editor-draft-store.js'
 import { XmlEditorContextMenu } from '../modules/codemirror/xml-editor-context-menu.js'
 
@@ -133,6 +134,23 @@ const FOLLOWED_SAVES = ['file_saved', 'standoff', 'comment_reply', 'people'];
 
 /** Delay before a read-only document follows a save, so that a series of autosaves reloads it once */
 const FOLLOW_DELAY_MS = 2000;
+
+/**
+ * Sections of the context menu, from top to bottom: `top` above the editor's own items, `rows` above
+ * the "History" row, `bottom` after the editor's own items
+ */
+const CONTEXT_MENU_SECTIONS = /** @type {const} */ (['top', 'rows', 'bottom']);
+
+/**
+ * A contribution to the XML editor context menu (`ep.xmlEditor.contextMenuItems`)
+ * @typedef {object} ContextMenuContribution
+ * @property {HTMLElement} element - An `<sl-menu-item>`, `<sl-divider>` or, in `rows`, a row element
+ * @property {'top'|'rows'|'bottom'} [section='bottom']
+ * @property {number} [order=0] - Position within the section, ascending
+ * @property {(ctx: {readOnly: boolean, pos: number}) => void} [onBeforeShow] - Called before the menu opens
+ * @property {boolean} [prepend] - Deprecated, use `section: 'top'`
+ * @property {boolean} [row] - Deprecated, use `section: 'rows'`
+ */
 
 class XmlEditorPlugin extends Plugin {
   static extensionPoints = [ep.validation.inProgress];
@@ -701,19 +719,27 @@ class XmlEditorPlugin extends Plugin {
     const contributions = await this.context.invokePluginEndpoint(
       ep.xmlEditor.contextMenuItems, [], { throws: false, result: 'values' }
     );
-    for (const results of (contributions || [])) {
-      const items = (results || []).filter(item => item?.element instanceof HTMLElement);
-      // Prepend items in reverse so they appear in declaration order at the top of the menu
-      // Rows go above the "History" row, in declaration order
-      for (const item of [...items].filter(i => i.row).reverse()) {
-        this.#contextMenu.prependRow(item.element, item.onBeforeShow ? { onBeforeShow: item.onBeforeShow } : undefined);
-      }
-      for (const item of [...items].filter(i => i.prepend && !i.row).reverse()) {
-        this.#contextMenu.prependItem(item.element, item.onBeforeShow ? { onBeforeShow: item.onBeforeShow } : undefined);
-      }
-      for (const item of items.filter(i => !i.prepend && !i.row)) {
-        this.#contextMenu.addItem(item.element, item.onBeforeShow ? { onBeforeShow: item.onBeforeShow } : undefined);
-      }
+    /** @type {ContextMenuContribution[]} */
+    const items = (contributions || [])
+      .flatMap(results => Array.isArray(results) ? results : [])
+      .filter(item => item?.element instanceof HTMLElement)
+      .map(item => {
+        if (item.section || (!item.row && !item.prepend)) return item;
+        warnDeprecatedField(ep.xmlEditor.contextMenuItems, item.row ? 'row' : 'prepend', `section: '${item.row ? 'rows' : 'top'}'`, item);
+        return { ...item, section: item.row ? 'rows' : 'top' };
+      });
+    const sorted = sortContributions(items, CONTEXT_MENU_SECTIONS, 'bottom');
+    /** @param {ContextMenuContribution} item */
+    const options = item => item.onBeforeShow ? { onBeforeShow: item.onBeforeShow } : undefined;
+    // prepended in reverse, so that they appear in ascending order
+    for (const item of sorted.filter(i => i.section === 'rows').reverse()) {
+      this.#contextMenu.prependRow(item.element, options(item));
+    }
+    for (const item of sorted.filter(i => i.section === 'top').reverse()) {
+      this.#contextMenu.prependItem(item.element, options(item));
+    }
+    for (const item of sorted.filter(i => (i.section ?? 'bottom') === 'bottom')) {
+      this.#contextMenu.addItem(item.element, options(item));
     }
   }
 
@@ -877,10 +903,11 @@ class XmlEditorPlugin extends Plugin {
    * Add a widget to the XML editor statusbar.
    * @param {HTMLElement} widget
    * @param {'left'|'center'|'right'} position
-   * @param {number} priority
+   * @param {number} priority - Higher priority widgets stay visible longer when space is short
+   * @param {number} [order=0] - Position within `position`, ascending; the editor's own widgets have order 0
    */
-  addStatusbarWidget(widget, position, priority) {
-    this.#statusbar.add(widget, position, priority)
+  addStatusbarWidget(widget, position, priority, order = 0) {
+    this.#statusbar.add(widget, position, priority, order)
   }
 
   /**
@@ -895,10 +922,11 @@ class XmlEditorPlugin extends Plugin {
    * Add a widget to the XML editor headerbar.
    * @param {HTMLElement} widget
    * @param {'left'|'center'|'right'} position
-   * @param {number} priority
+   * @param {number} priority - Higher priority widgets stay visible longer when space is short
+   * @param {number} [order=0] - Position within `position`, ascending; the editor's own widgets have order 0
    */
-  addHeaderbarWidget(widget, position, priority) {
-    this.#headerbar.add(widget, position, priority)
+  addHeaderbarWidget(widget, position, priority, order = 0) {
+    this.#headerbar.add(widget, position, priority, order)
   }
 
   /**

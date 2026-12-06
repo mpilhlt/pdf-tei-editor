@@ -26,6 +26,7 @@
 import { Plugin } from '../modules/plugin-base.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { PanelUtils } from '../modules/panels/index.js'
+import { insertByOrder } from '../modules/contributions.js'
 import { prettyPrintXmlDom } from '../modules/xml-utils.js'
 import { notify } from '../modules/sl-utils.js'
 import { testLog } from '../modules/test-log.js'
@@ -97,7 +98,8 @@ class DocumentPeoplePlugin extends Plugin {
       name: 'documentPeopleBtn'
     })
     this.#button.dataset.testid = 'document-people-btn'
-    ui.xmlEditor.toolbar.headerGroup.append(this.#button)
+    // after the "Edit header metadata" button of tei-header-editor (10)
+    insertByOrder(ui.xmlEditor.toolbar.headerGroup, this.#button, 20)
     this.#dialogUi = this.createUi(createSingleFromTemplate('document-people-dialog', document.body))
   }
 

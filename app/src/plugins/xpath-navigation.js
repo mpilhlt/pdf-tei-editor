@@ -145,7 +145,7 @@ class XpathNavigationPlugin extends Plugin {
     })
     for (const widget of [this.#prevNodeBtn, this.#xpathDropdown, this.#nextNodeBtn, this.#nodeCounterWidget,
       this.#focusToggle, this.#clearNodeBtn]) {
-      this.#xmlEditor.addStatusbarWidget(widget, 'center', NAVIGATION_PRIORITY)
+      this.#xmlEditor.addStatusbarWidget(widget, 'center', NAVIGATION_PRIORITY, 10)
     }
     this.#focusPreferred = this.uiStorage.get('focusMode', true)
     this.#focusToggle.checked = this.#focusPreferred

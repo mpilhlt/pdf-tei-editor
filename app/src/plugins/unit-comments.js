@@ -137,7 +137,7 @@ class UnitCommentsPlugin extends Plugin {
     await super.install(state)
     this.#slot = this.#xmlEditor.createExtensionSlot(this.#extensions())
     this.#meter = this.#createMeter()
-    this.#xmlEditor.addStatusbarWidget(this.#meter, 'right', 6)
+    this.#xmlEditor.addStatusbarWidget(this.#meter, 'right', 6, 20)
     this.#xmlEditor.addUpdateListener(update => this.#onEditorUpdate(update))
     this.#xmlEditor.on('editorAfterLoad', () => this.#onDocumentLoaded())
     addDismissListener(dismissed => {
@@ -723,7 +723,7 @@ class UnitCommentsPlugin extends Plugin {
       item.hidden = divider.hidden = !visible
       if (visible) item.disabled = !this.#canWrite(true) || !elementAt(this.#view().state, pos)
     }
-    return [{ element: item, prepend: true, onBeforeShow }, { element: divider, prepend: true, onBeforeShow }]
+    return [{ element: item, section: 'top', order: 20, onBeforeShow }, { element: divider, section: 'top', order: 21, onBeforeShow }]
   }
 }
 

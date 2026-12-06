@@ -23,6 +23,7 @@
 import { Plugin } from '../modules/plugin-base.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { PanelUtils } from '../modules/panels/index.js'
+import { insertByOrder } from '../modules/contributions.js'
 import { userIsAnnotatorOnly } from '../modules/acl-utils.js'
 import { prettyPrintXmlDom } from '../modules/xml-utils.js'
 import ui from '../ui.js'
@@ -57,7 +58,8 @@ class TeiHeaderEditorPlugin extends Plugin {
       tooltip: 'Edit header metadata',
       name: 'headerEditorBtn'
     })
-    ui.xmlEditor.toolbar.headerGroup.append(this.#headerEditorBtn)
+    // after the header fold toggle (order 0), before the button of document-people (20)
+    insertByOrder(ui.xmlEditor.toolbar.headerGroup, this.#headerEditorBtn, 10)
 
     this.#dialogUi = this.createUi(createSingleFromTemplate('tei-header-editor-dialog', document.body))
   }

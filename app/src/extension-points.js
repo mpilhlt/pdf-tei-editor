@@ -163,8 +163,12 @@ const extensionPoints = {
     /**
      * Contribute items to the XML editor right-click context menu.
      * Called by XmlEditorPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, prepend?: boolean, row?: boolean, onBeforeShow?: (ctx: {readOnly: boolean, pos: number}) => void}>
-     * `row: true` adds the element as a row above the "History" row (see XmlEditorContextMenu.prependRow)
+     * Function signature: () => Array<{element: HTMLElement, section?: 'top'|'rows'|'bottom', order?: number, onBeforeShow?: (ctx: {readOnly: boolean, pos: number}) => void}>
+     * Sections: `top` above the editor's own items, `rows` above the "History" row (see
+     * XmlEditorContextMenu.prependRow), `bottom` (default) after the editor's own items. Within a
+     * section, items are sorted by ascending `order`, then element name, independent of the plugin
+     * order. Deprecated: `prepend: true` (= `section: 'top'`), `row: true` (= `section: 'rows'`).
+     * In-repo orders: top 10 bookmark, 20 add comment, 21 its divider; rows 10 unit review.
      */
     contextMenuItems: "xmlEditor.contextMenuItems",
   },
@@ -187,8 +191,10 @@ const extensionPoints = {
     /**
      * Contribute widgets to the statusbar (footer) of the PDF viewer.
      * Called by PdfViewerPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, position?: 'left'|'center'|'right', priority?: number}>
-     * `priority` (default 0) also decides the order within the position: higher comes first.
+     * Function signature: () => Array<{element: HTMLElement, section?: 'left'|'center'|'right', order?: number, priority?: number}>
+     * Within a section, widgets are sorted by ascending `order` (default 0), independent of the
+     * plugin order; `priority` (default 0) decides which widgets stay visible when space is short.
+     * `position` is a deprecated alias of `section`. In-repo orders: left 10 "Locate in PDF" (editor-sync).
      */
     statusbarItems: "pdfViewer.statusbarItems",
     /**
