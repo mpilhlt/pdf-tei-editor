@@ -204,7 +204,7 @@ test('dummy test', () => {});
       tests: {
         js: ['tests/unit/js/example.test.js'],
         py: ['tests/unit/fastapi/test_example.py'],
-        api: ['tests/api/v1/example.test.js'],
+        api: ['tests/api/v1/example.api.test.js'],
         e2e: ['tests/e2e/tests/example.spec.js']
       },
       analysisResult: { dependencies: {} }

@@ -7,7 +7,8 @@ import { fileURLToPath } from 'url';
 import { Command } from 'commander';
 import madge from 'madge';
 import { logger } from './api/helpers/test-logger.js';
-import { STAGED_PREFIX, isPluginTestFile, listPluginTests, stagedPathOf } from './lib/plugin-tests.js';
+import { isPluginTestFile, stagedPathOf } from './lib/plugin-tests.js';
+import { discoverAllTests } from './lib/test-discovery.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = dirname(__dirname); // Go up from tests to project root
@@ -37,6 +38,7 @@ const MAX_PYTHON_JOBS = 4;
 
 /**
  * @typedef {Object} SmartTestRunnerOptions
+ * @property {string[]} [pluginTestDirs=[]] - Additional plugin test directories (like `--plugin-tests` of the runners)
  * @property {string[]} [baseDirs=['app/src', 'fastapi_app']] - Base directories to analyze
  * @property {RegExp[]} [excludeRegExp=[/node_modules/, /\.husky/]] - Patterns to exclude from analysis
  * @property {string[]} [fileExtensions=['js']] - File extensions to analyze
@@ -56,6 +58,7 @@ class SmartTestRunner {
    */
   constructor(options = {}) {
     this.options = {
+      pluginTestDirs: options.pluginTestDirs || [],
       baseDirs: options.baseDirs || ['app/src', 'fastapi_app'],
       excludeRegExp: options.excludeRegExp || [/node_modules/, /\.husky/],
       fileExtensions: options.fileExtensions || ['js'],
@@ -136,77 +139,19 @@ class SmartTestRunner {
     return affected;
   }
 
+  /**
+   * Find all test files by suffix in all test locations (see tests/lib/test-discovery.js).
+   * Backend plugin API and E2E tests are listed by their source path; they are staged into
+   * the core test directories when they run (see tests/lib/plugin-tests.js).
+   * @returns {Promise<{js: string[], py: string[], api: string[], e2e: string[]}>}
+   */
   async discoverTestFiles() {
-    const testsDir = join(projectRoot, 'tests');
-    const pluginsDir = join(projectRoot, 'fastapi_app', 'plugins');
-
-    const { glob } = await import('glob');
-
-    // Helper to normalize paths for glob (use forward slashes even on Windows)
-    const normalizeGlobPattern = (path) => path.replace(/\\/g, '/');
-
-    // Helper to convert absolute paths to relative and normalize to forward slashes
-    const makeRelative = (file) => relative(projectRoot, file).replace(/\\/g, '/');
-
-    // Discover JS unit tests in tests/unit/ (recursively)
-    const jsTests = [];
-    if (existsSync(testsDir)) {
-      const unitDir = join(testsDir, 'unit');
-      if (existsSync(unitDir)) {
-        const jsPattern = normalizeGlobPattern(join(unitDir, '**/*.test.js'));
-        const jsFiles = await glob(jsPattern);
-        jsTests.push(...jsFiles.map(makeRelative));
-      }
-    }
-
-    // Discover Python unit tests in tests/unit/ (recursively)
-    const pyTests = [];
-    if (existsSync(testsDir)) {
-      const unitDir = join(testsDir, 'unit');
-      if (existsSync(unitDir)) {
-        const pyPattern = normalizeGlobPattern(join(unitDir, '**/test_*.py'));
-        const pyFiles = await glob(pyPattern);
-        pyTests.push(...pyFiles.map(makeRelative));
-      }
-    }
-
-    // Discover Python unit tests in plugin directories
-    if (existsSync(pluginsDir)) {
-      const pluginPyPattern = normalizeGlobPattern(join(pluginsDir, '**/tests/**/test_*.py'));
-      const pluginPyFiles = await glob(pluginPyPattern);
-      pyTests.push(...pluginPyFiles.map(makeRelative));
-    }
-
-    // Discover API tests in tests/api/ (backend API integration tests) and in the
-    // plugins' tests/api/ directories (see tests/lib/plugin-tests.js)
-    // NOTE: Other plugin integration tests (*.test.js directly in fastapi_app/plugins/**/tests/) are NOT included
-    // because they require custom .env.test configuration and should be run manually
-    const apiTests = [...listPluginTests('api')];
-    if (existsSync(testsDir)) {
-      const apiDir = join(testsDir, 'api');
-      if (existsSync(apiDir)) {
-        const apiPattern = normalizeGlobPattern(join(apiDir, '**/*.test.js'));
-        const apiFiles = await glob(apiPattern);
-        apiTests.push(...apiFiles.map(makeRelative).filter(f => !f.split('/').at(-1).startsWith(STAGED_PREFIX)));
-      }
-    }
-
-    // Discover E2E tests in tests/e2e/ (Playwright frontend E2E tests) and in the
-    // plugins' tests/e2e/ directories (see tests/lib/plugin-tests.js)
-    const e2eTests = [...listPluginTests('e2e')];
-    if (existsSync(testsDir)) {
-      const e2eDir = join(testsDir, 'e2e');
-      if (existsSync(e2eDir)) {
-        const e2ePattern = normalizeGlobPattern(join(e2eDir, '**/*.spec.js'));
-        const e2eFiles = await glob(e2ePattern);
-        e2eTests.push(...e2eFiles.map(makeRelative).filter(f => !f.split('/').at(-1).startsWith(STAGED_PREFIX)));
-      }
-    }
-
+    const found = discoverAllTests(this.options.pluginTestDirs);
+    const tests = { js: found.unit, py: found.py, api: found.api, e2e: found.e2e };
     if (!process.argv.includes('--tap') && !process.argv.includes('--names-only')) {
-      logger.info(`Discovered ${jsTests.length} JS unit tests, ${pyTests.length} Python unit tests, ${apiTests.length} API tests, ${e2eTests.length} E2E tests`);
+      logger.info(`Discovered ${tests.js.length} JS unit tests, ${tests.py.length} Python unit tests, ${tests.api.length} API tests, ${tests.e2e.length} E2E tests`);
     }
-    return { js: jsTests, py: pyTests, api: apiTests, e2e: e2eTests };
+    return tests;
   }
 
   /**
@@ -768,7 +713,7 @@ class SmartTestRunner {
     if (testsToRun.api && testsToRun.api.length > 0) {
       // Convert test file paths to grep pattern
       const testNames = testsToRun.api.map(f =>
-        (isPluginTestFile(f, 'api') ? stagedPathOf(f, 'api') : f).replace('tests/api/v1/', '').replace('.test.js', '')
+        (isPluginTestFile(f, 'api') ? stagedPathOf(f, 'api') : f).replace('tests/api/v1/', '').replace(/(\.api)?\.test\.js$/, '')
       ).join('|');
       const grepArg = `--grep "${testNames}"`;
 

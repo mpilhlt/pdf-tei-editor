@@ -490,7 +490,7 @@ const response = await authenticatedRequest(
 )
 ```
 
-See [tests/api/v1/sse.test.js](tests/api/v1/sse.test.js) for complete test patterns.
+See [tests/api/v1/sse.api.test.js](tests/api/v1/sse.api.test.js) for complete test patterns.
 
 ### Frontend Testing
 

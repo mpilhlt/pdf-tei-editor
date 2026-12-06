@@ -24,6 +24,7 @@ import { LocalServerManager } from './lib/local-server-manager.js';
 import { createTestRunnerCommand, processEnvArgs, resolveMode, validateFixture } from './lib/cli-builder.js';
 import { loadEnvFile } from './lib/env-loader.js';
 import { removeStagedPluginTests, stagePluginTests } from './lib/plugin-tests.js';
+import { classifyTestFile, namingProblemOf, partitionByRequiredPlugins, reportSkipped } from './lib/test-discovery.js';
 import { loadFixture, importFixtureFiles } from './lib/fixture-loader.js';
 import { TestLogger } from './api/helpers/test-logger.js';
 
@@ -71,34 +72,23 @@ const cliOptions = program.opts();
 
 
 /**
- * Discover test files from the test directory
+ * Discover API test files (`*.api.test.js`) below the test directory. Plain `*.test.js` files
+ * below a `tests/api/` directory are accepted with a warning while external plugins still use
+ * the old names (see tests/lib/test-discovery.js).
  *
- * @param {string|null} testDir - Test directory (null for auto-detect)
+ * @param {string} testDir - Test directory, relative to the project root
  * @returns {Promise<string[]>} Array of test file paths
  */
-async function discoverTests(testDir = null) {
-  const defaultDirs = [
-    join(projectRoot, 'tests', 'api'), // Phase 9: API tests (v0, v1)
-    join(projectRoot, 'fastapi_app', 'tests', 'backend'), // Legacy FastAPI tests
-    join(projectRoot, 'tests', 'e2e', 'backend'), // Legacy E2E backend tests
-  ];
-
-  const searchDirs = testDir ? [join(projectRoot, testDir)] : defaultDirs;
-
-  const allTests = [];
-
-  for (const dir of searchDirs) {
-    try {
-      // Normalize to forward slashes for glob (required on Windows)
-      const pattern = join(dir, '**', '*.test.js').replace(/\\/g, '/');
-      const files = await glob(pattern);
-      allTests.push(...files);
-    } catch (err) {
-      // Directory doesn't exist, skip
-    }
+async function discoverTests(testDir) {
+  // Normalize to forward slashes for glob (required on Windows)
+  const pattern = join(projectRoot, testDir, '**', '*.test.js').replace(/\\/g, '/');
+  const files = (await glob(pattern)).sort();
+  const apiTests = files.filter(file => classifyTestFile(relative(projectRoot, file)) === 'api');
+  for (const file of apiTests) {
+    const problem = namingProblemOf(relative(projectRoot, file));
+    if (problem) logger.warn(`${relative(projectRoot, file)}: ${problem}`);
   }
-
-  return allTests;
+  return apiTests;
 }
 
 /**
@@ -356,7 +346,14 @@ async function main() {
     if (testDir === 'tests/api/v1') {
       stagePluginTests('api', cliOptions.pluginTests || []);
     }
-    const allTests = await discoverTests(options.testDir);
+    const discovered = await discoverTests(options.testDir);
+    const { runnable: allTests, skipped } = partitionByRequiredPlugins(discovered, cliOptions.pluginTests || []);
+    reportSkipped(skipped, line => logger.info(line));
+
+    if (allTests.length === 0 && skipped.length > 0) {
+      logger.info('All test files were skipped');
+      process.exit(0);
+    }
 
     if (allTests.length === 0) {
       logger.error('No test files found');

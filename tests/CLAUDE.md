@@ -7,8 +7,8 @@ Rules specific to tests in `tests/`. The root [CLAUDE.md](../CLAUDE.md) applies 
 The `--grep` parameter works **differently** for API vs E2E tests:
 
 - **API tests** (`npm run test:api -- --grep "xxx"`): Matches **file paths**
-  - Example: `--grep "files_save"` runs `tests/api/v1/files_save.test.js`
-  - Example: `--grep "caching"` runs `tests/api/v1/files_serve_caching.test.js`
+  - Example: `--grep "files_save"` runs `tests/api/v1/files_save.api.test.js`
+  - Example: `--grep "caching"` runs `tests/api/v1/files_serve_caching.api.test.js`
   - Implementation: backend-test-runner filters files before passing to Node.js
 
 - **E2E tests** (`npm run test:e2e -- --grep "xxx"`): Matches **test names** (test descriptions)

@@ -139,4 +139,4 @@ This is simpler but may impact performance for endpoints that could benefit from
 
 - [Issue #114](https://github.com/user/repo/issues/114) - File content not persisting after save
 - [fastapi_app/routers/files_serve.py](../../fastapi_app/routers/files_serve.py) - Backend cache headers
-- [tests/api/v1/files_serve_caching.test.js](../../tests/api/v1/files_serve_caching.test.js) - Caching behavior test
+- [tests/api/v1/files_serve_caching.api.test.js](../../tests/api/v1/files_serve_caching.api.test.js) - Caching behavior test

@@ -310,7 +310,7 @@ describe('SSE Tests', () => {
 });
 ```
 
-**See Also:** [tests/api/v1/sse.test.js](../../tests/api/v1/sse.test.js) for complete SSE testing patterns.
+**See Also:** [tests/api/v1/sse.api.test.js](../../tests/api/v1/sse.api.test.js) for complete SSE testing patterns.
 
 #### Fixture System
 
@@ -451,11 +451,11 @@ npm run test:container -- --all
 ```bash
 # Matches files containing "save" in the path
 npm run test:api -- --grep "save"
-# → Runs: tests/api/v1/files_save.test.js
+# → Runs: tests/api/v1/files_save.api.test.js
 
 # Matches specific test file
 npm run test:api -- --grep "files_serve_caching"
-# → Runs: tests/api/v1/files_serve_caching.test.js
+# → Runs: tests/api/v1/files_serve_caching.api.test.js
 
 # Matches multiple files with common pattern
 npm run test:api -- --grep "files_"

@@ -179,4 +179,4 @@ class KisskiService(ExtractionService):
 
 In test mode (`FASTAPI_APPLICATION_MODE=testing`), the test plugin registers a `DummyExtractionService` that returns mock data. Production services (like KISSKI) skip registration in test mode to allow the dummy service to handle requests.
 
-See [tests/api/v1/plugin-service-registry.test.js](../../tests/api/v1/plugin-service-registry.test.js) for integration test examples.
+See [tests/api/v1/plugin-service-registry.api.test.js](../../tests/api/v1/plugin-service-registry.api.test.js) for integration test examples.
