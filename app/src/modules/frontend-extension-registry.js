@@ -11,6 +11,7 @@
 /** @import { PluginContext } from './plugin-context.js' */
 
 import { addTemplateHtml } from './ui-system.js';
+import { seededShuffle } from './seeded-shuffle.js';
 
 /** @type {Array<{ExtensionClass: Function, pluginId: string}>} */
 const registeredExtensions = [];
@@ -95,9 +96,11 @@ function clearExtensions() {
  *
  * @param {Object} pluginManager - PluginManager instance
  * @param {PluginContext} context - PluginContext for instantiating Plugin subclasses
+ * @param {{shuffleSeed?: string|null}} [options] - `shuffleSeed`: register the extensions in a
+ *   shuffled order (test aid, see `#shufflePlugins` in app/src/app.js)
  * @returns {Promise<number>} Number of extensions registered
  */
-async function loadExtensionsFromServer(pluginManager, context) {
+async function loadExtensionsFromServer(pluginManager, context, { shuffleSeed = null } = {}) {
   try {
     const response = await fetch('/api/v1/plugins/extensions.js');
     if (!response.ok) {
@@ -113,7 +116,7 @@ async function loadExtensionsFromServer(pluginManager, context) {
     document.head.appendChild(scriptEl);
     document.head.removeChild(scriptEl);
 
-    const extensions = getExtensions();
+    const extensions = shuffleSeed ? seededShuffle(getExtensions(), shuffleSeed) : getExtensions();
     let registered = 0;
 
     for (const { ExtensionClass, pluginId } of extensions) {

@@ -625,6 +625,8 @@ class DocumentRulesPlugin extends Plugin {
    * @param {UserData|null} newUser
    */
   onUserChange(newUser) {
+    // a login during the start of another plugin (StartPlugin) can come before this plugin's start()
+    this.#createMenuItems()
     this._refreshMenuItem.style.display = userHasRole(newUser, REFRESH_ROLES) ? '' : 'none'
     this._refreshResources()
   }

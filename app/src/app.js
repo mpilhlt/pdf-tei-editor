@@ -24,6 +24,7 @@ import { configureTestLog, testLog } from './modules/test-log.js'
 import { loadExtensionsFromServer } from './modules/frontend-extension-registry.js'
 import { FrontendExtensionPlugin } from './modules/frontend-extension-plugin.js'
 import { registerModules } from './module-registry.js'
+import { seededShuffle } from './modules/seeded-shuffle.js'
 
 //
 // Application bootstrapping
@@ -40,8 +41,12 @@ const stateManager = new StateManager();
 // Create application instance
 const app = new Application(pluginManager, stateManager)
 
-// Register plugins
-app.registerPlugins(plugins)
+// Register plugins. Test aid (#1113): `#shufflePlugins=<seed>` in the URL registers them in a
+// shuffled order, to check that nothing depends on the order of the registry
+// (tests/e2e/tests/plugin-order.spec.js). The dependency order is kept.
+const shuffleSeed = new URLSearchParams(window.location.hash.slice(1)).get('shufflePlugins')
+if (shuffleSeed) console.warn(`Registering the plugins in a shuffled order (seed "${shuffleSeed}")`)
+app.registerPlugins(shuffleSeed ? seededShuffle(plugins, shuffleSeed) : plugins)
 
 // Resolve the core plugins after registration (Application.coreDeps)
 const client = app.getCoreDependency('client')
@@ -55,7 +60,7 @@ registerModules(pluginManager)
 window.FrontendExtensionPlugin = FrontendExtensionPlugin
 
 // Load and register frontend extensions from backend plugins
-await loadExtensionsFromServer(pluginManager, app.getPluginContext())
+await loadExtensionsFromServer(pluginManager, app.getPluginContext(), { shuffleSeed })
 
 // Create logger and set log level
 const logger = app.getCoreDependency('logger')

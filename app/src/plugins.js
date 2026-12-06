@@ -73,8 +73,11 @@ import {
 
 
 /** @type {Array<Plugin|PluginConfig>} */
+// The order of this list does not matter: plugins start in dependency order (`deps`), and the
+// shared containers (toolbar, menus, bars, help topics, ...) place contributions by their `section`
+// and `order` (app/src/modules/contributions.js). tests/e2e/tests/plugin-order.spec.js checks this
+// with a shuffled registry (`#shufflePlugins=<seed>`).
 const plugins = [
-  // class-based
   AuthenticationPlugin,
   BackendPluginsPlugin,
   LoggerPlugin,
@@ -83,16 +86,14 @@ const plugins = [
   ConfigPlugin,
   DialogPlugin,
   ToolbarPlugin,
-
-  // Help plugin (must come before info plugin which depends on it)
   HelpPlugin,
 
-  // Toolbar menu items (order matters - determines menu item order)
+  // User menu
   ApiKeysPlugin,       // API Keys
   AccessTokensPlugin,  // Access Tokens (reviewers and admins), below API Keys
-  UserAccountPlugin,   // User Profile + Logout (last)
+  UserAccountPlugin,   // User Profile + Logout
 
-  // Admin menu (admin only, order determines item order within a section)
+  // Admin menu (admin only)
   FiledataPlugin,      // Data: Garbage Collection
   RbacManagerPlugin,   // Users & access: Manage Access & Projects
   ConfigEditorPlugin,  // System: Configuration Editor
@@ -100,7 +101,7 @@ const plugins = [
   JobsAdminPlugin,     // System: Jobs
 
   // Other plugins
-  InfoPlugin,          // User Manual (first)
+  InfoPlugin,          // User Manual
   AnnotationGuidePlugin, // Annotation Guide
   LayoutPlugin,
   PdfViewerPlugin,
