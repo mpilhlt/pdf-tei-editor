@@ -3,7 +3,8 @@
  *
  * Plugins keep tests that need a running server next to their code:
  *
- * - `<plugin>/tests/api/*.test.js`  - API tests, run by tests/backend-test-runner.js
+ * - `<plugin>/tests/api/*.api.test.js` - API tests, run by tests/backend-test-runner.js
+ *   (plain `*.test.js` is still accepted during the transition to the suffix scheme)
  * - `<plugin>/tests/e2e/*.spec.js`  - Playwright tests, run by tests/e2e-runner.js
  *
  * They are written as if they were located in `tests/api/v1/` resp. `tests/e2e/tests/`,
@@ -14,6 +15,9 @@
  *
  * Plugins are searched in `fastapi_app/plugins/` and in the directories passed with
  * `--plugin-tests <dir>` (e.g. a checkout of the plugin monorepo), at any depth.
+ *
+ * Frontend plugin tests (`app/src/plugins/<name>/tests/`) are not staged: they import the shared
+ * helpers through the `#` subpath aliases declared in package.json and run where they are.
  */
 
 import { copyFileSync, existsSync, readdirSync, rmSync, statSync } from 'fs';
@@ -104,6 +108,8 @@ export function stagedPathOf(file, kind) {
  */
 export function isPluginTestFile(file, kind) {
   const { subdir, suffix } = KINDS[kind];
+  // Frontend plugin tests are not staged, they import shared helpers through `#` aliases
+  if (relative(projectRoot, resolve(projectRoot, file)).replace(/\\/g, '/').startsWith('app/src/')) return false;
   const parts = resolve(projectRoot, file).split(/[\\/]/);
   return file.endsWith(suffix) && parts.at(-2) === subdir && parts.at(-3) === 'tests';
 }
