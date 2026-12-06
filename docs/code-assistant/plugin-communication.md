@@ -101,7 +101,7 @@ class MyPlugin extends Plugin {
   [ep.toolbar.contentItems](...args) { return this.getToolbarContentItems(...args) }
 
   getToolbarContentItems() {
-    return [{ element: this.#ui, priority: 5, position: 'center' }]
+    return [{ element: this.#ui, section: 'center', order: 95, priority: 5 }]
   }
 }
 ```
@@ -120,12 +120,16 @@ const results = await this.context.invokePluginEndpoint(
   ep.toolbar.contentItems, [], { result: 'values', throws: false }
 )
 const contributions = results.flatMap(items => Array.isArray(items) ? items : [])
-for (const { element, priority = 0 } of resolveContributions(contributions)) {
+for (const { element, priority = 0 } of resolveContributions(contributions, ep.toolbar.contentItems)) {
   ui.toolbar.add(element, priority)
 }
 ```
 
-A `PanelContribution` (`app/src/modules/panels/base-panel.js`) has `element`, `position` (`'left'`, `'center'`, `'right'` or an absolute slot such as `1` or `-1`), `order` (position within the zone, defaults to `priority`) and `priority` (overflow: higher stays visible longer). Use `order` when an item should sit far left but be hidden early, e.g. the Collection selector.
+A `PanelContribution` (`app/src/modules/panels/base-panel.js`) has `element`, `section` (`'left'`, `'center'` or `'right'`), `order` (position within the section, ascending) and `priority` (overflow: higher stays visible longer). `position` and `priority` as order are deprecated.
+
+### Ordering contributions
+
+Every container that several plugins contribute to orders the contributions by section, then ascending `order`, then the element's `name` attribute, so that the layout never depends on the order in which plugins are registered, installed or started (`app/src/modules/contributions.js`: `sortContributions` for collected contributions, `insertByOrder`/`findInsertionPoint` for elements added one at a time). Give each contribution an explicit `order` and list the in-repo orders in the extension point's documentation in `app/src/extension-points.js`, so that new contributions can be placed between them. The containers: toolbar (`toolbar.contentItems`), user menu (`toolbar.menuItems`), task menus (`tools.menuItems`), help menu (`help.topics`), XML editor context menu (`xmlEditor.contextMenuItems`), PDF viewer status bar (`pdfViewer.statusbarItems`), dashboard (`dashboard.contributions`), and the XML editor bars through `addToolbarWidget`/`addStatusbarWidget`/`addHeaderbarWidget` (see [plugin-development.md](plugin-development.md)).
 
 ### Dashboard contributions
 

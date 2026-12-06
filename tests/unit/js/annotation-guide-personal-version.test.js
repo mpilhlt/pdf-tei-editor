@@ -58,7 +58,6 @@ async function loadGuide(user, response) {
   const calls = [];
   const deps = {
     logger: { debug: () => {}, warn: m => warnings.push(m), error: () => {} },
-    help: { registerTopic: () => {} },
     dialog: { error: () => {} },
     xmleditor: { getXmlTree: () => ({}) },
     client: {

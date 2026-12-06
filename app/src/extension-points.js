@@ -118,6 +118,17 @@ const extensionPoints = {
     /** Execute a backend plugin by ID. Function signature: (pluginId, endpointName, params) => void */
     execute: 'backend-plugins.execute'
   },
+  help: {
+    /**
+     * Contribute topics to the help menu (the radial menu of the help icon).
+     * Called once by HelpPlugin.start(), after all plugins are installed.
+     * Function signature: () => Array<{label: string, icon: string, callback: () => void, order?: number}>
+     * Topics are sorted by ascending `order` (default 0), then label. Topics that come and go at
+     * runtime use HelpPlugin#registerTopic/unregisterTopic. In-repo orders: 10 user manual (info),
+     * 20 annotation guide.
+     */
+    topics: "help.topics",
+  },
   tools: {
     /**
      * Contribute items to the task menus of the toolbar (AI tools, Tools, Reports, Admin).

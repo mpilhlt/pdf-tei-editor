@@ -17,6 +17,7 @@
 
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { HelpTopicContribution } from './help.js'
  * @import { ApplicationState } from '../state.js'
  * @import { SlDrawer, SlMenuItem } from '../ui.js'
  * @import { MarkdownHeading } from '../modules/markdown-utils.js'
@@ -26,6 +27,7 @@
  */
 
 import { Plugin } from '../modules/plugin-base.js'
+import ep from '../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { getEditorialDeclGuides } from '../modules/tei-utils.js'
 import { userHasRole } from '../modules/acl-utils.js'
@@ -52,7 +54,27 @@ await registerTemplate('annotation-guide-drawer', 'annotation-guide-drawer.html'
 class AnnotationGuidePlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'annotation-guide', deps: ['help', 'extraction', 'dialog', 'logger'] })
+    super(context, { name: 'annotation-guide', deps: ['extraction', 'dialog', 'logger'] })
+  }
+
+  static extensionPoints = [ep.help.topics];
+
+  /**
+   * Extension point handler for `ep.help.topics`.
+   * Called once by HelpPlugin.start(), after all plugins are installed, to collect the "Annotation Guide" topic of the help menu.
+   * Delegates to {@link AnnotationGuidePlugin#getHelpTopics}.
+   * @returns {HelpTopicContribution[]}
+   */
+  [ep.help.topics]() {
+    return this.getHelpTopics()
+  }
+
+  /**
+   * The topics of this plugin in the help menu: "Annotation Guide".
+   * @returns {HelpTopicContribution[]}
+   */
+  getHelpTopics() {
+    return [{ label: 'Annotation Guide', icon: 'file-text', order: 20, callback: () => this.open() }]
   }
 
   get #extraction() { return this.getDependency('extraction') }
@@ -125,12 +147,6 @@ class AnnotationGuidePlugin extends Plugin {
     this.#toggleSearch = attachDrawerSearch(
       { drawer: this.#ui, button: this.#ui.searchBtn, input: this.#ui.searchInput, title: this.#ui.titleText },
       () => this.#searchBox
-    )
-
-    this.getDependency('help').registerTopic(
-      'Annotation Guide',
-      'file-text',
-      () => this.open()
     )
 
     // @ts-ignore
