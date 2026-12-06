@@ -503,20 +503,20 @@ class SmartTestRunner {
       return testDeps.some((/** @type {string} */ dep) => {
         let match = false;
 
+        // Support wildcard matches (containing *, which matches any characters including /)
+        if (dep.includes('*')) {
+          const pattern = dep.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+          const regex = new RegExp(`^${pattern}`);
+          match = regex.test(changedFile) || Array.from(affectedFiles).some(f => regex.test(f));
+        }
         // Support directory matches (ending with /)
-        if (dep.endsWith('/')) {
+        else if (dep.endsWith('/')) {
           // Check if any affected file starts with this directory
           match = changedFile.startsWith(dep) || Array.from(affectedFiles).some(f => f.startsWith(dep));
         }
         // Support partial matches (ending with -)
         else if (dep.endsWith('-')) {
           match = changedFile.startsWith(dep) || Array.from(affectedFiles).some(f => f.startsWith(dep));
-        }
-        // Support wildcard matches (containing *)
-        else if (dep.includes('*')) {
-          const pattern = dep.replace(/\*/g, '.*');
-          const regex = new RegExp(`^${pattern}`);
-          match = regex.test(changedFile) || Array.from(affectedFiles).some(f => regex.test(f));
         }
         // Exact file match - check both changed file and all affected files
         else {

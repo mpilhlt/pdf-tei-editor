@@ -12,6 +12,7 @@ import { execSync } from 'child_process';
 import { writeFileSync, readFileSync, existsSync, unlinkSync } from 'fs';
 import { join, basename } from 'path';
 import SmartTestRunner from '../../smart-test-runner.js';
+import { classifyTestFile } from '../../lib/test-discovery.js';
 
 const projectRoot = process.cwd();
 
@@ -607,7 +608,7 @@ class TestExample(unittest.TestCase):
 
           // All lines should be test file paths
           lines.forEach(line => {
-            assert(line.startsWith('tests/'), `Expected test file path, got: ${line}`);
+            assert(classifyTestFile(line), `Expected test file path, got: ${line}`);
           });
 
           // Should not contain any emoji, progress messages, or other output
