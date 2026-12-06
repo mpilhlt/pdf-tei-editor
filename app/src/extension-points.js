@@ -134,8 +134,12 @@ const extensionPoints = {
     /**
      * Contribute static items to the main toolbar dropdown menu.
      * Called by ToolbarPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, after?: string}>
-     * `after` is the `name` of a menu item to insert the element after (appended if not found).
+     * Function signature: () => Array<{element: HTMLElement, section?: 'user'|'account'|'session', order?: number}>
+     * Sorted by section, then ascending `order`, then element name (app/src/modules/contributions.js),
+     * with a divider between sections. In-repo orders: user 0 name, 10 messages, 20 bookmarks;
+     * account 0 profile, 10 API keys, 20 access tokens, 30 inference usage; session 0 logout.
+     * Deprecated: `after` (the `name` of an item to insert the element after); such items, and
+     * items without a section, are placed after the others.
      */
     menuItems: "toolbar.menuItems",
   },

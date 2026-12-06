@@ -33,11 +33,17 @@ class UserAccountPlugin extends Plugin {
 
   /**
    * Extension point handler for `ep.toolbar.menuItems`.
-   * Called by ToolbarPlugin during start() to collect this plugin's toolbar menu contributions.
-   * @returns {Array<{element: HTMLElement}>}
+   * Called by ToolbarPlugin during start() to collect this plugin's toolbar menu contributions:
+   * the user's name at the top of the "user" section, "User Profile" at the top of the "account"
+   * section and "Logout" in the "session" section.
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   [ep.toolbar.menuItems]() {
-    return [...this.#menuUi.children].map(element => ({ element }))
+    return [
+      { element: this.#menuUi.userFullnameMenuItem, section: 'user', order: 0 },
+      { element: this.#menuUi.profileMenuItem, section: 'account', order: 0 },
+      { element: this.#menuUi.logoutMenuItem, section: 'session', order: 0 }
+    ]
   }
 
   get #logger() { return this.getDependency('logger') }

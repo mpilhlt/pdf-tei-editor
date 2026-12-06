@@ -93,10 +93,10 @@ class MessagesPlugin extends Plugin {
 
   /**
    * Extension point handler for `ep.toolbar.menuItems`. The item is placed below the user's name.
-   * @returns {Array<{element: HTMLElement, after: string}>}
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   [ep.toolbar.menuItems]() {
-    return [{ element: this.#menuItem, after: 'userFullnameMenuItem' }]
+    return [{ element: this.#menuItem, section: 'user', order: 10 }]
   }
 
   get #client() { return this.getDependency('client') }
