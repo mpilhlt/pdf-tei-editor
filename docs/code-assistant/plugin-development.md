@@ -190,7 +190,7 @@ class DocumentActionsPlugin extends Plugin {
 }
 ```
 
-Only add a plugin to `deps` when it must be fully installed before this plugin's own `install()` runs. Plugins only needed at action time don't need a `deps` entry.
+Only add a plugin to `deps` when it must be fully installed before this plugin's own `install()` runs. Declare plugins only needed at action time in `lazyDeps`, and plugins used only if present in `optionalDeps`, see [Plugin Communication](plugin-communication.md).
 
 ## Adding Buttons to the XML Editor
 

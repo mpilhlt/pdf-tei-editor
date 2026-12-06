@@ -12,7 +12,6 @@
 // plugins
 import plugins from './plugins.js'
 import { logLevel } from './plugins/logger.js'
-import { LoggerPlugin } from './plugin-registry.js'
 import initialState from './state.js'
 
 // core application orchestration classes
@@ -44,10 +43,10 @@ const app = new Application(pluginManager, stateManager)
 // Register plugins
 app.registerPlugins(plugins)
 
-// Resolve plugin singletons after registration
-const client = pluginManager.getDependency('client')
-const config = pluginManager.getDependency('config')
-const services = pluginManager.getDependency('services')
+// Resolve the core plugins after registration (Application.coreDeps)
+const client = app.getCoreDependency('client')
+const config = app.getCoreDependency('config')
+const services = app.getCoreDependency('services')
 
 // Register utility modules so extensions (and other plugins) can access them via getDependency()
 registerModules(pluginManager)
@@ -59,7 +58,7 @@ window.FrontendExtensionPlugin = FrontendExtensionPlugin
 await loadExtensionsFromServer(pluginManager, app.getPluginContext())
 
 // Create logger and set log level
-const logger = LoggerPlugin.getInstance()
+const logger = app.getCoreDependency('logger')
 logger.setLogLevel(logLevel.DEBUG)
 
 // Compose initial application state from various sources
@@ -88,6 +87,12 @@ Object.assign(state, sessionState)
 // Configure test logger based on application mode (read from publicConfig)
 const applicationMode = serverState.publicConfig?.['application.mode']
 configureTestLog(applicationMode)
+
+// Plugins whose hard dependencies are missing are not loaded; in testing mode this is an error
+app.reportMissingDependencies({
+  strict: applicationMode === 'testing',
+  onError: report => testLog('PLUGIN_DEPENDENCY_MISSING', report)
+})
 
 // URL hash params override properties (read from publicConfig)
 const allowSetFromUrl = serverState.publicConfig?.['state.allowSetFromUrl'] || []

@@ -25,7 +25,7 @@ import { createFromTemplate, createSingleFromTemplate, getRegisteredTemplateHtml
 export class FrontendExtensionPlugin extends Plugin {
   /**
    * @param {PluginContext} context
-   * @param {{ name?: string, deps?: string[] }} [config]
+   * @param {{ name?: string, deps?: string[], lazyDeps?: string[], optionalDeps?: string[] }} [config]
    */
   constructor(context, config = {}) {
     super(context, config);

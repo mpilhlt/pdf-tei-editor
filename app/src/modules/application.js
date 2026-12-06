@@ -3,10 +3,11 @@
  * @import { ApplicationState } from '../state.js'
  * @import PluginManager from '../modules/plugin-manager.js'
  * @import StateManager from '../modules/state-manager.js'
- * @import { InvokeOptions, InvocationResult } from '../modules/plugin-manager.js'
+ * @import { InvokeOptions, InvocationResult, MissingDependencyReport } from '../modules/plugin-manager.js'
  */
 
 import { PluginContext } from './plugin-context.js';
+import { describeMissing } from './plugin-manager.js';
 import ep from '../extension-points.js';
 
 /**
@@ -28,6 +29,13 @@ export class Application {
       this.shutdown().catch(() => {});
     });
   }
+
+  /**
+   * The plugins that the bootstrapping code (`app.js`) and the Application use by name. They
+   * cannot be removed; every other plugin is reached through dependency declarations.
+   * @type {readonly string[]}
+   */
+  static coreDeps = Object.freeze(['logger', 'client', 'config', 'services']);
 
   /** 
    * simple flag for controlling debug messages
@@ -440,6 +448,61 @@ export class Application {
    */
   getDependency(name) {
     return this.#pluginManager.getDependency(name);
+  }
+
+  /**
+   * Whether a plugin is registered and available (all its hard dependencies exist).
+   * @param {string} name - Plugin name
+   * @returns {boolean}
+   */
+  hasDependency(name) {
+    return this.#pluginManager.hasDependency(name);
+  }
+
+  /**
+   * Get one of the core plugins listed in {@link Application.coreDeps}.
+   * @param {string} name - Plugin name
+   * @returns {any} The plugin's public API
+   * @throws {Error} If the name is not a core dependency or the plugin is not registered
+   */
+  getCoreDependency(name) {
+    if (!Application.coreDeps.includes(name)) {
+      throw new Error(`'${name}' is not listed in Application.coreDeps`);
+    }
+    const api = this.#pluginManager.getDependency(name);
+    if (api === undefined) {
+      throw new Error(`Core plugin '${name}' is not registered`);
+    }
+    return api;
+  }
+
+  /**
+   * Report plugins that are not loaded because hard dependencies (`deps`, `lazyDeps`) are
+   * missing. A missing core plugin is always an error. Otherwise, in strict mode (the testing
+   * application mode) each unavailable plugin is reported as a console error, which fails E2E
+   * tests, and through `onError` (e.g. `testLog`); outside strict mode as a warning.
+   * @param {object} [options]
+   * @param {boolean} [options.strict=false] - Report unavailable plugins as errors
+   * @param {(report: MissingDependencyReport) => void} [options.onError] - Called for each unavailable plugin in strict mode
+   * @returns {MissingDependencyReport[]} The unavailable plugins
+   * @throws {Error} If a core plugin is missing
+   */
+  reportMissingDependencies({ strict = false, onError } = {}) {
+    const missingCore = Application.coreDeps.filter(name => this.#pluginManager.getDependency(name) === undefined);
+    if (missingCore.length) {
+      throw new Error(`Core plugins are not registered: ${missingCore.join(', ')}`);
+    }
+    const reports = this.#pluginManager.getMissingDependencies();
+    for (const report of reports) {
+      const message = `Plugin ${report.plugin} is not loaded because ${describeMissing(report)}`;
+      if (strict) {
+        console.error(message);
+        onError?.(report);
+      } else {
+        console.warn(message);
+      }
+    }
+    return reports;
   }
 }
 

@@ -136,6 +136,15 @@ export class PluginContext {
   }
 
   /**
+   * Whether a plugin is registered and available (all its hard dependencies exist).
+   * @param {string} name - Plugin name
+   * @returns {boolean}
+   */
+  hasDependency(name) {
+    return this.#application.hasDependency(name);
+  }
+
+  /**
    * Create a UIStorage instance scoped to the given namespace.
    * Override this method to swap the storage backend (e.g. for testing or server-backed storage).
    * @param {string} namespace - Storage namespace, typically the plugin name

@@ -166,9 +166,21 @@ class DocumentActionsPlugin extends Plugin {
 }
 ```
 
-Only add a plugin to `deps` when it must be fully installed before this plugin's own `install()` runs. For plugins only needed at action time (button clicks, async operations), the private getter above is sufficient — no `deps` entry required.
+Every plugin reached through `getDependency()` is declared in one of three lists:
 
-**Check for circular deps**: before declaring a dep, verify the full chain does not lead back to the current plugin. If plugin A depends on B and B (transitively) depends on A, declare neither as a dep — use lazy `getDependency()` calls at call time instead.
+| List | Install order | Must exist | Use |
+| --- | --- | --- | --- |
+| `deps` | after the dependency | yes | needed during this plugin's own `install()` or `start()` |
+| `lazyDeps` | not affected | yes | needed only at action time (handlers, button clicks, async operations); also for a dependency that `deps` would turn into a cycle |
+| `optionalDeps` | after the dependency, if present | no | used only if the plugin exists; guard every use with `this.hasDependency(name)` |
+
+```javascript
+super(context, { name: 'document-actions', deps: ['logger'], lazyDeps: ['xmleditor', 'client'], optionalDeps: ['bookmarks'] })
+```
+
+A plugin whose `deps` or `lazyDeps` name a plugin that does not exist is not loaded, and neither are the plugins that depend on it. In the `testing` application mode this is reported as a console error and as the `PLUGIN_DEPENDENCY_MISSING` test log event, which fails E2E tests; otherwise it is a warning. The plugins that `app.js` uses by name are listed in `Application.coreDeps` (`logger`, `client`, `config`, `services`) and reached through `app.getCoreDependency(name)`.
+
+**Check for circular deps**: before adding an entry to `deps` or `optionalDeps`, verify the full chain does not lead back to the current plugin. If it does, declare the dependency in `lazyDeps`, which does not affect the order.
 
 ---
 
