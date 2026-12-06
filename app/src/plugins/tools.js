@@ -128,13 +128,13 @@ class ToolsPlugin extends Plugin {
    * Extension point handler for `ep.toolbar.contentItems`.
    * Called by ToolbarPlugin during start() to collect this plugin's toolbar contribution.
    * Creates the Tools and Admin button groups and wires the scoped UI on first call.
-   * @returns {Array<{element: HTMLElement, priority: number, position: string, order: number}>}
+   * @returns {Array<{element: HTMLElement, section: 'right', order: number, priority: number}>}
    */
   [ep.toolbar.contentItems]() {
     this.#createGroups()
     return [
-      { element: this.#ui, priority: 0, position: 'right', order: 0 },
-      { element: this.#adminUi, priority: 0, position: 'right', order: 1 },
+      { element: this.#ui, section: 'right', order: 0, priority: 0 },
+      { element: this.#adminUi, section: 'right', order: 1, priority: 0 },
     ]
   }
 

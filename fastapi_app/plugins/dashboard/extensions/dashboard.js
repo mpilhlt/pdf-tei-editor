@@ -247,10 +247,10 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
   }
 
   /**
-   * @returns {Array<{element: HTMLElement, priority: number, position: string}>}
+   * @returns {Array<{element: HTMLElement, section: 'left', order: number, priority: number}>}
    */
   getToolbarItems() {
-    return [{ element: this.#toolbarButton, priority: 9.5, position: 'left' }];
+    return [{ element: this.#toolbarButton, section: 'left', order: 90.5, priority: 9.5 }];
   }
 
   /**

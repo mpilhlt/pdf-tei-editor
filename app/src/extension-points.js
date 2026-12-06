@@ -122,7 +122,13 @@ const extensionPoints = {
     /**
      * Contribute static items to the main toolbar.
      * Called by ToolbarPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, priority?: number, position?: 'left'|'center'|'right'}>
+     * Function signature: () => Array<{element: HTMLElement, section?: 'left'|'center'|'right', order?: number, priority?: number}>
+     * Sorted by section (default 'center'), then ascending `order`, then element name
+     * (app/src/modules/contributions.js). `priority` only decides what is hidden first on overflow.
+     * In-repo orders: left 90 file drawer, 90.5 dashboard, 91 search; center 86-89 file selects,
+     * 90 compare-with, 92 document actions, 93 extraction; right 0 tools, 1 admin.
+     * Deprecated: `position` (use `section`) and `priority` as order; such contributions are sorted
+     * as before, with order `100 - priority` in the left and center sections.
      */
     contentItems: "toolbar.contentItems",
     /**

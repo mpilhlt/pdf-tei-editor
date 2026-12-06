@@ -101,7 +101,7 @@ class ToolbarPlugin extends Plugin {
     const allContributions = contentResults
       .flatMap(items => Array.isArray(items) ? items : [])
       .filter(({ element }) => element instanceof HTMLElement && !element.isConnected)
-    for (const { element, priority = 0 } of resolveContributions(allContributions)) {
+    for (const { element, priority = 0 } of resolveContributions(allContributions, ep.toolbar.contentItems)) {
       ui.toolbar.add(element, priority)
     }
 

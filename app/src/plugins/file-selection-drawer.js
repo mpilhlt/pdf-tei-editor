@@ -57,10 +57,10 @@ class FileSelectionDrawerPlugin extends Plugin {
   /**
    * Extension point handler for `ep.toolbar.contentItems`.
    * Called by ToolbarPlugin during start() to collect this plugin's toolbar contribution.
-   * @returns {Array<{element: HTMLElement, priority: number, position: string}>}
+   * @returns {Array<{element: HTMLElement, section: 'left', order: number, priority: number}>}
    */
   [ep.toolbar.contentItems]() {
-    return [{ element: this.#triggerUi, priority: 10, position: 'left' }]
+    return [{ element: this.#triggerUi, section: 'left', order: 90, priority: 10 }]
   }
 
   get #logger() { return this.getDependency('logger') }

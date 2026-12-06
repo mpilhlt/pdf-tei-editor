@@ -6,7 +6,7 @@
  * @testCovers app/src/modules/panels/base-panel.js
  */
 
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 import assert from 'node:assert';
 import { JSDOM } from 'jsdom';
 
@@ -145,23 +145,40 @@ describe('resolveContributions', () => {
   /** @param {ReturnType<typeof item>[]} items */
   const names = items => resolveContributions(items).map(c => c.element.getAttribute('name')).join(' ');
 
-  it('orders by order and falls back to priority', () => {
+  it('orders by section, then ascending order, then name', () => {
     const items = [
-      item('pdf', { order: 12, priority: 10 }),
-      item('collection', { order: 14, priority: 5 }),
-      item('actions', { priority: 8 }),
-      item('variant', { order: 13, priority: 5 })
+      item('tools', { section: 'right', order: 0 }),
+      item('pdf', { section: 'center', order: 88, priority: 10 }),
+      item('drawer', { section: 'left', order: 90 }),
+      item('collection', { section: 'center', order: 86, priority: 5 }),
+      item('b-same', { section: 'center', order: 92 }),
+      item('a-same', { section: 'center', order: 92 })
     ];
-    assert.strictEqual(names(items), 'collection variant pdf actions');
+    assert.strictEqual(names(items), 'drawer collection pdf a-same b-same tools');
   });
 
   it('leaves the priority of a contribution unchanged', () => {
-    const [first] = resolveContributions([item('collection', { order: 14, priority: 5 })]);
+    const [first] = resolveContributions([item('collection', { section: 'center', order: 86, priority: 5 })]);
     assert.strictEqual(first.priority, 5);
   });
 
-  it('places the right zone by order, highest furthest right', () => {
-    const items = [item('b', { position: 'right', order: 2, priority: 0 }), item('a', { position: 'right', order: 1, priority: 9 })];
-    assert.strictEqual(names(items), 'a b');
+  it('sorts contributions in the deprecated shape as before', () => {
+    const warn = mock.method(console, 'warn', () => {});
+    try {
+      const items = [
+        item('new-left', { section: 'left', order: 90 }),
+        item('legacy-left', { priority: 9.5, position: 'left' }),
+        item('legacy-center', { priority: 8 }),
+        item('new-center', { section: 'center', order: 91 }),
+        item('legacy-right-b', { position: 'right', order: 2, priority: 0 }),
+        item('legacy-right-a', { position: 'right', order: 1, priority: 9 }),
+        item('legacy-last', { position: -1 }),
+        item('legacy-first', { position: 1 })
+      ];
+      assert.strictEqual(names(items), 'legacy-first new-left legacy-left new-center legacy-center legacy-right-a legacy-right-b legacy-last');
+      assert.ok(warn.mock.callCount() > 0, 'warns about deprecated fields');
+    } finally {
+      warn.mock.restore();
+    }
   });
 });

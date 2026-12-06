@@ -70,22 +70,22 @@ class FileSelectionPlugin extends Plugin {
    * Extension point handler for `ep.toolbar.contentItems`.
    * Called by ToolbarPlugin during start() to collect this plugin's toolbar contributions.
    * Returns the four file-selection controls in the order Collection, Model Variant, Source File,
-   * Target XML (`order`, left of "Compare with version" of the merge-view plugin at 10 and the
-   * Document actions at 8). On overflow, Collection and Model Variant are hidden first and Source File
+   * Target XML (`order`, orders 86-89, left of "Compare with version" of the merge-view plugin at 90 and the
+   * Document actions at 92). On overflow, Collection and Model Variant are hidden first and Source File
    * and Target XML last (`priority`).
    * @returns {PanelContribution[]}
    */
   [ep.toolbar.contentItems]() {
     /** @type {Record<string, {order: number, priority: number}>} */
     const placement = {
-      collection: { order: 14, priority: 5 },
-      variant: { order: 13, priority: 5 },
-      pdf: { order: 12, priority: 10 },
-      xml: { order: 11, priority: 10 }
+      collection: { order: 86, priority: 5 },
+      variant: { order: 87, priority: 5 },
+      pdf: { order: 88, priority: 10 },
+      xml: { order: 89, priority: 10 }
     }
     return [this.#collection, this.#variant, this.#pdf, this.#xml]
       .filter(Boolean)
-      .map(el => ({ element: el, ...(placement[el.getAttribute('name') ?? ''] ?? { order: 1, priority: 1 }), position: 'center' }))
+      .map(el => ({ element: el, section: /** @type {const} */ ('center'), ...(placement[el.getAttribute('name') ?? ''] ?? { order: 99, priority: 1 }) }))
   }
 
   get #logger() { return this.getDependency('logger') }
