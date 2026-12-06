@@ -264,6 +264,7 @@
  * @property {Array<any>=} values
  * @property {string=} description
  * @property {boolean=} masked
+ * @property {string=} format
  */
 
 /**
@@ -274,6 +275,7 @@
  * @property {Array<any>=} allowed_values
  * @property {string=} description
  * @property {boolean=} masked
+ * @property {string=} value_format
  */
 
 /**

@@ -160,13 +160,15 @@ def validate_project_config_override(db_dir: Path, key: str, value: Any) -> str 
 
     The key must be a value key of the global config (not a metadata key such as `key.type`, and not a
     masked key, since project overrides are stored unencrypted). The value must have the key's type
-    (`key.type`, or the type of the global value if no type is declared) and be one of `key.values`
-    if the key declares allowed values.
+    (`key.type`, or the type of the global value if no type is declared), be one of `key.values`
+    if the key declares allowed values, and match `key.format` if the key declares a value format.
 
     Returns:
         An error message, or None if the override is valid.
     """
-    from fastapi_app.lib.utils.config_utils import METADATA_SUFFIXES, _get_json_type, load_full_config
+    from fastapi_app.lib.utils.config_utils import (
+        METADATA_SUFFIXES, _get_json_type, load_full_config, validate_config_format
+    )
 
     if not key or key.endswith(METADATA_SUFFIXES):
         return f"'{key}' is not a configuration key."
@@ -185,6 +187,12 @@ def validate_project_config_override(db_dir: Path, key: str, value: Any) -> str 
     actual_type = _get_json_type(value)
     if required_type and actual_type != required_type:
         return f"Value for '{key}' must be of type {required_type}, got {actual_type}."
+
+    value_format = global_config.get(f"{key}.format")
+    if value_format:
+        format_error = validate_config_format(value_format, value)
+        if format_error:
+            return f"Invalid value for '{key}': {format_error}"
     return None
 
 

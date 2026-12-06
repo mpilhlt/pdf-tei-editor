@@ -156,6 +156,45 @@ export function createValueEditor(key, value, allowedValues, isReadOnly = true, 
 }
 
 /**
+ * Matches config keys that hold metadata of another key (`key.type`, `key.values`, `key.description`,
+ * `key.masked`, `key.format`) instead of a value. Mirrors `METADATA_SUFFIXES` in the backend's
+ * `config_utils.py`.
+ */
+export const CONFIG_METADATA_KEY_RE = /\.(type|values|description|masked|format)$/
+
+/**
+ * Check a config value against the value format its key declares in `key.format`, mirroring
+ * `validate_config_format()` in the backend. Formats:
+ * - `regex-list`: a comma-separated list of double-quoted regular expressions, e.g. `"flash", "^gpt-4"`.
+ *   A value without double quotes is one single pattern; an empty value is an empty list.
+ * @param {string} format - The format name
+ * @param {any} value - The value to check
+ * @returns {string|null} An error message, or null if the value matches the format
+ */
+export function validateConfigFormat(format, value) {
+  if (format !== 'regex-list') return `Unknown value format "${format}"`
+  if (typeof value !== 'string') return `A ${format} value must be a string`
+  const raw = value.trim()
+  if (!raw) return null
+  let patterns
+  if (!raw.includes('"')) {
+    patterns = [raw]
+  } else if (/^"[^"]*"(\s*,\s*"[^"]*")*$/.test(raw)) {
+    patterns = [...raw.matchAll(/"([^"]*)"/g)].map(match => match[1])
+  } else {
+    return 'Expected a comma-separated list of double-quoted regular expressions, e.g. "flash", "^gpt-4"'
+  }
+  for (const pattern of patterns) {
+    try {
+      new RegExp(pattern)
+    } catch (error) {
+      return `Invalid regular expression "${pattern}": ${error instanceof Error ? error.message : String(error)}`
+    }
+  }
+  return null
+}
+
+/**
  * Return the JSON type name of a value, as the backend's config validation names it.
  * @param {any} value
  * @returns {'null'|'array'|'boolean'|'number'|'string'|'object'|'unknown'}
@@ -175,15 +214,15 @@ export function getJsonType(value) {
 /**
  * Validate a config override value against the global configuration, mirroring
  * `validate_project_config_override()` in the backend: the key must be a non-masked value key of the
- * global config, the value must be one of `key.values` if declared and have the type `key.type` (or the
- * type of the global value if no type is declared).
+ * global config, the value must be one of `key.values` if declared, have the type `key.type` (or the
+ * type of the global value if no type is declared) and match `key.format` if declared.
  * @param {Record<string, any>} globalConfig - Global config including metadata keys (`.type`, `.values`, ...)
  * @param {string} key - Config key
  * @param {any} value - Value to validate
  * @returns {string|null} An error message, or null if the value is valid
  */
 export function validateConfigOverride(globalConfig, key, value) {
-  if (!key || /\.(type|values|description|masked)$/.test(key)) return `"${key}" is not a configuration key`
+  if (!key || CONFIG_METADATA_KEY_RE.test(key)) return `"${key}" is not a configuration key`
   if (!(key in globalConfig)) return `Unknown configuration key "${key}"`
   if (globalConfig[`${key}.masked`] === true) return `"${key}" is a secret value and cannot be overridden per project`
   const allowedValues = globalConfig[`${key}.values`]
@@ -195,6 +234,11 @@ export function validateConfigOverride(globalConfig, key, value) {
   const actualType = getJsonType(value)
   if (requiredType && actualType !== requiredType) {
     return `Value for "${key}" must be of type ${requiredType}, got ${actualType}`
+  }
+  const format = globalConfig[`${key}.format`]
+  if (format) {
+    const formatError = validateConfigFormat(format, value)
+    if (formatError) return `Invalid value for "${key}": ${formatError}`
   }
   return null
 }

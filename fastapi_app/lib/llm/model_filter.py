@@ -49,12 +49,14 @@ def _ensure_registered() -> None:
             INCLUDE_CONFIG_KEY,
             INCLUDE_ENV_VAR,
             default="",
+            value_format="regex-list",
             description=PATTERN_SYNTAX + "If non-empty, only models matching at least one pattern are listed or usable with the shared API keys (models of providers running on a user's own key are not filtered); empty means no include filtering.",
         )
         get_plugin_config(
             EXCLUDE_CONFIG_KEY,
             EXCLUDE_ENV_VAR,
             default="",
+            value_format="regex-list",
             description=PATTERN_SYNTAX + "Models matching at least one pattern are neither listed nor usable with the shared API keys, even if they match an include pattern (models of providers running on a user's own key are not filtered); empty means nothing is excluded.",
         )
         _registered = True

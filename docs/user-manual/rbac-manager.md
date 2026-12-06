@@ -143,7 +143,7 @@ To add an override:
 
 Hover over the info icon next to a key to see its description.
 
-Overrides are validated against the global configuration: the key must exist there, and the value must have the same type (number, text, list, ...) and be one of the allowed values if the key has any. Invalid values are rejected and the field shows the saved value again. Secret (masked) settings, such as API keys, cannot be overridden.
+Overrides are validated against the global configuration: the key must exist there, and the value must have the same type (number, text, list, ...), be one of the allowed values if the key has any, and follow the key's syntax if it has one (e.g. the comma-separated, double-quoted regular expressions of `variant-filter.include`). Invalid values are rejected and the field shows the saved value again. Secret (masked) settings, such as API keys, cannot be overridden.
 
 To remove an override, click the delete icon next to the row.
 

@@ -141,7 +141,9 @@
   "variant-filter.include": "",
   "variant-filter.include.description": "Comma-separated, double-quoted regular expressions matched (substring search) against the variant ids (e.g. grobid.training.segmentation). If non-empty, the Model Variant selectbox and the variant selectbox of the file drawer only list variants matching at least one pattern; empty shows all variants.",
   "variant-filter.include.type": "string",
+  "variant-filter.include.format": "regex-list",
   "variant-filter.exclude": "",
   "variant-filter.exclude.description": "Comma-separated, double-quoted regular expressions matched (substring search) against the variant ids. Variants matching at least one pattern are not listed in the Model Variant selectbox and the variant selectbox of the file drawer, even if they match an include pattern; empty hides nothing.",
-  "variant-filter.exclude.type": "string"
+  "variant-filter.exclude.type": "string",
+  "variant-filter.exclude.format": "regex-list"
 }

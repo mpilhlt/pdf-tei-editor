@@ -20,7 +20,7 @@ import { renderEntityForm, extractFormData, displayFormErrors, clearFormErrors }
 import { createEntityManagers } from '../modules/rbac/entity-manager.js'
 import { userIsAdmin } from '../modules/acl-utils.js'
 import { notify } from '../modules/sl-utils.js'
-import { createValueEditor, validateConfigOverride } from '../modules/config-value-editor.js'
+import { createValueEditor, validateConfigOverride, CONFIG_METADATA_KEY_RE } from '../modules/config-value-editor.js'
 import { createMemberPicker } from '../modules/rbac/member-picker.js'
 import '../modules/filtered-combobox.js'
 import ep from '../extension-points.js'
@@ -759,7 +759,7 @@ class RbacManagerPlugin extends Plugin {
     addRow.style.cssText = 'display: flex; align-items: center; gap: 0.5rem;'
 
     const globalKeys = Object.keys(this.#globalConfigData)
-      .filter(k => !/\.(type|values|description|masked)$/.test(k))
+      .filter(k => !CONFIG_METADATA_KEY_RE.test(k))
       .filter(k => this.#globalConfigData[`${k}.masked`] !== true)
       .filter(k => !(k in this.#collectionConfig))
       .sort()

@@ -2,7 +2,7 @@
 
 /**
  * Validation of project config overrides in the "Edit project" dialog: overrides must use a
- * non-masked key of the global config, and their value must match the key's type and allowed values.
+ * non-masked key of the global config, and their value must match the key's type, allowed values and format.
  * Object/array inputs report unparsable JSON through `onInvalid` instead of dropping it silently.
  *
  * @testCovers app/src/modules/config-value-editor.js
@@ -19,7 +19,7 @@ global.document = dom.window.document;
 global.HTMLElement = dom.window.HTMLElement;
 global.Event = dom.window.Event;
 
-const { createValueEditor, validateConfigOverride } = await import('../../../app/src/modules/config-value-editor.js');
+const { createValueEditor, validateConfigOverride, validateConfigFormat } = await import('../../../app/src/modules/config-value-editor.js');
 
 const globalConfig = {
   'session.timeout': 86400,
@@ -29,6 +29,7 @@ const globalConfig = {
   'annotation.lifecycle.order.type': 'array',
   'variant-filter.include': '',
   'variant-filter.include.type': 'string',
+  'variant-filter.include.format': 'regex-list',
   'some.secret': '****',
   'some.secret.masked': true,
   'nullable.key': null
@@ -55,6 +56,26 @@ describe('validateConfigOverride', () => {
     assert.ok(validateConfigOverride(globalConfig, 'session.timeout', NaN));
     assert.ok(validateConfigOverride(globalConfig, 'application.mode', 'staging'));
     assert.ok(validateConfigOverride(globalConfig, 'annotation.lifecycle.order', 'draft'));
+  });
+
+  it('rejects values that do not match the declared format', () => {
+    assert.ok(validateConfigOverride(globalConfig, 'variant-filter.include', '".fasdf'));
+    assert.strictEqual(validateConfigOverride(globalConfig, 'variant-filter.include', '"a", "b"'), null);
+  });
+});
+
+describe('validateConfigFormat regex-list', () => {
+  it('accepts empty, unquoted single and quoted list values', () => {
+    for (const value of ['', '  ', 'flash', '"flash"', '"flash", "^gpt-4"', '"a","b" , "c"', '""']) {
+      assert.strictEqual(validateConfigFormat('regex-list', value), null, value);
+    }
+  });
+
+  it('rejects broken quoting, invalid regexes and non-strings', () => {
+    for (const value of ['".fasdf', '"a" "b"', '"a", b', '"a",', '"(unclosed"', '[', 42, null]) {
+      assert.ok(validateConfigFormat('regex-list', value), String(value));
+    }
+    assert.ok(validateConfigFormat('no-such-format', 'x'));
   });
 });
 

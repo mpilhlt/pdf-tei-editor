@@ -157,6 +157,7 @@ class TestProjectUtils(unittest.TestCase):
             'annotation.lifecycle.order.type': 'array',
             'variant-filter.include': '',
             'variant-filter.include.type': 'string',
+            'variant-filter.include.format': 'regex-list',
             'some.secret': 'xxx',
             'some.secret.masked': True,
             'nullable.key': None,
@@ -179,6 +180,8 @@ class TestProjectUtils(unittest.TestCase):
             ('session.timeout', None),
             ('application.mode', 'staging'),
             ('annotation.lifecycle.order', 'draft'),
+            ('variant-filter.include', '".fasdf'),
+            ('variant-filter.include', '"(unclosed"'),
         ]
         for key, value in invalid:
             self.assertIsNotNone(validate_project_config_override(self.db_dir, key, value), f"{key}={value!r}")

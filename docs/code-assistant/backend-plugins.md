@@ -565,6 +565,12 @@ get_plugin_config(
 
 Failure to pass `masked=True` for credentials is a security defect.
 
+**Value formats** — A string key with a fixed syntax declares it with `value_format`, so that the server and the config editor reject malformed values. The only format is `regex-list`, a comma-separated list of double-quoted regular expressions (see `llm/model_filter.py`):
+
+```python
+get_plugin_config("plugin.my-plugin.model-filter", "MY_PLUGIN_MODEL_FILTER", default="", value_format="regex-list")
+```
+
 Masked values are stored encrypted in `config.json` (`"fernet:<token>"`, with the key of the user secret store) and decrypted by `get_plugin_config()`, `config.get()` and `get_config_value()`. `config.load()` returns the stored tokens, so read a secret with `get()`, never from `load()`.
 
 A masked key without a value (no environment variable, `default=None`) is stored as an empty string, so that it appears as "not set" in the config editor and administrators can enter a shared key there. An empty string counts as unset: the environment variable still applies at every start without being copied into `config.json`, and plugins must treat an empty value like a missing one. Administrators can clear a masked value in the config editor (it saves `""`) and delete any `plugin.*` key (`DELETE /api/v1/config/{key}`); code reading a plugin key must therefore cope with a missing key until the next start re-registers it.
