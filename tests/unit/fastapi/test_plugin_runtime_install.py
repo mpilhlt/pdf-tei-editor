@@ -356,6 +356,11 @@ class RuntimeInstallTestCase(unittest.TestCase):
     def setUp(self):
         forget_plugin_modules()
         self.addCleanup(forget_plugin_modules)
+        # .env may enable installing missing packages, which makes unmet requirements installable
+        env = patch.dict(os.environ)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("PTE_PLUGIN_INSTALL_DEPENDENCIES", None)
         self._saved = PluginManager._instance
         self.addCleanup(setattr, PluginManager, "_instance", self._saved)
         self.tmp = tempfile.TemporaryDirectory()
