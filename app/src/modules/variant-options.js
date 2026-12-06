@@ -10,6 +10,7 @@
  * @import { ExtractorInfo, VariantInfo } from './api-client-v1.js'
  */
 import { SlOption, SlIcon, SlDivider, SlTooltip } from '../ui.js'
+import { splitPatternList } from './pattern-list.js'
 
 /**
  * @typedef {object} VariantOption
@@ -38,17 +39,15 @@ export const VARIANT_FILTER_INCLUDE_KEY = 'variant-filter.include'
 export const VARIANT_FILTER_EXCLUDE_KEY = 'variant-filter.exclude'
 
 /**
- * Parses a comma-separated list of double-quoted regular expressions, the syntax of the
- * `llm.model-filter.*` config keys. A non-empty value without double quotes is one single
- * pattern. Invalid patterns are skipped and reported through `onError`.
+ * Parses a comma-separated list of regular expressions, the `regex-list` config value format (see
+ * {@link splitPatternList}): `flash, ^gpt-4`, with a pattern containing a comma enclosed in double
+ * quotes. Invalid patterns are skipped and reported through `onError`.
  * @param {unknown} raw - The config value
  * @param {(pattern: string, error: unknown) => void} [onError] - Called for each invalid pattern
  * @returns {RegExp[]}
  */
 export function parseVariantPatterns(raw, onError) {
-  const value = typeof raw === 'string' ? raw.trim() : ''
-  const quoted = [...value.matchAll(/"([^"]*)"/g)].map(match => match[1])
-  const sources = quoted.length ? quoted : (value ? [value] : [])
+  const { patterns: sources } = splitPatternList(raw)
   /** @type {RegExp[]} */
   const patterns = []
   for (const source of sources) {

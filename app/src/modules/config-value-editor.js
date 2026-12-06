@@ -5,6 +5,8 @@
  * and any allowed-values constraint. Used by config-editor and rbac-manager plugins.
  */
 
+import { splitPatternList } from './pattern-list.js'
+
 /**
  * @typedef {{ container: HTMLElement, setReadOnly?: (readonly: boolean) => void, getValue: () => any }} ValueEditorResult
  */
@@ -165,8 +167,8 @@ export const CONFIG_METADATA_KEY_RE = /\.(type|values|description|masked|format)
 /**
  * Check a config value against the value format its key declares in `key.format`, mirroring
  * `validate_config_format()` in the backend. Formats:
- * - `regex-list`: a comma-separated list of double-quoted regular expressions, e.g. `"flash", "^gpt-4"`.
- *   A value without double quotes is one single pattern; an empty value is an empty list.
+ * - `regex-list`: regular expressions separated by commas, e.g. `flash, ^gpt-4`. A pattern that contains
+ *   a comma is enclosed in double quotes, e.g. `"a{1,3}"` (see {@link splitPatternList}).
  * @param {string} format - The format name
  * @param {any} value - The value to check
  * @returns {string|null} An error message, or null if the value matches the format
@@ -174,16 +176,8 @@ export const CONFIG_METADATA_KEY_RE = /\.(type|values|description|masked|format)
 export function validateConfigFormat(format, value) {
   if (format !== 'regex-list') return `Unknown value format "${format}"`
   if (typeof value !== 'string') return `A ${format} value must be a string`
-  const raw = value.trim()
-  if (!raw) return null
-  let patterns
-  if (!raw.includes('"')) {
-    patterns = [raw]
-  } else if (/^"[^"]*"(\s*,\s*"[^"]*")*$/.test(raw)) {
-    patterns = [...raw.matchAll(/"([^"]*)"/g)].map(match => match[1])
-  } else {
-    return 'Expected a comma-separated list of double-quoted regular expressions, e.g. "flash", "^gpt-4"'
-  }
+  const { patterns, error } = splitPatternList(value)
+  if (error) return error
   for (const pattern of patterns) {
     try {
       new RegExp(pattern)

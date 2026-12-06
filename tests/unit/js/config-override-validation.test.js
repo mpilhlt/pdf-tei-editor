@@ -65,14 +65,14 @@ describe('validateConfigOverride', () => {
 });
 
 describe('validateConfigFormat regex-list', () => {
-  it('accepts empty, unquoted single and quoted list values', () => {
-    for (const value of ['', '  ', 'flash', '"flash"', '"flash", "^gpt-4"', '"a","b" , "c"', '""']) {
+  it('accepts comma-separated patterns, quoted or not', () => {
+    for (const value of ['', '  ', 'flash', '^fasdf, 21asfs', '"flash"', '"flash", "^gpt-4"', '"a","b" , "c"', '"a", b', '"a{1,3}", flash', '""']) {
       assert.strictEqual(validateConfigFormat('regex-list', value), null, value);
     }
   });
 
-  it('rejects broken quoting, invalid regexes and non-strings', () => {
-    for (const value of ['".fasdf', '"a" "b"', '"a", b', '"a",', '"(unclosed"', '[', 42, null]) {
+  it('rejects broken quoting, empty items, invalid regexes and non-strings', () => {
+    for (const value of ['".fasdf', '"a" "b"', 'a"b"', '"a",', 'a,,b', ',a', '"(unclosed"', '[', 'a{1,3}x, (', 42, null]) {
       assert.ok(validateConfigFormat('regex-list', value), String(value));
     }
     assert.ok(validateConfigFormat('no-such-format', 'x'));

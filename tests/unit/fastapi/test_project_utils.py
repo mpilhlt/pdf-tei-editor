@@ -167,6 +167,7 @@ class TestProjectUtils(unittest.TestCase):
             ('application.mode', 'production'),
             ('annotation.lifecycle.order', ['draft']),
             ('variant-filter.include', '"grobid"'),
+            ('variant-filter.include', '^grobid, gemini'),
             ('nullable.key', {'any': 'value'}),
         ]
         for key, value in valid:
@@ -181,6 +182,7 @@ class TestProjectUtils(unittest.TestCase):
             ('application.mode', 'staging'),
             ('annotation.lifecycle.order', 'draft'),
             ('variant-filter.include', '".fasdf'),
+            ('variant-filter.include', 'a,,b'),
             ('variant-filter.include', '"(unclosed"'),
         ]
         for key, value in invalid:

@@ -565,7 +565,7 @@ get_plugin_config(
 
 Failure to pass `masked=True` for credentials is a security defect.
 
-**Value formats** — A string key with a fixed syntax declares it with `value_format`, so that the server and the config editor reject malformed values. The only format is `regex-list`, a comma-separated list of double-quoted regular expressions (see `llm/model_filter.py`):
+**Value formats** — A string key with a fixed syntax declares it with `value_format`, so that the server and the config editor reject malformed values. The only format is `regex-list`, comma-separated regular expressions with a pattern containing a comma enclosed in double quotes; parse it with `split_pattern_list()` from `config_utils.py` (see `llm/model_filter.py`):
 
 ```python
 get_plugin_config("plugin.my-plugin.model-filter", "MY_PLUGIN_MODEL_FILTER", default="", value_format="regex-list")

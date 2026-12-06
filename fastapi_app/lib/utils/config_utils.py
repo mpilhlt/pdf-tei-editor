@@ -50,8 +50,52 @@ METADATA_SUFFIXES = ('.type', '.values', '.description', '.masked', '.format')
 # Formats that string values can declare with a `key.format` entry (see validate_config_format())
 VALUE_FORMATS = ('regex-list',)
 
-# A comma-separated list of double-quoted strings
-_QUOTED_LIST_RE = re.compile(r'"[^"]*"(\s*,\s*"[^"]*")*')
+def split_pattern_list(raw: str) -> tuple[list[str], str | None]:
+    """
+    Split a pattern list, the syntax of the `regex-list` value format: patterns separated by commas,
+    with surrounding whitespace removed. A pattern that contains a comma is enclosed in double quotes,
+    e.g. `^fast, "a{1,3}"`; any other pattern may be quoted too. An empty value has no patterns.
+
+    Parsing is lenient so that callers reading a stored value can use what it contains: an
+    unterminated quote ends at the end of the value, empty items are skipped and quotes that do not
+    enclose a whole pattern are kept. The error message describes the first such problem; values
+    are only stored without one (see validate_config_format()).
+
+    Args:
+        raw: The value
+
+    Returns:
+        The patterns, and an error message or None.
+    """
+    raw = (raw or "").strip()
+    if not raw:
+        return [], None
+    items: list[str] = []
+    current = ""
+    in_quotes = False
+    for char in raw:
+        if char == '"':
+            in_quotes = not in_quotes
+        if char == "," and not in_quotes:
+            items.append(current)
+            current = ""
+        else:
+            current += char
+    items.append(current)
+
+    error: str | None = 'Unbalanced double quote' if in_quotes else None
+    patterns: list[str] = []
+    for item in items:
+        item = item.strip()
+        if len(item) >= 2 and item[0] == '"' and item[-1] == '"' and '"' not in item[1:-1]:
+            patterns.append(item[1:-1])
+        elif not item:
+            error = error or "Empty pattern: remove the extra comma"
+        else:
+            if '"' in item and not in_quotes:
+                error = error or f'Double quotes must enclose a whole pattern: {item}'
+            patterns.append(item.replace('"', '') if in_quotes else item)
+    return patterns, error
 
 
 def validate_config_format(value_format: str, value: Any) -> str | None:
@@ -59,9 +103,9 @@ def validate_config_format(value_format: str, value: Any) -> str | None:
     Check a config value against a declared value format.
 
     Formats:
-        regex-list: a comma-separated list of double-quoted regular expressions, e.g.
-            `"flash", "^gpt-4"`. A value without double quotes is one single pattern; an empty
-            value is an empty list. Patterns are compiled with Python's `re`.
+        regex-list: regular expressions separated by commas, e.g. `flash, ^gpt-4`. A pattern that
+            contains a comma is enclosed in double quotes, e.g. `"a{1,3}"` (see split_pattern_list()).
+            Patterns are compiled with Python's `re`.
 
     Args:
         value_format: The format name, one of VALUE_FORMATS
@@ -74,15 +118,9 @@ def validate_config_format(value_format: str, value: Any) -> str | None:
         return f"Unknown value format '{value_format}', must be one of {list(VALUE_FORMATS)}"
     if not isinstance(value, str):
         return f"A {value_format} value must be a string"
-    raw = value.strip()
-    if not raw:
-        return None
-    if '"' not in raw:
-        patterns = [raw]
-    elif _QUOTED_LIST_RE.fullmatch(raw):
-        patterns = re.findall(r'"([^"]*)"', raw)
-    else:
-        return 'Expected a comma-separated list of double-quoted regular expressions, e.g. "flash", "^gpt-4"'
+    patterns, error = split_pattern_list(value)
+    if error:
+        return error
     for pattern in patterns:
         try:
             re.compile(pattern)

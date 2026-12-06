@@ -95,10 +95,11 @@ class TestConfigUtils(unittest.TestCase):
         self.assertIn('validation', msg.lower())
 
     def test_validate_config_format_regex_list(self):
-        """regex-list accepts empty, unquoted single and quoted list values; rejects broken quoting and regexes."""
-        for value in ('', '  ', 'flash', '"flash"', '"flash", "^gpt-4"', '"a","b" , "c"', '""'):
+        """regex-list accepts comma-separated patterns, quoted or not; rejects broken quoting, empty items and bad regexes."""
+        for value in ('', '  ', 'flash', '^fasdf, 21asfs', '"flash"', '"flash", "^gpt-4"', '"a","b" , "c"',
+                      '"a", b', '"a{1,3}", flash', '""'):
             self.assertIsNone(validate_config_format('regex-list', value), repr(value))
-        for value in ('".fasdf', '"a" "b"', '"a", b', '"a",', '"(unclosed"', '[', 42, None):
+        for value in ('".fasdf', '"a" "b"', 'a"b"', '"a",', 'a,,b', ',a', '"(unclosed"', '[', 'a{1,3}x, (', 42, None):
             self.assertIsNotNone(validate_config_format('regex-list', value), repr(value))
         self.assertIsNotNone(validate_config_format('no-such-format', 'x'))
 
@@ -113,7 +114,7 @@ class TestConfigUtils(unittest.TestCase):
         self.assertTrue(success)
         success, msg = self.config.set('filter.include', '".fasdf')
         self.assertFalse(success)
-        self.assertIn('double-quoted', msg)
+        self.assertIn('quote', msg)
         self.assertEqual(self.config.get('filter.include'), '"flash", "pro"')
 
     def test_format_key_validation(self):
