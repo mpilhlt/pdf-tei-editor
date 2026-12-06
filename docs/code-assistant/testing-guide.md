@@ -4,15 +4,52 @@ Essential testing information for code assistants. For comprehensive testing doc
 
 ## Test Structure
 
-```
+The file name suffix states the type of a test, independent of its directory (`tests/lib/test-discovery.js`):
+
+| Suffix | Type | Runner |
+| --- | --- | --- |
+| `*.test.js` | JS unit test (node:test, no server) | `tests/unit-test-runner.js` |
+| `*.api.test.js` | API test, needs a running backend; always in a `tests/api/` directory | `tests/backend-test-runner.js` |
+| `*.integration.test.js` | Manual test with its own `.env.test`, not run in CI | none |
+| `*.spec.js` | Playwright E2E test | `tests/e2e-runner.js` |
+| `test_*.py` | Python unit test | `tests/unit-test-runner.py` |
+
+The runners find tests by suffix in all test locations:
+
+```text
 tests/
-├── unit/{js,fastapi}/         # Unit tests
-├── api/v1/                     # API integration tests (*.test.js)
-├── e2e/tests/                  # E2E Playwright tests (*.spec.js)
+├── unit/{js,fastapi}/          # Core unit tests
+├── api/v1/                     # Core API tests (*.api.test.js)
+├── e2e/tests/                  # Core E2E tests (*.spec.js)
+├── lib/                        # Runner libraries (test discovery, import graph, plugin test staging)
 ├── backend-test-runner.js      # API test runner
-├── e2e-runner.js              # E2E test runner
-└── smart-test-runner.js       # Intelligent test selection
+├── e2e-runner.js               # E2E test runner
+└── smart-test-runner.js        # Selects the tests affected by a change
+app/src/plugins/<name>/tests/   # Frontend plugin tests (*.test.js, e2e/*.spec.js)
+fastapi_app/plugins/<name>/tests/  # Backend plugin tests, see below
 ```
+
+`npm run check:test-names` fails on test files whose names break the scheme, e.g. a plain `*.test.js` in a `tests/api/` directory or a `foo_test.js` that no runner picks up; `tests/unit/js/test-names.test.js` runs the check in CI. External plugin directories (`--plugin-tests`) may still use the old names during the transition: a plain `*.test.js` below `tests/api/` counts as an API test (with a warning) and below `tests/integration/` as a manual test.
+
+**Shared helpers without relative paths.** Tests outside `tests/` import shared helpers and fixtures through the Node subpath imports declared in `package.json`, which Node and Playwright resolve:
+
+| Alias | Directory |
+| --- | --- |
+| `#test-helpers/*` | `tests/lib/*` |
+| `#api-helpers/*` | `tests/api/helpers/*` |
+| `#e2e-helpers/*` | `tests/e2e/tests/helpers/*` |
+| `#e2e-fixtures/*` | `tests/e2e/fixtures/*` |
+| `#unit-fixtures/*` | `tests/unit/fixtures/*` |
+
+```javascript
+// app/src/plugins/inference-settings/tests/e2e/inference-settings.spec.js
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { navigateAndLogin } from '#e2e-helpers/login-helper.js';
+```
+
+The code under test is imported with a short relative path (`../../inference-settings.js`).
+
+**`@requiresPlugins`.** A test that needs plugins it does not belong to lists them in a JSDoc comment (JS) or the module docstring (Python): `@requiresPlugins bookmarks, dashboard`. The runners skip the test, and report it as skipped, when one of the plugins does not exist (`app/src/plugins/<name>.js`, `app/src/plugins/<name>/plugin.js`, `fastapi_app/plugins/<name>/plugin.py` or a plugin in a `--plugin-tests` directory).
 
 ## Quick Commands
 
@@ -64,7 +101,8 @@ npm run test:container -- --browser chromium,firefox,webkit  # Test multiple bro
 
 ### Unit Tests
 
-- **Location**: `tests/unit/{js,fastapi}/`
+- **Location**: `tests/unit/{js,fastapi}/`, `app/src/plugins/<name>/tests/`, `fastapi_app/plugins/<name>/tests/`
+- **Naming**: `*.test.js`, `test_*.py`
 - **Purpose**: Test isolated functions/classes
 - **Run**: `npm run test:unit`
 
@@ -246,8 +284,8 @@ response = self.client.get(
 
 ### API Integration Tests
 
-- **Location**: `tests/api/v1/`
-- **Naming**: `*.test.js`
+- **Location**: `tests/api/v1/`, `fastapi_app/plugins/<name>/tests/api/`
+- **Naming**: `*.api.test.js`
 - **Purpose**: Test backend endpoints without browser
 - **Run**: `npm run test:api`
 - **Features**: Local server, auto-cleanup, fixtures from `tests/api/fixtures/`
@@ -348,7 +386,7 @@ API tests use a two-phase fixture loading system:
 
 ### E2E Tests
 
-- **Location**: `tests/e2e/tests/`
+- **Location**: `tests/e2e/tests/`, `app/src/plugins/<name>/tests/e2e/`, `fastapi_app/plugins/<name>/tests/e2e/`
 - **Naming**: `*.spec.js`
 - **Purpose**: Test full workflows in browser
 - **Run**: `npm run test:e2e`
@@ -504,7 +542,7 @@ node tests/e2e-runner.js --headed tests/e2e/tests/auth-workflow.spec.js
 - **Debugging API tests**: Use file name patterns → `--grep "files_save"`
 - **Debugging E2E tests**: Use test name patterns → `--grep "should upload"` OR pass file paths directly
 - **When in doubt**: Check test file extension:
-  - `*.test.js` → API test → grep by file path
+  - `*.api.test.js` → API test → grep by file path
   - `*.spec.js` → E2E test → grep by test name OR pass file paths
 
 ### Smart Test Runner Behavior
@@ -513,6 +551,8 @@ The `smart-test-runner.js` automatically uses the correct approach:
 
 - **API tests**: Constructs `--grep` patterns with file paths
 - **E2E tests**: Passes test file paths as positional arguments (NOT via --grep)
+
+It selects a test when a changed file is the test itself, a file named by one of its `@testCovers` annotations, or a file the test imports, directly or indirectly. The import graph (`tests/lib/import-graph.js`) covers `app/src`, `tests/` and the JavaScript of the backend plugins, and resolves `#` aliases, so a change to a shared helper selects every test that uses it. `@testCovers` targets are exact file paths, directories (trailing `/`), prefixes (trailing `-`) or patterns with `*` (any characters, including `/`).
 
 ## Writing Tests
 
@@ -599,9 +639,11 @@ Plugin tests that need the shared server setup go into two subdirectories, which
 
 ```text
 fastapi_app/plugins/my_plugin/tests/
-├── test_*.py        # Python unit tests (smart test runner)
-├── api/*.test.js    # API tests, run by tests/backend-test-runner.js
-└── e2e/*.spec.js    # Playwright tests, run by tests/e2e-runner.js
+├── test_*.py               # Python unit tests (smart test runner)
+├── *.test.js               # JS unit tests, run by tests/unit-test-runner.js
+├── *.integration.test.js   # Manual tests, see below
+├── api/*.api.test.js       # API tests, run by tests/backend-test-runner.js
+└── e2e/*.spec.js           # Playwright tests, run by tests/e2e-runner.js
 ```
 
 Files in `api/` and `e2e/` are written as if they were located in `tests/api/v1/` resp. `tests/e2e/tests/` (same relative imports of helpers and fixtures). The runners copy them there as `plugin--<plugin>--<file>` before a run and delete the copies afterwards (`tests/lib/plugin-tests.js`; the copies are git-ignored). `--plugin-tests <dir>` adds the plugins below another directory, e.g. a checkout of the plugin monorepo. A plugin test file passed as argument (`node tests/e2e-runner.js fastapi_app/plugins/dashboard/tests/e2e/dashboard.spec.js`) runs from its staged copy.
@@ -619,8 +661,8 @@ fastapi_app/plugins/
     ├── plugin.py
     ├── routes.py
     └── tests/
-        ├── .env.test          # Plugin-specific environment config
-        └── test_*.test.js     # Integration tests
+        ├── .env.test                  # Plugin-specific environment config
+        └── *.integration.test.js      # Integration tests
 ```
 
 #### Running Plugin Tests
