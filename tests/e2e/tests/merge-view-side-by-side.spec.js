@@ -8,6 +8,7 @@
  * @testCovers app/src/modules/side-by-side-diff-window.js
  * @testCovers app/src/modules/xmleditor.js
  * @testCovers app/src/templates/merge-view-toolbar.html
+ * @testCovers app/src/templates/merge-view-selector.html
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';
@@ -152,6 +153,37 @@ test.describe('Side-by-side diff window', () => {
       await page.evaluate(async () => {
         await (/** @type {any} */ (window)).app.getDependency('xmleditor').hideMergeView();
       });
+    } finally {
+      await releaseAllLocks(page);
+      await performLogout(page);
+      stopErrorMonitoring();
+    }
+  });
+
+  test('the clear button of the "Compare with version" selectbox closes the merge view', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+
+    try {
+      await navigateAndLogin(page, 'testannotator', 'annotatorpass');
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+      await page.waitForFunction(() => /** @type {any} */ (window).app.getDependency('xmleditor').getView().state.doc.length > 0, null, { timeout: 20000 });
+
+      const select = page.locator('sl-select[name="diff"]');
+      await expect.poll(() => select.evaluate(el => el.querySelectorAll('sl-option').length)).toBeGreaterThan(0);
+      await page.evaluate(async () => {
+        const xmleditor = (/** @type {any} */ (window)).app.getDependency('xmleditor');
+        await xmleditor.showMergeView(xmleditor.getView().state.doc.toString().replace('<teiHeader', '<!--INCOMING--><teiHeader'));
+        const select = /** @type {any} */ (document.querySelector('sl-select[name="diff"]'));
+        select.value = /** @type {any} */ (select.querySelector('sl-option')).value;
+      });
+      const isMergeViewActive = () => page.evaluate(() => (/** @type {any} */ (window)).app.getDependency('xmleditor').isMergeViewActive());
+      expect(await isMergeViewActive()).toBe(true);
+
+      await select.locator('[part="clear-button"]').click();
+      await expect.poll(isMergeViewActive).toBe(false);
+      await expect.poll(() => select.evaluate(el => /** @type {any} */ (el).value)).toBe('');
     } finally {
       await releaseAllLocks(page);
       await performLogout(page);
