@@ -520,10 +520,7 @@ class SmartTestRunner {
         }
         // Exact file match - check both changed file and all affected files
         else {
-          match = changedFile === dep ||
-                  changedFile.startsWith(dep.replace(/\.js$/, '')) ||
-                  affectedFiles.has(dep) ||
-                  Array.from(affectedFiles).some(f => f.startsWith(dep.replace(/\.js$/, '')));
+          match = changedFile === dep || affectedFiles.has(dep);
         }
 
         if (match) {
