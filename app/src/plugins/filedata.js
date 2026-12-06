@@ -6,6 +6,7 @@
  */
 
 /**
+ * @import { ToolsMenuContribution } from './tools.js'
  * @import { ApplicationState } from '../state.js'
  * @import { StatusText } from '../modules/panels/widgets/status-text.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
@@ -95,7 +96,7 @@ class FiledataPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'filedata',
-      deps: ['logger', 'client', 'dialog', 'xmleditor', 'toolbar', 'tools']
+      deps: ['logger', 'client', 'dialog', 'xmleditor', 'toolbar']
     });
 
     /** @type {StatusText | null} */
@@ -122,8 +123,27 @@ class FiledataPlugin extends Plugin {
 
   static extensionPoints = [
     ep.filedata.reload, ep.filedata.saveXml,
-    ep.rbac.projectRenamed, ep.rbac.projectRelabeled, ep.rbac.collectionRenamed, ep.rbac.collectionRelabeled
+    ep.rbac.projectRenamed, ep.rbac.projectRelabeled, ep.rbac.collectionRenamed, ep.rbac.collectionRelabeled,
+    ep.tools.menuItems
   ];
+
+  /**
+   * Extension point handler for `ep.tools.menuItems`.
+   * Called by ToolsPlugin.start(), after all plugins are installed, to collect the "Garbage Collection" entry of the Admin menu (Data section).
+   * Delegates to {@link FiledataPlugin#getToolsMenuItems}.
+   * @returns {ToolsMenuContribution[]}
+   */
+  [ep.tools.menuItems]() {
+    return this.getToolsMenuItems();
+  }
+
+  /**
+   * The entries of this plugin in the task menus of the toolbar: the "Garbage Collection" entry of the Admin menu (Data section).
+   * @returns {ToolsMenuContribution[]}
+   */
+  getToolsMenuItems() {
+    return [{ element: this._gcItem, section: 'admin-data', order: 10 }];
+  }
 
   /**
    * Extension point handler for `ep.filedata.reload`.
@@ -254,18 +274,13 @@ class FiledataPlugin extends Plugin {
         this.reload({ refresh: true });
       }, SSE_RELOAD_DEBOUNCE_MS);
     });
-  }
 
-  async start() {
     const gcElement = createSingleFromTemplate('gc-menu-item');
     this._gcItem = gcElement;
-    this.getDependency('tools').addMenuItems([gcElement], 'admin-data');
-
     gcElement.querySelector('[name="gcMenuItem"]').addEventListener('click', () => {
       this.showGarbageCollectionDialog();
     });
-
-    // Initially hide until admin status is known
+    // Initially hidden until admin status is known
     this._gcItem.style.display = 'none';
   }
 

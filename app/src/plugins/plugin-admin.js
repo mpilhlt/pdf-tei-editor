@@ -11,6 +11,7 @@
  */
 
 /**
+ * @import { ToolsMenuContribution } from './tools.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
  * @import { SlDialog } from '../ui.js'
@@ -21,6 +22,7 @@
  */
 
 import { Plugin } from '../modules/plugin-base.js'
+import ep from '../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { userIsAdmin } from '../modules/acl-utils.js'
 import { notify } from '../modules/sl-utils.js'
@@ -106,7 +108,27 @@ function restartJobsText(jobs) {
 class PluginAdminPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'plugin-admin', deps: ['client', 'tools', 'logger', 'services'] })
+    super(context, { name: 'plugin-admin', deps: ['client', 'logger', 'services'] })
+  }
+
+  static extensionPoints = [ep.tools.menuItems];
+
+  /**
+   * Extension point handler for `ep.tools.menuItems`.
+   * Called by ToolsPlugin.start(), after all plugins are installed, to collect the "Manage Plugins" entry of the Admin menu (System section).
+   * Delegates to {@link PluginAdminPlugin#getToolsMenuItems}.
+   * @returns {ToolsMenuContribution[]}
+   */
+  [ep.tools.menuItems]() {
+    return this.getToolsMenuItems()
+  }
+
+  /**
+   * The entries of this plugin in the task menus of the toolbar: the "Manage Plugins" entry of the Admin menu (System section).
+   * @returns {ToolsMenuContribution[]}
+   */
+  getToolsMenuItems() {
+    return [{ element: this.#menuItem, section: 'admin-system', order: 20 }]
   }
 
   get #logger() { return this.getDependency('logger') }
@@ -235,12 +257,12 @@ class PluginAdminPlugin extends Plugin {
       this.#confirmUi.hide()
       if (run) run()
     })
+
+    this.#menuItem = createSingleFromTemplate('plugin-admin-menu-item')
+    this.#menuItem.addEventListener('click', () => this.#open())
   }
 
   async start() {
-    this.#menuItem = createSingleFromTemplate('plugin-admin-menu-item')
-    this.getDependency('tools').addMenuItems([this.#menuItem], 'admin-system')
-    this.#menuItem.addEventListener('click', () => this.#open())
     this.#menuItem.style.display = userIsAdmin(this.state.user) ? '' : 'none'
     this.#checkForUpdates(this.state.user)
   }

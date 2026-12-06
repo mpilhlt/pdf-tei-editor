@@ -118,6 +118,22 @@ const extensionPoints = {
     /** Execute a backend plugin by ID. Function signature: (pluginId, endpointName, params) => void */
     execute: 'backend-plugins.execute'
   },
+  tools: {
+    /**
+     * Contribute items to the task menus of the toolbar (AI tools, Tools, Reports, Admin).
+     * Called once by ToolsPlugin.start(), after all plugins are installed and possibly before the
+     * contributor's own start(), so the handler returns elements created in install() or creates
+     * them itself. Entries that change at runtime use ToolsPlugin#addMenuItems/removeMenuItems.
+     * Function signature: () => Array<{element: HTMLElement, section: string, order?: number, menu?: 'ai'|'tools'|'reports'|'admin', label?: string}>
+     * The section key decides the menu (see SECTIONS in app/src/plugins/tools.js); items are
+     * sorted by ascending `order`, then `name`. In-repo orders: inference 0 default model;
+     * ocr 10 find errors, 20 correct without review; document-rules 10 edit, 20 refresh;
+     * text-layer 10 text corrections; admin-access 10 access & projects; admin-system 10
+     * configuration, 20 plugins, 30 jobs; admin-data 10 garbage collection; endpoints of backend
+     * plugins 100 (added at runtime with ToolsPlugin#addMenuItems).
+     */
+    menuItems: "tools.menuItems",
+  },
   toolbar: {
     /**
      * Contribute static items to the main toolbar.

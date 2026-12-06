@@ -342,7 +342,6 @@ describe('DocumentRulesPlugin.start', () => {
     wireOverrideIndicatorStubs(plugin);
     let addedItems, addedCategory;
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: (items, category) => { addedItems = items; addedCategory = category; } };
       if (name === 'xmleditor') return { getView: () => ({ state: { doc: { toString: () => '<TEI/>' } } }) };
       if (name === 'client') return { apiClient: { documentRulesList: async () => ({ resources: [] }) } };
       if (name === 'logger') return { debug: () => {}, warn: () => {} };
@@ -350,6 +349,8 @@ describe('DocumentRulesPlugin.start', () => {
     };
 
     await plugin.start();
+    addedItems = plugin.getToolsMenuItems().map(c => c.element);
+    addedCategory = plugin.getToolsMenuItems()[0].section;
     await flushMicrotasks(); // let the fire-and-forget _refreshResources() call settle
 
     assert.strictEqual(addedCategory, 'document-rules');
@@ -372,7 +373,6 @@ describe('DocumentRulesPlugin.start', () => {
     wireOverrideIndicatorStubs(plugin);
     Object.defineProperty(plugin, 'state', { get: () => ({ xml: 'stable123', user: { username: 'u', roles: ['admin'] } }), configurable: true });
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: () => {} };
       if (name === 'xmleditor') return { getView: () => ({ state: { doc: { toString: () => '<TEI/>' } } }) };
       if (name === 'client') return { apiClient: { documentRulesList: async () => ({ resources: [] }) } };
       if (name === 'logger') return { debug: () => {}, warn: () => {} };
@@ -390,7 +390,8 @@ describe('DocumentRulesPlugin construction', () => {
   it('has the expected name and dependencies', () => {
     const plugin = makePlugin();
     assert.strictEqual(plugin.name, 'document-rules');
-    assert.deepStrictEqual(plugin.deps, ['client', 'tools', 'xmleditor', 'dialog', 'services', 'logger', 'inference-settings', 'api-keys']);
+    assert.deepStrictEqual(plugin.deps, ['client', 'xmleditor', 'dialog', 'services', 'logger', 'inference-settings', 'api-keys']);
+    assert.deepStrictEqual(plugin.optionalDeps, ['tools']);
   });
 });
 
@@ -1770,6 +1771,7 @@ describe('DocumentRulesPlugin._onOverridesWidgetClick', () => {
   it('opens the "Edit document rules" submenu of the Tools menu', async () => {
     const plugin = makePlugin();
     plugin._editMenuItem = { style: {} };
+    plugin.hasDependency = name => name === 'tools';
     const opened = [];
     plugin.getDependency = (name) => {
       if (name === 'tools') return { openMenuItem: async (item) => { opened.push(item); } };
@@ -1782,6 +1784,7 @@ describe('DocumentRulesPlugin._onOverridesWidgetClick', () => {
   it('logs a warning and does not throw when the menu cannot be opened', async () => {
     const plugin = makePlugin();
     let warned = false;
+    plugin.hasDependency = name => name === 'tools';
     plugin.getDependency = (name) => {
       if (name === 'tools') return { openMenuItem: async () => { throw new Error('not in menu'); } };
       if (name === 'logger') return { warn: () => { warned = true; }, debug: () => {} };
@@ -1789,6 +1792,13 @@ describe('DocumentRulesPlugin._onOverridesWidgetClick', () => {
     };
     await plugin._onOverridesWidgetClick();
     assert.strictEqual(warned, true);
+  });
+
+  it('does nothing without the tools plugin', async () => {
+    const plugin = makePlugin();
+    plugin.hasDependency = () => false;
+    plugin.getDependency = (name) => { throw new Error(`unexpected dependency: ${name}`); };
+    await plugin._onOverridesWidgetClick();
   });
 });
 

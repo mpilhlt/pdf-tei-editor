@@ -7,10 +7,12 @@
  * - "Reports" (`reports`): read-only views of the open document and of the collections.
  * A separate "Admin" button group holds the `admin` menu with the administration tools.
  *
- * Frontend plugins add entries with `addMenuItems(items, section)`, and the backend-plugins plugin
- * adds the endpoints of backend plugins the same way, so a menu mixes entries of both kinds. The
- * section key decides the menu and the section label (see {@link SECTIONS}); an unknown key opens a
- * section of its own at the end of the "Tools" menu, unless the caller names another menu.
+ * Frontend plugins contribute entries through the `ep.tools.menuItems` extension point
+ * ({@link ToolsMenuContribution}), collected once in `start()`. Entries that change at runtime, such
+ * as the endpoints of backend plugins added by the backend-plugins plugin, use
+ * `addMenuItems(items, section)` and `removeMenuItems(items)`, so a menu mixes entries of both
+ * kinds. The section key decides the menu and the section label (see {@link SECTIONS}); an unknown
+ * key opens a section of its own at the end of the "Tools" menu, unless the caller names another menu.
  *
  * A section label is hidden via MutationObserver when all items in it are hidden by the calling
  * plugin. A menu without visible items is taken out of its button group, and a group without
@@ -78,9 +80,19 @@ export const SECTION_ALIASES = {
  * @property {ToolsMenuId} [menu] - Menu of a section that is not in {@link SECTIONS}. Default: `tools`.
  * @property {string} [label] - Label of a section that is not in {@link SECTIONS}. Default: the key in title case.
  * @property {number} [order=0] - Position within the section: items with a higher order come after
- *   those with a lower one, items with the same order in the order they were added. The backend-plugins
- *   plugin uses 100, so that endpoints of backend plugins follow the entries of frontend plugins
- *   whichever plugin starts first.
+ *   those with a lower one; among items with the same order, those with a `name` attribute are
+ *   sorted by it, the others keep the order in which they were added. The backend-plugins plugin
+ *   uses 100, so that endpoints of backend plugins follow the entries of frontend plugins.
+ */
+
+/**
+ * A contribution to the task menus (`ep.tools.menuItems`)
+ * @typedef {object} ToolsMenuContribution
+ * @property {HTMLElement} element - The menu item
+ * @property {string} section - Section key, see {@link SECTIONS}
+ * @property {number} [order=0] - Position within the section, ascending; ties are broken by the item's `name`
+ * @property {ToolsMenuId} [menu] - Menu of a section that is not in {@link SECTIONS}
+ * @property {string} [label] - Label of a section that is not in {@link SECTIONS}
  */
 
 /**
@@ -190,8 +202,18 @@ class ToolsPlugin extends Plugin {
     this.getDependency('logger').debug(`Installing plugin "tools"`)
   }
 
+  /**
+   * Collects the menu items contributed through `ep.tools.menuItems` (all plugins are installed
+   * by now) and adds them to their sections.
+   */
   async start() {
     this.getDependency('logger').debug(`Starting plugin "tools"`)
+    const results = await this.context.invokePluginEndpoint(ep.tools.menuItems, [], { result: 'values', throws: false })
+    /** @type {ToolsMenuContribution[]} */
+    const contributions = results.flatMap(items => Array.isArray(items) ? items : [])
+    for (const { element, section, order, menu, label } of contributions) {
+      if (element instanceof HTMLElement) this.addMenuItems([element], section, { order, menu, label })
+    }
   }
 
   /**
@@ -220,10 +242,15 @@ class ToolsPlugin extends Plugin {
     const taskMenu = this.#menus.get(resolved.menu) ?? this.#menus.get('tools')
     let group = taskMenu.sections.find(s => s.key === resolved.key)
     if (!group) group = this.#createSection(taskMenu, resolved.key, resolved.label)
-    // before the first item with a higher order, else after the section's last item, so that items
-    // added later by another plugin stay in their section
+    // before the first item with a higher order (or the same order and a later name), else after
+    // the section's last item, so that the result does not depend on which plugin adds first
     const order = options.order ?? 0
-    const index = group.items.findIndex(el => (this.#itemOrder.get(el) ?? 0) > order)
+    const name = elements[0]?.getAttribute('name') ?? ''
+    const index = group.items.findIndex(el => {
+      const itemOrder = this.#itemOrder.get(el) ?? 0
+      const itemName = el.getAttribute('name') ?? ''
+      return itemOrder > order || (itemOrder === order && name !== '' && itemName.localeCompare(name) > 0)
+    })
     const insertAt = index === -1 ? group.items.length : index
     let anchor = insertAt === 0 ? group.label : group.items[insertAt - 1]
     for (const el of elements) {
@@ -257,7 +284,7 @@ class ToolsPlugin extends Plugin {
 
   /**
    * Create a section at its place in the menu: known sections in the order of {@link SECTIONS},
-   * other sections after them in the order of creation.
+   * other sections after them, sorted by key.
    * @param {TaskMenu} taskMenu
    * @param {string} key
    * @param {string} labelText
@@ -272,7 +299,8 @@ class ToolsPlugin extends Plugin {
     label.dataset.section = key
     /** @type {SectionGroup} */
     const group = { key, label, divider, items: [] }
-    const index = taskMenu.sections.findIndex(s => rank(s.key) > rank(key))
+    const index = taskMenu.sections.findIndex(s => rank(s.key) > rank(key)
+      || (rank(s.key) === knownKeys.length && rank(key) === knownKeys.length && s.key.localeCompare(key) > 0))
     if (index === -1) {
       taskMenu.menu.append(divider, label)
       taskMenu.sections.push(group)

@@ -19,6 +19,7 @@
  * result finishes as usual. The response of the route is the result; the plugin does not wait for
  * the job. If the request fails before the route takes the job, the plugin cancels the job.
  *
+ * @import { ToolsMenuContribution } from './tools.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { SlDialog, SlMenuItem } from '../ui.js'
  * @import { textCorrectionsDialogPart } from '../templates/text-corrections-dialog.types.js'
@@ -27,6 +28,7 @@
  */
 
 import { Plugin } from '../modules/plugin-base.js'
+import ep from '../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { notify } from '../modules/sl-utils.js'
 import { testLog } from '../modules/test-log.js'
@@ -71,7 +73,27 @@ const UNSAVED_MESSAGE = 'The document has changes that could not be saved, for e
 class TextCorrectionsPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'text-corrections', deps: ['client', 'tools', 'progress', 'jobs'] })
+    super(context, { name: 'text-corrections', deps: ['client', 'progress', 'jobs'] })
+  }
+
+  static extensionPoints = [ep.tools.menuItems];
+
+  /**
+   * Extension point handler for `ep.tools.menuItems`.
+   * Called by ToolsPlugin.start(), after all plugins are installed, to collect the "Write text corrections to PDF" entry of the Tools menu (PDF text layer section).
+   * Delegates to {@link TextCorrectionsPlugin#getToolsMenuItems}.
+   * @returns {ToolsMenuContribution[]}
+   */
+  [ep.tools.menuItems]() {
+    return this.getToolsMenuItems()
+  }
+
+  /**
+   * The entries of this plugin in the task menus of the toolbar: the "Write text corrections to PDF" entry of the Tools menu (PDF text layer section).
+   * @returns {ToolsMenuContribution[]}
+   */
+  getToolsMenuItems() {
+    return [{ element: this.#menuItem, section: 'text-layer', order: 10 }]
   }
 
   get #client() { return this.getDependency('client') }
@@ -92,14 +114,13 @@ class TextCorrectionsPlugin extends Plugin {
   async install(state) {
     await super.install(state)
     this.#dialogUi = this.createUi(createSingleFromTemplate('text-corrections-dialog', document.body))
-  }
-
-  async start() {
     this.#menuItem = /** @type {SlMenuItem} */ (createSingleFromTemplate('text-corrections-menu-item'))
     this.#menuItem.addEventListener('click', () => {
       this.run().catch(error => this.#fail(error))
     })
-    this.getDependency('tools').addMenuItems([this.#menuItem], 'text-layer')
+  }
+
+  async start() {
     this.#updateMenuItem()
   }
 

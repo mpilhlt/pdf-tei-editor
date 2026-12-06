@@ -8,15 +8,16 @@
  */
 
 /**
+ * @import { ToolsMenuContribution } from './tools.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
  * @import { SlDialog } from '../ui.js'
  * @import { jobsAdminDialogPart } from '../templates/jobs-admin-dialog.types.js'
  * @import { Job } from '../modules/api-client-v1.js'
- * @import { ToolsPlugin } from './tools.js'
  */
 
 import { Plugin } from '../modules/plugin-base.js'
+import ep from '../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { userIsAdmin } from '../modules/acl-utils.js'
 import { notify } from '../modules/sl-utils.js'
@@ -54,7 +55,27 @@ function formatTime(iso) {
 class JobsAdminPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'jobs-admin', deps: ['client', 'tools', 'dialog', 'logger'] })
+    super(context, { name: 'jobs-admin', deps: ['client', 'dialog', 'logger'] })
+  }
+
+  static extensionPoints = [ep.tools.menuItems];
+
+  /**
+   * Extension point handler for `ep.tools.menuItems`.
+   * Called by ToolsPlugin.start(), after all plugins are installed, to collect the "Jobs" entry of the Admin menu (System section).
+   * Delegates to {@link JobsAdminPlugin#getToolsMenuItems}.
+   * @returns {ToolsMenuContribution[]}
+   */
+  [ep.tools.menuItems]() {
+    return this.getToolsMenuItems()
+  }
+
+  /**
+   * The entries of this plugin in the task menus of the toolbar: the "Jobs" entry of the Admin menu (System section).
+   * @returns {ToolsMenuContribution[]}
+   */
+  getToolsMenuItems() {
+    return [{ element: this.#menuItem, section: 'admin-system', order: 30 }]
   }
 
   /** @type {SlDialog & jobsAdminDialogPart} */
@@ -92,13 +113,12 @@ class JobsAdminPlugin extends Plugin {
       const id = button.closest('tr')?.dataset.jobId
       if (id) this.#rowAction(button.dataset.action, id)
     })
+
+    this.#menuItem = createSingleFromTemplate('jobs-admin-menu-item')
+    this.#menuItem.addEventListener('click', () => this.#open())
   }
 
   async start() {
-    this.#menuItem = createSingleFromTemplate('jobs-admin-menu-item')
-    const tools = /** @type {ToolsPlugin} */ (this.getDependency('tools'))
-    tools.addMenuItems([this.#menuItem], 'admin-system')
-    this.#menuItem.addEventListener('click', () => this.#open())
     this.#menuItem.style.display = userIsAdmin(this.state.user) ? '' : 'none'
   }
 

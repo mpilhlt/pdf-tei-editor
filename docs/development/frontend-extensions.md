@@ -122,7 +122,7 @@ To expose an additional module, add a `@registerModule` tag to its file header a
 | `'client'` | `.apiClient` — typed API client for all `/api/v1/` endpoints |
 | `'config'` | `get(key, default)` |
 | `'xsl-viewer'` | `register(options)` |
-| `'tools'` | `addMenuItems(items, section)`: adds entries to the toolbar's task menus; the section key decides the menu (`SECTIONS` in `app/src/plugins/tools.js`, e.g. `inference`, `annotation`, `grobid`, `document`, `admin-system`) |
+| `'tools'` | `addMenuItems(items, section, {order})` / `removeMenuItems(items)`: add and remove entries of the toolbar's task menus at runtime. For entries that exist from the start, implement the `tools.menuItems` extension point instead (`static extensionPoints = ['tools.menuItems']` and `['tools.menuItems']() { return [{ element, section: 'annotation', order: 10 }] }`), which does not need `tools` as a dependency. The section key decides the menu (`SECTIONS` in `app/src/plugins/tools.js`, e.g. `inference`, `annotation`, `grobid`, `document`, `admin-system`) |
 | `'xmleditor'` | `getXmlTree()`, `showMergeView(xml)`, etc. |
 | `'unit-review'` | `getVariant()`, `getUnitPath()`, `findUnitElements(xmlDoc, unitPath)`, `getUnits()`, `setMarks(reviewer, marks)` |
 

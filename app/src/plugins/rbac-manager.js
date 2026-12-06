@@ -6,11 +6,11 @@
  */
 
 /**
+ * @import { ToolsMenuContribution } from './tools.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
  * @import { SlDialog } from '../ui.js'
  * @import { rbacManagerDialogPart } from '../templates/rbac-manager-dialog.types.js'
- * @import { ToolsPlugin } from './tools.js'
  */
 
 import { Plugin } from '../modules/plugin-base.js'
@@ -53,7 +53,27 @@ await registerTemplate('rbac-manager-menu-item', 'rbac-manager-menu-item.html')
 class RbacManagerPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'rbac-manager', deps: ['client', 'toolbar', 'tools', 'logger'] })
+    super(context, { name: 'rbac-manager', deps: ['client', 'toolbar', 'logger'] })
+  }
+
+  static extensionPoints = [ep.tools.menuItems];
+
+  /**
+   * Extension point handler for `ep.tools.menuItems`.
+   * Called by ToolsPlugin.start(), after all plugins are installed, to collect the "Manage Access & Projects" entry of the Admin menu (Users & access section).
+   * Delegates to {@link RbacManagerPlugin#getToolsMenuItems}.
+   * @returns {ToolsMenuContribution[]}
+   */
+  [ep.tools.menuItems]() {
+    return this.getToolsMenuItems()
+  }
+
+  /**
+   * The entries of this plugin in the task menus of the toolbar: the "Manage Access & Projects" entry of the Admin menu (Users & access section).
+   * @returns {ToolsMenuContribution[]}
+   */
+  getToolsMenuItems() {
+    return [{ element: this.#menuItem, section: 'admin-access', order: 10 }]
   }
 
   /** @type {SlDialog & rbacManagerDialogPart} */
@@ -94,12 +114,12 @@ class RbacManagerPlugin extends Plugin {
     this.#ui = this.createUi(createSingleFromTemplate('rbac-manager-dialog', document.body))
     this.#entityManagers = createEntityManagers(this.getDependency('client').apiClient)
     this.#setupDialogListeners()
+
+    this.#menuItem = createSingleFromTemplate('rbac-manager-menu-item')
+    this.#menuItem.addEventListener('click', () => this.#openDialog())
   }
 
   async start() {
-    this.#menuItem = createSingleFromTemplate('rbac-manager-menu-item')
-    this.getDependency('tools').addMenuItems([this.#menuItem], 'admin-access')
-    this.#menuItem.addEventListener('click', () => this.#openDialog())
     this.#menuItem.style.display = userIsAdmin(this.state.user) ? '' : 'none'
   }
 

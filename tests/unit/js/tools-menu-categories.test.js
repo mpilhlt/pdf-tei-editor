@@ -192,4 +192,28 @@ describe('Toolbar task menus: order within a section', () => {
       'System', 'Configuration Editor', 'Jobs', 'Show Logs', 'Inference endpoints',
     ]);
   });
+
+  it('adds the contributions of ep.tools.menuItems in start(), independent of the order of the plugins', async () => {
+    /** @param {Array<Array<{element: HTMLElement, section: string, order?: number}>>} results */
+    const run = async results => {
+      const tools = createTools();
+      tools.getDependency = () => ({ debug() {} });
+      Object.defineProperty(tools, 'context', { value: { invokePluginEndpoint: async () => results } });
+      await tools.start();
+      return [sequence(tools.getMenu('ai')), sequence(tools.getMenu('admin'))];
+    };
+    const contributions = () => [
+      [{ element: item('Find OCR errors'), section: 'ocr', order: 10 }],
+      [{ element: item('Correct OCR errors'), section: 'ocr', order: 20 }],
+      [{ element: item('Default Model'), section: 'inference', order: 0 }],
+      [{ element: item('Plugins'), section: 'admin-system', order: 20 }, { element: item('Config'), section: 'admin-system', order: 10 }],
+      null,
+    ];
+    const expected = [
+      ['Model', 'Default Model', '---', 'OCR', 'Find OCR errors', 'Correct OCR errors'],
+      ['System', 'Config', 'Plugins'],
+    ];
+    assert.deepStrictEqual(await run(contributions()), expected);
+    assert.deepStrictEqual(await run(contributions().reverse()), expected);
+  });
 });
