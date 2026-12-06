@@ -45,16 +45,16 @@ global.sessionStorage = (() => {
 // transitionend event that jsdom never fires) - stub it, following the
 // precedent in config-editor-masked-value.test.js.
 const notifyCalls = [];
-mock.module('../../../app/src/modules/sl-utils.js', {
+mock.module('../../../modules/sl-utils.js', {
   namedExports: {
     notify: (...args) => { notifyCalls.push(args); }
   }
 });
 
-const { default: PluginManager } = await import('../../../app/src/modules/plugin-manager.js');
-const { default: StateManager } = await import('../../../app/src/modules/state-manager.js');
-const { Application } = await import('../../../app/src/modules/application.js');
-const { InferenceSettingsPlugin } = await import('../../../app/src/plugins/inference-settings.js');
+const { default: PluginManager } = await import('../../../modules/plugin-manager.js');
+const { default: StateManager } = await import('../../../modules/state-manager.js');
+const { Application } = await import('../../../modules/application.js');
+const { InferenceSettingsPlugin } = await import('../../inference-settings.js');
 
 /** @returns {InstanceType<typeof InferenceSettingsPlugin>} */
 function makePlugin() {

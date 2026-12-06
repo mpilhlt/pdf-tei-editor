@@ -1,9 +1,11 @@
 /**
  * Checks that all test files in the project follow the suffix naming scheme
  * (see tests/lib/test-discovery.js and scripts/build/check-test-names.js).
- * @testCovers tests/
- * @testCovers app/src/plugins/
- * @testCovers fastapi_app/plugins/
+ * @testCovers tests/lib/test-discovery.js
+ * @testCovers tests/*test
+ * @testCovers tests/*spec
+ * @testCovers app/src/plugins/*tests/
+ * @testCovers fastapi_app/plugins/*tests/
  */
 
 import { test } from 'node:test';
