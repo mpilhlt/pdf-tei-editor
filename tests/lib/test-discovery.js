@@ -15,9 +15,9 @@
  * (`app/src/plugins/<name>/tests/`), the backend plugins (`fastapi_app/plugins/<name>/tests/`)
  * and the directories passed with `--plugin-tests`. A removed plugin folder contributes nothing.
  *
- * Transition: external plugin directories may still use the old names, in which a plain
- * `*.test.js` file is an API test under `tests/api/` and a manual test under
- * `tests/integration/`. Such files are classified accordingly, see {@link legacyKindOf}.
+ * A plain `*.test.js` file is a unit test wherever it is. The naming check
+ * (scripts/build/check-test-names.js) rejects plain `*.test.js` files below `tests/api/` or
+ * `tests/integration/`, which the old, directory-based scheme used for API and manual tests.
  *
  * Python tests keep their own locations (`tests/unit/`, `fastapi_app/plugins/<name>/tests/`).
  */
@@ -51,13 +51,11 @@ const SKIPPED_DIRS = new Set([
 const toPosix = path => path.replace(/\\/g, '/');
 
 /**
- * Old-style kind of a plain `*.test.js` file, from its directory: an API test below
- * `tests/api/`, a manual integration test below `tests/integration/`. Used during the
- * transition to the suffix scheme.
+ * The test directory a file is in: below `tests/api/` or `tests/integration/`.
  * @param {string} file
  * @returns {'api'|'integration'|null}
  */
-export function legacyKindOf(file) {
+export function testDirKindOf(file) {
   const parts = toPosix(file).split('/').slice(0, -1);
   for (let i = parts.length - 1; i > 0; i--) {
     if (parts[i - 1] !== 'tests') continue;
@@ -68,8 +66,7 @@ export function legacyKindOf(file) {
 }
 
 /**
- * The kind of a test file, from its name. Plain `*.test.js` files below `tests/api/` or
- * `tests/integration/` keep their old meaning (transition).
+ * The kind of a test file, from its name.
  * @param {string} file
  * @returns {TestKind|null} `null` if the file is not a test file
  */
@@ -78,26 +75,27 @@ export function classifyTestFile(file) {
   if (name.endsWith('.spec.js')) return 'e2e';
   if (name.endsWith('.api.test.js')) return 'api';
   if (name.endsWith('.integration.test.js')) return 'integration';
-  if (name.endsWith('.test.js')) return legacyKindOf(file) ?? 'unit';
+  if (name.endsWith('.test.js')) return 'unit';
   if (/^test_.*\.py$/.test(name)) return 'py';
   return null;
 }
 
 /**
  * Whether a file name breaks the naming scheme: a plain `*.test.js` file below `tests/api/`
- * or `tests/integration/` (old scheme), or an `*.api.test.js` file outside `tests/api/`.
+ * or `tests/integration/` (the old, directory-based scheme), or an `*.api.test.js` file outside
+ * `tests/api/`.
  * @param {string} file
  * @returns {string|null} The problem, or `null` if the name is fine
  */
 export function namingProblemOf(file) {
   const name = basename(file);
-  const legacy = legacyKindOf(file);
+  const dirKind = testDirKindOf(file);
   if (name.endsWith('.api.test.js')) {
-    return legacy === 'api' ? null : 'API tests must be located in a tests/api/ directory';
+    return dirKind === 'api' ? null : 'API tests must be located in a tests/api/ directory';
   }
   if (name.endsWith('.integration.test.js') || name.endsWith('.spec.js')) return null;
-  if (name.endsWith('.test.js') && legacy) {
-    return `rename to *.${legacy}.test.js`;
+  if (name.endsWith('.test.js') && dirKind) {
+    return `rename to *.${dirKind}.test.js`;
   }
   return null;
 }

@@ -4,7 +4,6 @@
  * Plugins keep tests that need a running server next to their code:
  *
  * - `<plugin>/tests/api/*.api.test.js` - API tests, run by tests/backend-test-runner.js
- *   (plain `*.test.js` is still accepted during the transition to the suffix scheme)
  * - `<plugin>/tests/e2e/*.spec.js`  - Playwright tests, run by tests/e2e-runner.js
  *
  * They are written as if they were located in `tests/api/v1/` resp. `tests/e2e/tests/`,
@@ -35,7 +34,7 @@ export const STAGED_PREFIX = 'plugin--';
 
 /** @type {Record<PluginTestKind, {subdir: string, suffix: string, target: string}>} */
 const KINDS = {
-  api: { subdir: 'api', suffix: '.test.js', target: 'tests/api/v1' },
+  api: { subdir: 'api', suffix: '.api.test.js', target: 'tests/api/v1' },
   e2e: { subdir: 'e2e', suffix: '.spec.js', target: 'tests/e2e/tests' },
 };
 

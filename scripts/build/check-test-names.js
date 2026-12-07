@@ -7,9 +7,6 @@
  *
  * Usage:
  *   node scripts/build/check-test-names.js [--plugin-tests <dir>]...
- *
- * Problems in the `--plugin-tests` directories are reported as warnings only, as long as
- * external plugins may still use the old names.
  */
 
 import { findNamingProblems, TEST_ROOTS } from '../../tests/lib/test-discovery.js';
@@ -21,9 +18,7 @@ for (let i = 0; i < args.length; i++) {
   if (args[i] === '--plugin-tests') extraDirs.push(args[++i]);
 }
 
-const errors = findNamingProblems(TEST_ROOTS);
-const warnings = findNamingProblems(extraDirs);
-for (const { file, problem } of warnings) console.warn(`warning: ${file}: ${problem}`);
+const errors = findNamingProblems([...TEST_ROOTS, ...extraDirs]);
 for (const { file, problem } of errors) console.error(`error: ${file}: ${problem}`);
 if (errors.length) {
   console.error(`\n${errors.length} test file name(s) break the naming scheme`);

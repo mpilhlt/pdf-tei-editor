@@ -9,7 +9,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import {
-  classifyTestFile, discoverAllTests, findNamingProblems, legacyKindOf, missingPlugins, namingProblemOf, parseRequiredPlugins,
+  classifyTestFile, discoverAllTests, findNamingProblems, missingPlugins, namingProblemOf, testDirKindOf, parseRequiredPlugins,
   partitionByRequiredPlugins, pluginExists, projectRoot,
 } from '../../lib/test-discovery.js';
 
@@ -45,22 +45,20 @@ describe('classifyTestFile', () => {
     ['tests/unit/fastapi/test_config.py', 'py'],
     ['tests/lib/test-discovery.js', null],
     ['tests/unit/fastapi/conftest.py', null],
-    // transition: old names in external plugin directories
-    ['pte-plugins/foo/tests/api/bar.test.js', 'api'],
-    ['pte-plugins/foo/tests/api/sub/bar.test.js', 'api'],
-    ['pte-plugins/foo/tests/integration/bar.test.js', 'integration'],
-    ['tests/api/v1/auth.test.js', 'api'],
+    // the old, directory-based names no longer count (the naming check rejects them)
+    ['pte-plugins/foo/tests/api/bar.test.js', 'unit'],
+    ['pte-plugins/foo/tests/integration/bar.test.js', 'unit'],
   ];
   for (const [file, kind] of cases) {
     test(`${file} -> ${kind}`, () => assert.strictEqual(classifyTestFile(/** @type {string} */ (file)), kind));
   }
 });
 
-describe('legacyKindOf', () => {
+describe('testDirKindOf', () => {
   test('only a tests/api/ or tests/integration/ ancestor counts', () => {
-    assert.strictEqual(legacyKindOf('foo/api/bar.test.js'), null);
-    assert.strictEqual(legacyKindOf('tests/apis/bar.test.js'), null);
-    assert.strictEqual(legacyKindOf('x/tests/integration/bar.test.js'), 'integration');
+    assert.strictEqual(testDirKindOf('foo/api/bar.test.js'), null);
+    assert.strictEqual(testDirKindOf('tests/apis/bar.test.js'), null);
+    assert.strictEqual(testDirKindOf('x/tests/integration/bar.test.js'), 'integration');
   });
 });
 
@@ -83,7 +81,6 @@ describe('discoverAllTests', () => {
   test('finds tests in extra directories by suffix and skips staged copies, fixtures and node_modules', () => {
     touch('ext/plugin_a/tests/a.test.js');
     touch('ext/plugin_a/tests/api/a.api.test.js');
-    touch('ext/plugin_a/tests/api/old.test.js');
     touch('ext/plugin_a/tests/e2e/a.spec.js');
     touch('ext/plugin_a/tests/x.integration.test.js');
     touch('ext/plugin_a/tests/plugin--copy.test.js');
@@ -93,7 +90,6 @@ describe('discoverAllTests', () => {
     const ext = rel => relative(projectRoot, join(tmp, rel)).replace(/\\/g, '/');
     assert.ok(result.unit.includes(ext('ext/plugin_a/tests/a.test.js')));
     assert.ok(result.api.includes(ext('ext/plugin_a/tests/api/a.api.test.js')));
-    assert.ok(result.api.includes(ext('ext/plugin_a/tests/api/old.test.js')));
     assert.ok(result.e2e.includes(ext('ext/plugin_a/tests/e2e/a.spec.js')));
     assert.ok(result.integration.includes(ext('ext/plugin_a/tests/x.integration.test.js')));
     const all = Object.values(result).flat();
