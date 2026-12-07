@@ -110,7 +110,7 @@ class ProgressPlugin extends Plugin {
 
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'progress', deps: ['sse'] })
+    super(context, { name: 'progress', deps: ['sse', 'client', 'logger'] })
   }
 
   async install(state) {

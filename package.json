@@ -16,7 +16,7 @@
         "ci": "uv sync && npm install",
         "build": "node scripts/build/build.js",
         "prepare": "husky && npm run generate",
-        "generate": "node scripts/build/build.js --steps=plugins,modules,importmap,highlight",
+        "generate": "node scripts/build/build.js --steps=plugins,boundaries,modules,importmap,highlight",
         "test": "npm run test:all:bail",
         "postinstall": "npm run build",
         "build:ui-types": "node scripts/build/generate-ui-types.js",
@@ -67,7 +67,8 @@
         "docs:serve": "python -m http.server -d docs/api 8080",
         "docs:clean": "rm -rf docs/api/frontend docs/api/backend docs/api/*.json",
         "git:branch:prune": "git fetch -p && git branch -vv | grep ': gone]' | awk '{print $1}' | xargs git branch -D",
-        "check:test-names": "node scripts/build/check-test-names.js"
+        "check:test-names": "node scripts/build/check-test-names.js",
+        "check:boundaries": "node scripts/build/check-plugin-boundaries.js"
     },
     "dependencies": {
         "@codemirror/autocomplete": "^6.20.4",
@@ -105,6 +106,8 @@
         "@semantic-release/git": "11.0.1",
         "@types/node": "^26.6.11",
         "@types/uuid": "^11.0.0",
+        "acorn": "^8.19.0",
+        "acorn-walk": "^8.3.5",
         "adm-zip": "^0.6.0",
         "comment-parser": "^1.4.11",
         "es-module-lexer": "^3.0.5",

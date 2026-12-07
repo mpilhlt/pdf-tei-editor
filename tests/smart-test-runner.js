@@ -9,6 +9,7 @@ import { logger } from './api/helpers/test-logger.js';
 import { isPluginTestFile, stagedPathOf } from './lib/plugin-tests.js';
 import { discoverAllTests } from './lib/test-discovery.js';
 import { buildImportGraph, importsOfFile } from './lib/import-graph.js';
+import { collectPluginDeps, DEP_KINDS } from '../scripts/build/lib/plugin-deps.js';
 
 /** @import { ImportGraph } from './lib/import-graph.js' */
 
@@ -116,6 +117,41 @@ class SmartTestRunner {
     }
 
     return affected;
+  }
+
+  /**
+   * Add the files of the dependent plugins of changed plugins: a change in plugin P selects the
+   * tests of every plugin and backend plugin extension that lists P in `deps`, `lazyDeps` or
+   * `optionalDeps` (read from the declarations, see scripts/build/lib/plugin-deps.js), because a
+   * dependent may break without importing P's files. A change in a plugin's directory
+   * (`app/src/plugins/<name>/`) counts as a change of the plugin. Not transitive.
+   * @param {string[]} changedFiles
+   * @returns {string[]} The changed files and the files of the dependents
+   */
+  addDependentPlugins(changedFiles) {
+    let pluginDeps;
+    try {
+      pluginDeps = collectPluginDeps({ extraDirs: this.options.pluginTestDirs });
+    } catch (error) {
+      logger.warn(`Cannot read the plugin dependencies: ${error instanceof Error ? error.message : String(error)}`);
+      return changedFiles;
+    }
+    const declarations = [...Object.values(pluginDeps.plugins), ...Object.values(pluginDeps.extensions)];
+    /** @type {Map<string, string>} */
+    const nameOfFile = new Map(declarations.map(d => [d.file, d.name]));
+    const result = new Set(changedFiles);
+    for (const changed of changedFiles) {
+      const dir = /^app\/src\/plugins\/([^/]+)\//.exec(changed)?.[1];
+      const name = nameOfFile.get(changed) ?? (dir && pluginDeps.plugins[dir] ? dir : null);
+      if (!name) continue;
+      for (const d of declarations) {
+        if (DEP_KINDS.some(kind => d[kind].includes(name)) && !result.has(d.file)) {
+          debugLog(`${d.file} depends on changed plugin '${name}'`);
+          result.add(d.file);
+        }
+      }
+    }
+    return [...result];
   }
 
   /**
@@ -544,7 +580,7 @@ class SmartTestRunner {
       return { tests: testFiles, analysisResult };
     }
 
-    const changedFiles = this.getChangedFiles(options.changedFiles);
+    let changedFiles = this.getChangedFiles(options.changedFiles);
     if (!options.tap && !options.namesOnly) logger.info('Changed files:', changedFiles.length > 0 ? changedFiles.join(', ') : 'none');
 
     const fullSuiteTrigger = changedFiles.find(f => FULL_SUITE_TRIGGERS.includes(f));
@@ -556,6 +592,13 @@ class SmartTestRunner {
 
     const analysisResult = await this.analyzeDependencies(options);
     debugLog('Analysis result:', JSON.stringify(analysisResult, null, 2));
+
+    // A change of a plugin also selects the tests of the plugins that depend on it
+    const directlyChanged = changedFiles;
+    changedFiles = this.addDependentPlugins(changedFiles);
+    if (changedFiles.length > directlyChanged.length && !options.tap && !options.namesOnly) {
+      logger.info('Dependent plugins:', changedFiles.filter(f => !directlyChanged.includes(f)).join(', '));
+    }
 
     // Build reverse dependency graph for transitive matching
     const reverseDeps = await this.buildReverseDependencyGraph();

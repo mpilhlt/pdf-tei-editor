@@ -33,7 +33,7 @@
  * @import { JobRun } from '../modules/job-client.js'
  * @import { JobResumeContribution } from './jobs.js'
  * @import { SlMenuItem } from '../ui.js'
- * @import { ToolsMenuContribution } from './tools.js'
+ * @import { ToolsMenuContribution } from '../modules/contributions.js'
  * @import { Finding } from '../modules/llm-findings.js'
  * @import { OcrCorrectionsRecord } from '../modules/tei-utils.js'
  * @import { MergeViewHideEventData } from '../modules/xmleditor.js'

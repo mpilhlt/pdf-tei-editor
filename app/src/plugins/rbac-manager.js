@@ -6,7 +6,7 @@
  */
 
 /**
- * @import { ToolsMenuContribution } from './tools.js'
+ * @import { ToolsMenuContribution } from '../modules/contributions.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
  * @import { SlDialog } from '../ui.js'
@@ -53,7 +53,7 @@ await registerTemplate('rbac-manager-menu-item', 'rbac-manager-menu-item.html')
 class RbacManagerPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'rbac-manager', deps: ['client', 'toolbar', 'logger'] })
+    super(context, { name: 'rbac-manager', deps: ['client', 'toolbar', 'logger'], lazyDeps: ['filedata'] })
   }
 
   static extensionPoints = [ep.tools.menuItems];

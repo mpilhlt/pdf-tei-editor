@@ -10,13 +10,8 @@
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
- * @import { SlSelect, SlButton, SlButtonGroup, SlDropdown, UIPart } from '../ui.js'
- * @import { documentActionsPart } from '../templates/document-action-buttons.types.js'
+ * @import { SlDropdown, UIPart } from '../ui.js'
  * @import { toolbarMenuPart } from '../templates/toolbar-menu-button.types.js'
- * @import { extractionActionsPart } from './extraction.js'
- * @import { fileDrawerTriggerPart } from './file-selection-drawer.js'
- * @import { toolsGroupPart } from '../templates/tools-button.types.js'
- * @import { adminGroupPart } from '../templates/admin-button.types.js'
  */
 
 /**
@@ -49,20 +44,11 @@ const MENU_SECTIONS = Object.freeze(['user', 'account', 'session'])
 await registerTemplate('toolbar-menu-button', 'toolbar-menu-button.html')
 
 /**
- * The main toolbar navigation properties.
- * This documents the structure created by various plugins that add controls to the toolbar.
+ * The parts of the main toolbar that the toolbar plugin creates itself. The controls that other
+ * plugins contribute (`toolbar.contentItems`) are typed and referenced in those plugins
+ * (plugin-local UI parts).
  * @typedef {object} toolbarPart
- * @property {SlSelect} collection - The selectbox for the collection filter (added by file-selection plugin)
- * @property {SlSelect} variant - The selectbox for the variant filter (added by file-selection plugin)
- * @property {SlSelect} pdf - The selectbox for the pdf document (added by file-selection plugin)
- * @property {SlSelect} xml - The selectbox for the xml document (added by file-selection plugin)
- * @property {SlSelect} diff - The selectbox for the xml-diff document (added by file-selection plugin)
- * @property {UIPart<SlButtonGroup, documentActionsPart>} documentActions - Document action buttons (added by document-actions plugin)
- * @property {UIPart<SlButtonGroup, extractionActionsPart>} extractionActions - Extraction action buttons (added by extraction plugin)
- * @property {UIPart<SlButtonGroup, toolsGroupPart>} toolsGroup - Task menus AI tools / Tools / Reports (added by tools plugin)
- * @property {UIPart<SlButtonGroup, adminGroupPart>} adminGroup - Administration menu (added by tools plugin)
- * @property {UIPart<import('../ui.js').SlDropdown, toolbarMenuPart>} toolbarMenu - Generic toolbar menu dropdown (added by toolbar plugin)
- * @property {UIPart<SlButton, fileDrawerTriggerPart>} fileDrawerTrigger - File drawer trigger button (added by file-selection-drawer plugin)
+ * @property {UIPart<SlDropdown, toolbarMenuPart>} toolbarMenu - The user menu dropdown
  */
 
 class ToolbarPlugin extends Plugin {

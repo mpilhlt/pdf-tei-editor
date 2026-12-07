@@ -19,6 +19,9 @@ import { testLog } from '../modules/test-log.js'
 import { notify } from '../modules/sl-utils.js'
 import { describeLlmCorrections } from '../modules/ocr-llm-corrections.js'
 import { JobCancelledError, JobFailedError } from '../modules/job-client.js'
+import { OcrCancelledError } from '../modules/ocr-errors.js'
+
+export { OcrCancelledError }
 
 await registerTemplate('ocr-dialog', 'ocr-dialog.html')
 
@@ -32,17 +35,6 @@ export const CORRECTION_MENU_PATH = 'AI tools > OCR > Correct OCR errors in PDF 
  * @property {Record<string, OcrOptionValue>} options - Engine parameters
  * @property {boolean} [llmCorrection] - Correct OCR errors with the default language model after recognition
  */
-
-/**
- * Thrown by {@link OcrPlugin#recognize} when the run was cancelled before its result was stored:
- * the PDF is unchanged
- */
-export class OcrCancelledError extends Error {
-  constructor() {
-    super('Text recognition was cancelled.')
-    this.name = 'OcrCancelledError'
-  }
-}
 
 /**
  * Options of {@link OcrPlugin#recognize}

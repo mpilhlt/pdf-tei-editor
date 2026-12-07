@@ -11,7 +11,7 @@
 
 // plugins
 import plugins from './plugins.js'
-import { logLevel } from './plugins/logger.js'
+import { logLevel } from './modules/log-level.js'
 import initialState from './state.js'
 
 // core application orchestration classes

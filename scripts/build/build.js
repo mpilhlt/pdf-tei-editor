@@ -9,7 +9,8 @@
  *   node scripts/build/build.js --skip=step1,step2   # Skip specific steps
  *
  * Available steps:
- *   - plugins: Generate plugin-registry.js and validate plugins.js
+ *   - plugins: Generate plugin-registry.js and plugin-deps.json, validate plugins.js
+ *   - boundaries: Check the plugin isolation contract (scripts/build/check-plugin-boundaries.js)
  *   - modules: Generate module-registry.js from @registerModule-tagged sources
  *   - importmap: Update the importmap
  *   - icons: Compile the app icons
@@ -39,7 +40,7 @@ function runCommand(command, description) {
 
 // Parse command line arguments
 const args = process.argv.slice(2);
-let stepsToRun = new Set(['plugins', 'modules', 'importmap', 'icons', 'templates', 'version', 'pdfjs', 'highlight', 'bundle']);
+let stepsToRun = new Set(['plugins', 'boundaries', 'modules', 'importmap', 'icons', 'templates', 'version', 'pdfjs', 'highlight', 'bundle']);
 let stepsToSkip = new Set();
 
 args.forEach(arg => {
@@ -64,6 +65,7 @@ if (stepsToSkip.size > 0) {
 /** @type {Record<string, () => void>} */
 const buildSteps = {
   plugins: () => runCommand('node scripts/build/generate-plugins.js', 'Generating plugin registry'),
+  boundaries: () => runCommand('node scripts/build/check-plugin-boundaries.js --quiet', 'Checking plugin boundaries'),
   modules: () => runCommand('node scripts/build/generate-modules.js', 'Generating module registry'),
   importmap: () => runCommand('node scripts/build/generate-importmap.js', 'Updating the importmap'),
   icons: () => runCommand('uv run python scripts/build/compile-sl-icons.py', 'Compiling the app icons'),
@@ -81,7 +83,7 @@ const buildSteps = {
 };
 
 // Execute selected steps in order
-const stepOrder = ['plugins', 'modules', 'importmap', 'icons', 'templates', 'version', 'pdfjs', 'highlight', 'bundle'];
+const stepOrder = ['plugins', 'boundaries', 'modules', 'importmap', 'icons', 'templates', 'version', 'pdfjs', 'highlight', 'bundle'];
 stepOrder.forEach(step => {
   if (stepsToRun.has(step) && buildSteps[step]) {
     buildSteps[step]();

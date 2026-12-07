@@ -48,7 +48,7 @@ class FileSelectionDrawerPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'file-selection-drawer',
-      deps: ['logger', 'dialog', 'client', 'filedata', 'move-files', 'config']
+      deps: ['logger', 'dialog', 'client', 'filedata', 'move-files', 'config'], lazyDeps: ['services']
     });
   }
 

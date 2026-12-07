@@ -555,6 +555,8 @@ The `smart-test-runner.js` automatically uses the correct approach:
 
 It selects a test when a changed file is the test itself, a file named by one of its `@testCovers` annotations, or a file the test imports, directly or indirectly. The import graph (`tests/lib/import-graph.js`) covers `app/src`, `tests/` and the JavaScript of the backend plugins, and resolves `#` aliases, so a change to a shared helper selects every test that uses it. `@testCovers` targets are exact file paths, directories (trailing `/`), prefixes (trailing `-`) or patterns with `*` (any characters, including `/`).
 
+A change of a frontend plugin (its file, or a file in `app/src/plugins/<name>/`) also counts as a change of every plugin and backend plugin extension that lists it in `deps`, `lazyDeps` or `optionalDeps`, so their tests are selected too: a dependent can break without importing the plugin's files. The declarations come from `scripts/build/lib/plugin-deps.js` (see [Plugin Isolation](../development/plugin-isolation.md)).
+
 ## Writing Tests
 
 ### Always Add Coverage Annotations

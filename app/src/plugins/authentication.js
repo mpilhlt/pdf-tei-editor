@@ -17,14 +17,7 @@ import { SessionActivityTracker } from '../modules/session-activity-tracker.js';
 import { setAppReady } from '../modules/test-log.js';
 
 /**
- * @typedef {Object} UserData 
- * @property {string} username
- * @property {string} fullname
- * @property {string[]} roles
- */
-
-/**
- * @typedef { UserData & {sessionId: string} } AuthenticationData
+ * @import { UserData, AuthenticationData } from '../modules/user-data.js'
  */
 
 // Register templates
@@ -41,7 +34,7 @@ class AuthenticationPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'authentication',
-      deps: ['client', 'config', 'filedata', 'sse']
+      deps: ['client', 'config', 'filedata', 'sse', 'logger']
     });
     /** @type {SessionActivityTracker|null} */
     this.activityTracker = null;

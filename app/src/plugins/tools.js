@@ -25,6 +25,7 @@
  * @import { SlDropdown, SlMenu, SlMenuItem, SlTooltip } from '../ui.js'
  * @import { toolsGroupPart } from '../templates/tools-button.types.js'
  * @import { adminGroupPart } from '../templates/admin-button.types.js'
+ * @import { ToolsMenuContribution, ToolsMenuId } from '../modules/contributions.js'
  */
 
 import { Plugin } from '../modules/plugin-base.js'
@@ -35,10 +36,6 @@ import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system
 await registerTemplate('tools-button', 'tools-button.html')
 await registerTemplate('admin-button', 'admin-button.html')
 
-/**
- * Id of a task menu
- * @typedef {'ai'|'tools'|'reports'|'admin'} ToolsMenuId
- */
 
 /** @type {ToolsMenuId[]} */
 export const MENU_IDS = ['ai', 'tools', 'reports', 'admin']
@@ -85,15 +82,6 @@ export const SECTION_ALIASES = {
  *   uses 100, so that endpoints of backend plugins follow the entries of frontend plugins.
  */
 
-/**
- * A contribution to the task menus (`ep.tools.menuItems`)
- * @typedef {object} ToolsMenuContribution
- * @property {HTMLElement} element - The menu item
- * @property {string} section - Section key, see {@link SECTIONS}
- * @property {number} [order=0] - Position within the section, ascending; ties are broken by the item's `name`
- * @property {ToolsMenuId} [menu] - Menu of a section that is not in {@link SECTIONS}
- * @property {string} [label] - Label of a section that is not in {@link SECTIONS}
- */
 
 /**
  * @typedef {object} SectionGroup

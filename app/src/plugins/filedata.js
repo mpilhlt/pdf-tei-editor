@@ -6,7 +6,7 @@
  */
 
 /**
- * @import { ToolsMenuContribution } from './tools.js'
+ * @import { ToolsMenuContribution } from '../modules/contributions.js'
  * @import { ApplicationState } from '../state.js'
  * @import { StatusText } from '../modules/panels/widgets/status-text.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
@@ -98,7 +98,7 @@ class FiledataPlugin extends Plugin {
       name: 'filedata',
       // config: its `authenticated` handler loads the full configuration before the file list
       // is loaded, so that the handlers of the file data change read the full configuration
-      deps: ['logger', 'client', 'config', 'dialog', 'xmleditor', 'toolbar']
+      deps: ['logger', 'client', 'config', 'dialog', 'xmleditor', 'toolbar'], lazyDeps: ['sse']
     });
 
     /** @type {StatusText | null} */

@@ -16,7 +16,7 @@ class TeiValidationPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'tei-validation',
-      deps: ['xmleditor', 'client']
+      deps: ['xmleditor', 'client', 'logger']
     });
   }
 

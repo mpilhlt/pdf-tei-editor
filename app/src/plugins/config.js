@@ -16,7 +16,7 @@ class ConfigPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'config',
-      deps: ['client']
+      deps: ['client', 'logger']
     });
     /** @type {Object<string, any>|undefined} */
     this._configMap = undefined;

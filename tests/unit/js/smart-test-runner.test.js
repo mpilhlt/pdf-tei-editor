@@ -13,6 +13,7 @@ import { writeFileSync, readFileSync, existsSync, unlinkSync } from 'fs';
 import { join, basename } from 'path';
 import SmartTestRunner from '../../smart-test-runner.js';
 import { classifyTestFile } from '../../lib/test-discovery.js';
+import { collectPluginDeps } from '../../../scripts/build/lib/plugin-deps.js';
 
 const projectRoot = process.cwd();
 
@@ -918,4 +919,37 @@ class TestExample(unittest.TestCase):
     }
   });
 
+});
+
+describe('Dependent plugins', () => {
+  test('a changed plugin adds the plugins that depend on it', () => {
+    const runner = new SmartTestRunner();
+    const result = runner.addDependentPlugins(['app/src/plugins/xmleditor.js']);
+    assert.ok(result.includes('app/src/plugins/xmleditor.js'));
+    // filedata lists xmleditor in deps
+    assert.ok(result.includes('app/src/plugins/filedata.js'), result.join(', '));
+  });
+
+  // An extension that depends on a frontend plugin; none in the CI shards without backend plugins
+  const pluginDeps = collectPluginDeps();
+  const extension = Object.values(pluginDeps.extensions).find(e => e.deps.some(dep => dep in pluginDeps.plugins));
+  test('a changed plugin adds the extensions that depend on it', { skip: !extension && 'no extension depends on a plugin' }, () => {
+    const { file, deps } = /** @type {NonNullable<typeof extension>} */ (extension);
+    const dependency = /** @type {string} */ (deps.find(dep => dep in pluginDeps.plugins));
+    const runner = new SmartTestRunner();
+    const result = runner.addDependentPlugins([pluginDeps.plugins[dependency].file]);
+    assert.ok(result.includes(file), result.join(', '));
+  });
+
+  test('a file in a plugin directory counts as a change of the plugin', () => {
+    const runner = new SmartTestRunner();
+    const result = runner.addDependentPlugins(['app/src/plugins/xmleditor/tests/some.test.js']);
+    // filedata lists xmleditor in deps
+    assert.ok(result.includes('app/src/plugins/filedata.js'), result.join(', '));
+  });
+
+  test('other files are kept as they are', () => {
+    const runner = new SmartTestRunner();
+    assert.deepStrictEqual(runner.addDependentPlugins(['app/src/modules/utils.js', 'README.md']), ['app/src/modules/utils.js', 'README.md']);
+  });
 });

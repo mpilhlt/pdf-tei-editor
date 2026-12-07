@@ -10,11 +10,8 @@
  * @import { UIPart, SlDropdown, SlMenu, SlMenuItem } from '../ui.js'
  * @import { StatusBar } from '../modules/panels/status-bar.js'
  * @import { ToolBar } from '../modules/panels/tool-bar.js'
- * @import { xslViewerOverlayPart } from './xsl-viewer.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { EditorTheme } from '../modules/codemirror/editor-themes.js'
- * @import { xpathNavigationStatusbarPart } from './xpath-navigation.js'
- * @import { mergeViewToolbarPart } from './merge-view.js'
  */
 
 import ui, { updateUi } from '../ui.js'
@@ -26,7 +23,6 @@ import { undoDepth, redoDepth } from '@codemirror/commands'
 import { undoIgnoringCommandReadOnly, redoIgnoringCommandReadOnly } from '../modules/codemirror/command-read-only.js'
 import { detectXmlIndentation } from '../modules/codemirror/codemirror-utils.js'
 import { getFileDataById } from '../modules/file-data-utils.js'
-import FiledataPlugin from './filedata.js'
 import { isGoldFile, standOffContributions, userHasRole, userIsAnnotatorOnly } from '../modules/acl-utils.js'
 import { registerTemplate, createFromTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { THEMES, getTheme } from '../modules/codemirror/editor-themes.js'
@@ -71,42 +67,28 @@ await registerTemplate('xmleditor-theme-button', 'xmleditor-theme-button.html')
  */
 
 /**
- * Fused header button group in the XML editor toolbar
- * @typedef {HTMLElement & object} headerGroupPart
- * @property {StatusToggleButton} headerFoldToggle - TEI header visibility toggle (managed by tei-tools plugin)
+ * Container of the fused header buttons in the XML editor toolbar, which other plugins fill
+ * (`insertByOrder`); their widgets are not part of this typedef (plugin-local UI parts)
+ * @typedef {HTMLElement} headerGroupPart
  */
 
 /**
- * XML editor toolbar navigation properties. The merge view widgets in the left section are added by
- * the merge-view plugin (see {@link mergeViewToolbarPart}).
- * @typedef {mergeViewToolbarPart & xmlEditorToolbarPartOwn} xmlEditorToolbarPart
- */
-
-/**
- * The toolbar widgets of the XML editor plugin itself and of plugins that add them without a typedef of their own
- * @typedef {object} xmlEditorToolbarPartOwn
+ * The XML editor toolbar widgets of the XML editor plugin itself. Widgets that other plugins add
+ * are typed and referenced in those plugins (plugin-local UI parts).
+ * @typedef {object} xmlEditorToolbarPart
  * @property {StatusToggleButton} wrapToggle - Line wrapping toggle
  * @property {headerGroupPart} headerGroup - Container for the fused header toggle/edit buttons
  * @property {StatusButton} validateBtn - Validate XML button
  * @property {StatusButton} undoBtn - Undo button
  * @property {StatusButton} redoBtn - Redo button
- * @property {SlDropdown} xslViewerDropdown - XSL viewer dropdown (added by xsl-viewer plugin)
- * @property {StatusButton} xslViewerBtn - XSL viewer button (added by xsl-viewer plugin)
- * @property {SlMenu} xslViewerMenu - XSL viewer menu (added by xsl-viewer plugin)
  * @property {StatusButton} uploadBtn - Upload document button
  * @property {StatusButton} downloadBtn - Download document button
- * @property {StatusButton} revisionHistoryBtn - Revision history button (added by tei-tools plugin)
  */
 
 /**
- * XML editor statusbar navigation properties. The node navigation widgets in the center are added by
- * the xpath-navigation plugin (see {@link xpathNavigationStatusbarPart}).
- * @typedef {xpathNavigationStatusbarPart & xmlEditorStatusbarPartOwn} xmlEditorStatusbarPart
- */
-
-/**
- * The statusbar widgets of the XML editor plugin itself
- * @typedef {object} xmlEditorStatusbarPartOwn
+ * The statusbar widgets of the XML editor plugin itself. Widgets that other plugins add (e.g. the
+ * node navigation of the xpath-navigation plugin) are typed in those plugins.
+ * @typedef {object} xmlEditorStatusbarPart
  * @property {StatusText} indentationStatusWidget - The indentation status widget
  * @property {StatusText} cursorPositionWidget - The cursor position widget
  * @property {SlDropdown} themeDropdown - Editor theme picker dropdown
@@ -114,13 +96,11 @@ await registerTemplate('xmleditor-theme-button', 'xmleditor-theme-button.html')
  */
 
 /**
- * XML editor navigation properties
- * TODO This has become very complex and needs to be refactored into separate components
+ * The XML editor panel with the widgets of this plugin
  * @typedef {object} xmlEditorPart
  * @property {UIPart<StatusBar, xmlEditorHeaderbarPart>} headerbar - The XML editor headerbar
  * @property {UIPart<ToolBar, xmlEditorToolbarPart>} toolbar - The XML editor toolbar
  * @property {UIPart<StatusBar, xmlEditorStatusbarPart>} statusbar - The XML editor statusbar
- * @property {UIPart<HTMLDivElement, xslViewerOverlayPart>} xslViewerOverlay - XSL transformation overlay (added by xsl-viewer plugin)
  */
 
 /**
@@ -168,7 +148,9 @@ class XmlEditorPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'xmleditor',
-      deps: ['logger', 'client', 'sse']
+      deps: ['logger', 'client', 'sse'],
+      // filedata lists xmleditor in deps, so deps would be a cycle; used only in handlers
+      lazyDeps: ['filedata', 'file-selection', 'services', 'tei-validation']
     });
     this.#xmlEditor = new NavXmlEditor('codemirror-container');
     this.#draftStore = new XmlEditorDraftStore({ logger: console });
@@ -292,9 +274,10 @@ class XmlEditorPlugin extends Plugin {
     this.#logger.debug(`Installing plugin "${this.name}"`);
 
     // Capture panel references (panels are pre-existing DOM elements)
-    this.#headerbar = ui.xmlEditor.headerbar;
-    this.#toolbar = ui.xmlEditor.toolbar;
-    this.#statusbar = ui.xmlEditor.statusbar;
+    // the panel's bars are core containers; their widgets of this plugin are typed locally
+    this.#headerbar = /** @type {UIPart<StatusBar, xmlEditorHeaderbarPart>} */ (ui.xmlEditor.headerbar);
+    this.#toolbar = /** @type {UIPart<ToolBar, xmlEditorToolbarPart>} */ (ui.xmlEditor.toolbar);
+    this.#statusbar = /** @type {UIPart<StatusBar, xmlEditorStatusbarPart>} */ (ui.xmlEditor.statusbar);
     this.#xmlEditorEl = ui.xmlEditor;
 
     // Create headerbar widgets from templates and add to headerbar
@@ -1151,7 +1134,7 @@ class XmlEditorPlugin extends Plugin {
     this.#saveInFlight = new Promise(resolve => { endSave = resolve; });
     try {
       this.#hashBeingSaved = fileHash;
-      const filedata = FiledataPlugin.getInstance();
+      const filedata = this.getDependency('filedata');
       const result = await filedata.saveXml(fileHash);
       if (!result || typeof result != 'object' || !result.status) {
         this.#logger.warn('Invalid result from filedata.saveXml: ' + result);
@@ -1415,7 +1398,7 @@ class XmlEditorPlugin extends Plugin {
         prettyPrintXmlDom(xmlDoc, 'teiHeader');
         await this.#xmlEditor.updateEditorFromXmlTree();
         this.#xmlEditor.markAsClean();
-        const filedata = FiledataPlugin.getInstance();
+        const filedata = this.getDependency('filedata');
         await filedata.saveXml(this.state.xml);
       }
 

@@ -116,6 +116,30 @@ export function groupBySection(sorted, defaultSection = '') {
   return groups;
 }
 
+/**
+ * Id of a task menu of the toolbar
+ * @typedef {'ai'|'tools'|'reports'|'admin'} ToolsMenuId
+ */
+
+/**
+ * A contribution to the task menus (`ep.tools.menuItems`), see app/src/plugins/tools.js
+ * @typedef {object} ToolsMenuContribution
+ * @property {HTMLElement} element - The menu item
+ * @property {string} section - Section key, see `SECTIONS` in tools.js
+ * @property {number} [order=0] - Position within the section, ascending; ties are broken by the item's `name`
+ * @property {ToolsMenuId} [menu] - Menu of a section that tools.js does not list
+ * @property {string} [label] - Label of a section that tools.js does not list
+ */
+
+/**
+ * A help topic contributed through `ep.help.topics`, see app/src/plugins/help.js
+ * @typedef {object} HelpTopicContribution
+ * @property {string} label - Topic display name
+ * @property {string} icon - Shoelace icon name
+ * @property {() => void} callback - Handler when the topic is selected
+ * @property {number} [order=0] - Position in the menu, ascending
+ */
+
 /** @type {Set<string>} */
 const warned = new Set();
 

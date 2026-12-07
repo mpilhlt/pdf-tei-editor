@@ -5,6 +5,7 @@
 
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { HelpTopicContribution } from '../modules/contributions.js'
  * @import { helpWidgetPart } from '../templates/help-widget.types.js'
  */
 
@@ -21,14 +22,6 @@ import ep from '../extension-points.js';
  * @property {number} order - Position in the menu, ascending
  */
 
-/**
- * A help topic contributed through `ep.help.topics`
- * @typedef {object} HelpTopicContribution
- * @property {string} label - Topic display name
- * @property {string} icon - Shoelace icon name
- * @property {() => void} callback - Handler when the topic is selected
- * @property {number} [order=0] - Position in the menu, ascending
- */
 
 // Register template at module level
 await registerTemplate('help-widget', 'help-widget.html');

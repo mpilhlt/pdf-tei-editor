@@ -6,7 +6,7 @@
 /**
  * @import { ApplicationState } from '../state.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { UserData } from './authentication.js'
+ * @import { UserData } from '../modules/user-data.js'
  * @import { SlDialog } from '../ui.js'
  * @import { accessTokensDialogPart } from '../templates/access-tokens-dialog.types.js'
  * @import { AccessTokenInfo, EligibleUser } from '../modules/api-client-v1.js'

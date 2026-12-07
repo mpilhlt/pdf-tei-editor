@@ -36,7 +36,7 @@ import { whitespaceKeys } from '../modules/codemirror/whitespace-keys.js'
 
 class XmlAnnotationPlugin extends Plugin {
   constructor(context) {
-    super(context, { name: 'xml-annotation', deps: ['xmleditor', 'extraction', 'logger'] })
+    super(context, { name: 'xml-annotation', deps: ['xmleditor', 'extraction', 'logger', 'client'] })
   }
 
   get #logger()    { return this.getDependency('logger') }

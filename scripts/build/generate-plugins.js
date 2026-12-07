@@ -9,6 +9,9 @@
  *
  * Generates:
  *   - app/src/plugin-registry.js  — re-exports for class-based plugins + JSDoc @typedef for getDependency() typing
+ *   - app/src/plugin-deps.json    — the dependency declarations (`deps`, `lazyDeps`, `optionalDeps`) of all
+ *     plugins and backend plugin extensions, their dependents and the removable plugins
+ *     (scripts/build/lib/plugin-deps.js). Fails if a declaration is not a literal.
  *
  * Also validates that every discovered plugin file is imported in app/src/plugins.js
  * and warns about any missing entries.
@@ -17,12 +20,14 @@
 import { readFileSync, readdirSync, writeFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { collectPluginDeps } from './lib/plugin-deps.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.join(__dirname, '..', '..');
 const pluginsDir = path.join(projectRoot, 'app', 'src', 'plugins');
 const pluginsJsPath = path.join(projectRoot, 'app', 'src', 'plugins.js');
 const registryPath = path.join(projectRoot, 'app', 'src', 'plugin-registry.js');
+const depsPath = path.join(projectRoot, 'app', 'src', 'plugin-deps.json');
 
 /**
  * Detect plugin info from a plugin file's source text.
@@ -122,6 +127,17 @@ const lines = [
 
 writeFileSync(registryPath, lines.join('\n'), 'utf-8');
 console.log(`Generated ${path.relative(projectRoot, registryPath)} (${discovered.length} plugins, ${reexportLines.length} re-exports)`);
+
+// Generate plugin-deps.json
+let pluginDeps;
+try {
+  pluginDeps = collectPluginDeps({ root: projectRoot });
+} catch (error) {
+  console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
+writeFileSync(depsPath, JSON.stringify(pluginDeps, null, 2) + '\n', 'utf-8');
+console.log(`Generated ${path.relative(projectRoot, depsPath)} (${Object.keys(pluginDeps.plugins).length} plugins, ${Object.keys(pluginDeps.extensions).length} extensions, ${pluginDeps.removable.length} removable)`);
 
 // Validate that all discovered plugins appear in either plugins.js (object-based) or plugin-registry.js (class-based re-exports)
 const pluginsJs = readFileSync(pluginsJsPath, 'utf-8');
