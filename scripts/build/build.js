@@ -14,7 +14,7 @@
  *
  * Available steps:
  *   - clean: Delete app/dist/ and app/src/generated/ (build only)
- *   - plugins: Generate generated/plugin-registry.js and generated/plugin-deps.json, validate plugins.js
+ *   - plugins: Generate generated/plugins.js (the plugin list), generated/plugin-registry.js and generated/plugin-deps.json
  *   - boundaries: Check the plugin isolation contract (scripts/build/check-plugin-boundaries.js)
  *   - modules: Generate generated/module-registry.js from @registerModule-tagged sources
  *   - importmap: Generate generated/importmap.json

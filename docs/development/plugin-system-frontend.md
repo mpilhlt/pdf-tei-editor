@@ -445,34 +445,27 @@ await app.pluginManager.invoke('validation.validate', {
 
 ### Registration Flow
 
-Plugins are collected in `app/src/plugins.js`, which is the central registry:
+`npm run generate` (also run by `npm install`, `npm run start:dev` and `npm run build`) writes the plugin list `app/src/generated/plugins.js` from the plugin folders (`scripts/build/generate-plugins.js`). `app.js` registers it:
 
 ```javascript
-// app/src/plugins.js
-
-// Class-based plugins — imported from generated/plugin-registry.js (auto-generated)
-import { MyPlugin } from './generated/plugin-registry.js';
-
-// Object-based plugins — imported directly
-import myObjectPlugin from './plugins/my-object-plugin/plugin.js';
+// app/src/generated/plugins.js (generated, not under version control)
+import { AccessControlPlugin, /* ... */ XslViewerPlugin } from './plugin-registry.js'
 
 const plugins = [
-  MyPlugin,          // Plugin class — instantiated automatically
-  myObjectPlugin,    // Plugin object — used as-is
-  // ...
-];
+  AccessControlPlugin,
+  // ... all plugins, sorted by name
+  XslViewerPlugin,
+]
 
-export default plugins;
-
-// Export singleton APIs for cross-plugin access
-export const myPlugin = MyPlugin.getInstance();
+export default plugins
 ```
 
-To add a new class-based plugin:
+The list is sorted by name; its order does not matter, because plugins start in dependency order and shared containers place contributions by `section` and `order`. A plugin class with `static autoRegister = false` is left out (experimental or test-only plugins). Object-based plugins are listed by their `plugin` export.
+
+To add a new plugin:
 
 1. Create `app/src/plugins/my-plugin/plugin.js` with the class; its templates and tests go into the same folder (see [plugin-development.md](../code-assistant/plugin-development.md#creating-new-plugin-classes))
-2. Run `npm run generate` to add it to `generated/plugin-registry.js` (generated, not under version control; `npm install` and `npm run start:dev` also generate it)
-3. Import from `./generated/plugin-registry.js` and add to the `plugins` array in `plugins.js`
+2. Run `npm run generate` if the dev server is running
 
 ### Loading Process
 
@@ -634,17 +627,14 @@ To convert an object-based plugin to a Plugin class:
    }
    ```
 
-6. **Export class and update registration**
+6. **Export the class**
 
    ```javascript
    // plugins/my-plugin/plugin.js
    export default MyPlugin;
-
-   // Run build step, then update plugins.js:
-   import { MyPlugin } from './generated/plugin-registry.js';
-   const plugins = [MyPlugin, ...];
-   export const myPlugin = MyPlugin.getInstance();
    ```
+
+   `npm run generate` adds it to the generated plugin list.
 
 ## Related Documentation
 

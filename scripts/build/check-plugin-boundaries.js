@@ -8,8 +8,8 @@
  *
  * 1. No runtime import across plugins.
  * 2. Modules and core files never import plugins at runtime, directly or through the plugin
- *    registry. Only `plugins.js` imports plugin files; only `app.js` and `plugins.js` import the
- *    registry at runtime.
+ *    registry. Only the generated plugin list (`generated/plugins.js`) imports the registry at
+ *    runtime.
  * 3. Type imports (`@import`, `import()` in JSDoc) from another plugin, or from a template that
  *    another plugin registers, only with a declared dependency on it. Core files and modules
  *    import no types from plugins or plugin templates. The registry may be imported for types.
@@ -347,15 +347,15 @@ export async function checkBoundaries({ extraDirs = [] } = {}) {
         else sharedModules.add(target);
       }
       if (target === registryFile) {
-        if (file !== 'app/src/app.js' && file !== 'app/src/plugins.js') {
-          violations.push({ rule: plugin ? 1 : 2, file, message: 'imports the plugin registry at runtime (only app.js and plugins.js may, for registration)' });
+        if (file !== 'app/src/generated/plugins.js') {
+          violations.push({ rule: plugin ? 1 : 2, file, message: 'imports the plugin registry at runtime (only the generated plugin list may, for registration)' });
         }
         continue;
       }
       if (!targetPlugin) continue;
       if (plugin && targetPlugin !== plugin) {
         violations.push({ rule: 1, file, message: `imports plugin '${targetPlugin}' (${target}) at runtime; use getDependency(), state or an extension point` });
-      } else if (!plugin && file !== 'app/src/plugins.js') {
+      } else if (!plugin && file !== 'app/src/generated/plugins.js') {
         violations.push({ rule: 2, file, message: `imports plugin '${targetPlugin}' (${target}) at runtime` });
       }
     }

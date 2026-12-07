@@ -203,7 +203,8 @@ send_notification(
 The progress plugin is automatically installed and listens for SSE events. You typically don't need to interact with it directly, but the API is available:
 
 ```javascript
-import { progress } from '../plugins.js'
+// in a plugin that declares 'progress' in deps or lazyDeps
+const progress = this.getDependency('progress')
 
 // Show a progress widget programmatically
 progress.show('my-progress-id', {

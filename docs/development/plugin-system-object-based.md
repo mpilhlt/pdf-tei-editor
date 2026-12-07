@@ -235,17 +235,7 @@ export { api, plugin };
 export default plugin;
 ```
 
-Registration in `app/src/plugins.js`:
-
-```javascript
-import myPlugin from './plugins/my-plugin.js';
-
-const plugins = [
-  // ...
-  myPlugin,
-  // ...
-];
-```
+Registration is automatic: the build adds a plugin folder whose `plugin.js` exports `plugin` (`export const plugin = { name: 'my-plugin', ... }`) to the generated plugin list `app/src/generated/plugins.js`.
 
 ## Choosing Between Object-Based and Class-Based
 

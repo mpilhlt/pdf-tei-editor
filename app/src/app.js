@@ -10,7 +10,7 @@
 /** @import { ApplicationState } from './state.js' */
 
 // plugins
-import plugins from './plugins.js'
+import plugins from './generated/plugins.js'
 import { logLevel } from './modules/log-level.js'
 import initialState from './state.js'
 
