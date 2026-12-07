@@ -4,7 +4,7 @@ Admin-configurable include/exclude filter for LLM models.
 Not owned by any single provider plugin - it applies uniformly across every
 registered provider (see registry.py), filtered against the same
 "<Provider label>/<Model label>" string the frontend's default-model picker
-shows (app/src/plugins/inference-settings.js), letting an admin block
+shows (app/src/plugins/inference-settings/plugin.js), letting an admin block
 expensive/premium models or restrict usage to e.g. only "flash" models
 without needing to know each provider's internal model ids. It protects the
 operator's shared API keys and is therefore not applied to providers running

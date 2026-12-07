@@ -47,7 +47,9 @@ import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
 import { navigateAndLogin } from '#e2e-helpers/login-helper.js';
 ```
 
-The code under test is imported with a short relative path (`../../inference-settings.js`).
+The code under test is imported with a short relative path (`../plugin.js` from `tests/`, `../../plugin.js` from `tests/e2e/`).
+
+**Which tests go where.** A test of one frontend plugin goes into `app/src/plugins/<name>/tests/` (unit) or `tests/e2e/` below it (Playwright), with helpers only its specs use in `tests/e2e/helpers/`. A test of plugin `A` together with plugins that `A` depends on belongs to `A`. Tests of modules and core code, and tests that need several plugins without a dependency between them, stay in `tests/` (the latter with `@requiresPlugins`). The boundary check (rule 4 in [plugin-isolation.md](../development/plugin-isolation.md#the-isolation-contract)) fails on a test outside a plugin folder that imports a plugin without `@requiresPlugins`.
 
 **`@requiresPlugins`.** A test that needs plugins it does not belong to lists them in a JSDoc comment (JS) or the module docstring (Python): `@requiresPlugins bookmarks, dashboard`. The runners skip the test, and report it as skipped, when one of the plugins does not exist (`app/src/plugins/<name>.js`, `app/src/plugins/<name>/plugin.js`, `fastapi_app/plugins/<name>/plugin.py` or a plugin in a `--plugin-tests` directory).
 
@@ -392,7 +394,7 @@ API tests use a two-phase fixture loading system:
 - **Run**: `npm run test:e2e`
 - **Features**: Playwright, `window.ui` navigation, `testLog()` for state verification
 - **Login**: `performLogin()` / `navigateAndLogin()` (`tests/e2e/tests/helpers/login-helper.js`) return once the application marks itself ready (`data-app-ready` on `<body>`, set by `setAppReady()` in `app/src/modules/test-log.js` after startup and after a re-login, removed on logout). Use `waitForAppReady(page)` after other ways of logging in or reloading. Do not add fixed sleeps after a login.
-- **Independence**: CI runs the suite in 4 shards, split by file, each on its own server. Tests within a file run in order, but a spec file must not depend on another spec file having run before it. A test that creates versions of a fixture document must delete them, or the fixture stays frozen (read-only) for later spec files: take `listVersionIds(page)` before and call `deleteVersionsCreatedSince(page, before)` in `finally` (`tests/e2e/tests/helpers/version-cleanup.js`), which also deletes versions the application created during the test, copies first.
+- **Independence**: CI runs the suite in 4 shards, split by file, each on its own server. Tests within a file run in order, but a spec file must not depend on another spec file having run before it. A test that creates versions of a fixture document must delete them, or the fixture stays frozen (read-only) for later spec files: take `listVersionIds(page)` before and call `deleteVersionsCreatedSince(page, before)` in `finally` (`app/src/plugins/sync-prompt/tests/e2e/helpers/version-cleanup.js`), which also deletes versions the application created during the test, copies first.
 - **Plugin order**: `#shufflePlugins=<seed>` in the URL registers the plugins and frontend extensions in a shuffled order (dependency order kept). `tests/e2e/tests/plugin-order.spec.js` loads the application with several seeds and compares the order of the contributions in all shared containers with an unshuffled load; startup errors that only occur in another start order (e.g. a state handler running before the plugin's own `start()`) fail it as well. Use the parameter to reproduce such failures by hand.
 
 #### Isolated Component Harness Tests
@@ -409,7 +411,7 @@ Use this approach when:
 
 | Harness HTML | Spec | Tests |
 |---|---|---|
-| `tests/e2e/harness/xmleditor-harness.html` | `tests/e2e/tests/xmleditor-cross-browser.spec.js` | `xmlTagSync` CodeMirror extension |
+| `tests/e2e/harness/xmleditor-harness.html` | `app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js` | `xmlTagSync` CodeMirror extension |
 
 **Running:**
 
@@ -418,10 +420,10 @@ Use this approach when:
 npm run test:e2e:xmleditor-browsers
 
 # Single browser for fast iteration
-node tests/e2e-runner.js tests/e2e/tests/xmleditor-cross-browser.spec.js --browser firefox
+node tests/e2e-runner.js app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js --browser firefox
 
 # Headed to observe behaviour
-node tests/e2e-runner.js tests/e2e/tests/xmleditor-cross-browser.spec.js --browser chromium --headed
+node tests/e2e-runner.js app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js --browser chromium --headed
 ```
 
 **Adding a new harness:**
@@ -458,7 +460,7 @@ npm run test:container
 npm run test:container -- --no-cache
 
 # Test specific files
-npm run test:container -- app/src/plugins/authentication.js
+npm run test:container -- app/src/plugins/authentication/plugin.js
 
 # Run E2E tests with specific browser
 npm run test:container -- --browser firefox
@@ -564,7 +566,7 @@ A change of a frontend plugin (its file, or a file in `app/src/plugins/<name>/`)
 ```javascript
 /**
  * @testCovers fastapi_app/routers/files_save.py
- * @testCovers app/src/plugins/filedata.js
+ * @testCovers app/src/plugins/filedata/plugin.js
  */
 test('should save file', async () => {
   // Test code
@@ -956,7 +958,7 @@ test('should do something', async ({ page }) => {
 
 ```javascript
 /**
- * @import { api as Client } from '../../../app/src/plugins/client.js'
+ * @import { api as Client } from '../../../app/src/plugins/client/plugin.js'
  */
 
 const result = await page.evaluate(async () => {

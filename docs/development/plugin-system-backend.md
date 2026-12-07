@@ -314,7 +314,7 @@ Wildcard `*` in user roles grants access to all plugins.
 
 ## Frontend Integration
 
-Each endpoint appears as an entry in one of the toolbar's task menus, next to the entries of frontend plugins. Its section is the endpoint's `category`, falling back to the plugin's; the section decides the menu (`SECTIONS` in `app/src/plugins/tools.js`):
+Each endpoint appears as an entry in one of the toolbar's task menus, next to the entries of frontend plugins. Its section is the endpoint's `category`, falling back to the plugin's; the section decides the menu (`SECTIONS` in `app/src/plugins/tools/plugin.js`):
 
 | Menu | Sections (`category`) |
 | --- | --- |
@@ -509,7 +509,7 @@ The `callPluginApi` method:
 - [fastapi_app/lib/plugins/plugin_registry.py](../../fastapi_app/lib/plugins/plugin_registry.py) - Discovery
 - [fastapi_app/lib/plugins/plugin_manager.py](../../fastapi_app/lib/plugins/plugin_manager.py) - Lifecycle
 - [fastapi_app/routes/plugins.py](../../fastapi_app/routes/plugins.py) - API routes
-- [app/src/plugins/backend-plugins.js](../../app/src/plugins/backend-plugins.js) - Frontend integration
+- [app/src/plugins/backend-plugins/plugin.js](../../app/src/plugins/backend-plugins/plugin.js) - Frontend integration
 
 ## Plugin Response Formats
 

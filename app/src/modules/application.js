@@ -1,9 +1,9 @@
 /**
  * Application class - clean wrapper around plugin endpoint invocation and bootstrapping
  * @import { ApplicationState } from '../state.js'
- * @import PluginManager from '../modules/plugin-manager.js'
- * @import StateManager from '../modules/state-manager.js'
- * @import { InvokeOptions, InvocationResult, MissingDependencyReport } from '../modules/plugin-manager.js'
+ * @import PluginManager from './plugin-manager.js'
+ * @import StateManager from './state-manager.js'
+ * @import { InvokeOptions, InvocationResult, MissingDependencyReport } from './plugin-manager.js'
  */
 
 import { PluginContext } from './plugin-context.js';

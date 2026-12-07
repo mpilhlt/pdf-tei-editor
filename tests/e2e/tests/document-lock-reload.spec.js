@@ -5,9 +5,9 @@
  * session. The heartbeat must not release that lock when the start plugin starts it, otherwise
  * the editor is editable while the server holds no lock (#742).
  *
- * @testCovers app/src/plugins/heartbeat.js
+ * @testCovers app/src/plugins/heartbeat/plugin.js
  * @testCovers app/src/plugins/start.js
- * @testCovers app/src/plugins/services.js
+ * @testCovers app/src/plugins/services/plugin.js
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';

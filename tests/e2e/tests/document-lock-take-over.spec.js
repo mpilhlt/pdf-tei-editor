@@ -6,8 +6,8 @@
  * cancelling opens it read-only. When the other session releases the lock, the read-only window
  * becomes editable. In both cases, the validation diagnostics of the document are shown.
  *
- * @testCovers app/src/plugins/services.js
- * @testCovers app/src/plugins/client.js
+ * @testCovers app/src/plugins/services/plugin.js
+ * @testCovers app/src/plugins/client/plugin.js
  * @testCovers fastapi_app/routers/files_locks.py
  * @testCovers fastapi_app/lib/core/locking.py
  */

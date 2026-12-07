@@ -1,9 +1,9 @@
 /**
  * Extraction workflow end-to-end tests
  *
- * @testCovers app/src/plugins/extraction.js
- * @testCovers app/src/plugins/xmleditor.js
- * @testCovers app/src/plugins/services.js
+ * @testCovers app/src/plugins/extraction/plugin.js
+ * @testCovers app/src/plugins/xmleditor/plugin.js
+ * @testCovers app/src/plugins/services/plugin.js
  * @testCovers server/api/files.py
  *
  */

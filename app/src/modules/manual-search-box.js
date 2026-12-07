@@ -1,5 +1,5 @@
 /**
- * The search field and result list of the user manual, used by the manual drawer (`app/src/plugins/info.js`) and the
+ * The search field and result list of the user manual, used by the manual drawer (`app/src/plugins/info/plugin.js`) and the
  * standalone manual window (`app/src/manual.js`). Matching and ranking are in `manual-search.js`.
  */
 

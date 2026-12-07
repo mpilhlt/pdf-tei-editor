@@ -109,7 +109,7 @@ Both operations update the PDF file's `doc_collections` field in the database.
 
 ### Loading Collections
 
-**Plugin**: `app/src/plugins/filedata.js:87-116`
+**Plugin**: `app/src/plugins/filedata/plugin.js:87-116`
 
 Collections loaded on startup via `client.getCollections()` and stored in state alongside fileData.
 
@@ -117,7 +117,7 @@ Collections loaded on startup via `client.getCollections()` and stored in state 
 
 ### API Client
 
-**Location**: `app/src/plugins/client.js`
+**Location**: `app/src/plugins/client/plugin.js`
 
 **Methods**:
 - `getCollections()` - GET /api/v1/collections/list
@@ -138,8 +138,8 @@ Returns display name from collections state, with fallbacks:
 3. Fallback: `collectionId.replaceAll("_", " ")`
 
 **Used by**:
-- `app/src/plugins/file-selection-drawer.js:329`
-- `app/src/plugins/file-selection.js:379`
+- `app/src/plugins/file-selection-drawer/plugin.js:329`
+- `app/src/plugins/file-selection/plugin.js:379`
 
 ### Grouping
 
@@ -156,13 +156,13 @@ for (const collection_name of file.collections) {
 ```
 
 **Used by**:
-- `app/src/plugins/file-selection-drawer.js:288`
-- `app/src/plugins/file-selection.js:366`
+- `app/src/plugins/file-selection-drawer/plugin.js:288`
+- `app/src/plugins/file-selection/plugin.js:366`
 
 ### Move/Copy UI
 
-**Plugin**: `app/src/plugins/move-files.js`
-**Template**: `app/src/templates/move-files-dialog.html`
+**Plugin**: `app/src/plugins/move-files/plugin.js`
+**Template**: `app/src/plugins/move-files/move-files-dialog.html`
 
 **Features**:
 - Populate select from `state.collections`

@@ -1,6 +1,6 @@
 /**
  * Renders an annotation guide (a Markdown file on a git forge or another site) into a container element. Used by
- * the annotation guide drawer (`app/src/plugins/annotation-guide.js`) and the standalone guide window
+ * the annotation guide drawer (`app/src/plugins/annotation-guide/plugin.js`) and the standalone guide window
  * (`app/src/guide.js`).
  *
  * The guide is fetched as raw text (`blobUrlToRawUrl()`), images resolve against the raw URL, and the HTML is

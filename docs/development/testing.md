@@ -130,7 +130,7 @@ Unit tests validate individual components in isolation without external dependen
 
 ### JavaScript Unit Tests
 
-**Location**: `tests/unit/js/`
+**Location**: `tests/unit/js/`, `app/src/plugins/<name>/tests/` (tests of one plugin)
 **Runner**: Node.js built-in test runner
 **Command**: `npm run test:unit:js`
 
@@ -281,7 +281,7 @@ npm run test:container -- --grep "save"
 
 E2E tests use Playwright to test the full application stack in a browser.
 
-**Location**: `tests/e2e/tests/`
+**Location**: `tests/e2e/tests/`, `app/src/plugins/<name>/tests/e2e/` (specs of one plugin)
 **Naming**: `*.spec.js`
 **Runner**: `e2e-runner.js`
 **Command**: `npm run test:e2e` (local) or `npm run test:container` (containerized)
@@ -304,7 +304,7 @@ Use when the component has browser-engine-specific behavior or when you need to 
 
 | Harness HTML | Spec | Tests |
 |---|---|---|
-| `tests/e2e/harness/xmleditor-harness.html` | `tests/e2e/tests/xmleditor-cross-browser.spec.js` | `xmlTagSync` CodeMirror extension |
+| `tests/e2e/harness/xmleditor-harness.html` | `app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js` | `xmlTagSync` CodeMirror extension |
 
 See the [Testing Guide](../code-assistant/testing-guide.md#isolated-component-harness-tests) for instructions on running and extending harness tests.
 
@@ -312,7 +312,7 @@ See the [Testing Guide](../code-assistant/testing-guide.md#isolated-component-ha
 
 ```javascript
 /**
- * @testCovers app/src/plugins/authentication.js
+ * @testCovers app/src/plugins/authentication/plugin.js
  * @testCovers fastapi_app/routers/auth.py
  */
 /** @import { namedElementsTree } from '../../app/src/ui.js' */
@@ -362,7 +362,7 @@ await page.evaluate(() => {
 
 ```javascript
 /**
- * @import { api as Client } from '../../../app/src/plugins/client.js'
+ * @import { api as Client } from '../../../app/src/plugins/client/plugin.js'
  */
 
 // Inside page.evaluate():
@@ -464,7 +464,7 @@ Add `@testCovers` comments to link tests to source files:
 
 ```javascript
 /**
- * @testCovers app/src/plugins/authentication.js
+ * @testCovers app/src/plugins/authentication/plugin.js
  * @testCovers fastapi_app/routers/auth.py
  * @testCovers app/src/modules/api-client.js
  */
@@ -708,7 +708,7 @@ Steps:
 
 Example scenarios:
 
-- Frontend UI changes (app/src/plugins/xmleditor.js)
+- Frontend UI changes (app/src/plugins/xmleditor/plugin.js)
 - Full-stack features affecting UI
 - Changes explicitly annotated with E2E test coverage
 

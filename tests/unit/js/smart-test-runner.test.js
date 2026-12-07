@@ -133,7 +133,7 @@ test('dummy test', () => {});
 
     const testContent = `/**
  * Test file for environment variable parsing
- * @testCovers app/src/plugins/extraction.js
+ * @testCovers app/src/plugins/extraction/plugin.js
  * @env GROBID_SERVER_URL
  * @env GEMINI_API_KEY
  * @env TEST_MODE="e2e"
@@ -154,7 +154,7 @@ test('dummy test', () => {});
     assert(result.envVars.includes('GEMINI_API_KEY'), 'Should parse second environment variable');
     assert(result.envVars.includes('TEST_MODE="e2e"'), 'Should parse environment variable assignment');
     assert(result.envVars.includes('.env.test-temp'), 'Should parse env file path');
-    assert(result.dependencies.includes('app/src/plugins/extraction.js'), 'Should still parse @testCovers');
+    assert(result.dependencies.includes('app/src/plugins/extraction/plugin.js'), 'Should still parse @testCovers');
 
     // Test E2E command generation with --dry-run
     // Mock to return only our test file
@@ -252,7 +252,7 @@ test('dummy test', () => {});
     testFiles.push(envFilePath1, envFilePath2);
 
     const testContent1 = `/**
- * @testCovers app/src/plugins/extraction.js
+ * @testCovers app/src/plugins/extraction/plugin.js
  * @env .env.test-temp1
  */
 import { test } from '@playwright/test';
@@ -260,7 +260,7 @@ test('dummy test 1', () => {});
 `;
 
     const testContent2 = `/**
- * @testCovers app/src/plugins/extraction.js
+ * @testCovers app/src/plugins/extraction/plugin.js
  * @env .env.test-temp2
  */
 import { test } from '@playwright/test';
@@ -517,7 +517,7 @@ class TestExample(unittest.TestCase):
     const affected = runner.getTransitivelyAffectedFiles(apiClientFile, reverseDeps);
 
     // Should include files that import it
-    assert(affected.has('app/src/plugins/client.js'), 'Should include direct importer client.js');
+    assert(affected.has('app/src/plugins/client/plugin.js'), 'Should include direct importer client.js');
 
     // Should include files that transitively depend on it
     assert(affected.has('app/src/app.js'), 'Should include transitive dependency app.js');
@@ -685,7 +685,7 @@ class TestExample(unittest.TestCase):
 
       // Mock changed files that trigger E2E tests
       const originalGetChangedFiles = runner.getChangedFiles;
-      runner.getChangedFiles = () => ['app/src/plugins/xmleditor.js'];
+      runner.getChangedFiles = () => ['app/src/plugins/xmleditor/plugin.js'];
 
       try {
         // Capture console output
@@ -862,7 +862,7 @@ class TestExample(unittest.TestCase):
               envVars: []
             },
             'tests/e2e/tests/auth-workflow.spec.js': {
-              dependencies: ['app/src/plugins/authentication.js'],
+              dependencies: ['app/src/plugins/authentication/plugin.js'],
               alwaysRun: false,
               envVars: []
             }
@@ -924,10 +924,10 @@ class TestExample(unittest.TestCase):
 describe('Dependent plugins', () => {
   test('a changed plugin adds the plugins that depend on it', () => {
     const runner = new SmartTestRunner();
-    const result = runner.addDependentPlugins(['app/src/plugins/xmleditor.js']);
-    assert.ok(result.includes('app/src/plugins/xmleditor.js'));
+    const result = runner.addDependentPlugins(['app/src/plugins/xmleditor/plugin.js']);
+    assert.ok(result.includes('app/src/plugins/xmleditor/plugin.js'));
     // filedata lists xmleditor in deps
-    assert.ok(result.includes('app/src/plugins/filedata.js'), result.join(', '));
+    assert.ok(result.includes('app/src/plugins/filedata/plugin.js'), result.join(', '));
   });
 
   // An extension that depends on a frontend plugin; none in the CI shards without backend plugins
@@ -945,7 +945,7 @@ describe('Dependent plugins', () => {
     const runner = new SmartTestRunner();
     const result = runner.addDependentPlugins(['app/src/plugins/xmleditor/tests/some.test.js']);
     // filedata lists xmleditor in deps
-    assert.ok(result.includes('app/src/plugins/filedata.js'), result.join(', '));
+    assert.ok(result.includes('app/src/plugins/filedata/plugin.js'), result.join(', '));
   });
 
   test('other files are kept as they are', () => {

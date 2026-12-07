@@ -18,7 +18,7 @@
  *
  * @testCovers fastapi_app/plugins/log_viewer/routes.py
  * @testCovers fastapi_app/lib/sse_log_handler.py
- * @testCovers app/src/plugins/sse.js (reconnection logic)
+ * @testCovers app/src/plugins/sse/plugin.js (reconnection logic)
  */
 
 import http from 'node:http';

@@ -7,9 +7,9 @@
  * helpers/ocr-job-helper.js), since the real run needs an OCR engine and is covered by the backend
  * tests; the extractor check and the synchronous extraction route are mocked.
  *
- * @testCovers app/src/plugins/extraction.js
- * @testCovers app/src/plugins/ocr.js
- * @testCovers app/src/plugins/ocr-correction.js
+ * @testCovers app/src/plugins/extraction/plugin.js
+ * @testCovers app/src/plugins/ocr/plugin.js
+ * @testCovers app/src/plugins/ocr-correction/plugin.js
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';

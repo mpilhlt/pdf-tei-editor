@@ -91,10 +91,10 @@ Runs the `xmlTagSync` CodeMirror extension tests in all three browser engines (C
 npm run test:e2e:xmleditor-browsers
 
 # Single browser for faster iteration
-node tests/e2e-runner.js tests/e2e/tests/xmleditor-cross-browser.spec.js --browser firefox
+node tests/e2e-runner.js app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js --browser firefox
 
 # Headed mode to observe behaviour
-node tests/e2e-runner.js tests/e2e/tests/xmleditor-cross-browser.spec.js --browser chromium --headed
+node tests/e2e-runner.js app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js --browser chromium --headed
 ```
 
 ### test:container

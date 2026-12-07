@@ -122,7 +122,7 @@ export function groupBySection(sorted, defaultSection = '') {
  */
 
 /**
- * A contribution to the task menus (`ep.tools.menuItems`), see app/src/plugins/tools.js
+ * A contribution to the task menus (`ep.tools.menuItems`), see app/src/plugins/tools/plugin.js
  * @typedef {object} ToolsMenuContribution
  * @property {HTMLElement} element - The menu item
  * @property {string} section - Section key, see `SECTIONS` in tools.js
@@ -132,7 +132,7 @@ export function groupBySection(sorted, defaultSection = '') {
  */
 
 /**
- * A help topic contributed through `ep.help.topics`, see app/src/plugins/help.js
+ * A help topic contributed through `ep.help.topics`, see app/src/plugins/help/plugin.js
  * @typedef {object} HelpTopicContribution
  * @property {string} label - Topic display name
  * @property {string} icon - Shoelace icon name

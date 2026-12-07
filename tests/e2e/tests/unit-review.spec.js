@@ -10,19 +10,19 @@
  * the OK mark of units in which a reviewer applied an LLM fix (removing the LLM mark), and the
  * diagnostics dismissed or deleted by reviewers.
  *
- * @testCovers app/src/plugins/unit-review.js
+ * @testCovers app/src/plugins/unit-review/plugin.js
  * @testCovers app/src/modules/unit-review.js
  * @testCovers app/src/modules/unit-review-popover.js
  * @testCovers app/src/modules/codemirror/unit-review-gutter.js
- * @testCovers app/src/plugins/document-actions.js
- * @testCovers app/src/plugins/xmleditor.js
- * @testCovers app/src/plugins/unit-comments.js
- * @testCovers app/src/plugins/xml-annotation.js
- * @testCovers app/src/plugins/tei-tools.js
+ * @testCovers app/src/plugins/document-actions/plugin.js
+ * @testCovers app/src/plugins/xmleditor/plugin.js
+ * @testCovers app/src/plugins/unit-comments/plugin.js
+ * @testCovers app/src/plugins/xml-annotation/plugin.js
+ * @testCovers app/src/plugins/tei-tools/plugin.js
  * @testCovers app/src/modules/xmleditor.js
- * @testCovers app/src/templates/save-document-dialog.html
+ * @testCovers app/src/plugins/document-actions/save-document-dialog.html
  * @testCovers app/src/modules/lint-utils.js
- * @testCovers app/src/plugins/diagnostics-drawer.js
+ * @testCovers app/src/plugins/diagnostics-drawer/plugin.js
  */
 
 /**

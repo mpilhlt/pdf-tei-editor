@@ -13,7 +13,7 @@
  * can do that via `getDependency('lint-utils')`.
  *
  * Diagnostics are listed in the diagnostics drawer (see
- * `app/src/plugins/diagnostics-drawer.js`) instead of CodeMirror's lint panel.
+ * `app/src/plugins/diagnostics-drawer/plugin.js`) instead of CodeMirror's lint panel.
  * A diagnostic may carry a `replacement` string: the text that replaces its
  * range when the user applies its fix from the drawer.
  *

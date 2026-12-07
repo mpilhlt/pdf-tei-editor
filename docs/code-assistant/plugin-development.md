@@ -5,16 +5,33 @@ Guide for creating and working with **frontend plugins** in the PDF-TEI Editor.
 **Note**: This guide covers **frontend plugins** (JavaScript/TypeScript code running in the browser). For **backend plugins** (Python code running on the server), see [backend-plugins.md](./backend-plugins.md).
 
 **Key Differences**:
-- **Frontend plugins**: JavaScript classes in `app/src/plugins/` that extend the UI and handle client-side logic
+- **Frontend plugins**: JavaScript classes in `app/src/plugins/<name>/plugin.js` that extend the UI and handle client-side logic
 - **Backend plugins**: Python modules in `fastapi_app/plugins/` that provide server-side functionality and API endpoints
 
 For detailed frontend plugin architecture, see [../development/plugin-system-frontend.md](../development/plugin-system-frontend.md).
 
 ## Creating New Plugin Classes
 
+Every plugin has its own folder, named after the plugin (kebab-case):
+
+```text
+app/src/plugins/my-plugin/
+  plugin.js                 entry point: default-exports the Plugin subclass
+  *.html, *.types.js        templates of this plugin and their generated typedefs
+  tests/
+    *.test.js               unit tests (node:test)
+    e2e/*.spec.js           Playwright tests
+    e2e/helpers/            helpers only this plugin's specs use
+```
+
+Templates used by several plugins or by modules stay in `app/src/templates/`. Tests import the plugin with `../plugin.js` and the shared test helpers through the `#` aliases (see [testing-guide.md](testing-guide.md)).
+
 ```javascript
-import Plugin from '../modules/plugin-base.js';
-import { registerTemplate, createSingleFromTemplate } from '../ui.js';
+import Plugin from '../../modules/plugin-base.js';
+import { registerTemplate, createSingleFromTemplate } from '../../ui.js';
+
+// Register templates at module level; a template in the plugin folder is a module-relative URL
+await registerTemplate('my-template', new URL('./my-template.html', import.meta.url));
 
 class MyPlugin extends Plugin {
   constructor(context) {
@@ -28,8 +45,6 @@ class MyPlugin extends Plugin {
     // Call parent to set initial state
     await super.install(state);
 
-    // Register templates at install time
-    await registerTemplate('my-template', 'my-template.html');
     const element = createSingleFromTemplate('my-template');
     document.body.appendChild(element);
 

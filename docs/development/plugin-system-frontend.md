@@ -454,7 +454,7 @@ Plugins are collected in `app/src/plugins.js`, which is the central registry:
 import { MyPlugin } from './generated/plugin-registry.js';
 
 // Object-based plugins — imported directly
-import myObjectPlugin from './plugins/my-object-plugin.js';
+import myObjectPlugin from './plugins/my-object-plugin/plugin.js';
 
 const plugins = [
   MyPlugin,          // Plugin class — instantiated automatically
@@ -470,7 +470,7 @@ export const myPlugin = MyPlugin.getInstance();
 
 To add a new class-based plugin:
 
-1. Create `app/src/plugins/my-plugin.js` with the class
+1. Create `app/src/plugins/my-plugin/plugin.js` with the class; its templates and tests go into the same folder (see [plugin-development.md](../code-assistant/plugin-development.md#creating-new-plugin-classes))
 2. Run `npm run generate` to add it to `generated/plugin-registry.js` (generated, not under version control; `npm install` and `npm run start:dev` also generate it)
 3. Import from `./generated/plugin-registry.js` and add to the `plugins` array in `plugins.js`
 
@@ -530,14 +530,14 @@ Plugins use a template registration system supporting both development and produ
 ### Usage in Plugins
 
 ```javascript
-import { registerTemplate, createSingleFromTemplate } from '../ui.js';
+import { registerTemplate, createSingleFromTemplate } from '../../ui.js';
+
+// Register the template (async, done once), from the plugin folder
+await registerTemplate('my-template', new URL('./my-template.html', import.meta.url));
 
 class MyPlugin extends Plugin {
   async install(state) {
     await super.install(state);
-
-    // Register template (async, done once)
-    await registerTemplate('my-template', 'my-template.html');
 
     // Create elements (synchronous)
     const element = createSingleFromTemplate('my-template');
@@ -548,7 +548,7 @@ class MyPlugin extends Plugin {
 
 **Key Points:**
 
-- `registerTemplate()` is async, called during install
+- `registerTemplate()` is async, called at module level
 - `createSingleFromTemplate()` is synchronous, fast
 - Templates support parameter substitution via `${param}` syntax
 - Development mode loads from files, production from bundled JSON
@@ -637,7 +637,7 @@ To convert an object-based plugin to a Plugin class:
 6. **Export class and update registration**
 
    ```javascript
-   // plugins/my-plugin.js
+   // plugins/my-plugin/plugin.js
    export default MyPlugin;
 
    // Run build step, then update plugins.js:

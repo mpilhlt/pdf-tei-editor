@@ -2,7 +2,7 @@
 
 A pluggable registry of LLM inference connectors. Backend plugins register a configured provider instance; consumers (e.g. the annotation-review plugin, the frontend model picker) query the registry without hardcoding provider-specific HTTP logic or environment variables.
 
-Code: `fastapi_app/lib/llm/`. HTTP API: `fastapi_app/routers/llm.py`. Frontend: `app/src/plugins/inference-settings.js`.
+Code: `fastapi_app/lib/llm/`. HTTP API: `fastapi_app/routers/llm.py`. Frontend: `app/src/plugins/inference-settings/plugin.js`.
 
 ## Components
 

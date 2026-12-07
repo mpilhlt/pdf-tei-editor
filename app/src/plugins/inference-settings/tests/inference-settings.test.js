@@ -2,7 +2,7 @@
 
 /**
  * Unit tests for the inference-settings plugin (shared default LLM model).
- * @testCovers app/src/plugins/inference-settings.js
+ * @testCovers app/src/plugins/inference-settings/plugin.js
  */
 
 import { describe, it, beforeEach, mock } from 'node:test';
@@ -54,7 +54,7 @@ mock.module('../../../modules/sl-utils.js', {
 const { default: PluginManager } = await import('../../../modules/plugin-manager.js');
 const { default: StateManager } = await import('../../../modules/state-manager.js');
 const { Application } = await import('../../../modules/application.js');
-const { InferenceSettingsPlugin } = await import('../../inference-settings.js');
+const { InferenceSettingsPlugin } = await import('../plugin.js');
 
 /** @returns {InstanceType<typeof InferenceSettingsPlugin>} */
 function makePlugin() {

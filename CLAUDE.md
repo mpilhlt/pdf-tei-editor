@@ -43,8 +43,8 @@ Read [docs/code-assistant/architecture-frontend.md](docs/code-assistant/architec
 - `app` - frontend code
   - `app/src` - the source files which are bundles for production, but get served in development mode.
   - `app/src/modules` - library files which should never directly depend on plugin files - use dependency injection if necessary
-  - `app/src/plugins` - Plugin objects and classes (Read [docs/code-assistant/plugin-development.md](docs/code-assistant/plugin-development.md) when creating new plugins)
-  - `app/src/templates` - html templates used by the plugins to create UI parts
+  - `app/src/plugins` - one folder per plugin: `<name>/plugin.js`, its templates (`*.html`, `*.types.js`) and its tests (`<name>/tests/`) (Read [docs/code-assistant/plugin-development.md](docs/code-assistant/plugin-development.md) when creating new plugins)
+  - `app/src/templates` - html templates shared by several plugins or used by modules
   - `app/src/generated` - files written by `npm run generate` (registries, `plugin-deps.json`, importmap), gitignored
   - `app/public` - committed static files served at `/` (`index.html`, `bootstrap.js`, `app.css`, favicons)
   - `app/dist` - production build written by `npm run build`, gitignored, served over `app/public`

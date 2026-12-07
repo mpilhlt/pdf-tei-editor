@@ -4,7 +4,7 @@ This document describes the help system in the PDF-TEI Editor, which consists of
 
 ## Help Plugin
 
-The help plugin (`app/src/plugins/help.js`) provides an interactive help widget that displays contextual help topics in a vertical menu.
+The help plugin (`app/src/plugins/help/plugin.js`) provides an interactive help widget that displays contextual help topics in a vertical menu.
 
 ### Features
 
@@ -58,7 +58,7 @@ Removes a previously registered help topic.
 
 ## Info Plugin
 
-The info plugin (`app/src/plugins/info.js`) displays the user manual from markdown files in the `docs` directory. It provides both a menu item in the toolbar and a help topic registered with the help plugin.
+The info plugin (`app/src/plugins/info/plugin.js`) displays the user manual from markdown files in the `docs` directory. It provides both a menu item in the toolbar and a help topic registered with the help plugin.
 
 ### Features
 

@@ -1,5 +1,5 @@
 /**
- * Helpers of the sync prompt (plugins/sync-prompt.js): which diagnostics of the sync sources (see
+ * Helpers of the sync prompt (plugins/sync-prompt/plugin.js): which diagnostics of the sync sources (see
  * `registerSyncSource()` in lint-utils.js) are new, and the text of the prompt.
  *
  * @import { EditorState } from '@codemirror/state'

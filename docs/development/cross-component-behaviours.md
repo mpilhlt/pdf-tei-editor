@@ -46,7 +46,7 @@ The behaviour changes the state that the target plugin already observes, or invo
 
 ## Where a behaviour lives
 
-- In the plugin that owns the **feature** the behaviour is part of. The synchronisation of the PDF viewer and the XML editor is `EditorSyncPlugin` (`app/src/plugins/editor-sync.js`), so behaviours that connect the two live there.
+- In the plugin that owns the **feature** the behaviour is part of. The synchronisation of the PDF viewer and the XML editor is `EditorSyncPlugin` (`app/src/plugins/editor-sync/plugin.js`), so behaviours that connect the two live there.
 - In a small plugin of its own if it belongs to no existing feature. It can then be removed without touching anything else.
 - Never in one of the components it connects. `PdfViewerPlugin` does not know about the node navigation, and `XpathNavigationPlugin` does not know about the PDF.
 
@@ -84,7 +84,7 @@ Trigger, conditions and effect of the example from the beginning of the page (is
 | Effect | `dispatchStateChange({ xpath: '(path)[m]' })` with the position `m` of that `<pb/>` |
 
 ```javascript
-// app/src/plugins/editor-sync.js
+// app/src/plugins/editor-sync/plugin.js
 async onPdfPageChanged(page, { userInitiated }) {
   if (!userInitiated || !this.isEnabled()) return        // loop guard, own condition
   const pb = await this.#findPageBreakForPage(this.#xmlEditor.getXmlTree(), page)

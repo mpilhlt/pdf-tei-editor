@@ -4,14 +4,14 @@
  * The clear button of the target selectbox unloads the XML document and releases its lock, the
  * PDF stays. The clear button of the source selectbox unloads the PDF and the XML document.
  *
- * @testCovers app/src/plugins/file-selection.js
- * @testCovers app/src/plugins/services.js
- * @testCovers app/src/templates/file-selection.html
+ * @testCovers app/src/plugins/file-selection/plugin.js
+ * @testCovers app/src/plugins/services/plugin.js
+ * @testCovers app/src/plugins/file-selection/file-selection.html
  * @testCovers app/src/modules/xmleditor.js
- * @testCovers app/src/plugins/xmleditor.js
- * @testCovers app/src/plugins/pdfviewer.js
- * @testCovers app/src/plugins/backend-plugins.js
- * @testCovers app/src/plugins/document-rules.js
+ * @testCovers app/src/plugins/xmleditor/plugin.js
+ * @testCovers app/src/plugins/pdfviewer/plugin.js
+ * @testCovers app/src/plugins/backend-plugins/plugin.js
+ * @testCovers app/src/plugins/document-rules/plugin.js
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';

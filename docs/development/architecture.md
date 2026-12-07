@@ -424,7 +424,7 @@ npm run build
 
 ### Template System
 
-Templates are HTML files in `app/src/templates/`.
+Templates are HTML files in the folder of the plugin that registers them (`app/src/plugins/<name>/`), or in `app/src/templates/` when several plugins or modules use them.
 
 **Development**:
 

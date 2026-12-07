@@ -53,11 +53,11 @@ describe('collectPluginDeps', () => {
   test('collects plugins and extensions and computes dependents and removable plugins', () => {
     write('app/src/modules/application.js', "export class Application {\n  static coreDeps = Object.freeze(['logger']);\n}\n");
     write('app/src/modules/tei-utils.js', '/** @registerModule */\nexport const x = 1\n');
-    write('app/src/plugins/logger.js', pluginSource("{ name: 'logger' }"));
-    write('app/src/plugins/xmleditor.js', pluginSource("{ name: 'xmleditor', deps: ['logger'], lazyDeps: ['filedata'] }"));
-    write('app/src/plugins/filedata.js', pluginSource("{ name: 'filedata', deps: ['xmleditor'], optionalDeps: ['tools'] }"));
-    write('app/src/plugins/tools.js', pluginSource("{ name: 'tools' }"));
-    write('app/src/plugins/help.js', pluginSource("{ name: 'help' }"));
+    write('app/src/plugins/logger/plugin.js', pluginSource("{ name: 'logger' }"));
+    write('app/src/plugins/xmleditor/plugin.js', pluginSource("{ name: 'xmleditor', deps: ['logger'], lazyDeps: ['filedata'] }"));
+    write('app/src/plugins/filedata/plugin.js', pluginSource("{ name: 'filedata', deps: ['xmleditor'], optionalDeps: ['tools'] }"));
+    write('app/src/plugins/tools/plugin.js', pluginSource("{ name: 'tools' }"));
+    write('app/src/plugins/help/plugin.js', pluginSource("{ name: 'help' }"));
     write('fastapi_app/plugins/wizard/extensions/wizard.js', pluginSource("{ name: 'wizard', deps: ['tei-utils', 'help'] }"));
     // pte-plugins layout
     write('ext/foo/src/pte_plugin_foo/extensions/foo.js', pluginSource("{ name: 'foo', deps: ['tools'] }"));
