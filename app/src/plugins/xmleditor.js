@@ -169,7 +169,7 @@ class XmlEditorPlugin extends Plugin {
       name: 'xmleditor',
       deps: ['logger', 'client', 'sse'],
       // filedata lists xmleditor in deps, so deps would be a cycle; used only in handlers
-      lazyDeps: ['filedata']
+      lazyDeps: ['filedata', 'file-selection', 'services', 'tei-validation']
     });
     this.#xmlEditor = new NavXmlEditor('codemirror-container');
     this.#draftStore = new XmlEditorDraftStore({ logger: console });

@@ -114,7 +114,7 @@ class ClientPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'client',
-      deps: []
+      deps: ['logger']
     });
   }
 

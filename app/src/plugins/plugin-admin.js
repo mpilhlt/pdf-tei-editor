@@ -11,7 +11,7 @@
  */
 
 /**
- * @import { ToolsMenuContribution } from './tools.js'
+ * @import { ToolsMenuContribution } from '../modules/contributions.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
  * @import { SlDialog } from '../ui.js'

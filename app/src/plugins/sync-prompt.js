@@ -51,7 +51,7 @@ const USER_EDIT_EVENTS = ['input', 'delete', 'move', 'undo', 'redo']
 class SyncPromptPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'sync-prompt', deps: ['xmleditor', 'text-corrections', 'diagnostics-drawer'] })
+    super(context, { name: 'sync-prompt', deps: ['xmleditor', 'text-corrections', 'diagnostics-drawer', 'logger'] })
   }
 
   /** @type {SlDialog & syncPromptDialogPart} */

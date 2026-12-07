@@ -59,7 +59,7 @@ import {
 class AccessControlPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'access-control', deps: ['client', 'logger', 'xmleditor'] })
+    super(context, { name: 'access-control', deps: ['client', 'logger', 'xmleditor'], lazyDeps: ['authentication'] })
   }
 
   /** @type {AccessControlModeResponse | null} */

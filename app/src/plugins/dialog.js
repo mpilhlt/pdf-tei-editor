@@ -31,7 +31,7 @@ class DialogPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'dialog',
-      deps: []
+      deps: ['logger']
     });
   }
 

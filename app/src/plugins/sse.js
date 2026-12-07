@@ -35,7 +35,7 @@ class SsePlugin extends Plugin {
 
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'sse' })
+    super(context, { name: 'sse', deps: ['logger'], lazyDeps: ['config'] })
   }
 
   async install(state) {

@@ -34,7 +34,7 @@ class AuthenticationPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'authentication',
-      deps: ['client', 'config', 'filedata', 'sse']
+      deps: ['client', 'config', 'filedata', 'sse', 'logger']
     });
     /** @type {SessionActivityTracker|null} */
     this.activityTracker = null;

@@ -107,7 +107,7 @@ const REVIEW_TOOLTIP = `Review: mark units as OK or not OK. Right-click an eleme
 class UnitReviewPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'unit-review', deps: ['xmleditor', 'logger', 'sse'] })
+    super(context, { name: 'unit-review', deps: ['xmleditor', 'logger', 'sse', 'client'], lazyDeps: ['config', 'extraction'] })
   }
 
   get #xmlEditor() { return this.getDependency('xmleditor') }

@@ -19,7 +19,7 @@
  * result finishes as usual. The response of the route is the result; the plugin does not wait for
  * the job. If the request fails before the route takes the job, the plugin cancels the job.
  *
- * @import { ToolsMenuContribution } from './tools.js'
+ * @import { ToolsMenuContribution } from '../modules/contributions.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { SlDialog, SlMenuItem } from '../ui.js'
  * @import { textCorrectionsDialogPart } from '../templates/text-corrections-dialog.types.js'
@@ -73,7 +73,7 @@ const UNSAVED_MESSAGE = 'The document has changes that could not be saved, for e
 class TextCorrectionsPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'text-corrections', deps: ['client', 'progress', 'jobs'] })
+    super(context, { name: 'text-corrections', deps: ['client', 'progress', 'jobs', 'logger'], lazyDeps: ['file-selection', 'services', 'xmleditor'] })
   }
 
   static extensionPoints = [ep.tools.menuItems];

@@ -22,7 +22,7 @@
  */
 
 /**
- * @import { ToolsMenuContribution } from './tools.js'
+ * @import { ToolsMenuContribution } from '../modules/contributions.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
  * @import { UserData } from '../modules/user-data.js'

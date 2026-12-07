@@ -156,7 +156,7 @@ await registerTemplate('diagnostics-drawer', 'diagnostics-drawer.html')
 class DiagnosticsDrawerPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'diagnostics-drawer', deps: ['xmleditor', 'pdfviewer'] })
+    super(context, { name: 'diagnostics-drawer', deps: ['xmleditor', 'pdfviewer', 'logger'] })
   }
 
   get #xmlEditor() { return this.getDependency('xmleditor') }

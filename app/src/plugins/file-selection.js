@@ -27,7 +27,7 @@ class FileSelectionPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'file-selection',
-      deps: ['logger', 'dialog', 'filedata', 'client', 'config']
+      deps: ['logger', 'dialog', 'filedata', 'client', 'config'], lazyDeps: ['services']
     });
   }
 

@@ -19,7 +19,7 @@ class UrlHashStatePlugin extends Plugin {
    * @param {PluginContext} context
    */
   constructor(context) {
-    super(context, { name: 'url-hash-state', deps: ['config'] })
+    super(context, { name: 'url-hash-state', deps: ['config', 'logger'] })
   }
 
   /**

@@ -9,7 +9,7 @@
  *
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { SlMenuItem } from '../ui.js'
- * @import { ToolsMenuContribution } from './tools.js'
+ * @import { ToolsMenuContribution } from '../modules/contributions.js'
  */
 
 import { Plugin } from '../modules/plugin-base.js'

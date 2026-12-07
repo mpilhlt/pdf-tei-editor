@@ -17,7 +17,7 @@
 
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { HelpTopicContribution } from './help.js'
+ * @import { HelpTopicContribution } from '../modules/contributions.js'
  * @import { ApplicationState } from '../state.js'
  * @import { SlDrawer, SlMenuItem } from '../ui.js'
  * @import { MarkdownHeading } from '../modules/markdown-utils.js'
@@ -54,7 +54,7 @@ await registerTemplate('annotation-guide-drawer', 'annotation-guide-drawer.html'
 class AnnotationGuidePlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'annotation-guide', deps: ['extraction', 'dialog', 'logger'] })
+    super(context, { name: 'annotation-guide', deps: ['extraction', 'dialog', 'logger', 'client'], lazyDeps: ['xmleditor'] })
   }
 
   static extensionPoints = [ep.help.topics];

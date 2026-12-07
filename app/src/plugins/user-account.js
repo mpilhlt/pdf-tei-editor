@@ -25,7 +25,7 @@ class UserAccountPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'user-account',
-      deps: ['client', 'authentication', 'toolbar']
+      deps: ['client', 'authentication', 'toolbar', 'logger']
     });
   }
 

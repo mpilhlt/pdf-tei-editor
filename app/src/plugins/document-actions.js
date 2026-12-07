@@ -34,7 +34,7 @@ class DocumentActionsPlugin extends Plugin {
 
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'document-actions', deps: ['file-selection', 'authentication', 'access-control', 'config', 'logger', 'dialog'] })
+    super(context, { name: 'document-actions', deps: ['file-selection', 'authentication', 'access-control', 'config', 'logger', 'dialog', 'client'], lazyDeps: ['filedata', 'services', 'xmleditor'] })
   }
 
   /** @type {HTMLSpanElement & documentActionButtonsPart} */

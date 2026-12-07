@@ -62,7 +62,7 @@ const FAVORITES_PREFERENCE_KEY = 'inference-settings.favorites';
 
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ToolsMenuContribution } from './tools.js'
+ * @import { ToolsMenuContribution } from '../modules/contributions.js'
  * @import { ProviderResponse, ModelResponse } from '../modules/api-client-v1.js'
  */
 

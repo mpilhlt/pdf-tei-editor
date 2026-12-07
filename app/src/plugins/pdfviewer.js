@@ -59,7 +59,7 @@ class PdfViewerPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'pdfviewer',
-      deps: ['logger', 'client']
+      deps: ['logger', 'client'], lazyDeps: ['file-selection', 'services']
     });
     this.#pdfViewer = new PDFJSViewer('pdf-viewer');
     this.#pdfViewer.hide();

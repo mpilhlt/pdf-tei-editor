@@ -42,7 +42,7 @@ export function rowsForLines(lines) {
 
 export default class RecentDocumentsExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'recent-documents' });
+    super(context, { name: 'recent-documents', lazyDeps: ['dashboard'] });
   }
 
   static extensionPoints = ['dashboard.contributions'];

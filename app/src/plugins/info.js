@@ -18,7 +18,7 @@
 
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { HelpTopicContribution } from './help.js'
+ * @import { HelpTopicContribution } from '../modules/contributions.js'
  * @import { ApplicationState } from '../state.js'
  * @import { SlDrawer, SlMenuItem } from '../ui.js'
  * @import { MarkdownHeading } from '../modules/markdown-utils.js'
