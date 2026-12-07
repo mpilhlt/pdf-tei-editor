@@ -7,6 +7,7 @@
  *   `app/src/plugins/<name>/`; the registration becomes `new URL('./<t>.html', import.meta.url)`
  * - the tests of a single plugin (`TEST_MOVES`) -> `app/src/plugins/<name>/tests/` (unit) and
  *   `app/src/plugins/<name>/tests/e2e/` (Playwright), helpers only they use -> `tests/e2e/helpers/`
+ * - private modules of a single plugin (`MODULE_MOVES`, phase 8) -> `app/src/plugins/<name>/`
  *
  * Then it rewrites the references to moved files: relative imports (`from`, `import()`, `@import`,
  * `mock.module()`, `new URL()`), repository paths in comments and documentation (`@testCovers`)
@@ -84,6 +85,54 @@ export const TEST_MOVES = {
   'tests/unit/js/document-rules-update-dialog-template.test.js': 'document-rules',
   'tests/unit/js/help-topics.test.js': 'help',
   'tests/unit/js/tools-menu-categories.test.js': 'tools',
+  // phase 8: the tests of the private modules below
+  'tests/unit/js/review-message.test.js': 'unit-review',
+  'tests/unit/js/xml-annotation-decorations.test.js': 'xml-annotation',
+  'tests/unit/js/xml-annotation-ops.test.js': 'xml-annotation',
+  'tests/unit/js/xml-annotation-popup.test.js': 'xml-annotation',
+  'tests/unit/js/document-people.test.js': 'document-people',
+  'tests/unit/js/document-rules-decorations.test.js': 'document-rules',
+  'tests/unit/js/ocr-llm-corrections.test.js': 'ocr',
+  'tests/unit/js/pdf-info.test.js': 'pdfviewer',
+  'tests/unit/js/rbac-form-renderer.test.js': 'rbac-manager',
+  'tests/unit/js/rbac-member-picker.test.js': 'rbac-manager',
+  'tests/unit/js/sync-prompt.test.js': 'sync-prompt',
+  'tests/unit/js/tei-header-form.test.js': 'tei-header-editor',
+  'tests/unit/js/text-corrections.test.js': 'text-corrections',
+  'tests/unit/js/job-tab-channel.test.js': 'jobs',
+  'tests/unit/js/split-element.test.js': 'xmleditor',
+};
+
+/**
+ * Private modules of a single plugin (phase 8), by path relative to the root -> plugin name. They
+ * move into the plugin folder with their file name; subfolders (`codemirror/`, `rbac/`) are
+ * dropped. Generic code (CodeMirror extensions, widgets, transports) stays in `modules/`.
+ * @type {Record<string, string>}
+ */
+export const MODULE_MOVES = {
+  'app/src/modules/codemirror/bookmark-gutter.js': 'bookmarks',
+  'app/src/modules/codemirror/unit-comment-gutter.js': 'unit-comments',
+  'app/src/modules/unit-comment-popover.js': 'unit-comments',
+  'app/src/modules/codemirror/unit-review-gutter.js': 'unit-review',
+  'app/src/modules/review-message.js': 'unit-review',
+  'app/src/modules/codemirror/xml-annotation-decorations.js': 'xml-annotation',
+  'app/src/modules/codemirror/xml-annotation-ops.js': 'xml-annotation',
+  'app/src/modules/codemirror/xml-annotation-popup.js': 'xml-annotation',
+  'app/src/modules/codemirror/xml-editor-context-menu.js': 'xmleditor',
+  'app/src/modules/codemirror/split-element.js': 'xmleditor',
+  'app/src/modules/xml-editor-draft-store.js': 'xmleditor',
+  'app/src/modules/document-people.js': 'document-people',
+  'app/src/modules/document-rules-decorations.js': 'document-rules',
+  'app/src/modules/ocr-llm-corrections.js': 'ocr',
+  'app/src/modules/pdf-info.js': 'pdfviewer',
+  'app/src/modules/rbac/entity-manager.js': 'rbac-manager',
+  'app/src/modules/rbac/form-renderer.js': 'rbac-manager',
+  'app/src/modules/rbac/member-picker.js': 'rbac-manager',
+  'app/src/modules/side-by-side-diff-window.js': 'merge-view',
+  'app/src/modules/sync-prompt.js': 'sync-prompt',
+  'app/src/modules/tei-header-form.js': 'tei-header-editor',
+  'app/src/modules/text-corrections.js': 'text-corrections',
+  'app/src/modules/job-tab-channel.js': 'jobs',
 };
 
 /** `#` aliases of package.json `imports`, most specific first: alias prefix -> directory. */
@@ -191,6 +240,7 @@ export function planMoves(root) {
   }
 
   for (const [rel, plugin] of Object.entries(TEST_MOVES)) moves.set(rel, testTarget(rel, plugin));
+  for (const [rel, plugin] of Object.entries(MODULE_MOVES)) moves.set(rel, `${PLUGINS}/${plugin}/${path.posix.basename(rel)}`);
 
   /** @type {[string, string][]} */
   const pending = [...moves].filter(([from, to]) => existsSync(abs(from)) && !existsSync(abs(to)));
