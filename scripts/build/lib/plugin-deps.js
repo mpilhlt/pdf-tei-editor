@@ -18,6 +18,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
+import { listPluginEntries, listRegisteredModules } from './plugin-files.js';
 
 export const projectRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
@@ -167,16 +168,7 @@ export function readCoreDeps(root = projectRoot) {
  * @returns {string[]}
  */
 export function readRegisteredModules(root = projectRoot) {
-  const src = path.join(root, 'app', 'src');
-  /** @type {string[]} */
-  const names = [];
-  for (const dir of [path.join(src, 'modules'), src]) {
-    for (const filename of readdirSync(dir).filter(f => f.endsWith('.js'))) {
-      const source = readFileSync(path.join(dir, filename), 'utf-8');
-      if (source.includes('@registerModule')) names.push(path.basename(filename, '.js'));
-    }
-  }
-  return names.sort();
+  return listRegisteredModules(path.join(root, 'app', 'src')).map(m => m.name);
 }
 
 /**
@@ -209,7 +201,8 @@ export function findExtensionFiles(dir) {
 }
 
 /**
- * Collect the dependency declarations of all frontend plugins (`app/src/plugins/*.js`) and all
+ * Collect the dependency declarations of all frontend plugins (`app/src/plugins/<name>.js` or
+ * `app/src/plugins/<name>/plugin.js`) and all
  * backend plugin extensions (`fastapi_app/plugins/<name>/extensions/*.js` and the extension
  * directories of `extraDirs`), and compute dependents and removable plugins.
  * @param {{root?: string, extraDirs?: string[]}} [options]
@@ -220,9 +213,7 @@ export function collectPluginDeps({ root = projectRoot, extraDirs = [] } = {}) {
   const rel = (/** @type {string} */ f) => path.relative(root, f).replace(/\\/g, '/');
   /** @type {Record<string, DependencyDeclaration>} */
   const plugins = {};
-  const pluginsDir = path.join(root, 'app', 'src', 'plugins');
-  for (const filename of readdirSync(pluginsDir).filter(f => f.endsWith('.js')).sort()) {
-    const file = path.join(pluginsDir, filename);
+  for (const { file } of listPluginEntries(path.join(root, 'app', 'src', 'plugins'))) {
     const declaration = extractDeclaration(readFileSync(file, 'utf-8'), rel(file));
     if (!declaration) continue;
     if (plugins[declaration.name]) throw new Error(`Two plugins are named '${declaration.name}': ${plugins[declaration.name].file} and ${rel(file)}`);

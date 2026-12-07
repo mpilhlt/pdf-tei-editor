@@ -434,8 +434,8 @@ Templates are HTML files in `app/src/templates/`.
 **Production**:
 
 - Bundled into `templates.json` by `scripts/build/bundle-templates.js`
-- Analyzer finds `registerTemplate()` calls in code
-- Only used templates included in bundle
+- Analyzer finds `registerTemplate()` calls in code, with a file name in `app/src/templates/`, a module-relative URL (`new URL('./popup.html', import.meta.url)`, for templates in plugin folders) or literal HTML
+- Only used templates included in bundle; a template ID registered twice fails the build
 
 **Usage**:
 

@@ -134,8 +134,19 @@ async function install(state) {
 3. **Synchronous creation**: Use `createFromTemplate()` or `createSingleFromTemplate()` in install functions
 4. **Call updateUi() when needed**: If elements aren't automatically added to DOM with parent node
 
+### Template Locations
+
+The second argument of `registerTemplate()` is one of:
+
+- a file name, resolved in `app/src/templates/`: `registerTemplate('dialog-template', 'dialog.html')`
+- a URL relative to the registering module, for templates in a plugin folder (`app/src/plugins/<name>/`): `registerTemplate('my-popup', new URL('./popup.html', import.meta.url))`
+- literal HTML, starting with `<`
+
+Template IDs are global and must be unique; the build fails on a duplicate. The arguments must be literals, because the build finds the calls by static analysis.
+
 ### Build System Integration
 
-- **Development**: Templates loaded via fetch from `app/src/templates/`
-- **Production**: `scripts/build/bundle-templates.js` analyzes code and generates `templates.json`
+- **Development**: Templates loaded via fetch: a file name from `/src/templates/`, a URL by its path (e.g. `/src/plugins/<name>/popup.html`)
+- **Production**: `scripts/build/bundle-templates.js` analyzes the code in `app/src` (without `app/src/generated` and the `tests/` folders of plugins) and generates `templates.json`; templates are looked up there by ID, so the URL is not used
 - **Build process**: Template bundling runs automatically during `npm run build`
+- **Types**: `npm run build:ui-types` writes a `<template>.types.js` next to each template in `app/src/templates/` and `app/src/plugins/<name>/`; `--check` fails when one is out of date

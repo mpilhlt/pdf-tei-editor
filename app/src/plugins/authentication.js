@@ -20,8 +20,9 @@ import { setAppReady } from '../modules/test-log.js';
  * @import { UserData, AuthenticationData } from '../modules/user-data.js'
  */
 
-// Register templates
-await registerTemplate('login-dialog', 'login-dialog.html');
+// Register templates. The module-relative URL form is the one for templates in plugin folders;
+// the app-loading E2E test checks it in development and production mode
+await registerTemplate('login-dialog', new URL('../templates/login-dialog.html', import.meta.url));
 
 //
 // Authentication Plugin Class

@@ -2,19 +2,26 @@
 /**
  * Generates JSDoc typedef files from HTML templates.
  *
- * For each app/src/templates/*.html, generates app/src/templates/<name>.types.js
- * with @typedef declarations that mirror the createNavigableElement() hierarchy
- * produced at runtime by ui-system.js.
+ * For each template, generates <name>.types.js next to it with @typedef declarations
+ * that mirror the createNavigableElement() hierarchy produced at runtime by ui-system.js.
+ * The templates are app/src/templates/*.html and the templates in plugin folders,
+ * app/src/plugins/<name>/*.html.
  *
- * Usage: node scripts/build/generate-ui-types.js
+ * Usage: node scripts/build/generate-ui-types.js [--check] [--root <dir>]
+ *
+ * --check       writes nothing and fails if a type file is missing, outdated or stale
+ * --root <dir>  the project root to work on (default: this repository), for tests
  */
 
 import { readFileSync, writeFileSync, readdirSync, existsSync, unlinkSync } from 'fs'
-import { join, dirname, basename } from 'path'
+import { join, dirname, basename, relative, resolve } from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const TEMPLATES_DIR = join(__dirname, '..', '..', 'app', 'src', 'templates')
+const rootArg = process.argv.indexOf('--root')
+const PROJECT_ROOT = rootArg !== -1 ? resolve(process.argv[rootArg + 1]) : join(__dirname, '..', '..')
+const TEMPLATES_DIR = join(PROJECT_ROOT, 'app', 'src', 'templates')
+const PLUGINS_DIR = join(PROJECT_ROOT, 'app', 'src', 'plugins')
 
 /** @type {Record<string, string>} Shoelace/HTML tag → JSDoc type name */
 const TAG_TYPE_MAP = {
@@ -73,14 +80,15 @@ function kebabToCamel(s) {
 
 /**
  * Return the JSDoc type expression for a tag name.
- * Shoelace types are referenced via import('../ui.js').
+ * Shoelace types are referenced via import() of app/src/ui.js.
  * @param {string} tag
+ * @param {string} uiModule - Path of app/src/ui.js relative to the type file, e.g. '../ui.js'
  * @returns {string}
  */
-function typeExpr(tag) {
+function typeExpr(tag, uiModule) {
   const t = TAG_TYPE_MAP[tag]
   if (!t) return 'HTMLElement'
-  return t.startsWith('Sl') ? `import('../ui.js').${t}` : t
+  return t.startsWith('Sl') ? `import('${uiModule}').${t}` : t
 }
 
 /**
@@ -176,9 +184,10 @@ function collectTypedefs(node, typedefName, typedefs) {
  * Generate .types.js content for a single template file.
  * @param {string} templateName - Template base name (no .html extension)
  * @param {string} html - Template HTML content
+ * @param {string} [uiModule] - Path of app/src/ui.js relative to the type file
  * @returns {string|null} File content, or null if the template has no named elements
  */
-function generateTypes(templateName, html) {
+function generateTypes(templateName, html, uiModule = '../ui.js') {
   const tree = parseTree(html)
   const topElements = tree.children.filter(n => n.tag)
 
@@ -210,7 +219,7 @@ function generateTypes(templateName, html) {
     lines.push(`/**`)
     lines.push(` * @typedef {object} ${name}`)
     for (const p of props) {
-      const ref = typeExpr(p.tag)
+      const ref = typeExpr(p.tag, uiModule)
       const type = p.hasChildren
         ? `{${ref} & ${kebabToCamel(p.propName)}Part}`
         : `{${ref}}`
@@ -228,34 +237,80 @@ function generateTypes(templateName, html) {
 
 // ─── Main ────────────────────────────────────────────────────────────────────
 
-const files = readdirSync(TEMPLATES_DIR)
-  .filter(f => f.endsWith('.html') && !f.endsWith('.types.js'))
-  .sort()
+/**
+ * The .html files directly in a directory.
+ * @param {string} dir
+ * @returns {string[]} Absolute paths
+ */
+function htmlFilesIn(dir) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { withFileTypes: true })
+    .filter(e => e.isFile() && e.name.endsWith('.html'))
+    .map(e => join(dir, e.name))
+}
+
+/**
+ * The templates: app/src/templates/*.html and app/src/plugins/<name>/*.html. The tests
+ * folders of plugins are one level deeper and therefore not included.
+ * @returns {string[]} Absolute paths, sorted
+ */
+function findTemplates() {
+  const pluginDirs = existsSync(PLUGINS_DIR)
+    ? readdirSync(PLUGINS_DIR, { withFileTypes: true })
+      .filter(e => e.isDirectory() && !e.name.startsWith('.'))
+      .map(e => join(PLUGINS_DIR, e.name))
+    : []
+  return [TEMPLATES_DIR, ...pluginDirs].flatMap(htmlFilesIn).sort()
+}
+
+const check = process.argv.includes('--check')
+const rel = (/** @type {string} */ f) => relative(PROJECT_ROOT, f).replace(/\\/g, '/')
 
 let generated = 0
 let skipped = 0
 let removed = 0
+/** @type {string[]} */
+const outdated = []
 
-for (const file of files) {
+for (const file of findTemplates()) {
   const name = basename(file, '.html')
-  const html = readFileSync(join(TEMPLATES_DIR, file), 'utf8')
-  const content = generateTypes(name, html)
-  const outPath = join(TEMPLATES_DIR, `${name}.types.js`)
+  const html = readFileSync(file, 'utf8')
+  const uiModule = relative(dirname(file), join(PROJECT_ROOT, 'app', 'src', 'ui.js')).replace(/\\/g, '/')
+  const content = generateTypes(name, html, uiModule)
+  const outPath = join(dirname(file), `${name}.types.js`)
 
   if (!content) {
     // Delete stale output file if the template no longer produces any types
     if (existsSync(outPath)) {
-      unlinkSync(outPath)
-      console.log(`  ✗ ${name}.types.js (removed — template has no named elements)`)
+      if (check) {
+        outdated.push(`${rel(outPath)} (stale: the template has no named elements)`)
+      } else {
+        unlinkSync(outPath)
+        console.log(`  ✗ ${rel(outPath)} (removed — template has no named elements)`)
+      }
       removed++
     }
     skipped++
     continue
   }
 
-  writeFileSync(outPath, content, 'utf8')
-  console.log(`  ✓ ${name}.types.js`)
+  if (check) {
+    if (!existsSync(outPath)) outdated.push(`${rel(outPath)} (missing)`)
+    else if (readFileSync(outPath, 'utf8') !== content) outdated.push(`${rel(outPath)} (outdated)`)
+  } else {
+    writeFileSync(outPath, content, 'utf8')
+    console.log(`  ✓ ${rel(outPath)}`)
+  }
   generated++
 }
 
-console.log(`\n${generated} type files generated, ${skipped} templates skipped, ${removed} stale files removed.`)
+if (check) {
+  if (outdated.length > 0) {
+    console.error(`${outdated.length} UI type file(s) do not match their templates. Run \`npm run build:ui-types\`:`)
+    for (const line of outdated) console.error(`  ${line}`)
+    process.exit(1)
+  }
+  console.log(`${generated} UI type files are up to date.`)
+} else {
+  console.log(`\n${generated} type files generated, ${skipped} templates skipped, ${removed} stale files removed.`)
+}

@@ -48,7 +48,7 @@ node scripts/build/check-plugin-boundaries.js --quiet  # violations only, as in 
 node scripts/build/check-plugin-boundaries.js --plugin-tests ../pte-plugins/plugins
 ```
 
-The check (`scripts/build/check-plugin-boundaries.js`) runs as the `boundaries` step of `npm run generate` and `npm run build`, after the `plugins` step, and therefore also in the Docker image build and in CI. It fails on violations of rules 1, 2, 3, 5 and 7. Rules 4 and 6 are reported only: the tests move into the plugin folders later, and the check for rule 6 measures what is left. The full report also lists:
+The check (`scripts/build/check-plugin-boundaries.js`) accepts both plugin layouts, `app/src/plugins/<name>.js` and `app/src/plugins/<name>/plugin.js`; every file in a plugin folder belongs to that plugin. It runs as the `boundaries` step of `npm run generate` and `npm run build`, after the `plugins` step, and therefore also in the Docker image build and in CI. It fails on violations of rules 1, 2, 3, 5 and 7. Rules 4 and 6 are reported only: the tests move into the plugin folders later, and the check for rule 6 measures what is left. The full report also lists:
 
 - the removable plugins,
 - the dependents of every other plugin,
@@ -58,4 +58,4 @@ The check (`scripts/build/check-plugin-boundaries.js`) runs as the `boundaries` 
 
 ## plugin-deps.json
 
-The `plugins` build step (`scripts/build/generate-plugins.js`) writes `app/src/generated/plugin-deps.json` (generated, not under version control). It contains the declarations of all plugins and extensions, `Application.coreDeps`, the registered modules, the dependents of each plugin and the removable plugins. The extraction is in `scripts/build/lib/plugin-deps.js`. The smart test runner reads the dependents to select the tests of plugins that depend on a changed plugin.
+The `plugins` build step (`scripts/build/generate-plugins.js`) finds the plugins in both layouts (`scripts/build/lib/plugin-files.js`, which also excludes the `tests/` folders of plugins from every source scan of the build) and writes `app/src/generated/plugin-deps.json` (generated, not under version control). It contains the declarations of all plugins and extensions, `Application.coreDeps`, the registered modules, the dependents of each plugin and the removable plugins. The extraction is in `scripts/build/lib/plugin-deps.js`. The smart test runner reads the dependents to select the tests of plugins that depend on a changed plugin.
