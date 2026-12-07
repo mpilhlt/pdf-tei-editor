@@ -10,7 +10,7 @@
  * @import {PluginConfig} from './modules/plugin-manager.js'
  */
 
-// class-based plugins (imported via plugin-registry.js)
+// class-based plugins (imported via generated/plugin-registry.js)
 import {
   AccessControlPlugin,
   AccessTokensPlugin,
@@ -68,7 +68,7 @@ import {
   MessagesPlugin,
   BookmarksPlugin,
   XslViewerPlugin,
-} from './plugin-registry.js'
+} from './generated/plugin-registry.js'
 
 
 

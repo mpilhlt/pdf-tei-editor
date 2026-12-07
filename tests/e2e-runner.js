@@ -154,7 +154,7 @@ class PlaywrightRunner {
    */
   async ensureApplicationBuilt() {
     const { existsSync, statSync } = await import('fs');
-    const appJsPath = resolve(projectRoot, 'app/web/app.js');
+    const appJsPath = resolve(projectRoot, 'app/dist/app.js');
     const srcDir = resolve(projectRoot, 'app/src');
 
     logger.info('Checking if application is built...');
@@ -173,8 +173,8 @@ class PlaywrightRunner {
 
     // Check if any source files are newer than the build
     try {
-      // templates (*.html) are bundled as well
-      const srcFiles = execSync(`find "${srcDir}" -type f \\( -name "*.js" -o -name "*.html" \\)`, { encoding: 'utf-8' })
+      // templates (*.html) are bundled as well; the generated files are written by every `npm run generate`
+      const srcFiles = execSync(`find "${srcDir}" -type f \\( -name "*.js" -o -name "*.html" \\) -not -path "${srcDir}/generated/*"`, { encoding: 'utf-8' })
         .split('\n')
         .filter(f => f.trim());
 

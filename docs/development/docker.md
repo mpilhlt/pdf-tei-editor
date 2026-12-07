@@ -391,7 +391,8 @@ Inside container:
 ```
 /app/
 ├── .venv/                 # Python virtual environment
-├── app/web/               # Built frontend assets
+├── app/public/            # Static frontend files
+├── app/dist/              # Built frontend assets
 ├── fastapi_app/           # Backend API
 ├── bin/                   # Management scripts
 ├── schema/                # XSD schemas
@@ -437,7 +438,8 @@ RUN npx playwright install --with-deps chromium
 # Production: Minimal runtime
 FROM base as production
 COPY --from=builder /app/.venv /app/.venv
-COPY --from=builder /app/app/web /app/app/web
+COPY --from=builder /app/app/public /app/app/public
+COPY --from=builder /app/app/dist /app/app/dist
 COPY docker/demo-data /app/docker/demo-data
 COPY docker/import-demo-data.sh /app/docker/import-demo-data.sh
 ```

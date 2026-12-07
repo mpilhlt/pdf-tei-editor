@@ -24,6 +24,7 @@ logger = get_logger(__name__)
 from .lib.core.data_restore import apply_pending_restore
 from .lib.core.request_cancellation import CancelledRequestMiddleware
 from .lib.plugins.plugin_window_auth import PluginWindowAuthMiddleware
+from .lib.utils.static_files import LayeredStaticFiles
 _data_was_restored = apply_pending_restore(get_settings().data_root, logger)
 
 
@@ -388,7 +389,9 @@ app.include_router(api_compat)
 # Static file serving
 # These must be mounted AFTER API routes to avoid conflicts
 project_root = get_settings().project_root_dir
-web_root = project_root / 'app' / 'web'
+# The build output (npm run build) is served over the committed static files
+public_root = project_root / 'app' / 'public'
+dist_root = project_root / 'app' / 'dist'
 
 # Development mode routes (conditionally mounted)
 # In development, serve source files, node_modules, and tests
@@ -458,7 +461,7 @@ async def manual_window_root(request: Request) -> RedirectResponse:
 @app.api_route("/manual/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
 async def manual_window(path: str) -> FileResponse:
     """The page of the standalone user manual window, for any manual path."""
-    return FileResponse(web_root / 'manual.html', media_type="text/html", headers={"Cache-Control": "no-cache"})
+    return FileResponse(public_root / 'manual.html', media_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
 # Standalone annotation guide window: /guide/<guide id>#<heading>, resolved in the browser by app/src/guide.js
@@ -473,7 +476,7 @@ async def guide_window_root(request: Request) -> RedirectResponse:
 @app.api_route("/guide/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
 async def guide_window(path: str) -> FileResponse:
     """The page of the standalone annotation guide window, for any guide id."""
-    return FileResponse(web_root / 'guide.html', media_type="text/html", headers={"Cache-Control": "no-cache"})
+    return FileResponse(public_root / 'guide.html', media_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
 # Mount docs
@@ -481,6 +484,6 @@ docs_root = project_root / 'docs'
 if docs_root.exists():
     app.mount("/docs", StaticFiles(directory=str(docs_root)), name="docs")
 
-# Mount web root for all other static files (must be last - catch-all)
+# Mount app/dist over app/public for all other static files (must be last - catch-all)
 # html=True enables serving index.html for directory requests
-app.mount("/", StaticFiles(directory=str(web_root), html=True), name="static")
+app.mount("/", LayeredStaticFiles([dist_root, public_root], html=True), name="static")

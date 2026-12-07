@@ -64,7 +64,7 @@ from fastapi_app.routers import ocr as ocr_router
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 TEXT_PDF = PROJECT_ROOT / "tests" / "e2e" / "fixtures" / "pdf" / "test-document.pdf"
-EMPTY_PDF = PROJECT_ROOT / "app" / "web" / "empty.pdf"
+EMPTY_PDF = PROJECT_ROOT / "app" / "public" / "empty.pdf"
 USER = {"username": "alice", "roles": ["user", "annotator"], "groups": []}
 
 

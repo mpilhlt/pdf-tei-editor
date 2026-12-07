@@ -3,6 +3,8 @@
  * These tests ensure the application loads without critical errors.
  *
  * @testCovers app/src/*
+ * @testCovers app/public/bootstrap.js
+ * @testCovers app/public/index.html
  *
  */
 
@@ -10,6 +12,40 @@ import { test, expect } from '../fixtures/debug-on-failure.js';
 /** @import { namedElementsTree } from '../../../app/src/ui.js' */
 
 test.describe('Application Loading', () => {
+  // bootstrap.js chooses the URLs of sources, generated and third-party files by mode
+  for (const [mode, url, vendorPrefix] of [['production', '/', '/vendor/'], ['development', '/?dev', '/node_modules/']]) {
+    test(`loads all scripts and stylesheets in ${mode} mode`, async ({ page }) => {
+      /** @type {string[]} */
+      const failed = [];
+      page.on('response', response => {
+        const type = response.request().resourceType();
+        if (['script', 'stylesheet'].includes(type) && response.status() >= 400) failed.push(`${response.status()} ${response.url()}`);
+      });
+      page.on('requestfailed', request => failed.push(`failed ${request.url()}`));
+      /** @type {string[]} */
+      const pageErrors = [];
+      page.on('pageerror', error => pageErrors.push(error.message));
+
+      await page.goto(url);
+      await page.waitForFunction(() => /** @type {any} */(window).ui?.loginDialog, null, { timeout: 30000 });
+
+      const result = await page.evaluate(() => {
+        const links = /** @type {HTMLLinkElement[]} */ ([...document.querySelectorAll('link[rel="stylesheet"]')]);
+        return {
+          hljs: typeof (/** @type {any} */ (window).hljs?.highlight) === 'function',
+          unloaded: links.filter(link => !link.sheet).map(link => link.getAttribute('href') ?? link.outerHTML),
+          vendor: links.filter(link => link.dataset.vendor).map(link => link.getAttribute('href') ?? ''),
+        };
+      });
+      expect(failed, 'scripts and stylesheets that failed to load').toEqual([]);
+      expect(pageErrors).toEqual([]);
+      expect(result.unloaded, 'stylesheets without a loaded sheet').toEqual([]);
+      expect(result.vendor.length).toBeGreaterThan(0);
+      for (const href of result.vendor) expect(href).toContain(vendorPrefix);
+      expect(result.hljs, 'highlight.js is loaded').toBe(true);
+    });
+  }
+
   test('should load application without critical console errors', async ({ page }) => {
     // Set up console error tracking
     /**

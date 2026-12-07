@@ -33,7 +33,7 @@ async function findJavaScriptFiles(dir, extensions = ['.js', '.mjs']) {
       
       if (entry.isDirectory()) {
         // Skip node_modules and other build directories
-        if (!['node_modules', 'web', '.git'].includes(entry.name)) {
+        if (!['node_modules', 'generated', '.git'].includes(entry.name)) {
           files.push(...await findJavaScriptFiles(fullPath, extensions));
         }
       } else if (extensions.some(ext => entry.name.endsWith(ext))) {
@@ -112,7 +112,8 @@ export async function main() {
   
   const projectRoot = resolve(__dirname, '..', '..');
   const appSrcDir = join(projectRoot, 'app', 'src');
-  const outputPath = join(projectRoot, 'app', 'web', 'templates.json');
+  const outputPath = join(projectRoot, 'app', 'dist', 'templates.json');
+  await mkdir(dirname(outputPath), { recursive: true });
   
   // Find all JavaScript files
   const jsFiles = await findJavaScriptFiles(appSrcDir);

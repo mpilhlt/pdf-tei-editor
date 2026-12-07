@@ -97,7 +97,7 @@ docs/
 
 The info plugin supports two documentation sources:
 
-1. **Local Files**: Loaded from `app/web/../../docs` (development)
+1. **Local Files**: Loaded from `/docs/`, served from the `docs` directory (development)
 2. **GitHub**: Loaded from GitHub repository (production)
 
 The source is controlled by the `docs.from-github` configuration setting. When using GitHub docs, the plugin:

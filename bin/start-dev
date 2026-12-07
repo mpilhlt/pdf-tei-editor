@@ -54,10 +54,8 @@ if __name__ == '__main__':
     # Without npm on the PATH (e.g. a systemd unit with a restricted PATH and node installed via nvm),
     # start with the files generated earlier, e.g. by `npm run build` during deployment.
     generated_files = [
-        project_root / 'app' / 'src' / 'plugin-registry.js',
-        project_root / 'app' / 'src' / 'module-registry.js',
-        project_root / 'app' / 'web' / 'importmap.json',
-        project_root / 'app' / 'web' / 'highlight.js',
+        project_root / 'app' / 'src' / 'generated' / name
+        for name in ('plugin-registry.js', 'module-registry.js', 'importmap.json', 'highlight.js')
     ]
     if shutil.which('npm') is None:
         missing = [str(f.relative_to(project_root)) for f in generated_files if not f.exists()]

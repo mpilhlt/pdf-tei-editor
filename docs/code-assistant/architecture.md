@@ -22,7 +22,9 @@ For comprehensive architecture details, see [development/architecture.md](../dev
   - `app/src/ui.js` - UI element management and DOM structure
   - `app/src/state.js` - Application state object definition
 - **Templates**: `app/src/templates/` - HTML templates for UI components
-- **Build output**: `app/web/` - Compiled/bundled frontend assets
+- **Static files**: `app/public/` - committed files served at `/`
+- **Build output**: `app/dist/` - written by `npm run build`, served over `app/public/`
+- **Generated files**: `app/src/generated/` - written by `npm run generate`
 
 ## Plugin System
 

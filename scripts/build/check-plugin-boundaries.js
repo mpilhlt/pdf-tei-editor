@@ -255,7 +255,7 @@ export async function checkBoundaries({ extraDirs = [] } = {}) {
   const src = path.join(projectRoot, 'app', 'src');
   const pluginsDir = path.join(src, 'plugins');
   const templatesDir = path.join(src, 'templates');
-  const registryFile = 'app/src/plugin-registry.js';
+  const registryFile = 'app/src/generated/plugin-registry.js';
 
   /** @type {Map<string, string>} plugin file -> plugin name */
   const pluginOfFile = new Map(Object.values(pluginDeps.plugins).map(d => [d.file, d.name]));
@@ -290,7 +290,7 @@ export async function checkBoundaries({ extraDirs = [] } = {}) {
   }
 
   // names of the static elements of the page are core, whoever else uses the same name
-  const indexHtml = path.join(projectRoot, 'app', 'web', 'index.html');
+  const indexHtml = path.join(projectRoot, 'app', 'public', 'index.html');
   if (existsSync(indexHtml)) {
     for (const m of readFileSync(indexHtml, 'utf-8').matchAll(/\bname="([\w-]+)"/g)) nameOwners.delete(m[1]);
   }
@@ -307,7 +307,7 @@ export async function checkBoundaries({ extraDirs = [] } = {}) {
   const appFiles = listJs(src).filter(f => !pluginTestDir.test(rel(f)) && (!rel(f).startsWith('app/src/templates/') || rel(f).endsWith('.types.js')));
   for (const abs of appFiles) {
     const file = rel(abs);
-    if (file === registryFile || file === 'app/src/module-registry.js') continue;
+    if (file.startsWith('app/src/generated/')) continue;
     const source = readFileSync(abs, 'utf-8');
     const plugin = pluginOfFile.get(file) ?? null;
     const isCore = !plugin && !file.startsWith('app/src/modules/') && !file.startsWith('app/src/templates/') && !file.startsWith('app/src/plugins/');
