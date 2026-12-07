@@ -25,15 +25,20 @@
  *   - version: Generate dist/version.js from package.json
  *   - vendor: Copy third-party files (PDF.js, Shoelace theme, highlight and markdown CSS) to dist/vendor/
  *   - bundle: Bundle the application to dist/ with Rollup
+ *   - layout: Write docs/development/frontend-layout.md from the build manifest, plugin-deps.json and the
+ *     source tree (scripts/build/generate-layout-doc.js; `--check` in CI fails if it is out of date)
+ *
+ * Every run records which step wrote which file of app/src/generated/ and app/dist/ in
+ * generated/build-manifest.json (merged with the entries of earlier runs, see writeManifest()).
  */
 
 import { execSync } from 'child_process';
-import { copyFileSync, mkdirSync } from 'fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'fs';
 import path from 'path';
-import { distDir, generatedDir } from './lib/paths.js';
+import { distDir, generatedDir, projectRoot } from './lib/paths.js';
 
 /** Steps of `npm run build`, in order */
-const BUILD_STEPS = ['clean', 'plugins', 'boundaries', 'modules', 'importmap', 'highlight', 'css', 'icons', 'templates', 'version', 'vendor', 'bundle'];
+const BUILD_STEPS = ['clean', 'plugins', 'boundaries', 'modules', 'importmap', 'highlight', 'css', 'icons', 'templates', 'version', 'vendor', 'bundle', 'layout'];
 /** Steps of `npm run generate`: they write only to app/src/generated/ */
 const GENERATE_STEPS = ['plugins', 'boundaries', 'modules', 'importmap', 'highlight', 'css'];
 
@@ -99,12 +104,67 @@ const buildSteps = {
   bundle: () => {
     const rollupPath = path.join('node_modules', '.bin', 'rollup');
     runCommand(`"${rollupPath}" -c rollup.config.js`, 'Bundling application');
-  }
+  },
+  // after writeManifest() of the other steps, see below
+  layout: () => runCommand('node scripts/build/generate-layout-doc.js', 'Writing the frontend layout reference'),
 };
 
-// Execute selected steps in order
-BUILD_STEPS.forEach(step => {
-  if (stepsToRun.has(step) && buildSteps[step]) {
-    buildSteps[step]();
+/** Directories whose files the manifest records */
+const OUTPUT_DIRS = [generatedDir, distDir];
+const manifestPath = path.join(generatedDir, 'build-manifest.json');
+
+/**
+ * Modification time and size of every file below the output directories, by path relative to
+ * the project root.
+ * @returns {Map<string, string>}
+ */
+function snapshot() {
+  /** @type {Map<string, string>} */
+  const files = new Map();
+  /** @param {string} dir */
+  const walk = dir => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (file !== manifestPath) {
+        const stat = statSync(file);
+        files.set(path.relative(projectRoot, file).replace(/\\/g, '/'), `${stat.mtimeMs}:${stat.size}`);
+      }
+    }
+  };
+  OUTPUT_DIRS.forEach(walk);
+  return files;
+}
+
+/**
+ * Record the files that the steps of this run wrote, merged with the manifest of earlier runs:
+ * `{ files: { <path>: <step> } }`. Entries of files that no longer exist are dropped.
+ * @param {Record<string, string>} written - Path -> step, of this run
+ */
+function writeManifest(written) {
+  /** @type {Record<string, string>} */
+  let files = {};
+  if (existsSync(manifestPath)) {
+    try { files = JSON.parse(readFileSync(manifestPath, 'utf-8')).files ?? {}; } catch { files = {}; }
   }
-});
+  Object.assign(files, written);
+  const existing = snapshot();
+  const sorted = Object.fromEntries(Object.entries(files).filter(([file]) => existing.has(file)).sort(([a], [b]) => a.localeCompare(b)));
+  mkdirSync(generatedDir, { recursive: true });
+  writeFileSync(manifestPath, JSON.stringify({ files: sorted }, null, 2) + '\n');
+}
+
+// Execute selected steps in order, recording the files each step writes
+/** @type {Record<string, string>} */
+const written = {};
+for (const step of BUILD_STEPS) {
+  if (!stepsToRun.has(step) || !buildSteps[step]) continue;
+  if (step === 'layout') writeManifest(written);
+  const before = snapshot();
+  buildSteps[step]();
+  for (const [file, signature] of snapshot()) {
+    if (before.get(file) !== signature) written[file] = step;
+  }
+}
+writeManifest(written);

@@ -13,7 +13,8 @@
  *     class with `static autoRegister = false` is left out (experimental or test-only plugins).
  *   - app/src/generated/plugin-registry.js  — re-exports for class-based plugins + JSDoc @typedef for getDependency() typing
  *   - app/src/generated/plugin-deps.json    — the dependency declarations (`deps`, `lazyDeps`, `optionalDeps`) of all
- *     plugins and backend plugin extensions, their dependents and the removable plugins
+ *     plugins and backend plugin extensions (also of installed and FASTAPI_PLUGIN_PATHS plugins), their
+ *     dependents and the removable plugins
  *     (scripts/build/lib/plugin-deps.js). Fails if a declaration is not a literal.
  *
  * The order of the list does not matter: plugins start in dependency order, and the shared
@@ -23,7 +24,7 @@
 import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { collectPluginDeps } from './lib/plugin-deps.js';
+import { backendPluginDirs, collectPluginDeps } from './lib/plugin-deps.js';
 import { listPluginEntries } from './lib/plugin-files.js';
 import { ensureParent, generatedDir, projectRoot, srcDir } from './lib/paths.js';
 
@@ -192,7 +193,8 @@ function main() {
 
   let pluginDeps;
   try {
-    pluginDeps = collectPluginDeps({ root: projectRoot });
+    // with the extensions of installed and external backend plugins, which can make plugins not removable
+    pluginDeps = collectPluginDeps({ root: projectRoot, pluginDirs: backendPluginDirs(projectRoot) });
   } catch (error) {
     console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);

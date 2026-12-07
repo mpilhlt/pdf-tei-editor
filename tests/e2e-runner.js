@@ -22,7 +22,8 @@
 
 import { spawn, execSync } from 'child_process';
 import { fileURLToPath } from 'url';
-import { dirname, resolve, sep } from 'path';
+import { existsSync, statSync } from 'fs';
+import { dirname, relative, resolve, sep } from 'path';
 import { Option } from 'commander';
 import { LocalServerManager } from './lib/local-server-manager.js';
 // import { ContainerServerManager } from './lib/container-server-manager.js'; // Removed - not used in new container approach
@@ -457,10 +458,18 @@ class PlaywrightRunner {
       stagePluginTests('e2e', pluginTestDirs);
       const runPath = (/** @type {string} */ file) => isPluginTestFile(file, 'e2e') ? stagedPathOf(file, 'e2e') : file;
 
-      // Skip specs whose @requiresPlugins plugins are missing
+      // Skip specs whose @requiresPlugins plugins are missing. A directory argument stands for the
+      // specs below it, so that their annotations are read too
+      const discovered = discoverTests('e2e', pluginTestDirs);
+      const expand = (/** @type {string} */ file) => {
+        const abs = resolve(projectRoot, file);
+        if (!existsSync(abs) || !statSync(abs).isDirectory()) return [file];
+        return discovered.filter(spec => resolve(projectRoot, spec).startsWith(abs + sep))
+          .map(spec => relative(projectRoot, resolve(projectRoot, spec)));
+      };
       const candidates = playwrightOptions.testFiles.length > 0
-        ? playwrightOptions.testFiles
-        : discoverTests('e2e', pluginTestDirs);
+        ? playwrightOptions.testFiles.flatMap(expand)
+        : discovered;
       const { runnable, skipped } = partitionByRequiredPlugins(candidates, pluginTestDirs);
       reportSkipped(skipped);
       if (playwrightOptions.testFiles.length > 0) {

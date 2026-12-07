@@ -13,6 +13,7 @@
  * boundary check (`scripts/build/check-plugin-boundaries.js`) and the smart test runner.
  */
 
+import { execFileSync } from 'child_process';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -201,15 +202,50 @@ export function findExtensionFiles(dir) {
 }
 
 /**
+ * The frontend extensions of one backend plugin directory: `<dir>/extensions/*.js`.
+ * @param {string} dir - A plugin directory (with `plugin.py`), e.g. an installed package
+ * @returns {Array<{file: string, backendPlugin: string}>}
+ */
+export function findPluginDirExtensionFiles(dir) {
+  const extDir = path.join(dir, 'extensions');
+  if (!existsSync(extDir)) return [];
+  return readdirSync(extDir).filter(f => f.endsWith('.js')).sort()
+    .map(filename => ({ file: path.join(extDir, filename), backendPlugin: path.basename(dir) }));
+}
+
+/**
+ * The directories of the backend plugins outside `fastapi_app/plugins`: installed packages and
+ * the plugins below `FASTAPI_PLUGIN_PATHS` (`scripts/build/lib/backend-plugin-dirs.py`). Their
+ * extensions can depend on frontend plugins, which are then not removable.
+ *
+ * Best effort: without a Python environment (`uv`, the project's `.venv`), the result is empty
+ * and a warning is printed.
+ * @param {string} [root=projectRoot]
+ * @returns {string[]}
+ */
+export function backendPluginDirs(root = projectRoot) {
+  try {
+    const output = execFileSync('uv', ['run', '--no-sync', 'python', path.join(root, 'scripts', 'build', 'lib', 'backend-plugin-dirs.py')],
+      { cwd: root, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, VIRTUAL_ENV: '' } });
+    return JSON.parse(output.trim().split('\n').pop() || '[]');
+  } catch (error) {
+    const message = error instanceof Error ? error.message.split('\n')[0] : String(error);
+    console.warn(`WARNING: cannot list installed backend plugins, their extensions are left out: ${message}`);
+    return [];
+  }
+}
+
+/**
  * Collect the dependency declarations of all frontend plugins (`app/src/plugins/<name>.js` or
  * `app/src/plugins/<name>/plugin.js`) and all
  * backend plugin extensions (`fastapi_app/plugins/<name>/extensions/*.js` and the extension
- * directories of `extraDirs`), and compute dependents and removable plugins.
- * @param {{root?: string, extraDirs?: string[]}} [options]
+ * directories of `extraDirs`, which contain one subdirectory per plugin, and of the plugin directories
+ * `pluginDirs`, see {@link backendPluginDirs}), and compute dependents and removable plugins.
+ * @param {{root?: string, extraDirs?: string[], pluginDirs?: string[]}} [options]
  * @returns {PluginDeps}
  * @throws {Error} If a declaration is not literal, or two plugins have the same name
  */
-export function collectPluginDeps({ root = projectRoot, extraDirs = [] } = {}) {
+export function collectPluginDeps({ root = projectRoot, extraDirs = [], pluginDirs = [] } = {}) {
   const rel = (/** @type {string} */ f) => path.relative(root, f).replace(/\\/g, '/');
   /** @type {Record<string, DependencyDeclaration>} */
   const plugins = {};
@@ -223,12 +259,18 @@ export function collectPluginDeps({ root = projectRoot, extraDirs = [] } = {}) {
   /** @type {Record<string, DependencyDeclaration>} */
   const extensions = {};
   const extensionDirs = [path.join(root, 'fastapi_app', 'plugins'), ...extraDirs.map(d => path.resolve(root, d))];
-  for (const dir of extensionDirs) {
-    for (const { file, backendPlugin } of findExtensionFiles(dir)) {
-      const declaration = extractDeclaration(readFileSync(file, 'utf-8'), rel(file));
-      if (!declaration) continue;
-      extensions[declaration.name] = { ...declaration, file: rel(file), kind: 'extension', backendPlugin };
-    }
+  const extensionFiles = [
+    ...extensionDirs.flatMap(findExtensionFiles),
+    ...pluginDirs.map(d => path.resolve(root, d)).flatMap(findPluginDirExtensionFiles),
+  ];
+  /** @type {Set<string>} */
+  const seenFiles = new Set();
+  for (const { file, backendPlugin } of extensionFiles) {
+    if (seenFiles.has(file)) continue;
+    seenFiles.add(file);
+    const declaration = extractDeclaration(readFileSync(file, 'utf-8'), rel(file));
+    if (!declaration) continue;
+    extensions[declaration.name] = { ...declaration, file: rel(file), kind: 'extension', backendPlugin };
   }
 
   const core = readCoreDeps(root);

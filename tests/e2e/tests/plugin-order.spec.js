@@ -30,7 +30,7 @@ const ALLOWED_ERROR_PATTERNS = [
  * contributions in the shared containers.
  * @param {Browser} browser
  * @param {string} hash - URL hash, e.g. `#shufflePlugins=1`, or empty
- * @returns {Promise<Record<string, string[]>>}
+ * @returns {Promise<Record<string, string[] | null>>}
  */
 async function captureLayout(browser, hash) {
   const context = await browser.newContext();
@@ -60,7 +60,7 @@ async function captureLayout(browser, hash) {
       const children = el => el ? [...el.children].map(identity) : [];
 
       const ui = /** @type {any} */ (window).ui;
-      /** @type {Record<string, string[]>} */
+      /** @type {Record<string, string[] | null>} */
       const layout = {
         toolbar: children(ui.toolbar),
         xmlEditorToolbar: children(ui.xmlEditor.toolbar),
@@ -68,7 +68,10 @@ async function captureLayout(browser, hash) {
         xmlEditorStatusbar: children(ui.xmlEditor.statusbar),
         xmlEditorHeaderbar: children(ui.xmlEditor.headerbar),
         pdfViewerStatusbar: children(ui.pdfViewer.statusbar),
-        helpTopics: /** @type {any} */ (window).app.getDependency('help').topics.map((/** @type {{label: string}} */ t) => t.label),
+        // null without the (removable) help plugin
+        helpTopics: /** @type {any} */ (window).app.hasDependency('help')
+          ? /** @type {any} */ (window).app.getDependency('help').topics.map((/** @type {{label: string}} */ t) => t.label)
+          : null,
       };
       // the menus of the toolbar (user menu, task menus), without submenus filled at runtime
       ui.toolbar.querySelectorAll('sl-menu:not([slot="submenu"])').forEach((/** @type {Element} */ menu, /** @type {number} */ index) => {
@@ -90,8 +93,8 @@ test.describe('Plugin order', () => {
   test('the layout does not depend on the order of the plugin registry', async ({ browser }) => {
     test.setTimeout(180000);
     const reference = await captureLayout(browser, '');
-    expect(reference.toolbar.length, 'toolbar captured').toBeGreaterThan(3);
-    expect(reference.helpTopics.length, 'help topics captured').toBeGreaterThan(0);
+    expect(reference.toolbar?.length ?? 0, 'toolbar captured').toBeGreaterThan(3);
+    if (reference.helpTopics) expect(reference.helpTopics.length, 'help topics captured').toBeGreaterThan(0);
     for (const seed of SEEDS) {
       const shuffled = await captureLayout(browser, `#shufflePlugins=${seed}`);
       expect(shuffled, `layout with #shufflePlugins=${seed}`).toEqual(reference);

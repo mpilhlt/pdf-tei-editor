@@ -32,7 +32,8 @@ New to the project? Start here:
 - **[Plugin System](plugin-system.md)** - Creating plugins, endpoint system, dependency management
 - **[State Management](state-management.md)** - Immutable state patterns, reactive updates
 - **[Cross-Component Behaviours](cross-component-behaviours.md)** - Rules that combine events, state and effects of several plugins
-- **[Plugin Isolation](plugin-isolation.md)** - Dependency kinds, the isolation contract, plugin-local UI parts and the boundary check
+- **[Plugin Isolation](plugin-isolation.md)** - Dependency kinds, the isolation contract, plugin-local UI parts, the boundary check and the isolation CI runs
+- **[Frontend Layout](frontend-layout.md)** - Generated: directory tree, plugins with kind and dependents, the build step of each generated file
 - **[Architecture](architecture.md#frontend-architecture)** - UI components, templates, build system
 
 ### Development Operations
@@ -64,7 +65,8 @@ New to the project? Start here:
 | [Database](database.md) | How to work with file metadata and storage |
 | [State Management](state-management.md) | How to manage application state correctly |
 | [Cross-Component Behaviours](cross-component-behaviours.md) | How to implement rules that depend on the state of several plugins |
-| [Plugin Isolation](plugin-isolation.md) | What keeps a plugin removable, and how the build checks it |
+| [Plugin Isolation](plugin-isolation.md) | What keeps a plugin removable, and how the build and CI check it |
+| [Frontend Layout](frontend-layout.md) | Which plugins are removable, and which build step writes which file |
 
 ### Security & Access
 

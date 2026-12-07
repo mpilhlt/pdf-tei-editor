@@ -20,10 +20,11 @@ The project uses GitHub Actions for continuous integration and deployment. The p
 | --- | --- | --- |
 | `build` | Builds the CI image (`target: ci`) with all plugins and stores its layers in the GitHub Actions cache (scope `buildkit-ci`) | all events |
 | `build-core` | The same with `fastapi_app/plugins/` emptied (scope `buildkit-ci-core`) | all events |
-| `unit-api` | JavaScript and Python unit tests and API tests in the CI image with all plugins (`smart-test-runner.js --all --suites js,py,api`) | PRs, `workflow_call` |
+| `unit-api` | JavaScript and Python unit tests and API tests in the CI image with all plugins (`smart-test-runner.js --all --suites js,py,api`); checks that `docs/development/frontend-layout.md` is up to date (`generate-layout-doc.js --check`) | PRs, `workflow_call` |
 | `e2e` (4 shards) | One quarter of the E2E suite each, in the CI image with all plugins (`smart-test-runner.js --all --suites e2e --shard N/4`) | PRs, `workflow_call` |
 | `core-unit-api` | Unit and API tests without plugins, natively on the runner | PRs |
 | `core-e2e` (4 shards) | One quarter of the E2E suite each, in the CI image without plugins (`e2e-runner.js --shard N/4`) | PRs |
+| `isolation` | The CI image with every removable frontend plugin deleted before the build (build argument `REMOVE_PLUGINS=--all`, cache scope `buildkit-ci-isolation`): build with the boundary check, JS unit tests, the E2E specs in `tests/e2e/tests` (see [Verifying isolation](plugin-isolation.md#verifying-isolation)) | PRs |
 | `test` | Fails if any of the jobs above failed and comments the result on the PR. The `main` ruleset requires this check | PRs, `workflow_call` |
 | `release-preview` | semantic-release dry run, see below | PRs to `main` |
 
@@ -38,6 +39,14 @@ PRs into `devel` run the same suites as `devel -> main` PRs, so that the release
 **With all plugins**: the CI image installs the first-party plugins from [pte-plugins](https://github.com/mpilhlt/pte-plugins) with `uv sync --all-extras` (versions pinned in `uv.lock`), so the suites also check that the plugins still load. The plugins' own tests run in the CI of that repository, against core's `devel` branch.
 
 **Core without plugins**: on every PR, the unit, API and E2E suites also run with `fastapi_app/plugins/` emptied, so that core cannot start depending on a plugin again; only the fixture plugins in `tests/fixtures/plugins/` are loaded. The unit test `tests/unit/fastapi/test_core_plugin_independence.py` additionally fails if core code imports a plugin, calls its routes or refers to its files.
+
+**Frontend layout reference**: the CI image builds without the `layout` step (`build.js --skip=layout`), so that `unit-api` can compare the committed `docs/development/frontend-layout.md` with the one generated from the image's build manifest. If it fails, run `npm run build` and commit the document.
+
+### Isolation Workflow ([.github/workflows/isolation-nightly.yml](../../.github/workflows/isolation-nightly.yml))
+
+**Triggers:** every night (`schedule`) and `workflow_dispatch`. It tests `devel`. Scheduled workflows only run from the default branch, so changes take effect after the next `devel -> main` merge.
+
+**Jobs:** `list` builds the CI image (cache scope `buildkit-ci`) and lists the removable plugins with `scripts/build/remove-plugins.js --list`; `remove-one` builds the image once per removable plugin with only that plugin deleted (`REMOVE_PLUGINS=<name>`) and runs the JS unit tests, 8 at a time. A failure means that the code left after removing that plugin depends on it, which the PR job, which removes all removable plugins at once, cannot see when another plugin hides it.
 
 ### Release Workflow ([.github/workflows/release.yml](../../.github/workflows/release.yml))
 
@@ -181,6 +190,7 @@ graph TD
     A[PR Created/Updated] --> B[build: CI image with plugins]
     A --> C[build-core: CI image without plugins]
     A --> F[core-unit-api: unit + API tests without plugins]
+    A --> I[isolation: removable frontend plugins deleted]
     B --> D[unit-api: unit + API tests with plugins]
     B --> E[e2e: 4 shards with plugins]
     C --> G[core-e2e: 4 shards without plugins]
@@ -188,10 +198,11 @@ graph TD
     E --> H
     F --> H
     G --> H
+    I --> H
 ```
 
 1. `build` and `build-core` build the CI images from the layer cache
-2. The unit/API jobs and the 8 E2E shard jobs run in parallel
+2. The unit/API jobs, the 8 E2E shard jobs and the isolation job run in parallel
 3. `test` fails if any of them failed and comments on the PR with the result
 
 ### For Branch Pushes (to `main`)

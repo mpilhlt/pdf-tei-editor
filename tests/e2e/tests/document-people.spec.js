@@ -14,6 +14,7 @@
  * @testCovers app/src/plugins/messages/plugin.js
  * @testCovers fastapi_app/routers/messages.py
  * @testCovers fastapi_app/routers/files_comments.py
+ * @requiresPlugins document-people messages
  */
 
 /**

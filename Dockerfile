@@ -168,8 +168,14 @@ RUN uv sync --frozen --all-extras && npm install --ignore-scripts --no-audit --n
 # Copy source code and tests
 COPY . .
 
-# Build the application (needed for some tests)
-RUN node scripts/build/build.js
+# Isolation check (#1113, scripts/build/remove-plugins.js): "--all" deletes all removable frontend
+# plugins, one or more plugin names delete those; empty (the default) keeps all
+ARG REMOVE_PLUGINS=
+RUN if [ -n "$REMOVE_PLUGINS" ]; then node scripts/build/remove-plugins.js $REMOVE_PLUGINS --yes; fi
+
+# Build the application (needed for some tests). Without the `layout` step, so that the unit-api job
+# of pr-tests.yml can compare the committed docs/development/frontend-layout.md with a fresh one
+RUN node scripts/build/build.js --skip=layout
 
 # Set environment for unbuffered output (critical for streaming)
 ENV PYTHONUNBUFFERED=1 \

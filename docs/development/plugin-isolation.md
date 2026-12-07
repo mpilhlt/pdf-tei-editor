@@ -58,7 +58,31 @@ The check (`scripts/build/check-plugin-boundaries.js`) accepts both plugin layou
 
 ## plugin-deps.json
 
-The `plugins` build step (`scripts/build/generate-plugins.js`) finds the plugins in both layouts (`scripts/build/lib/plugin-files.js`, which also excludes the `tests/` folders of plugins from every source scan of the build) and writes the plugin list `app/src/generated/plugins.js` and `app/src/generated/plugin-deps.json` (generated, not under version control). It contains the declarations of all plugins and extensions, `Application.coreDeps`, the registered modules, the dependents of each plugin and the removable plugins. The extraction is in `scripts/build/lib/plugin-deps.js`. The smart test runner reads the dependents to select the tests of plugins that depend on a changed plugin.
+The `plugins` build step (`scripts/build/generate-plugins.js`) finds the plugins in both layouts (`scripts/build/lib/plugin-files.js`, which also excludes the `tests/` folders of plugins from every source scan of the build) and writes the plugin list `app/src/generated/plugins.js` and `app/src/generated/plugin-deps.json` (generated, not under version control). It contains the declarations of all plugins and extensions, `Application.coreDeps`, the registered modules, the dependents of each plugin and the removable plugins. The extensions include those of backend plugins installed as packages and of the plugins below `FASTAPI_PLUGIN_PATHS`, which `scripts/build/lib/backend-plugin-dirs.py` finds the way the server does; without a Python environment they are left out with a warning. The extraction is in `scripts/build/lib/plugin-deps.js`. The smart test runner reads the dependents to select the tests of plugins that depend on a changed plugin.
+
+[Frontend Layout](frontend-layout.md) is generated from the same data by the `layout` build step: the directory tree, every plugin with its kind (core, required, removable) and dependents, and the build step that writes each generated file. Commit it when the build changes it; the `unit-api` CI job fails when it is out of date.
+
+## Verifying isolation
+
+The boundary check proves the rules statically. Three runs prove them end to end, by deleting plugins with `scripts/build/remove-plugins.js`:
+
+```bash
+node scripts/build/remove-plugins.js --list            # the removable plugins
+node scripts/build/remove-plugins.js --all --dry-run   # what --all --yes would delete
+```
+
+Only run it with `--yes` in a scratch copy: it deletes the plugin folders. It refuses plugins that are not removable. In a copy of the checkout, `node scripts/build/remove-plugins.js --all --yes && npm run build && npm run test:unit:js && npm run test:e2e -- tests/e2e/tests/` reproduces the CI job locally.
+
+| Run | Plugins deleted | Then |
+| --- | --- | --- |
+| `isolation` job of `pr-tests.yml`, every PR | all removable plugins at once (`REMOVE_PLUGINS=--all` build argument of the `ci` Docker stage) | build with the boundary check, JS unit tests, the E2E specs in `tests/e2e/tests` |
+| `isolation-nightly.yml`, every night on `devel` | each removable plugin on its own | build with the boundary check, JS unit tests |
+
+The CI image has all backend plugins installed, so the plugins that their extensions depend on are not removable there. Removing all removable plugins at once covers every single removal, because the remaining code may not depend on any of them; the nightly run catches cases where one plugin's presence hides a fault in another.
+
+A core E2E spec that tests a removable plugin's feature declares it: `@requiresPlugins file-selection-drawer` skips the whole file when the plugin is missing. When only one test of a core spec needs the plugin, that test skips itself: `test.skip(!(await page.evaluate(() => window.app.hasDependency('user-account'))), ...)`. When a check only incidentally touches a removable plugin, guard it with `hasDependency()` instead of skipping the test.
+
+Assets found by scanning the sources have the same problem as code: `scripts/build/compile-sl-icons.py` bundles only the icons named literally in the remaining files, so code that builds an icon name at runtime has to name every icon it can use as a literal.
 
 ## Plugin folders
 
