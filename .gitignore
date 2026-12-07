@@ -5,6 +5,7 @@
 *.env
 !env-templates/*.env
 !.releaserc.json
+!.git-blame-ignore-revs
 *.pyc
 
 # Caches and temp files
