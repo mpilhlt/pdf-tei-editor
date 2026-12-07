@@ -242,10 +242,11 @@ function listTextFiles(root, git) {
  * @param {string} fromFile - Importing file, relative to the root
  * @param {string} target - Imported path, relative to the root
  * @param {boolean} trailingSlash
+ * @param {boolean} allowAlias - false in `new URL()`, where `#` starts a fragment
  * @returns {string}
  */
-function specifierFor(fromFile, target, trailingSlash) {
-  if (/^app\/src\/plugins\/[^/]+\/tests\//.test(fromFile)) {
+function specifierFor(fromFile, target, trailingSlash, allowAlias) {
+  if (allowAlias && /^app\/src\/plugins\/[^/]+\/tests\//.test(fromFile)) {
     for (const [alias, dir] of ALIASES) {
       if (target.startsWith(dir)) return alias + target.slice(dir.length) + (trailingSlash ? '/' : '');
     }
@@ -277,7 +278,7 @@ export function rewriteSpecifiers(content, file, oldFile, moves, exists) {
       const target = moves.get(resolved) ?? resolved;
       if (!exists(target)) continue;
       if (target === resolved && base === bases[0]) return match;
-      return `${prefix}${quote}${specifierFor(file, target, trailingSlash)}${quote}`;
+      return `${prefix}${quote}${specifierFor(file, target, trailingSlash, !/^new\b/.test(prefix))}${quote}`;
     }
     return match;
   });

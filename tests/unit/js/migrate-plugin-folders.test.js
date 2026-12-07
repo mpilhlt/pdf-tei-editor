@@ -46,9 +46,11 @@ const FIXTURE = {
     ' */',
     "import { test } from '../fixtures/debug-on-failure.js';",
     "import { login } from './helpers/login-helper.js';",
+    "const dir = new URL('../fixtures/rules/', import.meta.url);",
     '',
   ].join('\n'),
   'tests/e2e/fixtures/debug-on-failure.js': '',
+  'tests/e2e/fixtures/rules/a.md': '',
   'tests/e2e/tests/helpers/login-helper.js': '',
   'tests/unit/js/document-rules.test.js': "const { x } = await import('../../../app/src/plugins/bookmarks.js');\n",
   'docs/x.md': 'See `app/src/plugins/bookmarks.js` and plugins/bookmarks.js, not fastapi_app/plugins/bookmarks.js.\n',
@@ -93,6 +95,7 @@ describe('migrate-plugin-folders', () => {
     const spec = read('app/src/plugins/bookmarks/tests/e2e/bookmarks.spec.js');
     assert.match(spec, /from '#e2e-fixtures\/debug-on-failure\.js'/);
     assert.match(spec, /from '#e2e-helpers\/login-helper\.js'/);
+    assert.match(spec, /new URL\('\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/tests\/e2e\/fixtures\/rules\/', import\.meta\.url\)/, 'no alias in new URL()');
     assert.match(spec, /@testCovers app\/src\/plugins\/bookmarks\/plugin\.js/);
     assert.match(read('app/src/plugins/document-rules/tests/document-rules.test.js'), /import\('\.\.\/\.\.\/bookmarks\/plugin\.js'\)/);
     assert.strictEqual(read('docs/x.md'),

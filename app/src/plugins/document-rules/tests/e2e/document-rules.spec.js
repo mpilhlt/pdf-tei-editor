@@ -113,7 +113,7 @@ const PROPOSED_MACHINE_TEXT = '# Data correction\n\nProposed machine rule text.\
  * @returns {Promise<http.Server>}
  */
 async function startRulesServer(port) {
-  const rulesDir = fileURLToPath(new URL('#e2e-fixtures/rules-markdown/', import.meta.url));
+  const rulesDir = fileURLToPath(new URL('../../../../../../tests/e2e/fixtures/rules-markdown/', import.meta.url));
   const server = http.createServer((req, res) => {
     const name = (req.url ?? '').split('#')[0].replace(/^\//, '');
     if (name !== 'guide.md' && name !== 'machine.md') {
