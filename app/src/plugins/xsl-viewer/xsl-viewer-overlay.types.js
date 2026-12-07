@@ -4,8 +4,8 @@
 /**
  * @typedef {object} xslViewerOverlayPart
  * @property {HTMLSpanElement} overlayTitle
- * @property {import('../ui.js').SlIconButton} copyBtn
- * @property {import('../ui.js').SlIconButton} closeBtn
+ * @property {import('../../ui.js').SlIconButton} copyBtn
+ * @property {import('../../ui.js').SlIconButton} closeBtn
  * @property {HTMLDivElement} content
  */
 

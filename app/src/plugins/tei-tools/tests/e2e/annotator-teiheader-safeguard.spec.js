@@ -9,17 +9,17 @@
  * while remaining fully writable programmatically (not tested here; see the spec)
  * and remaining manually unfoldable via the fold gutter.
  *
- * @testCovers app/src/plugins/tei-tools.js
+ * @testCovers app/src/plugins/tei-tools/plugin.js
  * @testCovers app/src/modules/xmleditor.js
- * @testCovers app/src/plugins/xmleditor.js
+ * @testCovers app/src/plugins/xmleditor/plugin.js
  * @testCovers app/src/modules/acl-utils.js
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
-import { selectFirstDocuments } from './helpers/extraction-helper.js';
-import { debugLog } from './helpers/debug-helpers.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
+import { debugLog } from '#e2e-helpers/debug-helpers.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

@@ -20,21 +20,21 @@
  */
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { SlDropdown, SlMenu, SlMenuItem, SlTooltip } from '../ui.js'
- * @import { toolsGroupPart } from '../templates/tools-button.types.js'
- * @import { adminGroupPart } from '../templates/admin-button.types.js'
- * @import { ToolsMenuContribution, ToolsMenuId } from '../modules/contributions.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDropdown, SlMenu, SlMenuItem, SlTooltip } from '../../ui.js'
+ * @import { toolsGroupPart } from './tools-button.types.js'
+ * @import { adminGroupPart } from './admin-button.types.js'
+ * @import { ToolsMenuContribution, ToolsMenuId } from '../../modules/contributions.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 
 // Register templates
-await registerTemplate('tools-button', 'tools-button.html')
-await registerTemplate('admin-button', 'admin-button.html')
+await registerTemplate('tools-button', new URL('./tools-button.html', import.meta.url))
+await registerTemplate('admin-button', new URL('./admin-button.html', import.meta.url))
 
 
 /** @type {ToolsMenuId[]} */

@@ -5,10 +5,10 @@
  * @typedef {object} pluginResultDialogPart
  * @property {HTMLDivElement} icon
  * @property {HTMLDivElement} content
- * @property {import('../ui.js').SlButton} openWindowBtn
- * @property {import('../ui.js').SlButton} exportBtn
- * @property {import('../ui.js').SlButton} executeBtn
- * @property {import('../ui.js').SlButton} closeBtn
+ * @property {import('../../ui.js').SlButton} openWindowBtn
+ * @property {import('../../ui.js').SlButton} exportBtn
+ * @property {import('../../ui.js').SlButton} executeBtn
+ * @property {import('../../ui.js').SlButton} closeBtn
  */
 
 export {}

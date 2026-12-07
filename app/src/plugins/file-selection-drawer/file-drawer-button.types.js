@@ -3,7 +3,7 @@
 
 /**
  * @typedef {object} fileDrawerButtonPart
- * @property {import('../ui.js').SlButton} fileDrawerTrigger
+ * @property {import('../../ui.js').SlButton} fileDrawerTrigger
  */
 
 export {}

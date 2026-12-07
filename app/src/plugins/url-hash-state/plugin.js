@@ -1,12 +1,12 @@
 /**
  * Plugin that saves selected application state properties in the URL hash
  * and restores them on page load.
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { UrlHash } from '../modules/browser-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { UrlHash } from '../../modules/browser-utils.js'
 
 class UrlHashStatePlugin extends Plugin {
   /** @type {string[]} */

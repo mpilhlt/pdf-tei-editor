@@ -4,24 +4,24 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { StatusButton } from '../modules/panels/widgets/status-button.js'
- * @import { SlDropdown, SlMenu, SlMenuItem } from '../ui.js'
- * @import { xslViewerOverlayPart } from '../templates/xsl-viewer-overlay.types.js'
- * @import { XslAppliesTo } from '../modules/xsl-applicability.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { StatusButton } from '../../modules/panels/widgets/status-button.js'
+ * @import { SlDropdown, SlMenu, SlMenuItem } from '../../ui.js'
+ * @import { xslViewerOverlayPart } from './xsl-viewer-overlay.types.js'
+ * @import { XslAppliesTo } from '../../modules/xsl-applicability.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js';
-import { notify } from '../modules/sl-utils.js';
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js';
-import { prettyPrintNode } from '../modules/tei-utils.js';
-import { stylesheetAppliesTo } from '../modules/xsl-applicability.js';
-import { XMLEditor } from '../modules/xmleditor.js';
+import { Plugin } from '../../modules/plugin-base.js';
+import { notify } from '../../modules/sl-utils.js';
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js';
+import { prettyPrintNode } from '../../modules/tei-utils.js';
+import { stylesheetAppliesTo } from '../../modules/xsl-applicability.js';
+import { XMLEditor } from '../../modules/xmleditor.js';
 
 // Register templates at module level
-await registerTemplate('xsl-viewer-button', 'xsl-viewer-button.html');
-await registerTemplate('xsl-viewer-overlay', 'xsl-viewer-overlay.html');
+await registerTemplate('xsl-viewer-button', new URL('./xsl-viewer-button.html', import.meta.url));
+await registerTemplate('xsl-viewer-overlay', new URL('./xsl-viewer-overlay.html', import.meta.url));
 
 /**
  * XSL stylesheet registration options
@@ -64,7 +64,7 @@ export class XslViewerPlugin extends Plugin {
 
   /** @type {HTMLDivElement & xslViewerOverlayPart} */
   #overlay = null;
-  /** @type {import('../ui.js').SlButton|null} */
+  /** @type {import('../../ui.js').SlButton|null} */
   #xslViewerBtn = null;
   /** @type {SlMenu|null} */
   #xslViewerMenu = null;
@@ -135,13 +135,13 @@ export class XslViewerPlugin extends Plugin {
     xmlEditorApi.addToolbarWidget(buttonElement, 50.5, 'plugins');
 
     // Store direct references to nested elements (sl-dropdown doesn't expose them via name navigation)
-    this.#xslViewerBtn = /** @type {import('../ui.js').SlButton} */ (buttonElement.querySelector('[name="xslViewerBtn"]'));
+    this.#xslViewerBtn = /** @type {import('../../ui.js').SlButton} */ (buttonElement.querySelector('[name="xslViewerBtn"]'));
     this.#xslViewerMenu = /** @type {SlMenu} */ (buttonElement.querySelector('[name="xslViewerMenu"]'));
 
     // Fix z-index stacking context: toggle dropdown-open class on toolbar
     // This ensures the dropdown menu appears above the editor content
     const dropdown = /** @type {SlDropdown} */ (buttonElement.querySelector('[name="xslViewerDropdown"]'));
-    const tooltip = /** @type {import('../ui.js').SlTooltip} */ (buttonElement.closest('sl-tooltip'));
+    const tooltip = /** @type {import('../../ui.js').SlTooltip} */ (buttonElement.closest('sl-tooltip'));
     if (dropdown) {
       dropdown.addEventListener('sl-show', () => {
         // The document may have changed since the last check (e.g. references added)

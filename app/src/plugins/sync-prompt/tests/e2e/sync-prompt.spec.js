@@ -11,20 +11,20 @@
  * them; the export button saves the checked diagnostics as JSON; in read-only documents, the
  * drawer lists them without fixes and actions (#1016).
  *
- * @testCovers app/src/plugins/sync-prompt.js
+ * @testCovers app/src/plugins/sync-prompt/plugin.js
  * @testCovers app/src/modules/sync-prompt.js
- * @testCovers app/src/plugins/diagnostics-drawer.js
- * @testCovers app/src/templates/sync-prompt-dialog.html
+ * @testCovers app/src/plugins/diagnostics-drawer/plugin.js
+ * @testCovers app/src/plugins/sync-prompt/sync-prompt-dialog.html
  */
 
 /**
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
-import { selectFirstDocuments } from './helpers/extraction-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
 import { listVersionIds, deleteVersionsCreatedSince } from './helpers/version-cleanup.js';
 import fs from 'node:fs/promises';
 

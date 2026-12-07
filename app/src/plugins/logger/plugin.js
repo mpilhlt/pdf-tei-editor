@@ -4,12 +4,12 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { logLevel } from '../modules/log-level.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { logLevel } from '../../modules/log-level.js'
 
 
 /**

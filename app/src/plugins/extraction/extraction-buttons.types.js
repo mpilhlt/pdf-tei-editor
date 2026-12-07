@@ -3,8 +3,8 @@
 
 /**
  * @typedef {object} extractionActionsPart
- * @property {import('../ui.js').SlButton} extractNew
- * @property {import('../ui.js').SlButton} extractCurrent
+ * @property {import('../../ui.js').SlButton} extractNew
+ * @property {import('../../ui.js').SlButton} extractCurrent
  */
 
 export {}

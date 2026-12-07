@@ -7,17 +7,17 @@
  * plugin shows. Cancelling it leaves the PDF unchanged. When it is finished, the corrected PDF is
  * loaded if the user still has the same documents open; otherwise the user is asked first.
  *
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { SlMenuItem } from '../ui.js'
- * @import { ToolsMenuContribution } from '../modules/contributions.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { SlMenuItem } from '../../ui.js'
+ * @import { ToolsMenuContribution } from '../../modules/contributions.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { notify } from '../modules/sl-utils.js'
-import { testLog } from '../modules/test-log.js'
-import { loadWhenFinished } from '../modules/background-result.js'
-import { OcrCancelledError } from '../modules/ocr-errors.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { notify } from '../../modules/sl-utils.js'
+import { testLog } from '../../modules/test-log.js'
+import { loadWhenFinished } from '../../modules/background-result.js'
+import { OcrCancelledError } from '../../modules/ocr-errors.js'
 
 /** Tooltip of the menu item */
 const TOOLTIP = 'The language model corrects the text layer of the PDF directly, without a review. To review the corrections first, use "Find OCR errors".'

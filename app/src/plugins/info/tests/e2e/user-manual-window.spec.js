@@ -5,8 +5,8 @@
  * standalone manual window, and uses the window without a login: deep link to a heading, search, navigation with
  * the browser history and a page that does not exist.
  *
- * @testCovers app/src/plugins/info.js
- * @testCovers app/src/templates/info-drawer.html
+ * @testCovers app/src/plugins/info/plugin.js
+ * @testCovers app/src/plugins/info/info-drawer.html
  * @testCovers app/src/manual.js
  * @testCovers app/public/manual.html
  * @testCovers app/public/bootstrap.js
@@ -17,9 +17,9 @@
  * @testCovers fastapi_app/routers/manual.py
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout } from '#e2e-helpers/login-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

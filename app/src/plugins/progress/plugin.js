@@ -5,7 +5,7 @@
  * controlled via SSE (Server-Sent Events). Supports multiple simultaneous
  * progress widgets, each identified by a unique progress_id.
  *
- * Job widgets (`job-<job id>`) are created by the `jobs` plugin (`app/src/plugins/jobs.js`) from
+ * Job widgets (`job-<job id>`) are created by the `jobs` plugin (`app/src/plugins/jobs/plugin.js`) from
  * the `job` SSE events; use jobs for new long-running work (docs/code-assistant/jobs.md).
  * The `progress*` SSE events below and `show()` are deprecated for new code and remain for
  * plugins that still use them.
@@ -73,15 +73,15 @@
  *   the viewport, where it is shown again after it was minimized
  * - Widget state (minimized, dragged position) is stored per progress_id in session storage
  *
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { SlButton, SlIconButton, SlProgressBar, SlProgressRing, SlTooltip } from '../ui.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { SlButton, SlIconButton, SlProgressBar, SlProgressRing, SlTooltip } from '../../ui.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { registerTemplate, createFromTemplate } from '../ui.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { registerTemplate, createFromTemplate } from '../../ui.js'
 
 // Register template before class definition, per convention
-await registerTemplate('progress-template', 'progress.html')
+await registerTemplate('progress-template', new URL('./progress.html', import.meta.url))
 
 class ProgressPlugin extends Plugin {
   /** @type {Map<string, HTMLElement>} Map of progress_id -> widget element */

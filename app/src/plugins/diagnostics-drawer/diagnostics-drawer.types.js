@@ -12,7 +12,7 @@
 /**
  * @typedef {object} headerPart
  * @property {HTMLSpanElement} readOnlyBadge
- * @property {import('../ui.js').SlIconButton} exportButton
+ * @property {import('../../ui.js').SlIconButton} exportButton
  * @property {HTMLElement} count
  * @property {HTMLButtonElement & filterButtonPart} filterButton
  */
@@ -24,7 +24,7 @@
 
 /**
  * @typedef {object} syncGroupPart
- * @property {import('../ui.js').SlCheckbox} syncSelectAll
+ * @property {import('../../ui.js').SlCheckbox} syncSelectAll
  * @property {HTMLButtonElement} syncAction
  * @property {HTMLElement} syncHelp
  * @property {HTMLDivElement} syncList
@@ -32,10 +32,10 @@
 
 /**
  * @typedef {object} footerPart
- * @property {import('../ui.js').SlCheckbox} selectAll
- * @property {import('../ui.js').SlButton} applyBtn
- * @property {import('../ui.js').SlButton} dismissBtn
- * @property {import('../ui.js').SlButton} deleteBtn
+ * @property {import('../../ui.js').SlCheckbox} selectAll
+ * @property {import('../../ui.js').SlButton} applyBtn
+ * @property {import('../../ui.js').SlButton} dismissBtn
+ * @property {import('../../ui.js').SlButton} deleteBtn
  */
 
 /**

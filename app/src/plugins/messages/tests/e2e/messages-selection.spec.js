@@ -3,8 +3,8 @@
  * marking the selected messages read and unread, deleting them after confirmation, and the
  * "Older than 1 month" filter.
  *
- * @testCovers app/src/plugins/messages.js
- * @testCovers app/src/templates/messages-dialog.html
+ * @testCovers app/src/plugins/messages/plugin.js
+ * @testCovers app/src/plugins/messages/messages-dialog.html
  * @testCovers fastapi_app/routers/messages.py
  */
 
@@ -12,10 +12,10 @@
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
-import { selectFirstDocuments } from './helpers/extraction-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

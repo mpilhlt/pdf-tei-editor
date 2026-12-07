@@ -6,7 +6,7 @@
  * reloads them, and values read during the reload wait for it (the variant filter of the Model
  * Variant selectbox reads `variant-filter.include` right after the project changes).
  *
- * @testCovers app/src/plugins/config.js
+ * @testCovers app/src/plugins/config/plugin.js
  */
 
 import { describe, it } from 'node:test';
@@ -22,11 +22,11 @@ global.CustomEvent = dom.window.CustomEvent;
 global.Event = dom.window.Event;
 global.Node = dom.window.Node;
 
-const { default: PluginManager } = await import('../../../app/src/modules/plugin-manager.js');
-const { default: StateManager } = await import('../../../app/src/modules/state-manager.js');
-const { Application } = await import('../../../app/src/modules/application.js');
-const { default: ConfigPlugin } = await import('../../../app/src/plugins/config.js');
-const { getVariantFilter } = await import('../../../app/src/modules/variant-options.js');
+const { default: PluginManager } = await import('../../../modules/plugin-manager.js');
+const { default: StateManager } = await import('../../../modules/state-manager.js');
+const { Application } = await import('../../../modules/application.js');
+const { default: ConfigPlugin } = await import('../plugin.js');
+const { getVariantFilter } = await import('../../../modules/variant-options.js');
 
 const GLOBAL = { 'variant-filter.include': '', 'other': 1 };
 /** @type {Record<string, Record<string, any>>} */

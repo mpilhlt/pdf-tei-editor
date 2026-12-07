@@ -7,8 +7,8 @@
  * shows the whole TOC unless it is taller than the guide container, and
  * scrolls to a heading when its entry is clicked.
  *
- * @testCovers app/src/plugins/annotation-guide.js
- * @testCovers app/src/templates/annotation-guide-drawer.html
+ * @testCovers app/src/plugins/annotation-guide/plugin.js
+ * @testCovers app/src/plugins/annotation-guide/annotation-guide-drawer.html
  * @testCovers app/src/modules/markdown-utils.js
  */
 
@@ -16,9 +16,9 @@
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout } from '#e2e-helpers/login-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

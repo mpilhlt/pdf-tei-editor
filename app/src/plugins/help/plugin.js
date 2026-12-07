@@ -4,14 +4,14 @@
  */
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { HelpTopicContribution } from '../modules/contributions.js'
- * @import { helpWidgetPart } from '../templates/help-widget.types.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { HelpTopicContribution } from '../../modules/contributions.js'
+ * @import { helpWidgetPart } from './help-widget.types.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js';
-import { registerTemplate, createFromTemplate } from '../modules/ui-system.js';
-import ep from '../extension-points.js';
+import { Plugin } from '../../modules/plugin-base.js';
+import { registerTemplate, createFromTemplate } from '../../modules/ui-system.js';
+import ep from '../../extension-points.js';
 
 /**
  * @typedef HelpTopic
@@ -24,7 +24,7 @@ import ep from '../extension-points.js';
 
 
 // Register template at module level
-await registerTemplate('help-widget', 'help-widget.html');
+await registerTemplate('help-widget', new URL('./help-widget.html', import.meta.url));
 
 class HelpPlugin extends Plugin {
   /** @param {PluginContext} context */
@@ -45,7 +45,7 @@ class HelpPlugin extends Plugin {
   outsideClickHandler = null;
 
   /**
-   * @param {import('../state.js').ApplicationState} state
+   * @param {import('../../state.js').ApplicationState} state
    */
   async install(state) {
     await super.install(state);

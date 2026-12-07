@@ -16,26 +16,26 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { PanelContribution } from '../modules/panels/base-panel.js'
- * @import { SlSelect, SlOption } from '../ui.js'
- * @import { StatusButton } from '../modules/panels/widgets/status-button.js'
- * @import { StatusToggleButton } from '../modules/panels/widgets/status-toggle-button.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { PanelContribution } from '../../modules/panels/base-panel.js'
+ * @import { SlSelect, SlOption } from '../../ui.js'
+ * @import { StatusButton } from '../../modules/panels/widgets/status-button.js'
+ * @import { StatusToggleButton } from '../../modules/panels/widgets/status-toggle-button.js'
  */
 
-import ui, { updateUi } from '../ui.js'
-import Plugin from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createFromTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { XMLEditor } from '../modules/xmleditor.js'
-import { UrlHash } from '../modules/browser-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { filterFileData, getSelectedFileVersions, appendVersionOptions } from '../modules/version-options.js'
-import { SideBySideDiffWindow } from '../modules/side-by-side-diff-window.js'
+import ui, { updateUi } from '../../ui.js'
+import Plugin from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createFromTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { XMLEditor } from '../../modules/xmleditor.js'
+import { UrlHash } from '../../modules/browser-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { filterFileData, getSelectedFileVersions, appendVersionOptions } from '../../modules/version-options.js'
+import { SideBySideDiffWindow } from '../../modules/side-by-side-diff-window.js'
 
-await registerTemplate('merge-view-toolbar', 'merge-view-toolbar.html')
-await registerTemplate('merge-view-selector', 'merge-view-selector.html')
+await registerTemplate('merge-view-toolbar', new URL('./merge-view-toolbar.html', import.meta.url))
+await registerTemplate('merge-view-selector', new URL('./merge-view-selector.html', import.meta.url))
 
 /**
  * The merge view widgets in the XML editor toolbar (`ui.xmlEditor.toolbar`)

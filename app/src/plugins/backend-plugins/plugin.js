@@ -5,24 +5,24 @@
  * in the section named by the endpoint's `category` (or the plugin's), and manages execution UI.
  */
 
-import { Plugin } from '../modules/plugin-base.js';
-import ui from '../ui.js';
-import ep from '../extension-points.js';
-import { notify } from '../modules/sl-utils.js';
-import { PluginSandbox } from '../modules/backend-plugin-sandbox.js';
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js';
-import { UrlHash } from '../modules/browser-utils.js';
+import { Plugin } from '../../modules/plugin-base.js';
+import ui from '../../ui.js';
+import ep from '../../extension-points.js';
+import { notify } from '../../modules/sl-utils.js';
+import { PluginSandbox } from '../../modules/backend-plugin-sandbox.js';
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js';
+import { UrlHash } from '../../modules/browser-utils.js';
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { BackendPlugin } from './client.js'
- * @import { SlDialog, SlMenuItem } from '../ui.js'
- * @import { pluginResultDialogPart } from '../templates/backend-plugins-result-dialog.types.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { BackendPlugin } from '../client/plugin.js'
+ * @import { SlDialog, SlMenuItem } from '../../ui.js'
+ * @import { pluginResultDialogPart } from './backend-plugins-result-dialog.types.js'
  */
 
 // Register templates
-await registerTemplate('backend-plugins-result-dialog', 'backend-plugins-result-dialog.html');
+await registerTemplate('backend-plugins-result-dialog', new URL('./backend-plugins-result-dialog.html', import.meta.url));
 
 /** State keys of the loaded document: endpoints requiring them need a loaded document */
 const DOCUMENT_STATE_PARAMS = ['pdf', 'xml'];

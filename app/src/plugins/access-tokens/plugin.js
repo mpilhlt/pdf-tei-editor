@@ -4,22 +4,22 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { UserData } from '../modules/user-data.js'
- * @import { SlDialog } from '../ui.js'
- * @import { accessTokensDialogPart } from '../templates/access-tokens-dialog.types.js'
- * @import { AccessTokenInfo, EligibleUser } from '../modules/api-client-v1.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { UserData } from '../../modules/user-data.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { accessTokensDialogPart } from './access-tokens-dialog.types.js'
+ * @import { AccessTokenInfo, EligibleUser } from '../../modules/api-client-v1.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { notify } from '../modules/sl-utils.js'
-import { userHasRole, userIsAdmin } from '../modules/acl-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { notify } from '../../modules/sl-utils.js'
+import { userHasRole, userIsAdmin } from '../../modules/acl-utils.js'
 
-await registerTemplate('access-tokens-dialog', 'access-tokens-dialog.html')
-await registerTemplate('access-tokens-menu-item', 'access-tokens-menu-item.html')
+await registerTemplate('access-tokens-dialog', new URL('./access-tokens-dialog.html', import.meta.url))
+await registerTemplate('access-tokens-menu-item', new URL('./access-tokens-menu-item.html', import.meta.url))
 
 /** Expiry choices in days; the first entry with `default` is preselected */
 const EXPIRY_CHOICES = [

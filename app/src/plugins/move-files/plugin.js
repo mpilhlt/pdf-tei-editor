@@ -4,18 +4,18 @@
  */
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { CollectionInfo, ProjectInfo } from '../state.js'
- * @import { moveFilesDialogPart } from '../templates/move-files-dialog.types.js'
- * @import { SlDialog, SlCheckbox } from '../ui.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { CollectionInfo, ProjectInfo } from '../../state.js'
+ * @import { moveFilesDialogPart } from './move-files-dialog.types.js'
+ * @import { SlDialog, SlCheckbox } from '../../ui.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { notify } from '../modules/sl-utils.js'
-import { registerTemplate, createSingleFromTemplate } from '../ui.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { notify } from '../../modules/sl-utils.js'
+import { registerTemplate, createSingleFromTemplate } from '../../ui.js'
 
-await registerTemplate('move-files-dialog', 'move-files-dialog.html')
+await registerTemplate('move-files-dialog', new URL('./move-files-dialog.html', import.meta.url))
 
 class MoveFilesPlugin extends Plugin {
   /** @param {PluginContext} context */

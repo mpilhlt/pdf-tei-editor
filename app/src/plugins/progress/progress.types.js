@@ -6,9 +6,9 @@
  * @property {HTMLDivElement & headerPart} header
  * @property {HTMLSpanElement} labelRow
  * @property {HTMLSpanElement} percent
- * @property {import('../ui.js').SlProgressBar} progressBar
- * @property {import('../ui.js').SlButton} cancelBtn
- * @property {import('../ui.js').SlButton} backgroundBtn
+ * @property {import('../../ui.js').SlProgressBar} progressBar
+ * @property {import('../../ui.js').SlButton} cancelBtn
+ * @property {import('../../ui.js').SlButton} backgroundBtn
  * @property {HTMLDivElement} tooltipTitle
  * @property {HTMLDivElement} tooltipLabel
  * @property {HTMLButtonElement & ringBtnPart} ringBtn
@@ -17,7 +17,7 @@
 /**
  * @typedef {object} headerPart
  * @property {HTMLDivElement} titleRow
- * @property {import('../ui.js').SlIconButton} toggleBtn
+ * @property {import('../../ui.js').SlIconButton} toggleBtn
  */
 
 /**

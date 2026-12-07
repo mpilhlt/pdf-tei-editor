@@ -2,7 +2,7 @@
 
 /**
  * Unit tests for the task menus of the toolbar (AI tools, Tools, Reports, Admin) and their sections.
- * @testCovers app/src/plugins/tools.js
+ * @testCovers app/src/plugins/tools/plugin.js
  */
 
 import { describe, it, mock } from 'node:test';
@@ -26,13 +26,13 @@ dom.window.customElements.define('sl-menu-item', MenuItemStub);
 
 /** @type {Record<string, string>} */
 const templates = {
-  'tools-button': readFileSync(new URL('../../../app/src/templates/tools-button.html', import.meta.url), 'utf-8'),
-  'admin-button': readFileSync(new URL('../../../app/src/templates/admin-button.html', import.meta.url), 'utf-8'),
+  'tools-button': readFileSync(new URL('../tools-button.html', import.meta.url), 'utf-8'),
+  'admin-button': readFileSync(new URL('../admin-button.html', import.meta.url), 'utf-8'),
 };
-const { createNavigableElement } = await import('../../../app/src/modules/navigable-element.js');
+const { createNavigableElement } = await import('../../../modules/navigable-element.js');
 
 // The real ui-system loads templates over HTTP; build the button groups from the template files instead
-mock.module('../../../app/src/modules/ui-system.js', {
+mock.module('../../../modules/ui-system.js', {
   namedExports: {
     registerTemplate: async () => {},
     createSingleFromTemplate: (/** @type {string} */ name) => {
@@ -44,8 +44,8 @@ mock.module('../../../app/src/modules/ui-system.js', {
   },
 });
 
-const { default: ToolsPlugin } = await import('../../../app/src/plugins/tools.js');
-const { default: ep } = await import('../../../app/src/extension-points.js');
+const { default: ToolsPlugin } = await import('../plugin.js');
+const { default: ep } = await import('../../../extension-points.js');
 
 /**
  * @param {string} text

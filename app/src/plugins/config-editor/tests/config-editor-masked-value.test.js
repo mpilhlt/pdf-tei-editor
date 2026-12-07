@@ -12,7 +12,7 @@
  * `currentValue === '****'` - but after a masked save, currentValue was the raw
  * secret, not the literal sentinel string, so it fell through to "(not set)".
  *
- * @testCovers app/src/plugins/config-editor.js
+ * @testCovers app/src/plugins/config-editor/plugin.js
  */
 
 import { describe, it, mock } from 'node:test';
@@ -23,8 +23,8 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PROJECT_ROOT = path.resolve(__dirname, '../../..');
-const TEMPLATES_DIR = path.join(PROJECT_ROOT, 'app/src/templates');
+// the templates of the plugin are in the plugin folder
+const TEMPLATES_DIR = path.resolve(__dirname, '..');
 
 function readTemplate(name) {
   return fs.readFileSync(path.join(TEMPLATES_DIR, name), 'utf-8');
@@ -74,16 +74,16 @@ global.fetch = async (url) => {
 // transitionend event that jsdom never fires) - stub it, following the
 // precedent in backend-plugin-sandbox.test.js.
 const notifyCalls = [];
-mock.module('../../../app/src/modules/sl-utils.js', {
+mock.module('../../../modules/sl-utils.js', {
   namedExports: {
     notify: (...args) => { notifyCalls.push(args); }
   }
 });
 
-const { default: PluginManager } = await import('../../../app/src/modules/plugin-manager.js');
-const { default: StateManager } = await import('../../../app/src/modules/state-manager.js');
-const { Application } = await import('../../../app/src/modules/application.js');
-const { default: ConfigEditorPlugin } = await import('../../../app/src/plugins/config-editor.js');
+const { default: PluginManager } = await import('../../../modules/plugin-manager.js');
+const { default: StateManager } = await import('../../../modules/state-manager.js');
+const { Application } = await import('../../../modules/application.js');
+const { default: ConfigEditorPlugin } = await import('../plugin.js');
 
 /** setImmediate is a macrotask, so it runs after all pending microtasks (promise
  * chains from click handlers that aren't awaited by dispatchEvent) have drained.

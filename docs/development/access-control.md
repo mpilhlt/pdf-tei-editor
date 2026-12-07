@@ -290,7 +290,7 @@ created_file = file_repo.insert_file(FileCreate(
 
 ## RBAC Manager Plugin
 
-The frontend RBAC Manager plugin ([app/src/plugins/rbac-manager.js](../../app/src/plugins/rbac-manager.js)) provides a user interface for managing access control. It allows administrators to:
+The frontend RBAC Manager plugin ([app/src/plugins/rbac-manager/plugin.js](../../app/src/plugins/rbac-manager/plugin.js)) provides a user interface for managing access control. It allows administrators to:
 
 - View and manage users, groups, roles, collections, and projects
 - Assign users to groups (organisational labels only)
@@ -593,7 +593,7 @@ from fastapi_app.lib.permissions.acl_utils import (
 
 ### Frontend Implementation
 
-The [access-control.js](../../app/src/plugins/access-control.js) plugin:
+The [access-control.js](../../app/src/plugins/access-control/plugin.js) plugin:
 
 1. Fetches the access control mode on startup via `filesAccessControlMode()`
 2. Shows/hides UI elements based on mode
@@ -663,14 +663,14 @@ Pass `null` as `xpath` to clear the guard.
 
 ### Wiring
 
-`XmlEditorPlugin.onStateUpdate()` ([xmleditor.js](../../app/src/plugins/xmleditor.js)) computes `userIsAnnotatorOnly(state.user)` (from [acl-utils.js](../../app/src/modules/acl-utils.js)) and calls `setEditGuardXpath('//tei:text', { mode: 'whitelist', contentOnly: true })` when true, `setEditGuardXpath(null)` otherwise - independent of `state.editorReadOnly`.
+`XmlEditorPlugin.onStateUpdate()` ([xmleditor.js](../../app/src/plugins/xmleditor/plugin.js)) computes `userIsAnnotatorOnly(state.user)` (from [acl-utils.js](../../app/src/modules/acl-utils.js)) and calls `setEditGuardXpath('//tei:text', { mode: 'whitelist', contentOnly: true })` when true, `setEditGuardXpath(null)` otherwise - independent of `state.editorReadOnly`.
 
-`TeiToolsPlugin` ([tei-tools.js](../../app/src/plugins/tei-tools.js)) hides the `headerFoldToggle` and forces `foldByXpath('//tei:teiHeader')` on load for the same role check, bypassing the stored `teiHeaderVisible` preference.
+`TeiToolsPlugin` ([tei-tools.js](../../app/src/plugins/tei-tools/plugin.js)) hides the `headerFoldToggle` and forces `foldByXpath('//tei:teiHeader')` on load for the same role check, bypassing the stored `teiHeaderVisible` preference.
 
 ### Edit Guard Testing
 
 - Unit tests: [xmleditor-edit-guard.test.js](../../tests/unit/js/xmleditor-edit-guard.test.js) covers both modes and `contentOnly`.
-- E2E tests: [annotator-teiheader-safeguard.spec.js](../../tests/e2e/tests/annotator-teiheader-safeguard.spec.js) exercises real keyboard typing against a live annotator-owned version document.
+- E2E tests: [annotator-teiheader-safeguard.spec.js](../../app/src/plugins/tei-tools/tests/e2e/annotator-teiheader-safeguard.spec.js) exercises real keyboard typing against a live annotator-owned version document.
 
 ### Out of Scope
 

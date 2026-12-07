@@ -4,7 +4,7 @@
  * Named parts and copy of the "Propose upstream" sub-dialog of the
  * document-rules resource editor.
  *
- * @testCovers app/src/templates/document-rules-propose-dialog.html
+ * @testCovers app/src/plugins/document-rules/document-rules-propose-dialog.html
  */
 
 import { describe, it } from 'node:test';
@@ -12,10 +12,10 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
-import { createNavigableElement } from '../../../app/src/modules/navigable-element.js';
+import { createNavigableElement } from '../../../modules/navigable-element.js';
 
 const templatePath = fileURLToPath(
-  new URL('../../../app/src/templates/document-rules-propose-dialog.html', import.meta.url)
+  new URL('../document-rules-propose-dialog.html', import.meta.url)
 );
 const templateHtml = readFileSync(templatePath, 'utf-8');
 

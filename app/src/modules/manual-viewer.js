@@ -1,6 +1,6 @@
 /**
  * Renders pages of the user manual into a container element. Used by the manual drawer
- * (`app/src/plugins/info.js`) and the standalone manual window (`app/src/manual.js`).
+ * (`app/src/plugins/info/plugin.js`) and the standalone manual window (`app/src/manual.js`).
  *
  * Pages are addressed by their path relative to `docs/` (e.g. `user-manual/review-workflow.md`) or by the virtual
  * path `plugins/<plugin id>/<file>` of a page that a plugin contributes (see `manual-slots.js`). Core pages are

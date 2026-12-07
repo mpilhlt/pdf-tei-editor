@@ -6,20 +6,20 @@
  * message is removed again after 5 seconds. Also checks the message shown while a search takes
  * longer than a moment, e.g. the first one in a document while the PDF text is extracted.
  *
- * @testCovers app/src/plugins/pdfviewer.js
- * @testCovers app/src/plugins/services.js
- * @testCovers app/src/plugins/editor-sync.js
+ * @testCovers app/src/plugins/pdfviewer/plugin.js
+ * @testCovers app/src/plugins/services/plugin.js
+ * @testCovers app/src/plugins/editor-sync/plugin.js
  */
 
 /**
- * @import { PDFJSViewer } from '../../../app/src/modules/pdfviewer.js'
+ * @import { PDFJSViewer } from '../../../../modules/pdfviewer.js'
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
-import { selectFirstDocuments } from './helpers/extraction-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

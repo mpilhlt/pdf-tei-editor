@@ -6,15 +6,15 @@
  * answers the submit with a stand-in job (`test.progress`) whose result is that of the real job
  * with a conflict added, so that any extractor (including the mock extractor) can be used.
  *
- * @testCovers app/src/plugins/extraction.js
+ * @testCovers app/src/plugins/extraction/plugin.js
  */
 
-/** @import { namedElementsTree } from '../../../app/src/ui.js' */
+/** @import { namedElementsTree } from '../../../../ui.js' */
 
 import { readFileSync } from 'node:fs';
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, waitForTestMessage, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, waitForTestMessage, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
 
 const PDF = 'tests/e2e/fixtures/pdf/test-document.pdf';
 

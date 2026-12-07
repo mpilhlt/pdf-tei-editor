@@ -4,21 +4,21 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { apiKeysDialogPart } from '../templates/api-keys-dialog.types.js'
- * @import { SecretServiceResponse } from '../modules/api-client-v1.js'
- * @import { SecretRequiredDetail } from '../modules/secret-required.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { apiKeysDialogPart } from './api-keys-dialog.types.js'
+ * @import { SecretServiceResponse } from '../../modules/api-client-v1.js'
+ * @import { SecretRequiredDetail } from '../../modules/secret-required.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { notify } from '../modules/sl-utils.js'
-import { withKeyPrompt } from '../modules/secret-required.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { notify } from '../../modules/sl-utils.js'
+import { withKeyPrompt } from '../../modules/secret-required.js'
 
-await registerTemplate('api-keys-dialog', 'api-keys-dialog.html')
-await registerTemplate('api-keys-menu-item', 'api-keys-menu-item.html')
+await registerTemplate('api-keys-dialog', new URL('./api-keys-dialog.html', import.meta.url))
+await registerTemplate('api-keys-menu-item', new URL('./api-keys-menu-item.html', import.meta.url))
 
 class ApiKeysPlugin extends Plugin {
   /** @param {PluginContext} context */
@@ -40,7 +40,7 @@ class ApiKeysPlugin extends Plugin {
 
   get #dialog() { return this.getDependency('dialog') }
 
-  /** @type {import('../ui.js').SlDialog & apiKeysDialogPart} */
+  /** @type {import('../../ui.js').SlDialog & apiKeysDialogPart} */
   #dialogUi = null
 
   /** @type {HTMLElement} */

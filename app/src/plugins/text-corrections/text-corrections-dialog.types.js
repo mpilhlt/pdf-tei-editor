@@ -7,8 +7,8 @@
  * @property {HTMLDivElement & correctionsSectionPart} correctionsSection
  * @property {HTMLDivElement & unwritableSectionPart} unwritableSection
  * @property {HTMLElement} versionNote
- * @property {import('../ui.js').SlButton} close
- * @property {import('../ui.js').SlButton} write
+ * @property {import('../../ui.js').SlButton} close
+ * @property {import('../../ui.js').SlButton} write
  */
 
 /**
@@ -19,7 +19,7 @@
 /**
  * @typedef {object} unwritableSectionPart
  * @property {HTMLElement} unwritable
- * @property {import('../ui.js').SlCheckbox} skipUnwritable
+ * @property {import('../../ui.js').SlCheckbox} skipUnwritable
  */
 
 export {}

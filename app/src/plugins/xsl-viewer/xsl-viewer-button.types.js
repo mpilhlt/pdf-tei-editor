@@ -3,13 +3,13 @@
 
 /**
  * @typedef {object} xslViewerButtonPart
- * @property {import('../ui.js').SlDropdown & xslViewerDropdownPart} xslViewerDropdown
+ * @property {import('../../ui.js').SlDropdown & xslViewerDropdownPart} xslViewerDropdown
  */
 
 /**
  * @typedef {object} xslViewerDropdownPart
- * @property {import('../ui.js').SlButton} xslViewerBtn
- * @property {import('../ui.js').SlMenu} xslViewerMenu
+ * @property {import('../../ui.js').SlButton} xslViewerBtn
+ * @property {import('../../ui.js').SlMenu} xslViewerMenu
  */
 
 export {}

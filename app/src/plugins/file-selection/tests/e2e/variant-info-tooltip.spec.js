@@ -4,13 +4,13 @@
  * kept further tooltips from showing.
  *
  * @testCovers app/src/modules/variant-options.js
- * @testCovers app/src/plugins/file-selection.js
- * @testCovers app/src/plugins/toolbar.js
+ * @testCovers app/src/plugins/file-selection/plugin.js
+ * @testCovers app/src/plugins/toolbar/plugin.js
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout } from '#e2e-helpers/login-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

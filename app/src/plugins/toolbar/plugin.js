@@ -8,22 +8,22 @@
  */
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { SlDropdown, UIPart } from '../ui.js'
- * @import { toolbarMenuPart } from '../templates/toolbar-menu-button.types.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDropdown, UIPart } from '../../ui.js'
+ * @import { toolbarMenuPart } from './toolbar-menu-button.types.js'
  */
 
 /**
- * @import { PanelContribution } from '../modules/panels/base-panel.js'
+ * @import { PanelContribution } from '../../modules/panels/base-panel.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ui, { updateUi } from '../ui.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import ep from '../extension-points.js'
-import { resolveContributions } from '../modules/panels/base-panel.js'
-import { groupBySection, sortContributions, warnDeprecatedField } from '../modules/contributions.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ui, { updateUi } from '../../ui.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import ep from '../../extension-points.js'
+import { resolveContributions } from '../../modules/panels/base-panel.js'
+import { groupBySection, sortContributions, warnDeprecatedField } from '../../modules/contributions.js'
 
 /**
  * A contribution to the user menu (`toolbar.menuItems`)
@@ -41,7 +41,7 @@ import { groupBySection, sortContributions, warnDeprecatedField } from '../modul
 const MENU_SECTIONS = Object.freeze(['user', 'account', 'session'])
 
 // Register template
-await registerTemplate('toolbar-menu-button', 'toolbar-menu-button.html')
+await registerTemplate('toolbar-menu-button', new URL('./toolbar-menu-button.html', import.meta.url))
 
 /**
  * The parts of the main toolbar that the toolbar plugin creates itself. The controls that other

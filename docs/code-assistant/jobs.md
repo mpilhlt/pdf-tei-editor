@@ -158,7 +158,7 @@ A browser tab receives job events through the editor's SSE stream (`/api/v1/sse/
 
 ## Frontend: the `jobs` Plugin
 
-`app/src/plugins/jobs.js` (`getDependency('jobs')`, `window.jobs` in tests) builds the `JobClient` after login, with the `job` events of the `sse` plugin as its feed (it opens no EventSource; `wait()` polls while the SSE stream is not open), rebuilds it when the session changes and drops it on logout. Use it instead of constructing a `JobClient`:
+`app/src/plugins/jobs/plugin.js` (`getDependency('jobs')`, `window.jobs` in tests) builds the `JobClient` after login, with the `job` events of the `sse` plugin as its feed (it opens no EventSource; `wait()` polls while the SSE stream is not open), rebuilds it when the session changes and drops it on logout. Use it instead of constructing a `JobClient`:
 
 - `client` (the `JobClient`; throws before login), `submit(type, params, options)`, `wait(jobId, {signal})`, `cancel(jobId)`, `runClientJob(type, params, body, options)`.
 - **Widgets**: every unfinished job of the user (`queued`, `active`, `interrupted`) is shown (not the jobs of other users, whose events admins also receive) as a progress widget with id `job-<job id>`, the type's title, `formatJobProgress(job)` (or `job.message` when the job reports no progress) and `progress.value` (null: indeterminate). The cancel button cancels the job; the widget shows "Cancelling…" until the job is finished. A job submitted with `data.minimized === true` starts minimized. Callers must not show widgets of their own for jobs: the plugin already does, in every tab of the user.
@@ -206,11 +206,11 @@ class MyPlugin extends Plugin {
 }
 ```
 
-The E2E tests in `tests/e2e/tests/jobs-progress.spec.js` use the core type `test.progress`. `ProgressBar` and the `progress*` SSE events (`app/src/plugins/progress.js`, test routes in `fastapi_app/routers/sse.py`) still exist for plugins outside this repository; they are deprecated for new code, which uses jobs.
+The E2E tests in `app/src/plugins/jobs/tests/e2e/jobs-progress.spec.js` use the core type `test.progress`. `ProgressBar` and the `progress*` SSE events (`app/src/plugins/progress/plugin.js`, test routes in `fastapi_app/routers/sse.py`) still exist for plugins outside this repository; they are deprecated for new code, which uses jobs.
 
 ## Frontend: the `jobs-admin` Plugin
 
-`app/src/plugins/jobs-admin.js` adds the admin-only menu entry "Jobs" (Admin menu, section System) and a dialog with a table of the jobs of all users (type title from `jobsTypes()`, owner, status, `formatJobProgress`, created, updated). Filters: status (unfinished or all) and type. Rows have Cancel (unfinished) or Delete (finished); "Cancel all unfinished" asks for confirmation and calls `jobsCancelAll`. The dialog does not use the SSE feed: while open it calls `jobsList()` every 5 s, and the timer stops when it closes. The timer starts only if the dialog is still open after the first refresh; on logout or loss of the admin role the plugin stops it and closes the dialog. Admins get every user's jobs from `jobsList()` unless `mine` is set. Privacy and cancel rights are enforced by the library routes and covered in `tests/unit/fastapi/test_jobs_infrastructure.py` (jobs of others are 404 for non-admins; shared jobs are visible but 403 for cancel and delete; cancelling a finished job returns it unchanged). E2E: `tests/e2e/tests/jobs-admin.spec.js`.
+`app/src/plugins/jobs-admin/plugin.js` adds the admin-only menu entry "Jobs" (Admin menu, section System) and a dialog with a table of the jobs of all users (type title from `jobsTypes()`, owner, status, `formatJobProgress`, created, updated). Filters: status (unfinished or all) and type. Rows have Cancel (unfinished) or Delete (finished); "Cancel all unfinished" asks for confirmation and calls `jobsCancelAll`. The dialog does not use the SSE feed: while open it calls `jobsList()` every 5 s, and the timer stops when it closes. The timer starts only if the dialog is still open after the first refresh; on logout or loss of the admin role the plugin stops it and closes the dialog. Admins get every user's jobs from `jobsList()` unless `mine` is set. Privacy and cancel rights are enforced by the library routes and covered in `tests/unit/fastapi/test_jobs_infrastructure.py` (jobs of others are 404 for non-admins; shared jobs are visible but 403 for cancel and delete; cancelling a finished job returns it unchanged). E2E: `app/src/plugins/jobs-admin/tests/e2e/jobs-admin.spec.js`.
 
 ## Testing
 

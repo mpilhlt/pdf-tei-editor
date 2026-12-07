@@ -3,7 +3,7 @@
  * Generates the page break fixtures of the "standard" E2E fixture set: two
  * small text PDFs with matching TEI documents that mark the page starts with
  * `<pb/>`, for testing the synchronization of the XML editor with the PDF
- * viewer ("Locate in PDF" toggle button, app/src/plugins/editor-sync.js).
+ * viewer ("Locate in PDF" toggle button, app/src/plugins/editor-sync/plugin.js).
  *
  * - `pagebreaks-n`: 4 PDF pages; page 1 is a cover page without `<pb/>`, pages
  *   2-4 start with `<pb n="2"/>` .. `<pb n="4"/>`. The `n` attribute gives the

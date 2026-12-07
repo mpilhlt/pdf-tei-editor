@@ -4,7 +4,7 @@
 /**
  * @typedef {object} themeDropdownPart
  * @property {HTMLElement} themeBtn
- * @property {import('../ui.js').SlMenu} themeMenu
+ * @property {import('../../ui.js').SlMenu} themeMenu
  */
 
 export {}

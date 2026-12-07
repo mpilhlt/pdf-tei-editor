@@ -4,8 +4,8 @@
 /**
  * @typedef {object} teiHeaderEditorDialogPart
  * @property {HTMLDivElement} sectionsContainer
- * @property {import('../ui.js').SlButton} cancelBtn
- * @property {import('../ui.js').SlButton} saveBtn
+ * @property {import('../../ui.js').SlButton} cancelBtn
+ * @property {import('../../ui.js').SlButton} saveBtn
  */
 
 export {}

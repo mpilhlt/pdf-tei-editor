@@ -5,13 +5,13 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { renderTitleTemplate } from '../modules/browser-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { renderTitleTemplate } from '../../modules/browser-utils.js'
 
 class PageTitlePlugin extends Plugin {
   static extensionPoints = [ep.title.updateSlots];

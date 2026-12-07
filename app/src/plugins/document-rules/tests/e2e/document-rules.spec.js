@@ -24,7 +24,7 @@
  * test for that code path mocks the network call), not something this test
  * can avoid while still exercising a real success outcome.
  *
- * @testCovers app/src/plugins/document-rules.js
+ * @testCovers app/src/plugins/document-rules/plugin.js
  * @testCovers fastapi_app/lib/doc_rules/interpretation_ref_kind.py
  * @testCovers fastapi_app/lib/doc_rules/schema_kind.py
  * @testCovers fastapi_app/lib/doc_rules/rules_refresh.py
@@ -33,9 +33,9 @@
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, releaseAllLocks } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, releaseAllLocks } from '#e2e-helpers/login-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED', // will always be thrown when first loading without a saved state
@@ -113,7 +113,7 @@ const PROPOSED_MACHINE_TEXT = '# Data correction\n\nProposed machine rule text.\
  * @returns {Promise<http.Server>}
  */
 async function startRulesServer(port) {
-  const rulesDir = fileURLToPath(new URL('../fixtures/rules-markdown/', import.meta.url));
+  const rulesDir = fileURLToPath(new URL('#e2e-fixtures/rules-markdown/', import.meta.url));
   const server = http.createServer((req, res) => {
     const name = (req.url ?? '').split('#')[0].replace(/^\//, '');
     if (name !== 'guide.md' && name !== 'machine.md') {
@@ -199,7 +199,7 @@ test.describe('Document rules registry', () => {
       await openToolsMenu(page);
       // The "Edit document rules" item starts hidden (display:none) until
       // its own POST /document-rules/list resolves for the just-loaded
-      // document (app/src/plugins/document-rules.js's onXmlChange() ->
+      // document (app/src/plugins/document-rules/plugin.js's onXmlChange() ->
       // _refreshResources()), so wait for it to become visible before
       // hovering it rather than relying on a fixed timeout.
       const editMenuItem = page.locator('sl-menu-item:has-text("Edit document rules")');

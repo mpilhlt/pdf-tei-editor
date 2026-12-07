@@ -3,20 +3,20 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { userProfileDialogPart } from '../templates/user-profile-dialog.types.js'
- * @import { userMenuItemsPart } from '../templates/user-menu-items.types.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { userProfileDialogPart } from './user-profile-dialog.types.js'
+ * @import { userMenuItemsPart } from './user-menu-items.types.js'
  */
 
-import { registerTemplate, createSingleFromTemplate, createFromTemplate } from '../modules/ui-system.js';
-import Plugin from '../modules/plugin-base.js';
-import ep from '../extension-points.js';
-import { notify } from '../modules/sl-utils.js';
+import { registerTemplate, createSingleFromTemplate, createFromTemplate } from '../../modules/ui-system.js';
+import Plugin from '../../modules/plugin-base.js';
+import ep from '../../extension-points.js';
+import { notify } from '../../modules/sl-utils.js';
 
 // Register templates
-await registerTemplate('user-profile-dialog', 'user-profile-dialog.html');
-await registerTemplate('user-menu-items', 'user-menu-items.html');
+await registerTemplate('user-profile-dialog', new URL('./user-profile-dialog.html', import.meta.url));
+await registerTemplate('user-menu-items', new URL('./user-menu-items.html', import.meta.url));
 
 class UserAccountPlugin extends Plugin {
   /**
@@ -49,7 +49,7 @@ class UserAccountPlugin extends Plugin {
   get #logger() { return this.getDependency('logger') }
   get #client()  { return this.getDependency('client') }
 
-  /** @type {import('../ui.js').SlDialog & userProfileDialogPart} */
+  /** @type {import('../../ui.js').SlDialog & userProfileDialogPart} */
   #dialogUi = null
 
   /** @type {HTMLElement & userMenuItemsPart} */

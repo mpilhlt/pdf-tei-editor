@@ -17,29 +17,29 @@
  */
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { HelpTopicContribution } from '../modules/contributions.js'
- * @import { ApplicationState } from '../state.js'
- * @import { SlDrawer, SlMenuItem } from '../ui.js'
- * @import { MarkdownHeading } from '../modules/markdown-utils.js'
- * @import { infoDrawerPart } from '../templates/info-drawer.types.js'
- * @import { ManualContributionItem } from '../modules/api-client-v1.js'
- * @import { ManualSearchTarget } from '../modules/manual-search-box.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { HelpTopicContribution } from '../../modules/contributions.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDrawer, SlMenuItem } from '../../ui.js'
+ * @import { MarkdownHeading } from '../../modules/markdown-utils.js'
+ * @import { infoDrawerPart } from './info-drawer.types.js'
+ * @import { ManualContributionItem } from '../../modules/api-client-v1.js'
+ * @import { ManualSearchTarget } from '../../modules/manual-search-box.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { addHeadingLinkButtons, fitTocMenu, populateTocMenu, scrollToHeading, visibleHeadingAnchor } from '../modules/markdown-toc.js'
-import { manualWindowUrl, parseManualUrl, parseManualWindowUrl } from '../modules/manual-links.js'
-import { notify } from '../modules/sl-utils.js'
-import { ManualViewer, resolveManualPath } from '../modules/manual-viewer.js'
-import { ManualSearchBox, attachDrawerSearch, loadManualIndex, markSectionMatches } from '../modules/manual-search-box.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { addHeadingLinkButtons, fitTocMenu, populateTocMenu, scrollToHeading, visibleHeadingAnchor } from '../../modules/markdown-toc.js'
+import { manualWindowUrl, parseManualUrl, parseManualWindowUrl } from '../../modules/manual-links.js'
+import { notify } from '../../modules/sl-utils.js'
+import { ManualViewer, resolveManualPath } from '../../modules/manual-viewer.js'
+import { ManualSearchBox, attachDrawerSearch, loadManualIndex, markSectionMatches } from '../../modules/manual-search-box.js'
 
 // Register templates
-await registerTemplate('info-dialog', 'info-drawer.html');
-await registerTemplate('about-button', 'about-button.html');
-await registerTemplate('info-menu-item', 'info-menu-item.html');
+await registerTemplate('info-dialog', new URL('./info-drawer.html', import.meta.url));
+await registerTemplate('about-button', new URL('./about-button.html', import.meta.url));
+await registerTemplate('info-menu-item', new URL('./info-menu-item.html', import.meta.url));
 
 /** Name of the browser window the manual opens in, so that it is reused */
 export const MANUAL_WINDOW_NAME = 'pte-manual'

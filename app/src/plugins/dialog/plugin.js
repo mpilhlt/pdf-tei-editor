@@ -4,15 +4,15 @@
  */
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { SlDialog } from '../ui.js'
- * @import { dialogPart } from '../templates/dialog.types.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { dialogPart } from './dialog.types.js'
  */
 
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js';
-import { linkifyUrls } from '../modules/browser-utils.js';
-import Plugin from '../modules/plugin-base.js';
-import { Spinner, updateUi } from '../ui.js';
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js';
+import { linkifyUrls } from '../../modules/browser-utils.js';
+import Plugin from '../../modules/plugin-base.js';
+import { Spinner, updateUi } from '../../ui.js';
 
 /**
  * @typedef {Object} dialogApi
@@ -24,7 +24,7 @@ import { Spinner, updateUi } from '../ui.js';
  */
 
 // Register template at module level
-await registerTemplate('dialog-template', 'dialog.html');
+await registerTemplate('dialog-template', new URL('./dialog.html', import.meta.url));
 
 class DialogPlugin extends Plugin {
   /** @param {PluginContext} context */

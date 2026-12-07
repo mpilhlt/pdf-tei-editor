@@ -5,9 +5,9 @@
  * @typedef {object} syncPromptDialogPart
  * @property {HTMLElement} message
  * @property {HTMLElement} showChanges
- * @property {import('../ui.js').SlCheckbox} dontAsk
- * @property {import('../ui.js').SlButton} notNow
- * @property {import('../ui.js').SlButton} synchronize
+ * @property {import('../../ui.js').SlCheckbox} dontAsk
+ * @property {import('../../ui.js').SlButton} notNow
+ * @property {import('../../ui.js').SlButton} synchronize
  */
 
 export {}

@@ -3,7 +3,7 @@
 /**
  * Unit tests for the document-rules plugin (Edit document rules submenu,
  * resource editor dialog, Refresh document rules action).
- * @testCovers app/src/plugins/document-rules.js
+ * @testCovers app/src/plugins/document-rules/plugin.js
  */
 
 import { describe, it, beforeEach, mock } from 'node:test';
@@ -16,8 +16,8 @@ import { Text } from '@codemirror/state';
 import { getOriginalDoc } from '@codemirror/merge';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PROJECT_ROOT = path.resolve(__dirname, '../../..');
-const TEMPLATES_DIR = path.join(PROJECT_ROOT, 'app/src/templates');
+// the templates of the plugin are in the plugin folder
+const TEMPLATES_DIR = path.resolve(__dirname, '..');
 
 function readTemplate(name) {
   return fs.readFileSync(path.join(TEMPLATES_DIR, name), 'utf-8');
@@ -84,18 +84,18 @@ global.fetch = async (url) => {
 };
 
 const notifyCalls = [];
-mock.module('../../../app/src/modules/sl-utils.js', {
+mock.module('../../../modules/sl-utils.js', {
   namedExports: {
     notify: (...args) => { notifyCalls.push(args); }
   }
 });
 
-const { default: PluginManager } = await import('../../../app/src/modules/plugin-manager.js');
-const { default: StateManager } = await import('../../../app/src/modules/state-manager.js');
-const { Application } = await import('../../../app/src/modules/application.js');
-const { default: DocumentRulesPlugin } = await import('../../../app/src/plugins/document-rules.js');
-const { createMarkdownRenderer } = await import('../../../app/src/modules/markdown-utils.js');
-const { withKeyPrompt } = await import('../../../app/src/modules/secret-required.js');
+const { default: PluginManager } = await import('../../../modules/plugin-manager.js');
+const { default: StateManager } = await import('../../../modules/state-manager.js');
+const { Application } = await import('../../../modules/application.js');
+const { default: DocumentRulesPlugin } = await import('../plugin.js');
+const { createMarkdownRenderer } = await import('../../../modules/markdown-utils.js');
+const { withKeyPrompt } = await import('../../../modules/secret-required.js');
 
 /**
  * @param {string[]} [roles] - defaults to a plain, non-privileged user;

@@ -3,26 +3,26 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { SlDialog } from '../ui.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { loginDialogPart } from '../templates/login-dialog.types.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { loginDialogPart } from './login-dialog.types.js'
  */
 
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js';
-import Plugin from '../modules/plugin-base.js';
-import ep from '../extension-points.js';
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js';
+import Plugin from '../../modules/plugin-base.js';
+import ep from '../../extension-points.js';
 
-import { SessionActivityTracker } from '../modules/session-activity-tracker.js';
-import { setAppReady } from '../modules/test-log.js';
+import { SessionActivityTracker } from '../../modules/session-activity-tracker.js';
+import { setAppReady } from '../../modules/test-log.js';
 
 /**
- * @import { UserData, AuthenticationData } from '../modules/user-data.js'
+ * @import { UserData, AuthenticationData } from '../../modules/user-data.js'
  */
 
 // Register templates. The module-relative URL form is the one for templates in plugin folders;
 // the app-loading E2E test checks it in development and production mode
-await registerTemplate('login-dialog', new URL('../templates/login-dialog.html', import.meta.url));
+await registerTemplate('login-dialog', new URL('./login-dialog.html', import.meta.url));
 
 //
 // Authentication Plugin Class

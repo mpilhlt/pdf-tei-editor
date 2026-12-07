@@ -12,7 +12,7 @@
  *   schema PI - via a preview-then-confirm-then-execute flow against
  *   POST /document-rules/refresh/{preview,execute}.
  *
- * Mirrors app/src/plugins/inference-settings.js's dynamic-Tools-submenu
+ * Mirrors app/src/plugins/inference-settings/plugin.js's dynamic-Tools-submenu
  * pattern closely, including its field-naming convention (single-underscore
  * public fields/methods, not true #private ones, so this plugin's own unit
  * tests can reach them directly - see that file's module doc-comment).
@@ -22,31 +22,31 @@
  */
 
 /**
- * @import { ToolsMenuContribution } from '../modules/contributions.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { UserData } from '../modules/user-data.js'
- * @import { SlMenuItem, SlDialog } from '../ui.js'
- * @import { documentRulesEditMenuItemPart } from '../templates/document-rules-menu-item.types.js'
- * @import { documentRulesEditorDialogPart } from '../templates/document-rules-editor-dialog.types.js'
- * @import { documentRulesUpdateDialogPart } from '../templates/document-rules-update-dialog.types.js'
- * @import { documentRulesProposeDialogPart } from '../templates/document-rules-propose-dialog.types.js'
- * @import { ResourceDescriptorModel, OverrideModel, SelectionInfo, RefreshResourceResponse, SyncStatusResponse, HumanChangeResponse, ProposePatchResponse, ProposePullRequestResponse, UpstreamStatusRequest, UpstreamStatusResponse } from '../modules/api-client-v1.js'
- * @import { ModelChoice } from './inference-settings.js'
- * @import { StatusText } from '../modules/panels/index.js'
+ * @import { ToolsMenuContribution } from '../../modules/contributions.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { UserData } from '../../modules/user-data.js'
+ * @import { SlMenuItem, SlDialog } from '../../ui.js'
+ * @import { documentRulesEditMenuItemPart } from './document-rules-menu-item.types.js'
+ * @import { documentRulesEditorDialogPart } from './document-rules-editor-dialog.types.js'
+ * @import { documentRulesUpdateDialogPart } from './document-rules-update-dialog.types.js'
+ * @import { documentRulesProposeDialogPart } from './document-rules-propose-dialog.types.js'
+ * @import { ResourceDescriptorModel, OverrideModel, SelectionInfo, RefreshResourceResponse, SyncStatusResponse, HumanChangeResponse, ProposePatchResponse, ProposePullRequestResponse, UpstreamStatusRequest, UpstreamStatusResponse } from '../../modules/api-client-v1.js'
+ * @import { ModelChoice } from '../inference-settings/plugin.js'
+ * @import { StatusText } from '../../modules/panels/index.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { notify } from '../modules/sl-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { notify } from '../../modules/sl-utils.js'
 
 // Icons set via setAttribute() (needed for the build system to include them)
 // <sl-icon name="cloud-check"></sl-icon>
 // <sl-icon name="arrow-repeat"></sl-icon>
-import { userHasRole } from '../modules/acl-utils.js'
-import { createMarkdownRenderer, findHeadingLineForAnchor } from '../modules/markdown-utils.js'
-import { PanelUtils } from '../modules/panels/index.js'
+import { userHasRole } from '../../modules/acl-utils.js'
+import { createMarkdownRenderer, findHeadingLineForAnchor } from '../../modules/markdown-utils.js'
+import { PanelUtils } from '../../modules/panels/index.js'
 import { EditorState, Compartment } from '@codemirror/state'
 import { unifiedMergeView } from '@codemirror/merge'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
@@ -54,16 +54,16 @@ import { xml, xmlLanguage } from '@codemirror/lang-xml'
 import { markdown } from '@codemirror/lang-markdown'
 import { GFM } from '@lezer/markdown'
 import { history, historyKeymap, defaultKeymap } from '@codemirror/commands'
-import { getTheme } from '../modules/codemirror/editor-themes.js'
-import { dialogSearch } from '../modules/codemirror/dialog-search.js'
-import { createOverrideRefField, createOverrideRefClickHandler, refDecorationTheme } from '../modules/document-rules-decorations.js'
+import { getTheme } from '../../modules/codemirror/editor-themes.js'
+import { dialogSearch } from '../../modules/codemirror/dialog-search.js'
+import { createOverrideRefField, createOverrideRefClickHandler, refDecorationTheme } from '../../modules/document-rules-decorations.js'
 
 // Register templates at module level
-await registerTemplate('document-rules-menu-item', 'document-rules-menu-item.html')
-await registerTemplate('document-rules-refresh-menu-item', 'document-rules-refresh-menu-item.html')
-await registerTemplate('document-rules-editor-dialog', 'document-rules-editor-dialog.html')
-await registerTemplate('document-rules-update-dialog', 'document-rules-update-dialog.html')
-await registerTemplate('document-rules-propose-dialog', 'document-rules-propose-dialog.html')
+await registerTemplate('document-rules-menu-item', new URL('./document-rules-menu-item.html', import.meta.url))
+await registerTemplate('document-rules-refresh-menu-item', new URL('./document-rules-refresh-menu-item.html', import.meta.url))
+await registerTemplate('document-rules-editor-dialog', new URL('./document-rules-editor-dialog.html', import.meta.url))
+await registerTemplate('document-rules-update-dialog', new URL('./document-rules-update-dialog.html', import.meta.url))
+await registerTemplate('document-rules-propose-dialog', new URL('./document-rules-propose-dialog.html', import.meta.url))
 
 // Matches a recognized line-range fragment (GitHub's #L10-L50, GitLab's
 // #L10-50) - mirrors annotation_rules_utils.py's _LINE_RANGE_RE.

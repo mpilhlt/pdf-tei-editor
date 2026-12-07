@@ -17,25 +17,25 @@
  * The plugin also provides the "Write to PDF" button of the diagnostics drawer's "Differences from
  * the PDF" section, which writes the text corrections of the pages of the listed sync diagnostics.
  *
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { SlDialog } from '../ui.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDialog } from '../../ui.js'
  * @import { ViewUpdate } from '@codemirror/view'
- * @import { syncPromptDialogPart } from '../templates/sync-prompt-dialog.types.js'
- * @import { SyncEntry, PromptReason } from '../modules/sync-prompt.js'
- * @import { SyncDiagnostic } from '../modules/lint-utils.js'
+ * @import { syncPromptDialogPart } from './sync-prompt-dialog.types.js'
+ * @import { SyncEntry, PromptReason } from '../../modules/sync-prompt.js'
+ * @import { SyncDiagnostic } from '../../modules/lint-utils.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { userHasReviewerRole, userIsAdmin } from '../modules/acl-utils.js'
-import { getFileDataById } from '../modules/file-data-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { replacesDiagnostics, syncSourceNames } from '../modules/lint-utils.js'
-import { newEntries, pagesOf, promptText, syncEntries } from '../modules/sync-prompt.js'
-import { testLog } from '../modules/test-log.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { userHasReviewerRole, userIsAdmin } from '../../modules/acl-utils.js'
+import { getFileDataById } from '../../modules/file-data-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { replacesDiagnostics, syncSourceNames } from '../../modules/lint-utils.js'
+import { newEntries, pagesOf, promptText, syncEntries } from '../../modules/sync-prompt.js'
+import { testLog } from '../../modules/test-log.js'
 
-await registerTemplate('sync-prompt-dialog', 'sync-prompt-dialog.html')
+await registerTemplate('sync-prompt-dialog', new URL('./sync-prompt-dialog.html', import.meta.url))
 
 /** Delay after the last edit or diagnostics change before the prompt is considered */
 export const PROMPT_DELAY_MS = 2000

@@ -2,7 +2,7 @@
 
 /**
  * Unit tests for the error message shown when a backend plugin download fails.
- * @testCovers app/src/plugins/backend-plugins.js
+ * @testCovers app/src/plugins/backend-plugins/plugin.js
  */
 
 import { describe, it, beforeEach, mock } from 'node:test';
@@ -14,23 +14,23 @@ global.window = dom.window;
 global.document = dom.window.document;
 
 const notifyCalls = [];
-mock.module('../../../app/src/modules/sl-utils.js', {
+mock.module('../../../modules/sl-utils.js', {
   namedExports: { notify: (...args) => { notifyCalls.push(args); } }
 });
-mock.module('../../../app/src/ui.js', {
+mock.module('../../../ui.js', {
   defaultExport: { spinner: { show: () => {}, hide: () => {} } }
 });
-mock.module('../../../app/src/modules/ui-system.js', {
+mock.module('../../../modules/ui-system.js', {
   namedExports: { registerTemplate: async () => {}, createSingleFromTemplate: () => null }
 });
-mock.module('../../../app/src/modules/backend-plugin-sandbox.js', {
+mock.module('../../../modules/backend-plugin-sandbox.js', {
   namedExports: { PluginSandbox: class {} }
 });
 
-const { default: PluginManager } = await import('../../../app/src/modules/plugin-manager.js');
-const { default: StateManager } = await import('../../../app/src/modules/state-manager.js');
-const { Application } = await import('../../../app/src/modules/application.js');
-const { BackendPluginsPlugin } = await import('../../../app/src/plugins/backend-plugins.js');
+const { default: PluginManager } = await import('../../../modules/plugin-manager.js');
+const { default: StateManager } = await import('../../../modules/state-manager.js');
+const { Application } = await import('../../../modules/application.js');
+const { BackendPluginsPlugin } = await import('../plugin.js');
 
 function makePlugin() {
   const app = new Application(new PluginManager(), new StateManager());

@@ -6,31 +6,31 @@
  */
 
 /**
- * @import { ToolsMenuContribution } from '../modules/contributions.js'
- * @import { ApplicationState } from '../state.js'
- * @import { StatusText } from '../modules/panels/widgets/status-text.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { DocumentItem } from '../modules/file-data-utils.js'
- * @import { SlDialog } from '../ui.js'
- * @import { gcResultDialogPart } from '../templates/gc-result-dialog.types.js'
- * @import { GarbageCollectResponse, GarbageCollectTaskResult } from '../modules/api-client-v1.js'
+ * @import { ToolsMenuContribution } from '../../modules/contributions.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { StatusText } from '../../modules/panels/widgets/status-text.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { DocumentItem } from '../../modules/file-data-utils.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { gcResultDialogPart } from './gc-result-dialog.types.js'
+ * @import { GarbageCollectResponse, GarbageCollectTaskResult } from '../../modules/api-client-v1.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { createIdLookupIndex } from '../modules/file-data-utils.js'
-import { PanelUtils } from '../modules/panels/index.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { standOffContributions, userIsAdmin } from '../modules/acl-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { sortCollections, sortProjectCollections } from '../modules/collection-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { createIdLookupIndex } from '../../modules/file-data-utils.js'
+import { PanelUtils } from '../../modules/panels/index.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { standOffContributions, userIsAdmin } from '../../modules/acl-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { sortCollections, sortProjectCollections } from '../../modules/collection-utils.js'
 
 /** Delay of the file data reload after a `fileDataChanged` event, so that a burst of events causes one reload */
 const SSE_RELOAD_DEBOUNCE_MS = 1000;
 
 // Register templates
-await registerTemplate('gc-menu-item', 'gc-menu-item.html')
-await registerTemplate('gc-result-dialog', 'gc-result-dialog.html')
+await registerTemplate('gc-menu-item', new URL('./gc-menu-item.html', import.meta.url))
+await registerTemplate('gc-result-dialog', new URL('./gc-result-dialog.html', import.meta.url))
 
 /**
  * Formats a byte count for display.

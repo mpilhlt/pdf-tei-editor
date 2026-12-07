@@ -97,7 +97,7 @@ unbind();
 ## Worked example — split panel position
 
 ```js
-// app/src/plugins/layout.js
+// app/src/plugins/layout/plugin.js
 async install(initialState) {
   await super.install(initialState);
   this.uiStorage.bind(ui.editors, 'position', {
@@ -162,4 +162,4 @@ No changes needed in individual plugins.
 
 ## Global layout state
 
-`LayoutPlugin` (`app/src/plugins/layout.js`) owns UI elements in `index.html` that are not owned by any other plugin. It is the home for future global layout preferences (panel visibility, sidebar width, etc.). Add new global bindings there rather than creating ad-hoc localStorage writes.
+`LayoutPlugin` (`app/src/plugins/layout/plugin.js`) owns UI elements in `index.html` that are not owned by any other plugin. It is the home for future global layout preferences (panel visibility, sidebar width, etc.). Add new global bindings there rather than creating ad-hoc localStorage writes.

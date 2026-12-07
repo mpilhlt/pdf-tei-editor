@@ -3,13 +3,13 @@
 
 /**
  * @typedef {object} adminGroupPart
- * @property {import('../ui.js').SlDropdown & adminDropdownPart} adminDropdown
+ * @property {import('../../ui.js').SlDropdown & adminDropdownPart} adminDropdown
  */
 
 /**
  * @typedef {object} adminDropdownPart
- * @property {import('../ui.js').SlButton} adminBtn
- * @property {import('../ui.js').SlMenu} adminMenu
+ * @property {import('../../ui.js').SlButton} adminBtn
+ * @property {import('../../ui.js').SlMenu} adminMenu
  */
 
 export {}

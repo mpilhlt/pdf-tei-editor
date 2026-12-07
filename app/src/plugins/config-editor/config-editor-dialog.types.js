@@ -3,9 +3,9 @@
 
 /**
  * @typedef {object} configEditorDialogPart
- * @property {import('../ui.js').SlInput} searchInput
+ * @property {import('../../ui.js').SlInput} searchInput
  * @property {HTMLElement & configTablePart} configTable
- * @property {import('../ui.js').SlButton} closeBtn
+ * @property {import('../../ui.js').SlButton} closeBtn
  */
 
 /**

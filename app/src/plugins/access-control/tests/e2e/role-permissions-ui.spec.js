@@ -1,13 +1,13 @@
 /**
  * E2E Frontend Tests for Role-based UI Permissions
- * @testCovers app/src/plugins/access-control.js
+ * @testCovers app/src/plugins/access-control/plugin.js
  * @testCovers app/src/state.js
  *
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { navigateAndLogin, performLogout } from './helpers/login-helper.js';
-import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from './helpers/test-logging.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { navigateAndLogin, performLogout } from '#e2e-helpers/login-helper.js';
+import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from '#e2e-helpers/test-logging.js';
 
 // Define allowed error patterns for role permission tests
 const ALLOWED_ERROR_PATTERNS = [

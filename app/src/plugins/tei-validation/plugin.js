@@ -1,15 +1,15 @@
 /**
  * @import { Diagnostic } from '@codemirror/lint'
- * @import { ApplicationState } from '../state.js'
- * @import { ValidationError } from './client.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { ValidationError } from '../client/plugin.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
  */
 
 import { EditorView } from '@codemirror/view';
 import { linter, lintGutter, setDiagnostics } from "@codemirror/lint";
-import Plugin from '../modules/plugin-base.js';
-import { addDismissListener, clearDiagnosticsOnChange, collectDiagnostics, diagnosticTooltips } from '../modules/lint-utils.js';
-import ep from '../extension-points.js';
+import Plugin from '../../modules/plugin-base.js';
+import { addDismissListener, clearDiagnosticsOnChange, collectDiagnostics, diagnosticTooltips } from '../../modules/lint-utils.js';
+import ep from '../../extension-points.js';
 
 class TeiValidationPlugin extends Plugin {
   /** @param {PluginContext} context */

@@ -15,19 +15,19 @@
  * lost. After login, interrupted client jobs are resumed through the `jobs.resume` extension
  * point. See docs/code-assistant/jobs.md.
  *
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { Job, JobEvent } from '../modules/api-client-v1.js'
- * @import { JobRun, JobEventFeed } from '../modules/job-client.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { Job, JobEvent } from '../../modules/api-client-v1.js'
+ * @import { JobRun, JobEventFeed } from '../../modules/job-client.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { JobClient, JobCancelledError, formatJobProgress } from '../modules/job-client.js'
-import { JobTabChannel, resumeAction } from '../modules/job-tab-channel.js'
-import { workerTicker } from '../modules/worker-ticker.js'
-import { notify } from '../modules/sl-utils.js'
-import { testLog } from '../modules/test-log.js'
-import ep from '../extension-points.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { JobClient, JobCancelledError, formatJobProgress } from '../../modules/job-client.js'
+import { JobTabChannel, resumeAction } from '../../modules/job-tab-channel.js'
+import { workerTicker } from '../../modules/worker-ticker.js'
+import { notify } from '../../modules/sl-utils.js'
+import { testLog } from '../../modules/test-log.js'
+import ep from '../../extension-points.js'
 
 /**
  * Contribution of a plugin to the `jobs.resume` extension point: resumes client jobs of a type

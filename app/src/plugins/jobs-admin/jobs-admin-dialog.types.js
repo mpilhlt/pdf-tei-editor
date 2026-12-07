@@ -3,12 +3,12 @@
 
 /**
  * @typedef {object} jobsAdminDialogPart
- * @property {import('../ui.js').SlSelect} statusFilter
- * @property {import('../ui.js').SlSelect} typeFilter
- * @property {import('../ui.js').SlButton} cancelAllBtn
+ * @property {import('../../ui.js').SlSelect} statusFilter
+ * @property {import('../../ui.js').SlSelect} typeFilter
+ * @property {import('../../ui.js').SlButton} cancelAllBtn
  * @property {HTMLDivElement} summary
  * @property {HTMLElement & jobsTablePart} jobsTable
- * @property {import('../ui.js').SlButton} closeBtn
+ * @property {import('../../ui.js').SlButton} closeBtn
  */
 
 /**

@@ -6,7 +6,7 @@
  * and shows only the guide files that the extractors declare (`GET /api/v1/annotation-guides`), without the
  * personal versions of reviewers, which the guide drawer in the application shows.
  *
- * Guides are rendered by modules/guide-viewer.js, like in the guide drawer (plugins/annotation-guide.js). The
+ * Guides are rendered by modules/guide-viewer.js, like in the guide drawer (plugins/annotation-guide/plugin.js). The
  * address bar always holds the link to the section clicked last.
  */
 

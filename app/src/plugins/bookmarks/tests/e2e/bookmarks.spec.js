@@ -7,9 +7,9 @@
  * when opened from another document), checks the gutter marker, checks that another
  * user does not see it, deletes it, and checks that deleting the document deletes its bookmarks.
  *
- * @testCovers app/src/plugins/bookmarks.js
- * @testCovers app/src/templates/bookmarks-dialog.html
- * @testCovers app/src/templates/bookmarks-menu-item.html
+ * @testCovers app/src/plugins/bookmarks/plugin.js
+ * @testCovers app/src/plugins/bookmarks/bookmarks-dialog.html
+ * @testCovers app/src/plugins/bookmarks/bookmarks-menu-item.html
  * @testCovers app/src/modules/node-anchor.js
  * @testCovers app/src/modules/codemirror/bookmark-gutter.js
  * @testCovers app/src/modules/unit-review-popover.js
@@ -21,10 +21,10 @@
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
-import { selectFirstDocuments } from './helpers/extraction-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

@@ -4,7 +4,7 @@ Pages that plugins contribute to the user manual.
 A plugin declares its pages in the ``manual`` list of its manifest (``pte-plugin.json``, see
 :class:`~fastapi_app.lib.plugins.plugin_manifest.ManualPage`). Core manual pages contain slots,
 HTML comments such as ``<!-- plugin-docs: tutorials -->``, which the manual drawer replaces with
-links to the pages contributed to that slot (``app/src/plugins/info.js``). The slot names are fixed
+links to the pages contributed to that slot (``app/src/plugins/info/plugin.js``). The slot names are fixed
 here (:data:`MANUAL_SLOTS`); contributions to other slots are ignored.
 
 A page is listed when its plugin and the plugins in its ``requires`` are active and the user has one

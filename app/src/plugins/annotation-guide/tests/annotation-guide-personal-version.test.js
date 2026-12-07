@@ -2,7 +2,7 @@
 
 /**
  * Unit tests for the "Personal version" badge and override splicing in the Annotation Guide drawer.
- * @testCovers app/src/plugins/annotation-guide.js
+ * @testCovers app/src/plugins/annotation-guide/plugin.js
  */
 
 import { describe, it, beforeEach, mock } from 'node:test';
@@ -17,10 +17,10 @@ dom.window.Element.prototype.scrollIntoView = () => {};
 global.Node = dom.window.Node;
 global.CSS = { escape: s => s };
 
-const template = fs.readFileSync(new URL('../../../app/src/templates/annotation-guide-drawer.html', import.meta.url), 'utf8');
+const template = fs.readFileSync(new URL('../annotation-guide-drawer.html', import.meta.url), 'utf8');
 /** The drawer element built from the real template by the mocked createSingleFromTemplate */
 let drawer = null;
-mock.module('../../../app/src/modules/ui-system.js', {
+mock.module('../../../modules/ui-system.js', {
   namedExports: {
     registerTemplate: async () => {},
     createSingleFromTemplate: () => {
@@ -33,17 +33,17 @@ mock.module('../../../app/src/modules/ui-system.js', {
 });
 
 const guide = { category: 'primary', refs: [] };
-mock.module('../../../app/src/modules/tei-utils.js', {
+mock.module('../../../modules/tei-utils.js', {
   namedExports: { getEditorialDeclGuides: () => [guide] }
 });
 
 const ORIGINAL = '# Guide\n\n## Rules\n\noriginal rules\n\n## Other\n\nother text\n';
 global.fetch = async () => ({ ok: true, text: async () => ORIGINAL });
 
-const { default: PluginManager } = await import('../../../app/src/modules/plugin-manager.js');
-const { default: StateManager } = await import('../../../app/src/modules/state-manager.js');
-const { Application } = await import('../../../app/src/modules/application.js');
-const { default: AnnotationGuidePlugin } = await import('../../../app/src/plugins/annotation-guide.js');
+const { default: PluginManager } = await import('../../../modules/plugin-manager.js');
+const { default: StateManager } = await import('../../../modules/state-manager.js');
+const { Application } = await import('../../../modules/application.js');
+const { default: AnnotationGuidePlugin } = await import('../plugin.js');
 
 /**
  * Installs the plugin with stubbed dependencies and loads the guide.

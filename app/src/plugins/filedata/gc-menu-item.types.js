@@ -3,7 +3,7 @@
 
 /**
  * @typedef {object} gcMenuItemPart
- * @property {import('../ui.js').SlMenuItem} gcMenuItem
+ * @property {import('../../ui.js').SlMenuItem} gcMenuItem
  */
 
 export {}

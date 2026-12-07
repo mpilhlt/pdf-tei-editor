@@ -33,15 +33,15 @@
  */
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { RangeWithNode } from '../modules/xmleditor.js'
- * @import { StatusToggleButton } from '../modules/panels/widgets/status-toggle-button.js'
- * @import { PdfViewerStatusbarContribution } from './pdfviewer.js'
- * @import { PDFJSViewer } from '../modules/pdfviewer.js'
- * @import { NavXmlEditor } from '../modules/navigatable-xmleditor.js'
- * @import PdfViewerPlugin from './pdfviewer.js'
- * @import { PageBreakHint } from '../modules/tei-utils.js'
- * @import { MatchResult } from '../modules/pdf-text-matcher.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { RangeWithNode } from '../../modules/xmleditor.js'
+ * @import { StatusToggleButton } from '../../modules/panels/widgets/status-toggle-button.js'
+ * @import { PdfViewerStatusbarContribution } from '../pdfviewer/plugin.js'
+ * @import { PDFJSViewer } from '../../modules/pdfviewer.js'
+ * @import { NavXmlEditor } from '../../modules/navigatable-xmleditor.js'
+ * @import PdfViewerPlugin from '../pdfviewer/plugin.js'
+ * @import { PageBreakHint } from '../../modules/tei-utils.js'
+ * @import { MatchResult } from '../../modules/pdf-text-matcher.js'
  */
 
 /**
@@ -49,12 +49,12 @@
  * @typedef {PDFJSViewer & Pick<PdfViewerPlugin, 'showStatusMessage'|'clearStatusMessage'>} PdfViewerApi
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { PanelUtils } from '../modules/panels/index.js'
-import { UIStorage } from '../modules/ui-storage.js'
-import { isInTeiText, getPageBreakHint, findPageBreak, getPageBreakText, getPdfLookupNode } from '../modules/tei-utils.js'
-import { parseNavigationXpath, navigationXpath } from '../modules/navigation-xpath-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { PanelUtils } from '../../modules/panels/index.js'
+import { UIStorage } from '../../modules/ui-storage.js'
+import { isInTeiText, getPageBreakHint, findPageBreak, getPageBreakText, getPdfLookupNode } from '../../modules/tei-utils.js'
+import { parseNavigationXpath, navigationXpath } from '../../modules/navigation-xpath-utils.js'
 
 /** Storage key of the toggle state */
 const STORAGE_KEY = 'enabled'

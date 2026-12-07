@@ -4,17 +4,17 @@
  * Opens the read-only side-by-side diff window from the merge view toolbar, checks that it shows
  * both documents, follows edits in the editor and closes when the merge view is hidden.
  *
- * @testCovers app/src/plugins/merge-view.js
+ * @testCovers app/src/plugins/merge-view/plugin.js
  * @testCovers app/src/modules/side-by-side-diff-window.js
  * @testCovers app/src/modules/xmleditor.js
- * @testCovers app/src/templates/merge-view-toolbar.html
- * @testCovers app/src/templates/merge-view-selector.html
+ * @testCovers app/src/plugins/merge-view/merge-view-toolbar.html
+ * @testCovers app/src/plugins/merge-view/merge-view-selector.html
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
-import { selectFirstDocuments } from './helpers/extraction-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

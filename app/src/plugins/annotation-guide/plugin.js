@@ -16,28 +16,28 @@
  */
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { HelpTopicContribution } from '../modules/contributions.js'
- * @import { ApplicationState } from '../state.js'
- * @import { SlDrawer, SlMenuItem } from '../ui.js'
- * @import { MarkdownHeading } from '../modules/markdown-utils.js'
- * @import { annotationGuideDrawerPart } from '../templates/annotation-guide-drawer.types.js'
- * @import { AnnotationGuideItem } from '../modules/api-client-v1.js'
- * @import { ManualSearchTarget } from '../modules/manual-search-box.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { HelpTopicContribution } from '../../modules/contributions.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDrawer, SlMenuItem } from '../../ui.js'
+ * @import { MarkdownHeading } from '../../modules/markdown-utils.js'
+ * @import { annotationGuideDrawerPart } from './annotation-guide-drawer.types.js'
+ * @import { AnnotationGuideItem } from '../../modules/api-client-v1.js'
+ * @import { ManualSearchTarget } from '../../modules/manual-search-box.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { getEditorialDeclGuides } from '../modules/tei-utils.js'
-import { userHasRole } from '../modules/acl-utils.js'
-import { hasMarkdownSection, spliceMarkdownSection } from '../modules/markdown-utils.js'
-import { addHeadingLinkButtons, fitTocMenu, populateTocMenu, scrollToHeading, visibleHeadingAnchor } from '../modules/markdown-toc.js'
-import { GuideViewer } from '../modules/guide-viewer.js'
-import { buildIndex } from '../modules/manual-search.js'
-import { ManualSearchBox, attachDrawerSearch, markSectionMatches } from '../modules/manual-search-box.js'
-import { GUIDE_WINDOW_NAME, findGuide, guideWindowUrl } from '../modules/guide-links.js'
-import { notify } from '../modules/sl-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { getEditorialDeclGuides } from '../../modules/tei-utils.js'
+import { userHasRole } from '../../modules/acl-utils.js'
+import { hasMarkdownSection, spliceMarkdownSection } from '../../modules/markdown-utils.js'
+import { addHeadingLinkButtons, fitTocMenu, populateTocMenu, scrollToHeading, visibleHeadingAnchor } from '../../modules/markdown-toc.js'
+import { GuideViewer } from '../../modules/guide-viewer.js'
+import { buildIndex } from '../../modules/manual-search.js'
+import { ManualSearchBox, attachDrawerSearch, markSectionMatches } from '../../modules/manual-search-box.js'
+import { GUIDE_WINDOW_NAME, findGuide, guideWindowUrl } from '../../modules/guide-links.js'
+import { notify } from '../../modules/sl-utils.js'
 
 /**
  * Annotation guide information from extractor plugins
@@ -49,7 +49,7 @@ import { notify } from '../modules/sl-utils.js'
  */
 
 // Register template
-await registerTemplate('annotation-guide-drawer', 'annotation-guide-drawer.html')
+await registerTemplate('annotation-guide-drawer', new URL('./annotation-guide-drawer.html', import.meta.url))
 
 class AnnotationGuidePlugin extends Plugin {
   /** @param {PluginContext} context */

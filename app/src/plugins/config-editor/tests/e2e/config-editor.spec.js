@@ -1,7 +1,7 @@
 /**
  * Configuration editor end-to-end tests: clearing masked values and deleting plugin keys
  *
- * @testCovers app/src/plugins/config-editor.js
+ * @testCovers app/src/plugins/config-editor/plugin.js
  * @testCovers fastapi_app/api/config.py
  */
 
@@ -9,9 +9,9 @@
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout } from '#e2e-helpers/login-helper.js';
 
 const TEST_ADMIN = { username: 'testadmin', password: 'adminpass' };
 

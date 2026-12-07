@@ -4,7 +4,7 @@
 /**
  * @typedef {object} pluginUpdateAlertPart
  * @property {HTMLSpanElement} updateText
- * @property {import('../ui.js').SlButton} openBtn
+ * @property {import('../../ui.js').SlButton} openBtn
  */
 
 export {}

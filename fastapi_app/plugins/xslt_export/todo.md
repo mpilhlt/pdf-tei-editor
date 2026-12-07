@@ -2,7 +2,7 @@
 
 We want to support to include additional export formats when exporting collections. We do this by using the extension endpoint system described in @/docs/development/plugin-system-frontend.md using the "no-call flag" to gather information from loosely coupled plugins. 
 
-- Update @/app/src/plugins/file-selection-drawer.js to use a new extension endpoint "export-formats" (add to @/app/src/endpoints.js ), which returns an array of `{'id':str, 'label':str, 'url':str}` objects.
+- Update @/app/src/plugins/file-selection-drawer/plugin.js to use a new extension endpoint "export-formats" (add to @/app/src/endpoints.js ), which returns an array of `{'id':str, 'label':str, 'url':str}` objects.
 - The array of array of objects gathered from the extension point gets flattened into an array and used to populate a new section of the export menu with a title "Additional Formats" and  checkboxes for each item with the id as the value and the  label, which is shown only if the endpoint returns values. 
 - The `handleExport` function then passes the list of ids that are checked to the backend export route in @/fastapi_app/routers/files_export.py 
 - the exporter adds additional folders to the export ZIP with the name of the id, containing the xsl tranformation of every file that is included in the export (regardless of whether it is "gold" or "version"), using the XSLT from the URL provided in the extension endpoint. For the moment, only allow URL from a plugin route (`api/plugin/{plugin-in}/static/{path-to-xsl}`), not external URLs, which also allows to directly use a filesystem path rather than fetching the XSLT from the URL.
@@ -22,7 +22,7 @@ export: {
 }
 ```
 
-#### 2. `app/src/plugins/file-selection-drawer.js`
+#### 2. `app/src/plugins/file-selection-drawer/plugin.js`
 - Add a new UI typedef for export format checkboxes
 - Modify `handleExport()` to:
   - Call the `!export.formats` endpoint (no-call flag) to get format definitions
@@ -31,7 +31,7 @@ export: {
   - Pass checked format IDs to the backend export route
 - Update the export menu handler to include the `additional_formats` parameter
 
-#### 3. `app/src/templates/file-selection-drawer.html`
+#### 3. `app/src/plugins/file-selection-drawer/file-selection-drawer.html`
 Add a container for the dynamic export format checkboxes:
 ```html
 <div name="exportFormatCheckboxes" style="display: none; margin-top: 0.5rem;">

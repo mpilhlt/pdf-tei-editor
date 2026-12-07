@@ -9,11 +9,11 @@
  * The review runs as the client job `ocr.llm-review`: it shows a job widget whose cancel button
  * stops it, and a reload resumes it after the saved page windows unless the document changed.
  *
- * @testCovers app/src/plugins/ocr-review.js
- * @testCovers app/src/plugins/text-corrections.js
- * @testCovers app/src/plugins/services.js
+ * @testCovers app/src/plugins/ocr-review/plugin.js
+ * @testCovers app/src/plugins/text-corrections/plugin.js
+ * @testCovers app/src/plugins/services/plugin.js
  * @testCovers app/src/modules/llm-findings.js
- * @testCovers app/src/plugins/jobs.js
+ * @testCovers app/src/plugins/jobs/plugin.js
  * @testCovers fastapi_app/lib/ocr/job_types.py
  */
 
@@ -22,9 +22,9 @@
  */
 
 import fs from 'fs';
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, waitForTestMessage, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, releaseAllLocks } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, waitForTestMessage, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, releaseAllLocks } from '#e2e-helpers/login-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

@@ -6,23 +6,23 @@
  */
 
 /**
- * @import { ToolsMenuContribution } from '../modules/contributions.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { SlDialog } from '../ui.js'
- * @import { configEditorDialogPart } from '../templates/config-editor-dialog.types.js'
+ * @import { ToolsMenuContribution } from '../../modules/contributions.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { configEditorDialogPart } from './config-editor-dialog.types.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { userIsAdmin } from '../modules/acl-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { createValueEditor, createMaskedValueEditor, applyReadOnlyStyle, validateConfigFormat, CONFIG_METADATA_KEY_RE } from '../modules/config-value-editor.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { userIsAdmin } from '../../modules/acl-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { createValueEditor, createMaskedValueEditor, applyReadOnlyStyle, validateConfigFormat, CONFIG_METADATA_KEY_RE } from '../../modules/config-value-editor.js'
 
 // Register templates
-await registerTemplate('config-editor-dialog', 'config-editor-dialog.html')
-await registerTemplate('config-editor-menu-item', 'config-editor-menu-item.html')
+await registerTemplate('config-editor-dialog', new URL('./config-editor-dialog.html', import.meta.url))
+await registerTemplate('config-editor-menu-item', new URL('./config-editor-menu-item.html', import.meta.url))
 
 // Icons used in config-editor templates (needed for build system to include them)
 // <sl-icon name="gear"></sl-icon>

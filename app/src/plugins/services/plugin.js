@@ -3,41 +3,41 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import ui from '../ui.js'
-import { getFileDataById, getPdfOfArtifact } from '../modules/file-data-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { resolveDeduplicated } from '../modules/codemirror/codemirror-utils.js'
-import { ApiError } from '../modules/utils.js'
-import { encodeXmlEntities } from '../modules/tei-utils.js'
-import { ServerChangeMonitor } from '../modules/server-change-monitor.js'
-import { testLog } from '../modules/test-log.js'
-import { UrlHash } from '../modules/browser-utils.js'
-import { parseNavigationXpath } from '../modules/navigation-xpath-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import ui from '../../ui.js'
+import { getFileDataById, getPdfOfArtifact } from '../../modules/file-data-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { resolveDeduplicated } from '../../modules/codemirror/codemirror-utils.js'
+import { ApiError } from '../../modules/utils.js'
+import { encodeXmlEntities } from '../../modules/tei-utils.js'
+import { ServerChangeMonitor } from '../../modules/server-change-monitor.js'
+import { testLog } from '../../modules/test-log.js'
+import { UrlHash } from '../../modules/browser-utils.js'
+import { parseNavigationXpath } from '../../modules/navigation-xpath-utils.js'
 
 class ServicesPlugin extends Plugin {
-  /** @type {import('./logger.js').default} */
+  /** @type {import('../logger/plugin.js').default} */
   #logger
-  /** @type {ReturnType<import('./config.js').default['getApi']>} */
+  /** @type {ReturnType<import('../config/plugin.js').default['getApi']>} */
   #config
-  /** @type {import('./dialog.js').default} */
+  /** @type {import('../dialog/plugin.js').default} */
   #dialog
-  /** @type {import('./client.js').api} */
+  /** @type {import('../client/plugin.js').api} */
   #client
-  /** @type {import('./access-control.js').default} */
+  /** @type {import('../access-control/plugin.js').default} */
   #accessControl
-  /** @type {import('./xmleditor.js').default} */
+  /** @type {import('../xmleditor/plugin.js').default} */
   #xmlEditor
-  /** @type {import('./pdfviewer.js').default} */
+  /** @type {import('../pdfviewer/plugin.js').default} */
   #pdfViewer
-  /** @type {import('./tei-validation.js').default} */
+  /** @type {import('../tei-validation/plugin.js').default} */
   #validation
-  /** @type {import('./file-selection.js').default} */
+  /** @type {import('../file-selection/plugin.js').default} */
   #fileSelection
   /** @type {ServerChangeMonitor} */
   #serverChangeMonitor

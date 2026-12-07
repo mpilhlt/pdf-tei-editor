@@ -6,14 +6,14 @@
  * @property {HTMLDivElement} peopleList
  * @property {HTMLDivElement} emptyNote
  * @property {HTMLDivElement & addSectionPart} addSection
- * @property {import('../ui.js').SlButton} closeBtn
+ * @property {import('../../ui.js').SlButton} closeBtn
  */
 
 /**
  * @typedef {object} addSectionPart
- * @property {import('../ui.js').SlSelect} userSelect
- * @property {import('../ui.js').SlSelect} roleSelect
- * @property {import('../ui.js').SlButton} addBtn
+ * @property {import('../../ui.js').SlSelect} userSelect
+ * @property {import('../../ui.js').SlSelect} roleSelect
+ * @property {import('../../ui.js').SlButton} addBtn
  * @property {HTMLDivElement} addNote
  */
 

@@ -52,18 +52,18 @@
  * actually (re)populates _providers once a valid session exists.
  */
 
-import { Plugin } from '../modules/plugin-base.js';
-import ep from '../extension-points.js';
-import { notify } from '../modules/sl-utils.js';
-import { userIsAdmin } from '../modules/acl-utils.js';
+import { Plugin } from '../../modules/plugin-base.js';
+import ep from '../../extension-points.js';
+import { notify } from '../../modules/sl-utils.js';
+import { userIsAdmin } from '../../modules/acl-utils.js';
 
 const SESSION_MODEL_KEY = 'inference-settings.sessionModel';
 const FAVORITES_PREFERENCE_KEY = 'inference-settings.favorites';
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ToolsMenuContribution } from '../modules/contributions.js'
- * @import { ProviderResponse, ModelResponse } from '../modules/api-client-v1.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ToolsMenuContribution } from '../../modules/contributions.js'
+ * @import { ProviderResponse, ModelResponse } from '../../modules/api-client-v1.js'
  */
 
 /**

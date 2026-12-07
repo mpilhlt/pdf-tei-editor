@@ -53,22 +53,22 @@
  */
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { SlDrawer, SlCheckbox } from '../ui.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDrawer, SlCheckbox } from '../../ui.js'
  * @import { ViewUpdate } from '@codemirror/view'
- * @import { FixableDiagnostic, SyncDiagnostic, DrawerAction } from '../modules/lint-utils.js'
- * @import { diagnosticsDrawerPart, diagnosticsButtonPart } from '../templates/diagnostics-drawer.types.js'
+ * @import { FixableDiagnostic, SyncDiagnostic, DrawerAction } from '../../modules/lint-utils.js'
+ * @import { diagnosticsDrawerPart, diagnosticsButtonPart } from './diagnostics-drawer.types.js'
  */
 
 import { EditorView } from '@codemirror/view'
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import ui, { registerTemplate, createFromTemplate } from '../ui.js'
-import { notify } from '../modules/sl-utils.js'
-import { messageNodes } from '../modules/message-format.js'
-import { userHasRole } from '../modules/acl-utils.js'
-import { getFileDataById } from '../modules/file-data-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import ui, { registerTemplate, createFromTemplate } from '../../ui.js'
+import { notify } from '../../modules/sl-utils.js'
+import { messageNodes } from '../../modules/message-format.js'
+import { userHasRole } from '../../modules/acl-utils.js'
+import { getFileDataById } from '../../modules/file-data-utils.js'
 import {
   collectDiagnostics,
   deleteDiagnostics,
@@ -79,7 +79,7 @@ import {
   replacesDiagnostics,
   revealsDiagnostics,
   syncSourceOptions
-} from '../modules/lint-utils.js'
+} from '../../modules/lint-utils.js'
 
 /**
  * A diagnostic as listed in the drawer
@@ -151,7 +151,7 @@ function setGroupCheckbox(checkbox, checked, total) {
   checkbox.disabled = total === 0
 }
 
-await registerTemplate('diagnostics-drawer', 'diagnostics-drawer.html')
+await registerTemplate('diagnostics-drawer', new URL('./diagnostics-drawer.html', import.meta.url))
 
 class DiagnosticsDrawerPlugin extends Plugin {
   /** @param {PluginContext} context */

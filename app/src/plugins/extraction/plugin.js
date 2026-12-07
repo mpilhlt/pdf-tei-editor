@@ -3,29 +3,29 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { extractionActionsPart } from '../templates/extraction-buttons.types.js'
- * @import { extractionOptionsPart } from '../templates/extraction-dialog.types.js'
- * @import { OcrRunOptions, OcrSettings } from './ocr.js'
- * @import { ExtractJobResult, Job, OcrEngineInfo, OcrRequest, TextQualityReport, LanguageConflict } from '../modules/api-client-v1.js'
- * @import { ShownDocuments } from '../modules/background-result.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { extractionActionsPart } from './extraction-buttons.types.js'
+ * @import { extractionOptionsPart } from './extraction-dialog.types.js'
+ * @import { OcrRunOptions, OcrSettings } from '../ocr/plugin.js'
+ * @import { ExtractJobResult, Job, OcrEngineInfo, OcrRequest, TextQualityReport, LanguageConflict } from '../../modules/api-client-v1.js'
+ * @import { ShownDocuments } from '../../modules/background-result.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { testLog } from '../modules/test-log.js'
-import { SlSelect, SlOption, SlInput } from '../ui.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import ui from '../ui.js'
-import { extractDoi } from '../modules/doi-utils.js'
-import { UserAbortException } from '../modules/utils.js'
-import { getDocumentMetadata } from '../modules/tei-utils.js'
-import { getFileDataById } from '../modules/file-data-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { languageName } from '../modules/language-chooser.js'
-import { JobCancelledError, JobFailedError } from '../modules/job-client.js'
-import { loadWhenFinished } from '../modules/background-result.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { testLog } from '../../modules/test-log.js'
+import { SlSelect, SlOption, SlInput } from '../../ui.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import ui from '../../ui.js'
+import { extractDoi } from '../../modules/doi-utils.js'
+import { UserAbortException } from '../../modules/utils.js'
+import { getDocumentMetadata } from '../../modules/tei-utils.js'
+import { getFileDataById } from '../../modules/file-data-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { languageName } from '../../modules/language-chooser.js'
+import { JobCancelledError, JobFailedError } from '../../modules/job-client.js'
+import { loadWhenFinished } from '../../modules/background-result.js'
 
 /**
  * Extractor configuration object
@@ -97,8 +97,8 @@ import { loadWhenFinished } from '../modules/background-result.js'
  */
 
 // Register templates at module level
-await registerTemplate('extraction-buttons', 'extraction-buttons.html')
-await registerTemplate('extraction-dialog', 'extraction-dialog.html')
+await registerTemplate('extraction-buttons', new URL('./extraction-buttons.html', import.meta.url))
+await registerTemplate('extraction-dialog', new URL('./extraction-dialog.html', import.meta.url))
 
 class ExtractionPlugin extends Plugin {
   /** @param {PluginContext} context */
@@ -123,7 +123,7 @@ class ExtractionPlugin extends Plugin {
 
   /** @type {HTMLElement & extractionActionsPart} */
   #ui = null
-  /** @type {import('../ui.js').SlDialog & extractionOptionsPart} */
+  /** @type {import('../../ui.js').SlDialog & extractionOptionsPart} */
   #dialogUi = null
 
   /** @type {ExtractorInfo[]|undefined} */

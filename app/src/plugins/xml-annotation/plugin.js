@@ -6,24 +6,24 @@
  * for the CodeMirror extension slot API, and on the extraction plugin for
  * per-variant annotation tag definitions.
  *
- * @import { ApplicationState } from '../state.js'
+ * @import { ApplicationState } from '../../state.js'
  * @import { Extension } from '@codemirror/state'
  */
 
-import Plugin from '../modules/plugin-base.js'
-import { PanelUtils } from '../modules/panels/index.js'
-import { XmlAnnotationPopup } from '../modules/codemirror/xml-annotation-popup.js'
-import { XMLEditor } from '../modules/xmleditor.js'
-import ui from '../ui.js'
-import { notify } from '../modules/sl-utils.js'
-import { createAnnotationField, annotationTheme, navigateEffect, createNavigationField } from '../modules/codemirror/xml-annotation-decorations.js'
-import { findCmScrollContainer, getFirstVisibleCharacter, scrollCharacterToTop } from '../modules/codemirror/codemirror-utils.js'
-import { relocatePartialAnnotationTags } from '../modules/codemirror/xml-annotation-ops.js'
+import Plugin from '../../modules/plugin-base.js'
+import { PanelUtils } from '../../modules/panels/index.js'
+import { XmlAnnotationPopup } from '../../modules/codemirror/xml-annotation-popup.js'
+import { XMLEditor } from '../../modules/xmleditor.js'
+import ui from '../../ui.js'
+import { notify } from '../../modules/sl-utils.js'
+import { createAnnotationField, annotationTheme, navigateEffect, createNavigationField } from '../../modules/codemirror/xml-annotation-decorations.js'
+import { findCmScrollContainer, getFirstVisibleCharacter, scrollCharacterToTop } from '../../modules/codemirror/codemirror-utils.js'
+import { relocatePartialAnnotationTags } from '../../modules/codemirror/xml-annotation-ops.js'
 import { syntaxTree } from '@codemirror/language'
 import { EditorView } from '@codemirror/view'
 import { EditorSelection } from '@codemirror/state'
-import { commandReadOnly } from '../modules/codemirror/command-read-only.js'
-import { whitespaceKeys } from '../modules/codemirror/whitespace-keys.js'
+import { commandReadOnly } from '../../modules/codemirror/command-read-only.js'
+import { whitespaceKeys } from '../../modules/codemirror/whitespace-keys.js'
 
 /**
  * @typedef {{ attrs: Record<string,string>, description?: string|null }} AnnotationTagVariant

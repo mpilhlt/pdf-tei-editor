@@ -8,14 +8,14 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { AuthenticationData } from '../modules/user-data.js'
- * @import { LockedDetail, OcrRequest, Job } from '../modules/api-client-v1.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { AuthenticationData } from '../../modules/user-data.js'
+ * @import { LockedDetail, OcrRequest, Job } from '../../modules/api-client-v1.js'
  */
 
-import Plugin from '../modules/plugin-base.js';
-import { ApiClientV1 } from '../modules/api-client-v1.js';
+import Plugin from '../../modules/plugin-base.js';
+import { ApiClientV1 } from '../../modules/api-client-v1.js';
 
 /**
  * Parent class for all API errors
@@ -357,7 +357,7 @@ async function status() {
 /**
  * Gets a list of pdf/tei files from the server, including their relative paths
  *
- * @import { DocumentItem } from '../modules/file-data-utils.js'
+ * @import { DocumentItem } from '../../modules/file-data-utils.js'
  * @param {string|null} variant - Optional variant filter to apply
  * @param {boolean} refresh - Whether to force refresh of server cache
  * @returns {Promise<DocumentItem[]>} - A promise that resolves to an array of document items
@@ -541,7 +541,7 @@ async function getCollections() {
 
 /**
  * Returns all projects accessible to the current user.
- * @returns {Promise<import('../state.js').ProjectInfo[]>}
+ * @returns {Promise<import('../../state.js').ProjectInfo[]>}
  */
 async function listProjects() {
   return await apiClient.listProjects();

@@ -12,7 +12,7 @@
  * Also covers issue #654: a state update arriving before start() has loaded the access control
  * mode, and the owner fallback when changing permissions in granular mode.
  *
- * @testCovers app/src/plugins/access-control.js
+ * @testCovers app/src/plugins/access-control/plugin.js
  */
 
 import { describe, it, beforeEach, mock } from 'node:test';
@@ -30,17 +30,17 @@ global.Node = dom.window.Node;
 
 // notify()'s real implementation uses Shoelace's SlAlert, which leaves dangling promises under jsdom
 const notifyCalls = [];
-mock.module('../../../app/src/modules/sl-utils.js', {
+mock.module('../../../modules/sl-utils.js', {
   namedExports: {
     notify: (...args) => { notifyCalls.push(args); }
   }
 });
 
-const { default: PluginManager } = await import('../../../app/src/modules/plugin-manager.js');
-const { default: StateManager } = await import('../../../app/src/modules/state-manager.js');
-const { Application } = await import('../../../app/src/modules/application.js');
-const { default: AccessControlPlugin } = await import('../../../app/src/plugins/access-control.js');
-const { createIdLookupIndex } = await import('../../../app/src/modules/file-data-utils.js');
+const { default: PluginManager } = await import('../../../modules/plugin-manager.js');
+const { default: StateManager } = await import('../../../modules/state-manager.js');
+const { Application } = await import('../../../modules/application.js');
+const { default: AccessControlPlugin } = await import('../plugin.js');
+const { createIdLookupIndex } = await import('../../../modules/file-data-utils.js');
 
 const XML_ID = 'xml-stable-id';
 /** @type {HTMLElement[]} */

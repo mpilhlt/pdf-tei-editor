@@ -3,7 +3,7 @@
 
 /**
  * @typedef {object} documentRulesEditMenuItemPart
- * @property {import('../ui.js').SlMenu} documentRulesEditSubmenu
+ * @property {import('../../ui.js').SlMenu} documentRulesEditSubmenu
  */
 
 export {}

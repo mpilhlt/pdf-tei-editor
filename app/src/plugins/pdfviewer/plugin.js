@@ -3,11 +3,11 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { SlDialog } from '../ui.js'
- * @import { pdfInfoDialogPart } from '../templates/pdf-info-dialog.types.js'
- * @import { PdfJsMetadata } from '../modules/pdf-info.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { pdfInfoDialogPart } from './pdf-info-dialog.types.js'
+ * @import { PdfJsMetadata } from '../../modules/pdf-info.js'
  */
 
 /**
@@ -20,21 +20,21 @@
  * @property {'left'|'center'|'right'} [position] - Deprecated, use `section`
  */
 
-import { PDFJSViewer } from '../modules/pdfviewer.js'
-import { PanelUtils, StatusText } from '../modules/panels/index.js'
-import ui from '../ui.js'
-import { getDocumentTitle, getFileDataById } from '../modules/file-data-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { SessionStorage } from '../modules/session-storage.js'
-import { userHasRole } from '../modules/acl-utils.js'
-import { encodeFilename, decodeFilename } from '../modules/doi-utils.js'
-import Plugin from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { warnDeprecatedField } from '../modules/contributions.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { buildPdfInfoSections, renderPdfInfoSections } from '../modules/pdf-info.js'
+import { PDFJSViewer } from '../../modules/pdfviewer.js'
+import { PanelUtils, StatusText } from '../../modules/panels/index.js'
+import ui from '../../ui.js'
+import { getDocumentTitle, getFileDataById } from '../../modules/file-data-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { SessionStorage } from '../../modules/session-storage.js'
+import { userHasRole } from '../../modules/acl-utils.js'
+import { encodeFilename, decodeFilename } from '../../modules/doi-utils.js'
+import Plugin from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { warnDeprecatedField } from '../../modules/contributions.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { buildPdfInfoSections, renderPdfInfoSections } from '../../modules/pdf-info.js'
 
-await registerTemplate('pdf-info-dialog', 'pdf-info-dialog.html')
+await registerTemplate('pdf-info-dialog', new URL('./pdf-info-dialog.html', import.meta.url))
 
 /** Delay after the last page change before `pdfViewer.pageChanged` is invoked */
 const PAGE_CHANGED_DELAY_MS = 300;
@@ -46,9 +46,9 @@ const PAGE_CHANGED_DELAY_MS = 300;
 /**
  * PDF viewer navigation properties
  * @typedef {object} pdfViewerPart
- * @property {import('../modules/panels/status-bar.js').StatusBar} headerbar
- * @property {import('../modules/panels/tool-bar.js').ToolBar} toolbar
- * @property {import('../modules/panels/status-bar.js').StatusBar} statusbar
+ * @property {import('../../modules/panels/status-bar.js').StatusBar} headerbar
+ * @property {import('../../modules/panels/tool-bar.js').ToolBar} toolbar
+ * @property {import('../../modules/panels/status-bar.js').StatusBar} statusbar
  */
 
 class PdfViewerPlugin extends Plugin {

@@ -4,18 +4,18 @@
  * Tests the progress widget functionality via SSE events using the
  * /api/v1/sse/test/progress test endpoint.
  *
- * @testCovers app/src/plugins/progress.js
- * @testCovers app/src/plugins/sse.js
+ * @testCovers app/src/plugins/progress/plugin.js
+ * @testCovers app/src/plugins/sse/plugin.js
  * @testCovers fastapi_app/routers/sse.py
  */
 
 /** 
- * @import { api as Client } from '../../../app/src/plugins/client.js'
+ * @import { api as Client } from '../../../client/plugin.js'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
 
 // Define allowed error patterns
 const ALLOWED_ERROR_PATTERNS = [

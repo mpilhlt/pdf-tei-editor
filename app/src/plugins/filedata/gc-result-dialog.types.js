@@ -5,7 +5,7 @@
  * @typedef {object} gcResultDialogPart
  * @property {HTMLDivElement} summary
  * @property {HTMLElement} taskTableBody
- * @property {import('../ui.js').SlButton} closeBtn
+ * @property {import('../../ui.js').SlButton} closeBtn
  */
 
 export {}

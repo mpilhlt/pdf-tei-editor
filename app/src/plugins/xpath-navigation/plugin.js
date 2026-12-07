@@ -9,31 +9,31 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { StatusText } from '../modules/panels/widgets/status-text.js'
- * @import { StatusButton } from '../modules/panels/widgets/status-button.js'
- * @import { StatusToggleButton } from '../modules/panels/widgets/status-toggle-button.js'
- * @import { StatusDropdown, StatusDropdownItem } from '../modules/panels/widgets/status-dropdown.js'
- * @import { SlDialog } from '../ui.js'
- * @import { UserData } from '../modules/user-data.js'
- * @import { NavigationXpathItem } from '../modules/api-client-v1.js'
- * @import { xpathNavigationDialogPart } from '../templates/xpath-navigation-dialog.types.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { StatusText } from '../../modules/panels/widgets/status-text.js'
+ * @import { StatusButton } from '../../modules/panels/widgets/status-button.js'
+ * @import { StatusToggleButton } from '../../modules/panels/widgets/status-toggle-button.js'
+ * @import { StatusDropdown, StatusDropdownItem } from '../../modules/panels/widgets/status-dropdown.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { UserData } from '../../modules/user-data.js'
+ * @import { NavigationXpathItem } from '../../modules/api-client-v1.js'
+ * @import { xpathNavigationDialogPart } from './xpath-navigation-dialog.types.js'
  * @import { EditorView } from '@codemirror/view'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ui, { updateUi } from '../ui.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ui, { updateUi } from '../../ui.js'
 import { keymap } from '@codemirror/view'
 import { Prec } from '@codemirror/state'
-import { focusRangeField } from '../modules/codemirror/focus-mode.js'
-import { PanelUtils } from '../modules/panels/index.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { userHasRole } from '../modules/acl-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { checkNavigationXpath, labelToText, indexAtOrAfterNode, navigationXpath, parseNavigationXpath } from '../modules/navigation-xpath-utils.js'
+import { focusRangeField } from '../../modules/codemirror/focus-mode.js'
+import { PanelUtils } from '../../modules/panels/index.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { userHasRole } from '../../modules/acl-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { checkNavigationXpath, labelToText, indexAtOrAfterNode, navigationXpath, parseNavigationXpath } from '../../modules/navigation-xpath-utils.js'
 
-await registerTemplate('xpath-navigation-dialog', 'xpath-navigation-dialog.html')
+await registerTemplate('xpath-navigation-dialog', new URL('./xpath-navigation-dialog.html', import.meta.url))
 
 /**
  * The widgets of the node navigation, added to the XML editor statusbar

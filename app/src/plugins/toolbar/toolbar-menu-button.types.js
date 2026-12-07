@@ -3,8 +3,8 @@
 
 /**
  * @typedef {object} toolbarMenuPart
- * @property {import('../ui.js').SlButton} menuBtn
- * @property {import('../ui.js').SlMenu} menu
+ * @property {import('../../ui.js').SlButton} menuBtn
+ * @property {import('../../ui.js').SlMenu} menu
  */
 
 export {}

@@ -19,26 +19,26 @@
  * result finishes as usual. The response of the route is the result; the plugin does not wait for
  * the job. If the request fails before the route takes the job, the plugin cancels the job.
  *
- * @import { ToolsMenuContribution } from '../modules/contributions.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { SlDialog, SlMenuItem } from '../ui.js'
- * @import { textCorrectionsDialogPart } from '../templates/text-corrections-dialog.types.js'
- * @import { TextCorrectionsPreview, TextCorrectionsResult } from '../modules/api-client-v1.js'
- * @import { UserData } from '../modules/user-data.js'
+ * @import { ToolsMenuContribution } from '../../modules/contributions.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { SlDialog, SlMenuItem } from '../../ui.js'
+ * @import { textCorrectionsDialogPart } from './text-corrections-dialog.types.js'
+ * @import { TextCorrectionsPreview, TextCorrectionsResult } from '../../modules/api-client-v1.js'
+ * @import { UserData } from '../../modules/user-data.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { notify } from '../modules/sl-utils.js'
-import { testLog } from '../modules/test-log.js'
-import { userHasReviewerRole } from '../modules/acl-utils.js'
-import { summarizePreview } from '../modules/text-corrections.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { notify } from '../../modules/sl-utils.js'
+import { testLog } from '../../modules/test-log.js'
+import { userHasReviewerRole } from '../../modules/acl-utils.js'
+import { summarizePreview } from '../../modules/text-corrections.js'
 
 export { summarizePreview }
 
-await registerTemplate('text-corrections-dialog', 'text-corrections-dialog.html')
-await registerTemplate('text-corrections-menu-item', 'text-corrections-menu-item.html')
+await registerTemplate('text-corrections-dialog', new URL('./text-corrections-dialog.html', import.meta.url))
+await registerTemplate('text-corrections-menu-item', new URL('./text-corrections-menu-item.html', import.meta.url))
 
 /** Shown when the action is chosen while it runs */
 const BUSY_MESSAGE = 'Text corrections are being written to the PDF. Please wait until this is finished.'

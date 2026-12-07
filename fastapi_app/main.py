@@ -316,7 +316,7 @@ from .lib.jobs.routes import include_job_routes
 set_job_manager(create_job_manager())
 
 # Versioned API router (v1)
-# Note: No unversioned compatibility routes - frontend uses client shim (app/src/plugins/client.js)
+# Note: No unversioned compatibility routes - frontend uses client shim (app/src/plugins/client/plugin.js)
 api_v1 = APIRouter(prefix="/api/v1", tags=["v1"])
 api_v1.include_router(auth.router)
 api_v1.include_router(access_tokens.router)  # Personal access tokens (/auth/tokens)

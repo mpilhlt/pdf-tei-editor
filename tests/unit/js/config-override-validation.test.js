@@ -6,7 +6,7 @@
  * Object/array inputs report unparsable JSON through `onInvalid` instead of dropping it silently.
  *
  * @testCovers app/src/modules/config-value-editor.js
- * @testCovers app/src/plugins/rbac-manager.js
+ * @testCovers app/src/plugins/rbac-manager/plugin.js
  */
 
 import { describe, it } from 'node:test';

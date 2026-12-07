@@ -4,11 +4,11 @@
  * Owns UI elements in index.html that are not managed by any other plugin.
  * Currently persists: split panel divider position.
  *
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js';
+import { Plugin } from '../../modules/plugin-base.js';
 
 class LayoutPlugin extends Plugin {
   /** @param {PluginContext} context */

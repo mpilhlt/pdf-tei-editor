@@ -2,7 +2,7 @@
  * Admin job list E2E tests: the Jobs dialog of the Administration menu lists jobs of all users and cancels or deletes them.
  * Uses the core job type `test.progress`.
  *
- * @testCovers app/src/plugins/jobs-admin.js
+ * @testCovers app/src/plugins/jobs-admin/plugin.js
  * @testCovers fastapi_app/lib/jobs/routes.py
  */
 
@@ -10,9 +10,9 @@
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin } from '#e2e-helpers/login-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*Unauthorized',

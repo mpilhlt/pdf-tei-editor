@@ -4,12 +4,12 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { SlTreeItem, SlCheckbox, SlDrawer } from '../ui.js'
- * @import { DocumentItem } from '../modules/file-data-utils.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { fileDrawerPart } from '../templates/file-selection-drawer.types.js'
- * @import { fileDrawerButtonPart } from '../templates/file-drawer-button.types.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlTreeItem, SlCheckbox, SlDrawer } from '../../ui.js'
+ * @import { DocumentItem } from '../../modules/file-data-utils.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { fileDrawerPart } from './file-selection-drawer.types.js'
+ * @import { fileDrawerButtonPart } from './file-drawer-button.types.js'
  */
 
 /**
@@ -19,9 +19,9 @@
  * @property {string} url - URL to the XSLT stylesheet
  */
 
-import { SlOption } from '../ui.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import ep from '../extension-points.js'
+import { SlOption } from '../../ui.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import ep from '../../extension-points.js'
 import {
   extractVariants,
   filterFileDataByVariant,
@@ -33,15 +33,15 @@ import {
   documentHasPdf,
   getDocumentPdfs,
   formatDocumentPdfLabel
-} from '../modules/file-data-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { filterVariants, getVariantFilter } from '../modules/variant-options.js'
-import Plugin from '../modules/plugin-base.js'
-import { canDeleteCollection, isCollectionOwner, getActiveProjects, getArchivedCollectionIds } from '../modules/collection-utils.js'
+} from '../../modules/file-data-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { filterVariants, getVariantFilter } from '../../modules/variant-options.js'
+import Plugin from '../../modules/plugin-base.js'
+import { canDeleteCollection, isCollectionOwner, getActiveProjects, getArchivedCollectionIds } from '../../modules/collection-utils.js'
 
 // Register templates
-await registerTemplate('file-selection-drawer', 'file-selection-drawer.html');
-await registerTemplate('file-drawer-button', 'file-drawer-button.html');
+await registerTemplate('file-selection-drawer', new URL('./file-selection-drawer.html', import.meta.url));
+await registerTemplate('file-drawer-button', new URL('./file-drawer-button.html', import.meta.url));
 
 class FileSelectionDrawerPlugin extends Plugin {
   /** @param {PluginContext} context */

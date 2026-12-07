@@ -1,8 +1,8 @@
 /**
  * PluginContext - Facade providing clean interface between plugins and application
  * @import { ApplicationState } from '../state.js'
- * @import { Application } from '../modules/application.js'
- * @import { InvokeOptions, InvocationResult } from '../modules/plugin-manager.js'
+ * @import { Application } from './application.js'
+ * @import { InvokeOptions, InvocationResult } from './plugin-manager.js'
  */
 
 import { UIStorage } from './ui-storage.js';

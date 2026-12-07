@@ -3,37 +3,37 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { StatusText } from '../modules/panels/widgets/status-text.js'
- * @import { StatusButton } from '../modules/panels/widgets/status-button.js'
- * @import { StatusToggleButton } from '../modules/panels/widgets/status-toggle-button.js'
- * @import { UIPart, SlDropdown, SlMenu, SlMenuItem } from '../ui.js'
- * @import { StatusBar } from '../modules/panels/status-bar.js'
- * @import { ToolBar } from '../modules/panels/tool-bar.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { EditorTheme } from '../modules/codemirror/editor-themes.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { StatusText } from '../../modules/panels/widgets/status-text.js'
+ * @import { StatusButton } from '../../modules/panels/widgets/status-button.js'
+ * @import { StatusToggleButton } from '../../modules/panels/widgets/status-toggle-button.js'
+ * @import { UIPart, SlDropdown, SlMenu, SlMenuItem } from '../../ui.js'
+ * @import { StatusBar } from '../../modules/panels/status-bar.js'
+ * @import { ToolBar } from '../../modules/panels/tool-bar.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { EditorTheme } from '../../modules/codemirror/editor-themes.js'
  */
 
-import ui, { updateUi } from '../ui.js'
-import { testLog } from '../modules/test-log.js'
-import { PanelUtils } from '../modules/panels/index.js'
-import { NavXmlEditor, XMLEditor } from '../modules/navigatable-xmleditor.js'
+import ui, { updateUi } from '../../ui.js'
+import { testLog } from '../../modules/test-log.js'
+import { PanelUtils } from '../../modules/panels/index.js'
+import { NavXmlEditor, XMLEditor } from '../../modules/navigatable-xmleditor.js'
 import { setDiagnostics } from '@codemirror/lint'
 import { undoDepth, redoDepth } from '@codemirror/commands'
-import { undoIgnoringCommandReadOnly, redoIgnoringCommandReadOnly } from '../modules/codemirror/command-read-only.js'
-import { detectXmlIndentation } from '../modules/codemirror/codemirror-utils.js'
-import { getFileDataById } from '../modules/file-data-utils.js'
-import { isGoldFile, standOffContributions, userHasRole, userIsAnnotatorOnly } from '../modules/acl-utils.js'
-import { registerTemplate, createFromTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { THEMES, getTheme } from '../modules/codemirror/editor-themes.js'
-import { notify } from '../modules/sl-utils.js'
-import * as tei_utils from '../modules/tei-utils.js'
-import { prettyPrintXmlDom } from '../modules/xml-utils.js'
-import Plugin from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { sortContributions, warnDeprecatedField } from '../modules/contributions.js'
-import XmlEditorDraftStore from '../modules/xml-editor-draft-store.js'
-import { XmlEditorContextMenu } from '../modules/codemirror/xml-editor-context-menu.js'
+import { undoIgnoringCommandReadOnly, redoIgnoringCommandReadOnly } from '../../modules/codemirror/command-read-only.js'
+import { detectXmlIndentation } from '../../modules/codemirror/codemirror-utils.js'
+import { getFileDataById } from '../../modules/file-data-utils.js'
+import { isGoldFile, standOffContributions, userHasRole, userIsAnnotatorOnly } from '../../modules/acl-utils.js'
+import { registerTemplate, createFromTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { THEMES, getTheme } from '../../modules/codemirror/editor-themes.js'
+import { notify } from '../../modules/sl-utils.js'
+import * as tei_utils from '../../modules/tei-utils.js'
+import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
+import Plugin from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { sortContributions, warnDeprecatedField } from '../../modules/contributions.js'
+import XmlEditorDraftStore from '../../modules/xml-editor-draft-store.js'
+import { XmlEditorContextMenu } from '../../modules/codemirror/xml-editor-context-menu.js'
 
 /**
  * Adaptive draft save throttle (ms): well-formed typing is flushed less often, malformed
@@ -43,14 +43,14 @@ const DRAFT_THROTTLE_MS_WELL_FORMED = 500;
 const DRAFT_THROTTLE_MS_MALFORMED = 200;
 
 // Register templates
-await registerTemplate('xmleditor-headerbar', 'xmleditor-headerbar.html')
-await registerTemplate('xmleditor-headerbar-right', 'xmleditor-headerbar-right.html')
-await registerTemplate('xmleditor-toolbar', 'xmleditor-toolbar.html')
-await registerTemplate('xmleditor-tei-buttons', 'xmleditor-tei-buttons.html')
-await registerTemplate('xmleditor-import-export-buttons', 'xmleditor-import-export-buttons.html')
-await registerTemplate('xmleditor-statusbar', 'xmleditor-statusbar.html')
-await registerTemplate('xmleditor-statusbar-right', 'xmleditor-statusbar-right.html')
-await registerTemplate('xmleditor-theme-button', 'xmleditor-theme-button.html')
+await registerTemplate('xmleditor-headerbar', new URL('./xmleditor-headerbar.html', import.meta.url))
+await registerTemplate('xmleditor-headerbar-right', new URL('./xmleditor-headerbar-right.html', import.meta.url))
+await registerTemplate('xmleditor-toolbar', new URL('./xmleditor-toolbar.html', import.meta.url))
+await registerTemplate('xmleditor-tei-buttons', new URL('./xmleditor-tei-buttons.html', import.meta.url))
+await registerTemplate('xmleditor-import-export-buttons', new URL('./xmleditor-import-export-buttons.html', import.meta.url))
+await registerTemplate('xmleditor-statusbar', new URL('./xmleditor-statusbar.html', import.meta.url))
+await registerTemplate('xmleditor-statusbar-right', new URL('./xmleditor-statusbar-right.html', import.meta.url))
+await registerTemplate('xmleditor-theme-button', new URL('./xmleditor-theme-button.html', import.meta.url))
 
 //
 // UI
@@ -164,11 +164,11 @@ class XmlEditorPlugin extends Plugin {
   #xmlEditor;
 
   // Panel references (captured early in install())
-  /** @type {UIPart<import('../modules/panels/status-bar.js').StatusBar, xmlEditorHeaderbarPart>} */
+  /** @type {UIPart<import('../../modules/panels/status-bar.js').StatusBar, xmlEditorHeaderbarPart>} */
   #headerbar;
-  /** @type {UIPart<import('../modules/panels/tool-bar.js').ToolBar, xmlEditorToolbarPart>} */
+  /** @type {UIPart<import('../../modules/panels/tool-bar.js').ToolBar, xmlEditorToolbarPart>} */
   #toolbar;
-  /** @type {UIPart<import('../modules/panels/status-bar.js').StatusBar, xmlEditorStatusbarPart>} */
+  /** @type {UIPart<import('../../modules/panels/status-bar.js').StatusBar, xmlEditorStatusbarPart>} */
   #statusbar;
   /** @type {HTMLElement} */
   #xmlEditorEl;

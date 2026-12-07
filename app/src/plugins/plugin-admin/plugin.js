@@ -11,27 +11,27 @@
  */
 
 /**
- * @import { ToolsMenuContribution } from '../modules/contributions.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { SlDialog } from '../ui.js'
- * @import { pluginAdminDialogPart } from '../templates/plugin-admin-dialog.types.js'
- * @import { pluginAdminConfirmDialogPart } from '../templates/plugin-admin-confirm-dialog.types.js'
- * @import { pluginUpdateAlertPart } from '../templates/plugin-admin-update-alert.types.js'
- * @import { AvailablePlugin, AvailablePluginsResponse, ChangeResult, InstallErrorDetail, PluginAdminInfo, PropagationInfo, RestartJobInfo } from '../modules/api-client-v1.js'
+ * @import { ToolsMenuContribution } from '../../modules/contributions.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { pluginAdminDialogPart } from './plugin-admin-dialog.types.js'
+ * @import { pluginAdminConfirmDialogPart } from './plugin-admin-confirm-dialog.types.js'
+ * @import { pluginUpdateAlertPart } from './plugin-admin-update-alert.types.js'
+ * @import { AvailablePlugin, AvailablePluginsResponse, ChangeResult, InstallErrorDetail, PluginAdminInfo, PropagationInfo, RestartJobInfo } from '../../modules/api-client-v1.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { userIsAdmin } from '../modules/acl-utils.js'
-import { notify } from '../modules/sl-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { userIsAdmin } from '../../modules/acl-utils.js'
+import { notify } from '../../modules/sl-utils.js'
 
 // Register templates
-await registerTemplate('plugin-admin-dialog', 'plugin-admin-dialog.html')
-await registerTemplate('plugin-admin-confirm-dialog', 'plugin-admin-confirm-dialog.html')
-await registerTemplate('plugin-admin-menu-item', 'plugin-admin-menu-item.html')
-await registerTemplate('plugin-admin-update-alert', 'plugin-admin-update-alert.html')
+await registerTemplate('plugin-admin-dialog', new URL('./plugin-admin-dialog.html', import.meta.url))
+await registerTemplate('plugin-admin-confirm-dialog', new URL('./plugin-admin-confirm-dialog.html', import.meta.url))
+await registerTemplate('plugin-admin-menu-item', new URL('./plugin-admin-menu-item.html', import.meta.url))
+await registerTemplate('plugin-admin-update-alert', new URL('./plugin-admin-update-alert.html', import.meta.url))
 
 // Icons used in plugin-admin templates (needed for build system to include them)
 // <sl-icon name="plug"></sl-icon>

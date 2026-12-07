@@ -9,23 +9,23 @@
  * The messages come from the server's message index (`/api/v1/messages`); the unread count is
  * updated live by the SSE event `messagesChanged`, or polled when SSE is disabled.
  *
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { MessageItem } from '../modules/api-client-v1.js'
- * @import { SlDialog, SlMenuItem, SlBadge, SlRadioGroup, SlCheckbox } from '../ui.js'
- * @import { messagesDialogPart } from '../templates/messages-dialog.types.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { MessageItem } from '../../modules/api-client-v1.js'
+ * @import { SlDialog, SlMenuItem, SlBadge, SlRadioGroup, SlCheckbox } from '../../ui.js'
+ * @import { messagesDialogPart } from './messages-dialog.types.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { notify } from '../modules/sl-utils.js'
-import { renderWithMentions } from '../modules/mention-autocomplete.js'
-import { testLog } from '../modules/test-log.js'
-import { relativeTime } from '../modules/relative-time.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { notify } from '../../modules/sl-utils.js'
+import { renderWithMentions } from '../../modules/mention-autocomplete.js'
+import { testLog } from '../../modules/test-log.js'
+import { relativeTime } from '../../modules/relative-time.js'
 
-await registerTemplate('messages-dialog', 'messages-dialog.html')
-await registerTemplate('messages-menu-item', 'messages-menu-item.html')
+await registerTemplate('messages-dialog', new URL('./messages-dialog.html', import.meta.url))
+await registerTemplate('messages-menu-item', new URL('./messages-menu-item.html', import.meta.url))
 
 /** Messages per page */
 const PAGE_SIZE = 50

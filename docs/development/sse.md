@@ -8,7 +8,7 @@ The SSE system consists of three main components:
 
 1. **Backend Service** (`fastapi_app/lib/sse/sse_service.py`) - Manages SSE connections and message queues per session
 2. **Backend Router** (`fastapi_app/routers/sse.py`) - Provides HTTP endpoints for subscribing and sending messages
-3. **Frontend Plugin** (`app/src/plugins/sse.js`) - Manages client-side EventSource connection with automatic reconnection
+3. **Frontend Plugin** (`app/src/plugins/sse/plugin.js`) - Manages client-side EventSource connection with automatic reconnection
 
 ## Connection Flow
 
@@ -160,7 +160,7 @@ Listeners can be registered **before or after** the SSE connection is establishe
 
 This allows plugins to register listeners in their `install()` method without worrying about connection state.
 
-From [app/src/plugins/sse.js:18-28](app/src/plugins/sse.js#L18-L28):
+From [app/src/plugins/sse/plugin.js:18-28](app/src/plugins/sse/plugin.js#L18-L28):
 
 ```javascript
 addEventListener: (type, listener) => {
@@ -427,7 +427,7 @@ The frontend plugin handles reconnection automatically with exponential backoff:
 - Starting delay: 2 seconds
 - Exponential backoff: delay × 2^attempt
 
-From [app/src/plugins/sse.js:194-209](app/src/plugins/sse.js#L194-L209):
+From [app/src/plugins/sse/plugin.js:194-209](app/src/plugins/sse/plugin.js#L194-L209):
 
 ```javascript
 if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
@@ -539,7 +539,7 @@ SSE can be disabled via configuration:
 }
 ```
 
-Check from [app/src/plugins/sse.js:131-137](app/src/plugins/sse.js#L131-L137):
+Check from [app/src/plugins/sse/plugin.js:131-137](app/src/plugins/sse/plugin.js#L131-L137):
 
 ```javascript
 async function ready() {

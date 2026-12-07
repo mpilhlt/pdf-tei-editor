@@ -5,10 +5,10 @@
  * @typedef {object} dialogPart
  * @property {HTMLDivElement} icon
  * @property {HTMLSpanElement} message
- * @property {import('../ui.js').SlInput} promptInput
- * @property {import('../ui.js').SlButton} closeBtn
- * @property {import('../ui.js').SlButton} cancelBtn
- * @property {import('../ui.js').SlButton} confirmBtn
+ * @property {import('../../ui.js').SlInput} promptInput
+ * @property {import('../../ui.js').SlButton} closeBtn
+ * @property {import('../../ui.js').SlButton} cancelBtn
+ * @property {import('../../ui.js').SlButton} confirmBtn
  */
 
 export {}

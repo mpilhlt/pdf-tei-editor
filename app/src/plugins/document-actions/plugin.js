@@ -3,31 +3,31 @@
  */
 
 /**
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { RespStmt, RevisionChange, Edition} from '../modules/tei-utils.js'
- * @import { Artifact } from '../modules/file-data-utils.js'
- * @import { documentActionButtonsPart } from '../templates/document-action-buttons.types.js'
- * @import { saveDocumentDialogPart } from '../templates/save-document-dialog.types.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { RespStmt, RevisionChange, Edition} from '../../modules/tei-utils.js'
+ * @import { Artifact } from '../../modules/file-data-utils.js'
+ * @import { documentActionButtonsPart } from './document-action-buttons.types.js'
+ * @import { saveDocumentDialogPart } from './save-document-dialog.types.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { testLog } from '../modules/test-log.js'
-import { getFileDataById, documentHasPdf } from '../modules/file-data-utils.js'
-import { registerTemplate, createSingleFromTemplate } from '../ui.js'
-import { notify } from '../modules/sl-utils.js'
-import * as tei_utils from '../modules/tei-utils.js'
-import { prettyPrintXmlDom } from '../modules/xml-utils.js'
-import { userHasRole, isGoldFile, isFrozenFile } from '../modules/acl-utils.js'
-import { removeUnitReviews, parseSummary, LIST_TYPE as UNIT_REVIEW_LIST_TYPE } from '../modules/unit-review.js'
-import { LIST_TYPE as UNIT_COMMENT_LIST_TYPE } from '../modules/unit-comments.js'
-import { removeStandOffLists } from '../modules/standoff-list.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { testLog } from '../../modules/test-log.js'
+import { getFileDataById, documentHasPdf } from '../../modules/file-data-utils.js'
+import { registerTemplate, createSingleFromTemplate } from '../../ui.js'
+import { notify } from '../../modules/sl-utils.js'
+import * as tei_utils from '../../modules/tei-utils.js'
+import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
+import { userHasRole, isGoldFile, isFrozenFile } from '../../modules/acl-utils.js'
+import { removeUnitReviews, parseSummary, LIST_TYPE as UNIT_REVIEW_LIST_TYPE } from '../../modules/unit-review.js'
+import { LIST_TYPE as UNIT_COMMENT_LIST_TYPE } from '../../modules/unit-comments.js'
+import { removeStandOffLists } from '../../modules/standoff-list.js'
 
 
 // Register templates
-await registerTemplate('document-action-buttons', 'document-action-buttons.html')
-await registerTemplate('save-document-dialog', 'save-document-dialog.html')
+await registerTemplate('document-action-buttons', new URL('./document-action-buttons.html', import.meta.url))
+await registerTemplate('save-document-dialog', new URL('./save-document-dialog.html', import.meta.url))
 
 class DocumentActionsPlugin extends Plugin {
   static extensionPoints = [ep.toolbar.contentItems];
@@ -40,7 +40,7 @@ class DocumentActionsPlugin extends Plugin {
   /** @type {HTMLSpanElement & documentActionButtonsPart} */
   #ui = null
 
-  /** @type {import('../ui.js').SlDialog & saveDocumentDialogPart} */
+  /** @type {import('../../ui.js').SlDialog & saveDocumentDialogPart} */
   #dialogUi = null
 
   get #client() { return this.getDependency('client') }

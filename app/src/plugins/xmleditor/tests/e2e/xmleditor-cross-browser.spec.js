@@ -11,8 +11,8 @@
  * @testCovers app/src/modules/codemirror/xml-tag-sync.js
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, waitForTestMessage } from './helpers/test-logging.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, waitForTestMessage } from '#e2e-helpers/test-logging.js';
 
 /**
  * @typedef {object} HarnessWindow

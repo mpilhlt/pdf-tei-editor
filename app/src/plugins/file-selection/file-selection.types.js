@@ -3,10 +3,10 @@
 
 /**
  * @typedef {object} fileSelectionPart
- * @property {import('../ui.js').SlSelect} collection
- * @property {import('../ui.js').SlSelect} variant
- * @property {import('../ui.js').SlSelect} pdf
- * @property {import('../ui.js').SlSelect} xml
+ * @property {import('../../ui.js').SlSelect} collection
+ * @property {import('../../ui.js').SlSelect} variant
+ * @property {import('../../ui.js').SlSelect} pdf
+ * @property {import('../../ui.js').SlSelect} xml
  */
 
 export {}

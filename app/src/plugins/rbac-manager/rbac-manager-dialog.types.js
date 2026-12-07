@@ -5,17 +5,17 @@
  * @typedef {object} rbacManagerDialogPart
  * @property {HTMLDivElement & tabContainerPart} tabContainer
  * @property {HTMLDivElement & contentAreaPart} contentArea
- * @property {import('../ui.js').SlDialog & renameDialogPart} renameDialog
- * @property {import('../ui.js').SlButton} closeBtn
+ * @property {import('../../ui.js').SlDialog & renameDialogPart} renameDialog
+ * @property {import('../../ui.js').SlButton} closeBtn
  */
 
 /**
  * @typedef {object} tabContainerPart
- * @property {import('../ui.js').SlButton} tabUser
- * @property {import('../ui.js').SlButton} tabProject
- * @property {import('../ui.js').SlButton} tabGroup
- * @property {import('../ui.js').SlButton} tabRole
- * @property {import('../ui.js').SlButton} tabCollection
+ * @property {import('../../ui.js').SlButton} tabUser
+ * @property {import('../../ui.js').SlButton} tabProject
+ * @property {import('../../ui.js').SlButton} tabGroup
+ * @property {import('../../ui.js').SlButton} tabRole
+ * @property {import('../../ui.js').SlButton} tabCollection
  */
 
 /**
@@ -27,8 +27,8 @@
 /**
  * @typedef {object} entityListPanelPart
  * @property {HTMLElement} entityListTitle
- * @property {import('../ui.js').SlButton} addEntityBtn
- * @property {import('../ui.js').SlInput} searchInput
+ * @property {import('../../ui.js').SlButton} addEntityBtn
+ * @property {import('../../ui.js').SlInput} searchInput
  * @property {HTMLDivElement} entityList
  */
 
@@ -46,9 +46,9 @@
 
 /**
  * @typedef {object} formActionsPart
- * @property {import('../ui.js').SlButton} saveBtn
- * @property {import('../ui.js').SlButton} renameBtn
- * @property {import('../ui.js').SlButton} deleteBtn
+ * @property {import('../../ui.js').SlButton} saveBtn
+ * @property {import('../../ui.js').SlButton} renameBtn
+ * @property {import('../../ui.js').SlButton} deleteBtn
  */
 
 /**
@@ -64,7 +64,7 @@
 
 /**
  * @typedef {object} entityConfigSectionPart
- * @property {import('../ui.js').SlButton} addConfigKeyBtn
+ * @property {import('../../ui.js').SlButton} addConfigKeyBtn
  * @property {HTMLDivElement} entityConfigList
  */
 
@@ -96,9 +96,9 @@
 /**
  * @typedef {object} renameDialogPart
  * @property {HTMLElement} renameDescription
- * @property {import('../ui.js').SlInput} renameInput
- * @property {import('../ui.js').SlButton} renameCancelBtn
- * @property {import('../ui.js').SlButton} renameConfirmBtn
+ * @property {import('../../ui.js').SlInput} renameInput
+ * @property {import('../../ui.js').SlButton} renameCancelBtn
+ * @property {import('../../ui.js').SlButton} renameConfirmBtn
  */
 
 export {}

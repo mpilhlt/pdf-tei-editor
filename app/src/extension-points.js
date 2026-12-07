@@ -175,7 +175,7 @@ const extensionPoints = {
      * contributor's own start(), so the handler returns elements created in install() or creates
      * them itself. Entries that change at runtime use ToolsPlugin#addMenuItems/removeMenuItems.
      * Function signature: () => Array<{element: HTMLElement, section: string, order?: number, menu?: 'ai'|'tools'|'reports'|'admin', label?: string}>
-     * The section key decides the menu (see SECTIONS in app/src/plugins/tools.js); items are
+     * The section key decides the menu (see SECTIONS in app/src/plugins/tools/plugin.js); items are
      * sorted by ascending `order`, then `name`. In-repo orders: inference 0 default model;
      * ocr 10 find errors, 20 correct without review; document-rules 10 edit, 20 refresh;
      * text-layer 10 text corrections; admin-access 10 access & projects; admin-system 10
@@ -316,7 +316,7 @@ const extensionPoints = {
      * those of this browser tab without asking, others after the user confirmed. Jobs of a type
      * without a contribution are cancelled.
      * Function signature: () => JobResumeContribution | JobResumeContribution[], where a contribution
-     * is `{ type: string, resume: (job: Job) => Promise<void> }` (see app/src/plugins/jobs.js)
+     * is `{ type: string, resume: (job: Job) => Promise<void> }` (see app/src/plugins/jobs/plugin.js)
      */
     resume: "jobs.resume"
   },

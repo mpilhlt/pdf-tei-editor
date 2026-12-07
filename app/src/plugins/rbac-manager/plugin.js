@@ -6,24 +6,24 @@
  */
 
 /**
- * @import { ToolsMenuContribution } from '../modules/contributions.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { SlDialog } from '../ui.js'
- * @import { rbacManagerDialogPart } from '../templates/rbac-manager-dialog.types.js'
+ * @import { ToolsMenuContribution } from '../../modules/contributions.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { rbacManagerDialogPart } from './rbac-manager-dialog.types.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { getEntitySchema, getEntityTypes } from '../modules/rbac/entity-schemas.js'
-import { renderEntityForm, extractFormData, displayFormErrors, clearFormErrors } from '../modules/rbac/form-renderer.js'
-import { createEntityManagers } from '../modules/rbac/entity-manager.js'
-import { userIsAdmin } from '../modules/acl-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { createValueEditor, validateConfigOverride, CONFIG_METADATA_KEY_RE } from '../modules/config-value-editor.js'
-import { createMemberPicker } from '../modules/rbac/member-picker.js'
-import '../modules/filtered-combobox.js'
-import ep from '../extension-points.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { getEntitySchema, getEntityTypes } from '../../modules/rbac/entity-schemas.js'
+import { renderEntityForm, extractFormData, displayFormErrors, clearFormErrors } from '../../modules/rbac/form-renderer.js'
+import { createEntityManagers } from '../../modules/rbac/entity-manager.js'
+import { userIsAdmin } from '../../modules/acl-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { createValueEditor, validateConfigOverride, CONFIG_METADATA_KEY_RE } from '../../modules/config-value-editor.js'
+import { createMemberPicker } from '../../modules/rbac/member-picker.js'
+import '../../modules/filtered-combobox.js'
+import ep from '../../extension-points.js'
 
 /**
  * Extension points invoked after an entity id was renamed or its display label changed,
@@ -37,8 +37,8 @@ const ENTITY_CHANGE_ENDPOINTS = {
 }
 
 // Register templates
-await registerTemplate('rbac-manager-dialog', 'rbac-manager-dialog.html')
-await registerTemplate('rbac-manager-menu-item', 'rbac-manager-menu-item.html')
+await registerTemplate('rbac-manager-dialog', new URL('./rbac-manager-dialog.html', import.meta.url))
+await registerTemplate('rbac-manager-menu-item', new URL('./rbac-manager-menu-item.html', import.meta.url))
 
 // Icons used in rbac-manager templates (needed for build system to include them)
 // <sl-icon name="person"></sl-icon>
@@ -82,7 +82,7 @@ class RbacManagerPlugin extends Plugin {
   /** @type {HTMLElement | null} */
   #menuItem = null
 
-  /** @type {Record<string, import('../modules/rbac/entity-manager.js').EntityManager>} */
+  /** @type {Record<string, import('../../modules/rbac/entity-manager.js').EntityManager>} */
   #entityManagers = {}
 
   /** @type {string} */

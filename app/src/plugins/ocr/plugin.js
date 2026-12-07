@@ -5,25 +5,25 @@
  *
  * The engine parameters chosen in the dialog are remembered per engine.
  *
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { SlDialog, SlSelect, SlInput, SlCheckbox } from '../ui.js'
- * @import { ocrOptionsDialogPart } from '../templates/ocr-dialog.types.js'
- * @import { Job, OcrEngineInfo, OcrOptionInfo, OcrOptionValue, OcrRequest, OcrResponse, TextQualityReport } from '../modules/api-client-v1.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { SlDialog, SlSelect, SlInput, SlCheckbox } from '../../ui.js'
+ * @import { ocrOptionsDialogPart } from './ocr-dialog.types.js'
+ * @import { Job, OcrEngineInfo, OcrOptionInfo, OcrOptionValue, OcrRequest, OcrResponse, TextQualityReport } from '../../modules/api-client-v1.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { SlSelect as SlSelectClass, SlOption, SlInput as SlInputClass, SlCheckbox as SlCheckboxClass } from '../ui.js'
-import { setLanguageOptions, getSelectedLanguages, matchLanguages } from '../modules/language-chooser.js'
-import { testLog } from '../modules/test-log.js'
-import { notify } from '../modules/sl-utils.js'
-import { describeLlmCorrections } from '../modules/ocr-llm-corrections.js'
-import { JobCancelledError, JobFailedError } from '../modules/job-client.js'
-import { OcrCancelledError } from '../modules/ocr-errors.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { SlSelect as SlSelectClass, SlOption, SlInput as SlInputClass, SlCheckbox as SlCheckboxClass } from '../../ui.js'
+import { setLanguageOptions, getSelectedLanguages, matchLanguages } from '../../modules/language-chooser.js'
+import { testLog } from '../../modules/test-log.js'
+import { notify } from '../../modules/sl-utils.js'
+import { describeLlmCorrections } from '../../modules/ocr-llm-corrections.js'
+import { JobCancelledError, JobFailedError } from '../../modules/job-client.js'
+import { OcrCancelledError } from '../../modules/ocr-errors.js'
 
 export { OcrCancelledError }
 
-await registerTemplate('ocr-dialog', 'ocr-dialog.html')
+await registerTemplate('ocr-dialog', new URL('./ocr-dialog.html', import.meta.url))
 
 /** Where the user finds the standalone correction (see ocr-correction.js) */
 export const CORRECTION_MENU_PATH = 'AI tools > OCR > Correct OCR errors in PDF without review'

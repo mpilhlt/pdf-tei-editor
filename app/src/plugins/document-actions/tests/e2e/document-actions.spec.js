@@ -1,9 +1,9 @@
 /**
  * Document actions end-to-end tests
  *
- * @testCovers app/src/plugins/xmleditor.js
- * @testCovers app/src/plugins/document-actions.js
- * @testCovers app/src/plugins/services.js
+ * @testCovers app/src/plugins/xmleditor/plugin.js
+ * @testCovers app/src/plugins/document-actions/plugin.js
+ * @testCovers app/src/plugins/services/plugin.js
  * @testCovers server/api/files.py
  *
  */
@@ -13,11 +13,11 @@
  */
 
 // Use custom test fixture for debug-on-failure support
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, waitForTestMessage, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
-import { selectFirstDocuments } from './helpers/extraction-helper.js';
-import { debugLog } from './helpers/debug-helpers.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, waitForTestMessage, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
+import { debugLog } from '#e2e-helpers/debug-helpers.js';
 
 // Define allowed error patterns for document actions
 const ALLOWED_ERROR_PATTERNS = [

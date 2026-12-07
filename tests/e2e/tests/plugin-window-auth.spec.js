@@ -6,7 +6,7 @@
  * asks a plugin route with fetch() and XMLHttpRequest which user it is
  * authenticated as (window.checkWhoami()).
  *
- * @testCovers app/src/plugins/backend-plugins.js
+ * @testCovers app/src/plugins/backend-plugins/plugin.js
  * @testCovers app/src/modules/backend-plugin-sandbox.js
  * @testCovers fastapi_app/lib/plugins/plugin_window_auth.py
  * @testCovers fastapi_app/lib/plugins/plugin_tools.py

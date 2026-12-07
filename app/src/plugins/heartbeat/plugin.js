@@ -1,10 +1,10 @@
 /**
  * Heartbeat plugin for file locking and offline detection
- * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
  */
 
-import { notify } from '../modules/sl-utils.js'
-import { Plugin } from '../modules/plugin-base.js'
+import { notify } from '../../modules/sl-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
 
 class HeartbeatPlugin extends Plugin {
   /** @type {ReturnType<typeof setInterval>|null} */

@@ -5,7 +5,7 @@
  * Available as `window.pluginSandbox` when plugin HTML content is displayed.
  */
 
-import { findCorrespondingSource } from '../modules/file-data-utils.js';
+import { findCorrespondingSource } from './file-data-utils.js';
 import { notify as notifyUser } from './sl-utils.js';
 import ep from '../extension-points.js';
 

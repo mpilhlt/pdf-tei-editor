@@ -13,8 +13,8 @@
  * Checks that in focus mode, the up/down arrow keys move the focus to the previous/next node, and
  * that in the visual annotation mode, they always go to the previous/next node like ‹ ›.
  *
- * @testCovers app/src/plugins/xpath-navigation.js
- * @testCovers app/src/templates/xpath-navigation-dialog.html
+ * @testCovers app/src/plugins/xpath-navigation/plugin.js
+ * @testCovers app/src/plugins/xpath-navigation/xpath-navigation-dialog.html
  * @testCovers app/src/modules/navigation-xpath-utils.js
  * @testCovers app/src/modules/panels/widgets/status-dropdown.js
  * @testCovers fastapi_app/routers/navigation_xpath.py
@@ -25,10 +25,10 @@
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, releaseAllLocks } from './helpers/login-helper.js';
-import { selectFirstDocuments } from './helpers/extraction-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, releaseAllLocks } from '#e2e-helpers/login-helper.js';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

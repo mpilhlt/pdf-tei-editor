@@ -14,7 +14,7 @@
  * the Shoelace-required `name` and moving the app's own label to
  * `data-name` (see navigable-element.js's `skipNameAttrTags`).
  *
- * @testCovers app/src/templates/document-rules-editor-dialog.html
+ * @testCovers app/src/plugins/document-rules/document-rules-editor-dialog.html
  * @testCovers app/src/modules/navigable-element.js
  */
 
@@ -23,10 +23,10 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
-import { createNavigableElement } from '../../../app/src/modules/navigable-element.js';
+import { createNavigableElement } from '../../../modules/navigable-element.js';
 
 const templatePath = fileURLToPath(
-  new URL('../../../app/src/templates/document-rules-editor-dialog.html', import.meta.url)
+  new URL('../document-rules-editor-dialog.html', import.meta.url)
 );
 const templateHtml = readFileSync(templatePath, 'utf-8');
 

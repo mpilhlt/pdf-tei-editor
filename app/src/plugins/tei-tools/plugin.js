@@ -3,25 +3,25 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { SlDrawer } from '../ui.js'
- * @import { teiRevisionHistoryDrawerPart } from '../templates/tei-revision-history-drawer.types.js'
- * @import { StatusButton } from '../modules/panels/widgets/status-button.js'
- * @import { StatusToggleButton } from '../modules/panels/widgets/status-toggle-button.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDrawer } from '../../ui.js'
+ * @import { teiRevisionHistoryDrawerPart } from './tei-revision-history-drawer.types.js'
+ * @import { StatusButton } from '../../modules/panels/widgets/status-button.js'
+ * @import { StatusToggleButton } from '../../modules/panels/widgets/status-toggle-button.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
  * @import { EditorState } from '@codemirror/state'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { PanelUtils } from '../modules/panels/index.js'
-import { userIsAnnotatorOnly } from '../modules/acl-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { PanelUtils } from '../../modules/panels/index.js'
+import { userIsAnnotatorOnly } from '../../modules/acl-utils.js'
 import { foldEffect, unfoldEffect, syntaxTree, foldInside, foldedRanges } from '@codemirror/language'
-import ui from '../ui.js'
-import { testLog } from '../modules/test-log.js'
+import ui from '../../ui.js'
+import { testLog } from '../../modules/test-log.js'
 
 // Register templates
-await registerTemplate('tei-revision-history-drawer', 'tei-revision-history-drawer.html')
+await registerTemplate('tei-revision-history-drawer', new URL('./tei-revision-history-drawer.html', import.meta.url))
 
 /**
  * Builds a map of xml:id to full name from respStmt elements

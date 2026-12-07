@@ -13,32 +13,32 @@
  * The bookmarks of the open document are shown as markers in an editor gutter (only while the
  * document has bookmarks); clicking a marker selects the bookmarked element.
  *
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { BookmarkItem } from '../modules/api-client-v1.js'
- * @import { SlDialog, SlMenuItem, SlRadioGroup, SlInput } from '../ui.js'
- * @import { bookmarksDialogPart } from '../templates/bookmarks-dialog.types.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { BookmarkItem } from '../../modules/api-client-v1.js'
+ * @import { SlDialog, SlMenuItem, SlRadioGroup, SlInput } from '../../ui.js'
+ * @import { bookmarksDialogPart } from './bookmarks-dialog.types.js'
  * @import { EditorView, BlockInfo, ViewUpdate } from '@codemirror/view'
  * @import { ChangeSet } from '@codemirror/state'
- * @import { AnchoredElement } from '../modules/node-anchor.js'
- * @import { BookmarkLineMark } from '../modules/codemirror/bookmark-gutter.js'
+ * @import { AnchoredElement } from '../../modules/node-anchor.js'
+ * @import { BookmarkLineMark } from '../../modules/codemirror/bookmark-gutter.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
 import { EditorView as View } from '@codemirror/view'
 import { EditorSelection } from '@codemirror/state'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { notify } from '../modules/sl-utils.js'
-import { testLog } from '../modules/test-log.js'
-import { relativeTime } from '../modules/relative-time.js'
-import { elementAt, elementPath, resolveAnchor, FingerprintCache } from '../modules/node-anchor.js'
-import { elementName } from '../modules/unit-review.js'
-import { openCommentPrompt } from '../modules/unit-review-popover.js'
-import { bookmarkGutter, buildBookmarkMarkers, setBookmarkMarkersEffect } from '../modules/codemirror/bookmark-gutter.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { notify } from '../../modules/sl-utils.js'
+import { testLog } from '../../modules/test-log.js'
+import { relativeTime } from '../../modules/relative-time.js'
+import { elementAt, elementPath, resolveAnchor, FingerprintCache } from '../../modules/node-anchor.js'
+import { elementName } from '../../modules/unit-review.js'
+import { openCommentPrompt } from '../../modules/unit-review-popover.js'
+import { bookmarkGutter, buildBookmarkMarkers, setBookmarkMarkersEffect } from '../../modules/codemirror/bookmark-gutter.js'
 
-await registerTemplate('bookmarks-dialog', 'bookmarks-dialog.html')
-await registerTemplate('bookmarks-menu-item', 'bookmarks-menu-item.html')
+await registerTemplate('bookmarks-dialog', new URL('./bookmarks-dialog.html', import.meta.url))
+await registerTemplate('bookmarks-menu-item', new URL('./bookmarks-menu-item.html', import.meta.url))
 
 /** XPath prefix of the elements that can be bookmarked */
 const TEXT_PATH_PREFIX = '/TEI/text/'

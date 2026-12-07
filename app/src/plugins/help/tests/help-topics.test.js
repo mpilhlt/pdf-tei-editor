@@ -1,16 +1,16 @@
 /**
  * Unit tests for the order of the help topics
- * @testCovers app/src/plugins/help.js
+ * @testCovers app/src/plugins/help/plugin.js
  */
 
 import { describe, it, mock } from 'node:test';
 import assert from 'node:assert';
 
-mock.module('../../../app/src/modules/ui-system.js', {
+mock.module('../../../modules/ui-system.js', {
   namedExports: { registerTemplate: async () => {}, createFromTemplate: () => [] },
 });
 
-const { default: HelpPlugin } = await import('../../../app/src/plugins/help.js');
+const { default: HelpPlugin } = await import('../plugin.js');
 
 /**
  * A help plugin whose `ep.help.topics` invocation returns the given results

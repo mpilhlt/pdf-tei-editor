@@ -15,7 +15,7 @@
 
 /**
  * @import { Page } from '@playwright/test'
- * @import { FileListResponseModel } from '../../../../app/src/modules/api-client-v1.js'
+ * @import { FileListResponseModel } from '../../../../../modules/api-client-v1.js'
  */
 
 /**

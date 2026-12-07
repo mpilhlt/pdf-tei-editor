@@ -4,13 +4,13 @@
  * the option is disabled. The LLM and OCR routes are mocked (the real run needs an OCR engine and
  * an LLM provider and is covered by the backend tests).
  *
- * @testCovers app/src/plugins/ocr.js
- * @testCovers app/src/templates/ocr-dialog.html
+ * @testCovers app/src/plugins/ocr/plugin.js
+ * @testCovers app/src/plugins/ocr/ocr-dialog.html
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, waitForTestMessage, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, waitForTestMessage, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED'

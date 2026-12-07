@@ -12,24 +12,24 @@
  */
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { StatusButton } from '../modules/panels/widgets/status-button.js'
- * @import { SlDialog } from '../ui.js'
- * @import { teiHeaderEditorDialogPart } from '../templates/tei-header-editor-dialog.types.js'
- * @import { FieldDef, FieldValue } from '../modules/tei-header-form.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { StatusButton } from '../../modules/panels/widgets/status-button.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { teiHeaderEditorDialogPart } from './tei-header-editor-dialog.types.js'
+ * @import { FieldDef, FieldValue } from '../../modules/tei-header-form.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { PanelUtils } from '../modules/panels/index.js'
-import { insertByOrder } from '../modules/contributions.js'
-import { userIsAnnotatorOnly } from '../modules/acl-utils.js'
-import { prettyPrintXmlDom } from '../modules/xml-utils.js'
-import ui from '../ui.js'
-import { FIELD_DEFS, readFieldValues, applyFieldValues } from '../modules/tei-header-form.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { PanelUtils } from '../../modules/panels/index.js'
+import { insertByOrder } from '../../modules/contributions.js'
+import { userIsAnnotatorOnly } from '../../modules/acl-utils.js'
+import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
+import ui from '../../ui.js'
+import { FIELD_DEFS, readFieldValues, applyFieldValues } from '../../modules/tei-header-form.js'
 
-await registerTemplate('tei-header-editor-dialog', 'tei-header-editor-dialog.html')
+await registerTemplate('tei-header-editor-dialog', new URL('./tei-header-editor-dialog.html', import.meta.url))
 
 class TeiHeaderEditorPlugin extends Plugin {
   /** @param {PluginContext} context */

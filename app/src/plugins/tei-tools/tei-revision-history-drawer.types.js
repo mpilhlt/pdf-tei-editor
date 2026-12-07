@@ -4,7 +4,7 @@
 /**
  * @typedef {object} teiRevisionHistoryDrawerPart
  * @property {HTMLElement & revisionTablePart} revisionTable
- * @property {import('../ui.js').SlButton} closeBtn
+ * @property {import('../../ui.js').SlButton} closeBtn
  */
 
 /**

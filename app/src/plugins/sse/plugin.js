@@ -1,10 +1,10 @@
 /**
  * Server-Sent Events (SSE) connection management
- * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import { notify } from '../modules/sl-utils.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import { notify } from '../../modules/sl-utils.js'
 
 const MAX_RECONNECT_ATTEMPTS = 10
 const RECONNECT_INTERVAL = 2000

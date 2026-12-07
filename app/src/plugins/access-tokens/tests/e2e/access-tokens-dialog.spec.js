@@ -1,17 +1,17 @@
 /**
  * Access tokens dialog end-to-end tests
  *
- * @testCovers app/src/plugins/access-tokens.js
- * @testCovers app/src/templates/access-tokens-dialog.html
+ * @testCovers app/src/plugins/access-tokens/plugin.js
+ * @testCovers app/src/plugins/access-tokens/access-tokens-dialog.html
  */
 
 /**
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout } from './helpers/login-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout } from '#e2e-helpers/login-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED'

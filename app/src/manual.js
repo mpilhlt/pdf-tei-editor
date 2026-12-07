@@ -5,7 +5,7 @@
  * start the application: it needs no login and shows the pages of all active plugins, since roles only keep the
  * manual in the app free of pages that do not concern the user.
  *
- * Pages are rendered by modules/manual-viewer.js, like in the manual drawer (plugins/info.js). Navigation uses the
+ * Pages are rendered by modules/manual-viewer.js, like in the manual drawer (plugins/info/plugin.js). Navigation uses the
  * browser history, so the address bar always holds the link to share.
  */
 

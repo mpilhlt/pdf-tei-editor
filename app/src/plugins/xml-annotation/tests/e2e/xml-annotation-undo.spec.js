@@ -4,8 +4,8 @@
  * The visual mode makes CodeMirror's editing commands read-only, which must not stop undo and
  * redo of the annotations made in it, neither from the toolbar buttons nor from the keyboard.
  *
- * @testCovers app/src/plugins/xml-annotation.js
- * @testCovers app/src/plugins/xmleditor.js
+ * @testCovers app/src/plugins/xml-annotation/plugin.js
+ * @testCovers app/src/plugins/xmleditor/plugin.js
  * @testCovers app/src/modules/codemirror/command-read-only.js
  * @testCovers app/src/modules/codemirror/whitespace-keys.js
  */
@@ -14,10 +14,10 @@
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
-import { selectFirstDocuments } from './helpers/extraction-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

@@ -7,7 +7,7 @@
  * "Favorites" group, stored per user on the server). The provider list is
  * mocked, since the test installation has no LLM provider configured.
  *
- * @testCovers app/src/plugins/inference-settings.js
+ * @testCovers app/src/plugins/inference-settings/plugin.js
  */
 
 /**

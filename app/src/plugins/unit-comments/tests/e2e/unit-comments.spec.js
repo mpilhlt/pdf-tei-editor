@@ -6,24 +6,24 @@
  * inserted before it, replies to and resolves the thread in its popover, undoes the resolve, and
  * leaves the comments out of a new version with the "Keep comments" option.
  *
- * @testCovers app/src/plugins/unit-comments.js
+ * @testCovers app/src/plugins/unit-comments/plugin.js
  * @testCovers app/src/modules/unit-comments.js
  * @testCovers app/src/modules/node-anchor.js
  * @testCovers app/src/modules/standoff-list.js
  * @testCovers app/src/modules/unit-comment-popover.js
  * @testCovers app/src/modules/codemirror/unit-comment-gutter.js
- * @testCovers app/src/plugins/document-actions.js
- * @testCovers app/src/templates/save-document-dialog.html
+ * @testCovers app/src/plugins/document-actions/plugin.js
+ * @testCovers app/src/plugins/document-actions/save-document-dialog.html
  */
 
 /**
  * @import { Page } from '@playwright/test'
  */
 
-import { test, expect } from '../fixtures/debug-on-failure.js';
-import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from './helpers/test-logging.js';
-import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
-import { selectFirstDocuments } from './helpers/extraction-helper.js';
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { setupTestConsoleCapture, setupErrorFailure, waitForTestMessage } from '#e2e-helpers/test-logging.js';
+import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
 
 const ALLOWED_ERROR_PATTERNS = [
   'Failed to load resource.*401.*UNAUTHORIZED',

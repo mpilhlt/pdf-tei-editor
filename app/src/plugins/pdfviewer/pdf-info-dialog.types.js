@@ -4,7 +4,7 @@
 /**
  * @typedef {object} pdfInfoDialogPart
  * @property {HTMLDivElement} content
- * @property {import('../ui.js').SlButton} closeBtn
+ * @property {import('../../ui.js').SlButton} closeBtn
  */
 
 export {}

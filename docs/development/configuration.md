@@ -161,7 +161,7 @@ Keys with `{key}.masked = True` hold credentials. The API never returns their va
 
 ### Frontend Integration
 
-#### `app/src/plugins/config.js`
+#### `app/src/plugins/config/plugin.js`
 
 The config plugin provides client-side access to configuration:
 

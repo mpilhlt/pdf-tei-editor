@@ -4,23 +4,23 @@
 
 
 /**
- * @import { ApplicationState } from '../state.js'
- * @import { SlSelect } from '../ui.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { PanelContribution } from '../modules/panels/base-panel.js'
- * @import { ExtractorInfo } from '../modules/api-client-v1.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlSelect } from '../../ui.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { PanelContribution } from '../../modules/panels/base-panel.js'
+ * @import { ExtractorInfo } from '../../modules/api-client-v1.js'
  */
-import { SlOption, SlDivider } from '../ui.js'
-import { registerTemplate, createFromTemplate, createHtmlElements } from '../modules/ui-system.js'
-import Plugin from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { groupFilesByCollection, getCollectionName, pickDocumentCollection, findFileBySourceId, documentHasPdf } from '../modules/file-data-utils.js'
-import { getActiveProjects, getArchivedCollectionIds, compareCollectionNames } from '../modules/collection-utils.js'
-import { filterFileData, getFileIdentifier, getSelectedFileVersions, appendVersionOptions } from '../modules/version-options.js'
-import { groupVariants, appendVariantOptions, filterVariants, getVariantFilter } from '../modules/variant-options.js'
+import { SlOption, SlDivider } from '../../ui.js'
+import { registerTemplate, createFromTemplate, createHtmlElements } from '../../modules/ui-system.js'
+import Plugin from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { groupFilesByCollection, getCollectionName, pickDocumentCollection, findFileBySourceId, documentHasPdf } from '../../modules/file-data-utils.js'
+import { getActiveProjects, getArchivedCollectionIds, compareCollectionNames } from '../../modules/collection-utils.js'
+import { filterFileData, getFileIdentifier, getSelectedFileVersions, appendVersionOptions } from '../../modules/version-options.js'
+import { groupVariants, appendVariantOptions, filterVariants, getVariantFilter } from '../../modules/variant-options.js'
 
 // Register templates
-await registerTemplate('file-selection', 'file-selection.html');
+await registerTemplate('file-selection', new URL('./file-selection.html', import.meta.url));
 
 class FileSelectionPlugin extends Plugin {
   /** @param {PluginContext} context */
@@ -93,10 +93,10 @@ class FileSelectionPlugin extends Plugin {
   get #client() { return this.getDependency('client') }
 
   // Own toolbar elements — set during install()
-  /** @type {import('../ui.js').SlSelect} */ #pdf
-  /** @type {import('../ui.js').SlSelect} */ #xml
-  /** @type {import('../ui.js').SlSelect} */ #variant
-  /** @type {import('../ui.js').SlSelect} */ #collection
+  /** @type {import('../../ui.js').SlSelect} */ #pdf
+  /** @type {import('../../ui.js').SlSelect} */ #xml
+  /** @type {import('../../ui.js').SlSelect} */ #variant
+  /** @type {import('../../ui.js').SlSelect} */ #collection
 
   // Private state
   /** @type {Set<string>} */
@@ -120,10 +120,10 @@ class FileSelectionPlugin extends Plugin {
     for (const control of createFromTemplate('file-selection')) {
       if (!(control instanceof HTMLElement)) continue
       switch (control.getAttribute('name')) {
-        case 'pdf':        this.#pdf        = /** @type {import('../ui.js').SlSelect} */ (control); break
-        case 'xml':        this.#xml        = /** @type {import('../ui.js').SlSelect} */ (control); break
-        case 'variant':    this.#variant    = /** @type {import('../ui.js').SlSelect} */ (control); break
-        case 'collection': this.#collection = /** @type {import('../ui.js').SlSelect} */ (control); break
+        case 'pdf':        this.#pdf        = /** @type {import('../../ui.js').SlSelect} */ (control); break
+        case 'xml':        this.#xml        = /** @type {import('../../ui.js').SlSelect} */ (control); break
+        case 'variant':    this.#variant    = /** @type {import('../../ui.js').SlSelect} */ (control); break
+        case 'collection': this.#collection = /** @type {import('../../ui.js').SlSelect} */ (control); break
       }
     }
 

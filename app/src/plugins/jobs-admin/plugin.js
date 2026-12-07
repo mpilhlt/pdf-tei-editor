@@ -8,23 +8,23 @@
  */
 
 /**
- * @import { ToolsMenuContribution } from '../modules/contributions.js'
- * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { ApplicationState } from '../state.js'
- * @import { SlDialog } from '../ui.js'
- * @import { jobsAdminDialogPart } from '../templates/jobs-admin-dialog.types.js'
- * @import { Job } from '../modules/api-client-v1.js'
+ * @import { ToolsMenuContribution } from '../../modules/contributions.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { ApplicationState } from '../../state.js'
+ * @import { SlDialog } from '../../ui.js'
+ * @import { jobsAdminDialogPart } from './jobs-admin-dialog.types.js'
+ * @import { Job } from '../../modules/api-client-v1.js'
  */
 
-import { Plugin } from '../modules/plugin-base.js'
-import ep from '../extension-points.js'
-import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
-import { userIsAdmin } from '../modules/acl-utils.js'
-import { notify } from '../modules/sl-utils.js'
-import { formatJobProgress } from '../modules/job-client.js'
+import { Plugin } from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { userIsAdmin } from '../../modules/acl-utils.js'
+import { notify } from '../../modules/sl-utils.js'
+import { formatJobProgress } from '../../modules/job-client.js'
 
-await registerTemplate('jobs-admin-dialog', 'jobs-admin-dialog.html')
-await registerTemplate('jobs-admin-menu-item', 'jobs-admin-menu-item.html')
+await registerTemplate('jobs-admin-dialog', new URL('./jobs-admin-dialog.html', import.meta.url))
+await registerTemplate('jobs-admin-menu-item', new URL('./jobs-admin-menu-item.html', import.meta.url))
 
 // Icons used in jobs-admin templates (needed for build system to include them)
 // <sl-icon name="list-task"></sl-icon>
