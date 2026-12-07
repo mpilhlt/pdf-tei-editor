@@ -64,7 +64,9 @@ The `plugins` build step (`scripts/build/generate-plugins.js`) finds the plugins
 
 Every frontend plugin is a folder, `app/src/plugins/<name>/`, with the entry point `plugin.js`, its templates (registered as `new URL('./x.html', import.meta.url)`) with their `*.types.js`, and its tests in `tests/`. The flat layout `app/src/plugins/<name>.js` is still accepted by the build.
 
-`scripts/dev/migrate-plugin-folders.js` moved the plugins, their templates and their tests (#1113). It is idempotent: on a branch started before the move, rebase onto `devel` and run it again. It moves what is still in the old place and rewrites relative imports, `@import` tags, template registrations, `@testCovers` and documentation paths in new files:
+A module that only one plugin uses and that makes no sense without it (it depends on the plugin's templates, state, UI parts or domain concepts, or implements part of its behaviour) lives in the plugin folder, e.g. `xml-annotation/xml-annotation-ops.js`. Code with a self-contained API stays in `app/src/modules/` even if one plugin uses it today: CodeMirror extensions (`codemirror/dialog-search.js`), widgets (`filtered-combobox.js`), transports and timers (`worker-ticker.js`), the API client, and modules that core code or core tests also import (`rbac/entity-schemas.js`). If in doubt, a module stays in `modules/`. The boundary check lists the modules that a single plugin imports, as candidates.
+
+`scripts/dev/migrate-plugin-folders.js` moved the plugins, their templates and their tests, and then the private modules with their tests (#1113). It is idempotent: on a branch started before the move, rebase onto `devel` and run it again. It moves what is still in the old place and rewrites relative imports, `@import` tags, template registrations, `@testCovers` and documentation paths in new files:
 
 ```bash
 node scripts/dev/migrate-plugin-folders.js --dry-run   # list moves and rewrites

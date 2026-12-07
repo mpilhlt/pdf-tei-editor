@@ -4,7 +4,7 @@
  * Adds a "People" button next to "Edit header metadata" in the XML editor toolbar. It opens a
  * dialog listing the persons of `/TEI/teiHeader/fileDesc/titleStmt/respStmt` with their
  * responsibilities and the number of revisions and comments they own in the document (see
- * modules/document-people.js). Reviewers and admins can add users from the user database with a
+ * document-people.js). Reviewers and admins can add users from the user database with a
  * responsibility (annotator, reviewer, commenter) that matches the user's roles. Each person who is
  * a user can be sent a short message, which appears in the recipient's messages and is not stored
  * in the document (`POST /api/v1/messages/direct`). In documents they can view but not edit,
