@@ -282,7 +282,8 @@ export class Plugin {
    * Get extension point mappings for this plugin.
    *
    * The base implementation auto-discovers:
-   * - Standard lifecycle methods: `install`, `start`, `shutdown`, `updateInternalState`, `onStateUpdate`
+   * - Standard lifecycle methods: `install`, the startup phases `start`, `authenticated`,
+   *   `documentsLoaded` and `ready` (see `extension-points.js`), `shutdown`, `updateInternalState`, `onStateUpdate`
    * - Computed methods declared in `static extensionPoints`: each path must have a corresponding
    *   computed method `[ep.ns.name](...args) { return this.method(...args) }`
    * - Per-key state handlers: methods matching `on<Key>Change` are registered as `onStateUpdate.<lowerKey>`
@@ -302,7 +303,7 @@ export class Plugin {
     const pts = {};
 
     // Standard lifecycle extension points
-    for (const name of ['install', 'ready', 'start', 'shutdown', 'updateInternalState', 'onStateUpdate']) {
+    for (const name of ['install', 'start', 'authenticated', 'documentsLoaded', 'ready', 'shutdown', 'updateInternalState', 'onStateUpdate']) {
       if (typeof this[name] === 'function') {
         pts[name] = this[name].bind(this);
       }

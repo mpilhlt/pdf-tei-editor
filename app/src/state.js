@@ -55,7 +55,7 @@
  * @property {ApplicationState|null} previousState - Links to the previous state object
  * @property {string} titleTemplate - Template for the browser tab title, with `{slot}`
  * placeholders. Unresolved/empty slots become empty strings; a resulting empty `()`/`[]`
- * pair is stripped. See `ep.title.updateSlots` and `StartPlugin`.
+ * pair is stripped. See `ep.title.updateSlots` and `PageTitlePlugin`.
  */
 
 /**

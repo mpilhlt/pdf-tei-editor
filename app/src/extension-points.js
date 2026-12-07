@@ -12,18 +12,57 @@ const extensionPoints = {
   install: "install",
 
   /**
-   * Invoked when the program starts. Called after all plugins are installed.
-   * Function signature: (state: ApplicationState) => void
+   * Startup lifecycle. `Application.start()` runs the phases `start`, `authenticated`,
+   * `documentsLoaded` and `ready` one after the other. Each phase is invoked on all plugins in
+   * dependency order, sequentially: a handler that throws is logged and skipped, and the phase
+   * goes on with the next plugin. Between `start` and `authenticated`, the core awaits the login
+   * gate (`authentication.loginGate`); only a failure of the login gate aborts the startup.
+   * No plugin needs to run last: a step that depends on another plugin's step goes into a later
+   * phase, or declares a dependency on that plugin.
+   */
+
+  /**
+   * First phase, after all plugins are installed.
+   * Guarantees: DOM and templates are ready. No server data that needs a login; the user may not
+   * be logged in yet. Typical handlers: own UI setup, collecting contributions of other plugins.
+   * Function signature: () => void|Promise<void>
    */
   start: "start",
 
   /**
-   * Invoked when the application startup is complete and ready for user interaction.
-   * This fires after start() has finished, allowing plugins to defer non-critical
-   * initialization that would otherwise block the initial page load.
-   * Function signature: () => void
+   * Second phase, after the login gate has resolved.
+   * Guarantees: `state.user` is set. Typical handlers: `config` loads the configuration,
+   * `filedata` loads the file list, `services` restores the documents from the state or the URL hash.
+   * Function signature: () => void|Promise<void>
+   */
+  authenticated: "authenticated",
+
+  /**
+   * Third phase, after `authenticated`.
+   * Guarantees: the documents restored in `authenticated` are loaded. Typical handlers: merge view,
+   * validation timing, background sync, heartbeat.
+   * Function signature: ({ restored }: { restored: boolean }) => void|Promise<void>, where
+   * `restored` tells whether a document is open
+   */
+  documentsLoaded: "documentsLoaded",
+
+  /**
+   * Last phase: the startup is complete and the application is ready for user interaction.
+   * Allows plugins to defer non-critical initialization that would otherwise delay the initial
+   * page load. After this phase, the core calls `setAppReady()`.
+   * Function signature: () => void|Promise<void>
    */
   ready: "ready",
+
+  /**
+   * The login gate, awaited by the core between the `start` and `authenticated` phases. Exactly
+   * one plugin implements it (`authentication`). It resolves once a user is logged in, showing a
+   * login dialog if needed, and sets `state.user`. If it rejects, the startup is aborted.
+   * Function signature: () => Promise<UserData>
+   */
+  authentication: {
+    loginGate: "authentication.loginGate"
+  },
 
   /**
    * Invoked when the application is shutting down (beforeunload).
@@ -285,7 +324,7 @@ const extensionPoints = {
     /**
      * Merges the given slot values into the browser tab title (see `state.titleTemplate`)
      * and re-renders `document.title`. Slot names not present in the current template are
-     * ignored. Handled by StartPlugin.
+     * ignored. Handled by PageTitlePlugin.
      * Function signature: (slots: Record<string, string>) => void
      */
     updateSlots: "title.updateSlots"

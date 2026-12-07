@@ -226,6 +226,21 @@ class MergeViewPlugin extends Plugin {
   //
 
   /**
+   * Startup phase `documentsLoaded`: shows the merge view if the restored state (session or URL
+   * hash) has a `diff` that differs from `xml`.
+   * @returns {Promise<void>}
+   */
+  async documentsLoaded() {
+    const diff = this.state?.diff
+    if (!diff || diff === this.state?.xml) return
+    try {
+      await this.show(diff)
+    } catch (error) {
+      this.#logger.warn("Error loading diff view: " + String(error))
+    }
+  }
+
+  /**
    * Shows the merge view, which compares the open document with the given version, and switches
    * validation off, as it creates too much visual noise there.
    * @param {string} diff - The stable id of the version to compare with

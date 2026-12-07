@@ -40,10 +40,9 @@
  * Requests are only made while a session exists (state.sessionId); without
  * one - before login or after logout - _refresh() resets the plugin instead.
  *
- * Startup-blocking and auth timing: this plugin is registered (plugins.js)
- * and started (application.js's sequential ep.start) well before
- * StartPlugin, which is what calls ensureAuthenticated(). That means (a)
- * start() must not await its network fetch, or it would stall every app
+ * Startup-blocking and auth timing: start() runs in the first startup phase
+ * (`ep.start`, see extension-points.js), before the core awaits the login
+ * gate. That means (a) start() must not await its network fetch, or it would stall every app
  * load behind GET /api/v1/llm/providers (which can take up to a real
  * provider's timeout, e.g. ~30s for KISSKI, if unreachable), and (b) the
  * very first _refresh() call happens pre-authentication and typically

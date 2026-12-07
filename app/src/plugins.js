@@ -49,7 +49,7 @@ import {
   RbacManagerPlugin,
   ServicesPlugin,
   SsePlugin,
-  StartPlugin,
+  PageTitlePlugin,
   TeiHeaderEditorPlugin,
   DocumentPeoplePlugin,
   TeiToolsPlugin,
@@ -139,7 +139,7 @@ const plugins = [
   JobsPlugin,           // job progress widgets, cancel, resume after reload — depends on ProgressPlugin
   AccessControlPlugin,
   HeartbeatPlugin,
-  StartPlugin
+  PageTitlePlugin
 ]
 
 // Export plugins array as default

@@ -20,7 +20,7 @@ class HeartbeatPlugin extends Plugin {
 
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'heartbeat', deps: ['logger', 'client', 'dialog', 'authentication'] })
+    super(context, { name: 'heartbeat', deps: ['logger', 'client', 'config', 'dialog', 'authentication'] })
   }
 
   async install(state) {
@@ -28,9 +28,18 @@ class HeartbeatPlugin extends Plugin {
   }
 
   /**
-   * Starts the heartbeat mechanism, or restarts it with a new interval. Called by the start plugin
-   * once the initial documents are loaded. This is deliberately not the `start` lifecycle method:
-   * restarting must not release the lock of the open document.
+   * Startup phase `documentsLoaded`: starts the heartbeat with the configured interval
+   * (`heartbeat.interval`, seconds), once the documents restored at startup are loaded.
+   * @returns {Promise<void>}
+   */
+  async documentsLoaded() {
+    this.startHeartbeat(await this.getDependency('config').get('heartbeat.interval', 10))
+  }
+
+  /**
+   * Starts the heartbeat mechanism, or restarts it with a new interval. Called in the startup
+   * phase `documentsLoaded`. This is deliberately not the `start` lifecycle method: restarting must
+   * not release the lock of the open document.
    * @param {number} [intervalSeconds=60] - Seconds between two heartbeats
    */
   startHeartbeat(intervalSeconds = 60) {

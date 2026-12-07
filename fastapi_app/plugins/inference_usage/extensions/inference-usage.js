@@ -59,8 +59,10 @@ export default class InferenceUsageExtension extends FrontendExtensionPlugin {
     return [{ element: this.#menuItem, section: 'account', order: 30 }];
   }
 
-  async start() {
-    await super.start();
+  /**
+   * Startup phase `authenticated`: the summary request needs a login.
+   */
+  async authenticated() {
     await this.#updateVisibility();
   }
 

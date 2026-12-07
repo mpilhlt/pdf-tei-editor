@@ -18,6 +18,8 @@ import { ApiError } from '../modules/utils.js'
 import { encodeXmlEntities } from '../modules/tei-utils.js'
 import { ServerChangeMonitor } from '../modules/server-change-monitor.js'
 import { testLog } from '../modules/test-log.js'
+import { UrlHash } from '../modules/browser-utils.js'
+import { parseNavigationXpath } from '../modules/navigation-xpath-utils.js'
 
 class ServicesPlugin extends Plugin {
   /** @type {import('./logger.js').default} */
@@ -179,6 +181,38 @@ class ServicesPlugin extends Plugin {
   async start() {
     const notice = await this.#serverChangeMonitor.init()
     if (notice) this.#dialog.info(notice)
+  }
+
+  /**
+   * Startup phase `authenticated`: restores the PDF and XML documents of the state (from the
+   * session or the URL hash) and the selected node (`state.xpath` or the `xpath` URL hash
+   * parameter). Loading the XML resets the xpath state, so the xpath is captured before and
+   * passed to {@link ServicesPlugin#load}, which sets it together with the document (otherwise
+   * the xpath-navigation plugin selects the default review unit). Values that are not of the
+   * form `(path)[n]` (e.g. bare numbers stored by a stale session) are discarded.
+   * Runs after `config` and `filedata` have loaded their data (dependency order).
+   * @returns {Promise<void>}
+   */
+  async authenticated() {
+    const pdf = this.state?.pdf || null
+    const xml = this.state?.xml || null
+    if (pdf === null && xml === null) return
+    const rawXpath = this.state?.xpath || UrlHash.get('xpath') || ''
+    const xpath = parseNavigationXpath(rawXpath) ? rawXpath : ''
+    /** @type {{pdf?: string, xml?: string, xpath?: string}} */
+    const filesToLoad = {}
+    if (pdf) filesToLoad.pdf = pdf
+    if (xml) filesToLoad.xml = xml
+    if (xml && xpath) filesToLoad.xpath = xpath
+    ui.spinner.show('Loading documents, please wait...')
+    try {
+      await this.load(filesToLoad)
+    } catch (error) {
+      this.#dialog.error(String(error))
+      this.#logger.critical(String(error))
+    } finally {
+      ui.spinner.hide()
+    }
   }
 
   /**

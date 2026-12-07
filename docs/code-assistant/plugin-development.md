@@ -68,6 +68,10 @@ class MyPlugin extends Plugin {
 export default MyPlugin;
 ```
 
+## Startup Phases
+
+The application starts in phases, each invoked on all plugins in dependency order: `start` (own UI setup, before the login), the login gate, `authenticated` (`state.user` set: load data that needs a login), `documentsLoaded({ restored })` (the restored documents are loaded) and `ready` (deferred work). Implement a phase as a method of the same name. A handler that throws is logged and skipped. No plugin runs last: a step that needs another plugin's step goes into a later phase or declares a dependency. Startup behaviours that connect plugins use a phase as their trigger, never a first state change. See [Plugin System](../development/plugin-system-frontend.md#startup-lifecycle) and [Cross-Component Behaviours](../development/cross-component-behaviours.md#startup-behaviours-a-lifecycle-phase-is-the-trigger).
+
 ## Plugin Registration
 
 After creating a plugin class:

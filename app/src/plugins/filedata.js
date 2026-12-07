@@ -96,7 +96,9 @@ class FiledataPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'filedata',
-      deps: ['logger', 'client', 'dialog', 'xmleditor', 'toolbar']
+      // config: its `authenticated` handler loads the full configuration before the file list
+      // is loaded, so that the handlers of the file data change read the full configuration
+      deps: ['logger', 'client', 'config', 'dialog', 'xmleditor', 'toolbar']
     });
 
     /** @type {StatusText | null} */
@@ -126,6 +128,31 @@ class FiledataPlugin extends Plugin {
     ep.rbac.projectRenamed, ep.rbac.projectRelabeled, ep.rbac.collectionRenamed, ep.rbac.collectionRelabeled,
     ep.tools.menuItems
   ];
+
+  /**
+   * Startup phase `authenticated`: loads the file list, from the server cache (a refresh of the
+   * cache happens only on an explicit user action or after a sync).
+   * @returns {Promise<void>}
+   */
+  async authenticated() {
+    await this.reload({ refresh: false });
+  }
+
+  /**
+   * Startup phase `documentsLoaded`: synchronizes the files in the background through the plugin
+   * handling `ep.sync.syncFiles`, if any, and refreshes the file list if the sync changed files.
+   * Not done when the startup shows a merge view (`state.diff` differs from `state.xml`).
+   * Not awaited, so it does not delay the `ready` phase.
+   */
+  documentsLoaded() {
+    const state = this.state;
+    if (!state || (state.diff && state.diff !== state.xml)) return;
+    this.context.invokePluginEndpoint(ep.sync.syncFiles, state).then(async (summary) => {
+      if (summary && !summary.skipped) {
+        await this.reload({ refresh: true });
+      }
+    }).catch(error => this.#logger.warn('Background sync failed: ' + String(error)));
+  }
 
   /**
    * Extension point handler for `ep.tools.menuItems`.

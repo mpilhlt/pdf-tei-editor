@@ -1,5 +1,6 @@
 /**
- * Dialog plugin providing modal dialogs for info, error, success, confirm, and prompt.
+ * Dialog plugin providing modal dialogs for info, error, success, confirm, and prompt, and the
+ * spinner/blocker (`ui.spinner`) that informs the user about long-running processes.
  */
 
 /**
@@ -11,6 +12,7 @@
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js';
 import { linkifyUrls } from '../modules/browser-utils.js';
 import Plugin from '../modules/plugin-base.js';
+import { Spinner, updateUi } from '../ui.js';
 
 /**
  * @typedef {Object} dialogApi
@@ -41,6 +43,12 @@ class DialogPlugin extends Plugin {
     this.getDependency('logger').debug(`Installing plugin "${this.name}"`);
     this.#ui = this.createUi(createSingleFromTemplate('dialog-template', document.body))
     this.#ui.closeBtn.addEventListener('click', () => this.#ui.hide());
+
+    // spinner/blocker, used by all plugins as `ui.spinner`
+    const spinner = new Spinner();
+    spinner.setAttribute('name', 'spinner');
+    document.body.appendChild(spinner);
+    updateUi();
   }
 
   /**

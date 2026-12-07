@@ -40,6 +40,15 @@ class ConfigPlugin extends Plugin {
   }
 
   /**
+   * Startup phase `authenticated`: loads the full configuration, which needs a login. Until then,
+   * `get()` reads the public configuration passed to {@link ConfigPlugin#preload}.
+   * @returns {Promise<void>}
+   */
+  async authenticated() {
+    await this.load();
+  }
+
+  /**
    * Fetches the configuration data from the server and updates the local map. The overrides of the
    * project of the current collection (`state.project`) are applied.
    * @returns {Promise<void>}

@@ -18,6 +18,9 @@ import Plugin from '../../../app/src/modules/plugin-base.js';
 global.window = {
   addEventListener: () => {}
 };
+// Application.start() marks the app as ready on <body> (setAppReady)
+// @ts-ignore
+global.document = { body: { dataset: {} } };
 
 describe('Application', () => {
   let application;
@@ -271,6 +274,80 @@ describe('Application', () => {
       await application.start();
       
       assert.deepStrictEqual(startOrder, ['b', 'a']);
+    });
+
+    describe('startup lifecycle', () => {
+      /**
+       * A plugin that records the phases it sees in `calls`.
+       * @param {string} name
+       * @param {string[]} calls
+       * @param {object} [extra]
+       */
+      const recorder = (name, calls, extra = {}) => ({
+        name,
+        start: () => { calls.push(`${name}:start`); },
+        authenticated: () => { calls.push(`${name}:authenticated`); },
+        documentsLoaded: ({ restored }) => { calls.push(`${name}:documentsLoaded:${restored}`); },
+        ready: () => { calls.push(`${name}:ready`); },
+        ...extra
+      });
+
+      beforeEach(() => {
+        // @ts-ignore
+        delete global.document.body.dataset.appReady;
+      });
+
+      it('runs the phases in order, with the login gate between start and authenticated', async () => {
+        const calls = [];
+        const gate = recorder('auth', calls, {
+          authentication: { loginGate: async () => { calls.push('gate'); return { username: 'u' }; } }
+        });
+        application.registerPlugins([recorder('b', calls, { deps: ['auth'] }), gate]);
+        application.initializeState({ ...mockState, xml: 'doc1' }, { enableStatePreservation: false });
+        await application.start();
+        assert.deepStrictEqual(calls, [
+          'auth:start', 'b:start', 'gate',
+          'auth:authenticated', 'b:authenticated',
+          'auth:documentsLoaded:true', 'b:documentsLoaded:true',
+          'auth:ready', 'b:ready'
+        ]);
+        // @ts-ignore
+        assert.strictEqual(global.document.body.dataset.appReady, 'true');
+      });
+
+      it('logs and skips a failing handler; the phase and the later phases go on', async () => {
+        const calls = [];
+        const failing = recorder('a', calls, { authenticated: () => { throw new Error('boom'); } });
+        application.registerPlugins([failing, recorder('b', calls, { deps: ['a'] })]);
+        const originalError = console.error;
+        console.error = () => {};
+        try {
+          await application.start();
+        } finally {
+          console.error = originalError;
+        }
+        assert.ok(calls.includes('b:authenticated'));
+        assert.ok(calls.includes('a:documentsLoaded:false'));
+        assert.ok(calls.includes('b:ready'));
+      });
+
+      it('aborts the startup when the login gate fails', async () => {
+        const calls = [];
+        const gate = recorder('auth', calls, {
+          authentication: { loginGate: async () => { throw new Error('no login'); } }
+        });
+        application.registerPlugins([gate]);
+        const originalError = console.error;
+        console.error = () => {};
+        try {
+          await assert.rejects(application.start(), /no login/);
+        } finally {
+          console.error = originalError;
+        }
+        assert.deepStrictEqual(calls, ['auth:start']);
+        // @ts-ignore
+        assert.strictEqual(global.document.body.dataset.appReady, undefined);
+      });
     });
 
     it('should shutdown plugins gracefully', async () => {

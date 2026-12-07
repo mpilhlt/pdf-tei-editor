@@ -10,7 +10,7 @@ Backend plugins can register JavaScript "frontend extensions" that integrate wit
 2. `app.js` exposes `window.FrontendExtensionPlugin` and loads the extension bundle from `/api/v1/plugins/extensions.js`
 3. Each extension IIFE calls `window.registerFrontendExtension(ClassName, pluginId)`
 4. `loadExtensionsFromServer` instantiates each class via `Class.createInstance(context)` and registers it with PluginManager
-5. Standard plugin lifecycle methods are invoked on extensions alongside other plugins
+5. Standard plugin lifecycle methods are invoked on extensions alongside other plugins, including the startup phases `start`, `authenticated`, `documentsLoaded` and `ready` (see [Plugin System](plugin-system-frontend.md#startup-lifecycle)). `start()` runs before the login: requests that need a login, and code that needs the restored document, go into `authenticated()` or `documentsLoaded()`
 
 ### Key Components
 
@@ -53,10 +53,17 @@ export default class MyExtension extends FrontendExtensionPlugin {
   }
 
   /**
-   * Called after all plugins are installed.
+   * Startup phase `start`: called after all plugins are installed, before the login.
    */
   async start() {
-    // Initialization that depends on other plugins being ready
+    // Initialization that depends on other plugins being installed
+  }
+
+  /**
+   * Startup phase `authenticated`: the user is logged in (`state.user` is set).
+   */
+  async authenticated() {
+    // Requests that need a login
   }
 
   /**
