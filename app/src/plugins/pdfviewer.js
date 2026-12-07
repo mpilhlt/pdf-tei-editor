@@ -20,6 +20,16 @@
  * @property {'left'|'center'|'right'} [position] - Deprecated, use `section`
  */
 
+/**
+ * A widget for the PDF viewer's statusbar (`ep.pdfViewer.statusbarItems`)
+ * @typedef {object} PdfViewerStatusbarContribution
+ * @property {HTMLElement} element
+ * @property {'left'|'center'|'right'} [section='left']
+ * @property {number} [order=0] - Position within the section, ascending
+ * @property {number} [priority=0] - Higher priority widgets stay visible longer when space is short
+ * @property {'left'|'center'|'right'} [position] - Deprecated, use `section`
+ */
+
 import { PDFJSViewer } from '../modules/pdfviewer.js'
 import { PanelUtils, StatusText } from '../modules/panels/index.js'
 import ui from '../ui.js'
