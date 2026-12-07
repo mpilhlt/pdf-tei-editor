@@ -61,8 +61,7 @@ Read [docs/code-assistant/architecture-frontend.md](docs/code-assistant/architec
 
 - Entry point: `app/src/app.js`
 - UI elements definitions via `@typedef`: `app/src/ui.js` - crucial when accessing particular elements in the UI without navigating the DOM
-- Plugin registration: `plugins` array in `app/src/plugins.js` (see [plugin-development.md](docs/code-assistant/plugin-development.md))
-- Plugins: `app/src/plugins.js`
+- Plugin registration: automatic, `npm run generate` writes `app/src/generated/plugins.js` from `app/src/plugins/<name>/plugin.js` (see [plugin-development.md](docs/code-assistant/plugin-development.md#plugin-registration))
 - Plugin invocation endpoints/ extension points definition: `app/src/endpoints.js`
 - Application state object definition: `app/src/state.js`
 - `app/src/modules/api-client-v1.js` is **hand-maintained**: it provides typed methods for all `/api/v1/` endpoints, mirroring the FastAPI routers. When you add, remove or change a route or its Pydantic models, update the matching method and typedefs in the same change

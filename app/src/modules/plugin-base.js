@@ -35,6 +35,14 @@ export class Plugin {
   static instances = new Map();
 
   /**
+   * Whether the build adds the plugin to the generated plugin list (`generated/plugins.js`).
+   * Set to `false` in an experimental or test-only plugin; the build reads the literal
+   * `static autoRegister = false` from the source.
+   * @type {boolean}
+   */
+  static autoRegister = true;
+
+  /**
    * Create singleton instance of this plugin class
    * @template T
    * @this {new (context: PluginContext) => T}

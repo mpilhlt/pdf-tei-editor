@@ -89,26 +89,11 @@ The application starts in phases, each invoked on all plugins in dependency orde
 
 ## Plugin Registration
 
-After creating a plugin class:
+Plugins are registered automatically. `npm run generate` (also run by `npm install`, `npm run start:dev` and `npm run build`) finds every `app/src/plugins/<name>/plugin.js` and writes `app/src/generated/plugins.js`, the list that `app.js` registers, sorted by name, and `app/src/generated/plugin-registry.js`, which types `getDependency()`. Both are generated and not under version control. After adding or removing a plugin while the dev server runs, run `npm run generate`.
 
-1. Run `npm run generate` — this adds the class to `app/src/generated/plugin-registry.js` (generated, not under version control; `npm install` and `npm run start:dev` also generate it)
-2. In `app/src/plugins.js`, import the class from `./generated/plugin-registry.js` and add it to the `plugins` array
+The order of the list does not matter: plugins start in dependency order, and shared containers place contributions by `section` and `order`. A plugin that must not be registered automatically (experimental, test-only) sets `static autoRegister = false`. Enabling and disabling plugins at runtime is done in configuration.
 
-```javascript
-// app/src/plugins.js
-import { MyPlugin } from './generated/plugin-registry.js';
-
-const plugins = [
-  MyPlugin,  // Plugin class — instantiated automatically
-  // ...
-];
-```
-
-If the plugin's API needs to be accessible to other modules, also export the singleton from `plugins.js`:
-
-```javascript
-export const myPlugin = MyPlugin.getInstance();
-```
+Other code reaches a plugin through `getDependency()`, state or extension points, never by importing it (see [Plugin Isolation](../development/plugin-isolation.md)).
 
 ## State Management in Plugins
 

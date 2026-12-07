@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Generate plugin-registry.js from plugin sources.
+ * Generate the plugin list and plugin-registry.js from plugin sources.
  *
  * Scans the plugins in both layouts, app/src/plugins/<name>.js and app/src/plugins/<name>/plugin.js
  * (scripts/build/lib/plugin-files.js), to detect:
@@ -9,44 +9,58 @@
  *   - Object-based plugins: `export const plugin = { name: '...' }`
  *
  * Generates:
+ *   - app/src/generated/plugins.js          — the plugins that app.js registers, sorted by name. A plugin
+ *     class with `static autoRegister = false` is left out (experimental or test-only plugins).
  *   - app/src/generated/plugin-registry.js  — re-exports for class-based plugins + JSDoc @typedef for getDependency() typing
  *   - app/src/generated/plugin-deps.json    — the dependency declarations (`deps`, `lazyDeps`, `optionalDeps`) of all
  *     plugins and backend plugin extensions, their dependents and the removable plugins
  *     (scripts/build/lib/plugin-deps.js). Fails if a declaration is not a literal.
  *
- * Also validates that every discovered plugin file is imported in app/src/plugins.js
- * and warns about any missing entries.
+ * The order of the list does not matter: plugins start in dependency order, and the shared
+ * containers place contributions by `section` and `order` (#1113).
  */
 
 import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { collectPluginDeps } from './lib/plugin-deps.js';
 import { listPluginEntries } from './lib/plugin-files.js';
 import { ensureParent, generatedDir, projectRoot, srcDir } from './lib/paths.js';
 
 const pluginsDir = path.join(srcDir, 'plugins');
-const pluginsJsPath = path.join(srcDir, 'plugins.js');
-const registryPath = ensureParent(path.join(generatedDir, 'plugin-registry.js'));
+const listPath = path.join(generatedDir, 'plugins.js');
+const registryPath = path.join(generatedDir, 'plugin-registry.js');
 const depsPath = path.join(generatedDir, 'plugin-deps.json');
+
+/**
+ * @typedef {object} DiscoveredPlugin
+ * @property {string} filename - Path relative to app/src/plugins, e.g. 'xmleditor/plugin.js'
+ * @property {string} name - Plugin name
+ * @property {boolean} isClass
+ * @property {string|null} className
+ * @property {boolean} hasApi
+ * @property {boolean} autoRegister - false if the plugin opts out of the generated list
+ */
 
 /**
  * Detect plugin info from a plugin file's source text.
  * @param {string} source
  * @param {string} entryName - plugin name derived from the file or folder name (e.g. 'xmleditor')
- * @returns {{ name: string, isClass: boolean, className: string|null, hasApi: boolean } | null}
+ * @returns {Omit<DiscoveredPlugin, 'filename'> | null}
  */
-function detectPlugin(source, entryName) {
+export function detectPlugin(source, entryName) {
+  const autoRegister = !/\bstatic\s+autoRegister\s*=\s*false\b/.test(source);
   // Class-based: `class XxxPlugin extends Plugin` (with separate export default, or inline)
   const classDecl = source.match(/class\s+(\w+)\s+extends\s+Plugin\b/);
   if (classDecl) {
-    return { name: entryName, isClass: true, className: classDecl[1], hasApi: false };
+    return { name: entryName, isClass: true, className: classDecl[1], hasApi: false, autoRegister };
   }
 
   // Object-based: `const plugin = { name: 'xxx' }` or `export const plugin = { name: 'xxx' }`
   const objectNameMatch = source.match(/(?:export\s+)?const\s+plugin\s*=\s*\{[^}]*?name\s*:\s*['"]([^'"]+)['"]/s);
   if (objectNameMatch) {
     const hasApi = /export\s+const\s+api\b|export\s+\{[^}]*\bapi\b/.test(source);
-    return { name: objectNameMatch[1], isClass: false, className: null, hasApi };
+    return { name: objectNameMatch[1], isClass: false, className: null, hasApi, autoRegister: true };
   }
 
   return null;
@@ -66,83 +80,125 @@ function typeExpression(filename, isClass, hasApi) {
   return `import('${rel}').plugin`;
 }
 
-// Scan plugin files
-let pluginEntries;
-try {
-  pluginEntries = listPluginEntries(pluginsDir);
-} catch (error) {
-  console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
-  process.exit(1);
+/**
+ * Render generated/plugins.js: the plugins to register, sorted by name.
+ * @param {DiscoveredPlugin[]} discovered
+ * @returns {string}
+ */
+export function renderPluginList(discovered) {
+  const listed = discovered.filter(p => p.autoRegister).sort((a, b) => a.name.localeCompare(b.name));
+  const classes = listed.filter(p => p.isClass).map(p => /** @type {string} */ (p.className));
+  const objects = listed.filter(p => !p.isClass);
+  const identifier = (/** @type {DiscoveredPlugin} */ p) => p.isClass
+    ? /** @type {string} */ (p.className)
+    : `${p.name.replace(/-(\w)/g, (_, c) => c.toUpperCase())}ObjectPlugin`;
+  const skipped = discovered.filter(p => !p.autoRegister).map(p => p.name).sort();
+  return [
+    '/**',
+    ' * The plugins that app.js registers, sorted by name. The order does not matter: plugins start in',
+    ' * dependency order, and shared containers place contributions by `section` and `order`.',
+    ' *',
+    ' * AUTO-GENERATED by `npm run generate` from app/src/plugins/<name>/plugin.js — not under version control,',
+    ' * do not edit. A plugin class with `static autoRegister = false` is left out.',
+    ...(skipped.length ? [` * Left out: ${skipped.join(', ')}`] : []),
+    ' */',
+    '',
+    '/**',
+    " * @import { Plugin } from '../modules/plugin-base.js'",
+    " * @import { PluginConfig } from '../modules/plugin-manager.js'",
+    ' */',
+    '',
+    ...(classes.length ? [`import {\n${classes.map(c => `  ${c},`).join('\n')}\n} from './plugin-registry.js'`] : []),
+    ...objects.map(p => `import { plugin as ${identifier(p)} } from '../plugins/${p.filename}'`),
+    '',
+    '/** @type {Array<typeof Plugin|PluginConfig>} */',
+    `const plugins = [\n${listed.map(p => `  ${identifier(p)},`).join('\n')}\n]`,
+    '',
+    'export default plugins',
+    '',
+  ].join('\n');
 }
 
-/** @type {Array<{ filename: string, name: string, isClass: boolean, className: string|null, hasApi: boolean }>} */
-const discovered = [];
+/**
+ * Render generated/plugin-registry.js: re-exports of the class-based plugins and the typedef for
+ * getDependency() typing.
+ * @param {DiscoveredPlugin[]} discovered
+ * @returns {string}
+ */
+export function renderRegistry(discovered) {
+  // Re-export statements for class-based plugins (alphabetical)
+  const reexportLines = discovered
+    .filter(({ isClass }) => isClass)
+    .map(({ filename, className }) => `export { default as ${className} } from '../plugins/${filename}';`);
 
-for (const entry of pluginEntries) {
-  const source = readFileSync(entry.file, 'utf-8');
-  const info = detectPlugin(source, entry.name);
-  if (info) {
-    discovered.push({ filename: entry.relPath, ...info });
+  // Typedef uses inline object syntax to support plugin names containing dashes,
+  // which are not valid JS identifiers and cannot be used in @property tags.
+  const propLines = discovered.map(({ filename, name, isClass, hasApi }) => {
+    const key = /[^a-zA-Z0-9_$]/.test(name) ? `"${name}"` : name;
+    return ` *   ${key}: ${typeExpression(filename, isClass, hasApi)},`;
+  });
+
+  return [
+    '/**',
+    ' * Plugin registry — re-exports class-based plugins and maps all plugin names to their public API types.',
+    ' * Used to type getDependency() calls for IDE auto-completion and type checking.',
+    ' *',
+    ' * AUTO-GENERATED by `npm run generate` — not under version control, do not edit.',
+    ' * Re-run the build step after adding or removing plugins.',
+    ' */',
+    '',
+    '// Class-based plugin re-exports',
+    ...reexportLines,
+    '',
+    '/**',
+    ` * @typedef {{`,
+    ...propLines,
+    ' * }} PluginRegistryTypes',
+    ' */',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Discover the plugins of a plugins directory.
+ * @param {string} dir
+ * @returns {DiscoveredPlugin[]}
+ */
+export function discoverPlugins(dir) {
+  /** @type {DiscoveredPlugin[]} */
+  const discovered = [];
+  for (const entry of listPluginEntries(dir)) {
+    const info = detectPlugin(readFileSync(entry.file, 'utf-8'), entry.name);
+    if (info) discovered.push({ filename: entry.relPath, ...info });
   }
+  return discovered;
 }
 
-// Generate plugin-registry.js
-// Re-export statements for class-based plugins (alpha order; ordering of the plugins array is managed in plugins.js)
-const reexportLines = discovered
-  .filter(({ isClass }) => isClass)
-  .map(({ filename, className }) => `export { default as ${className} } from '../plugins/${filename}';`);
-
-// Typedef uses inline object syntax to support plugin names containing dashes,
-// which are not valid JS identifiers and cannot be used in @property tags.
-const propLines = discovered.map(({ filename, name, isClass, hasApi }) => {
-  const key = /[^a-zA-Z0-9_$]/.test(name) ? `"${name}"` : name;
-  return ` *   ${key}: ${typeExpression(filename, isClass, hasApi)},`;
-});
-
-const lines = [
-  '/**',
-  ' * Plugin registry — re-exports class-based plugins and maps all plugin names to their public API types.',
-  ' * Used to type getDependency() calls for IDE auto-completion and type checking.',
-  ' *',
-  ' * AUTO-GENERATED by `npm run generate` — not under version control, do not edit.',
-  ' * Re-run the build step after adding or removing plugins.',
-  ' */',
-  '',
-  '// Class-based plugin re-exports',
-  ...reexportLines,
-  '',
-  '/**',
-  ` * @typedef {{`,
-  ...propLines,
-  ' * }} PluginRegistryTypes',
-  ' */',
-  '',
-];
-
-writeFileSync(registryPath, lines.join('\n'), 'utf-8');
-console.log(`Generated ${path.relative(projectRoot, registryPath)} (${discovered.length} plugins, ${reexportLines.length} re-exports)`);
-
-// Generate plugin-deps.json
-let pluginDeps;
-try {
-  pluginDeps = collectPluginDeps({ root: projectRoot });
-} catch (error) {
-  console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
-  process.exit(1);
-}
-writeFileSync(depsPath, JSON.stringify(pluginDeps, null, 2) + '\n', 'utf-8');
-console.log(`Generated ${path.relative(projectRoot, depsPath)} (${Object.keys(pluginDeps.plugins).length} plugins, ${Object.keys(pluginDeps.extensions).length} extensions, ${pluginDeps.removable.length} removable)`);
-
-// Validate that all discovered plugins appear in either plugins.js (object-based) or plugin-registry.js (class-based re-exports)
-const pluginsJs = readFileSync(pluginsJsPath, 'utf-8');
-const registryJs = readFileSync(registryPath, 'utf-8');
-const missing = discovered.filter(({ filename }) => !pluginsJs.includes(filename) && !registryJs.includes(filename));
-if (missing.length > 0) {
-  console.warn(`\nWARNING: The following plugin files are not imported in plugins.js or plugin-registry.js:`);
-  for (const { filename } of missing) {
-    console.warn(`  - app/src/plugins/${filename}`);
+function main() {
+  let discovered;
+  try {
+    discovered = discoverPlugins(pluginsDir);
+  } catch (error) {
+    console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
   }
-  console.warn('Add them manually (ordering is intentional).');
-} else {
-  console.log(`Validated: all ${discovered.length} plugins are registered`);
+
+  writeFileSync(ensureParent(registryPath), renderRegistry(discovered), 'utf-8');
+  console.log(`Generated ${path.relative(projectRoot, registryPath)} (${discovered.length} plugins)`);
+
+  writeFileSync(listPath, renderPluginList(discovered), 'utf-8');
+  const listed = discovered.filter(p => p.autoRegister).length;
+  console.log(`Generated ${path.relative(projectRoot, listPath)} (${listed} plugins registered, ${discovered.length - listed} left out)`);
+
+  let pluginDeps;
+  try {
+    pluginDeps = collectPluginDeps({ root: projectRoot });
+  } catch (error) {
+    console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
+  writeFileSync(depsPath, JSON.stringify(pluginDeps, null, 2) + '\n', 'utf-8');
+  console.log(`Generated ${path.relative(projectRoot, depsPath)} (${Object.keys(pluginDeps.plugins).length} plugins, ${Object.keys(pluginDeps.extensions).length} extensions, ${pluginDeps.removable.length} removable)`);
 }
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
