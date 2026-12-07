@@ -3,3 +3,6 @@
 
 # #1113 phase 6: frontend plugins moved into plugin folders (codemod scripts/dev/migrate-plugin-folders.js)
 5084ef4e00ff56eaf2cc9fac7e43f69684bb49f8
+
+# #1113 phase 8: private modules moved into plugin folders
+1c791c3e15b811eb5afc6748991cd87683a16c44

@@ -19,6 +19,7 @@
  *   - modules: Generate generated/module-registry.js from @registerModule-tagged sources
  *   - importmap: Generate generated/importmap.json
  *   - highlight: Bundle highlight.js to generated/highlight.js; the build also copies it to dist/
+ *   - css: Write generated/styles.css (the stylesheet pieces in cascade layers); the build also writes dist/app.css
  *   - icons: Compile the app icons to dist/assets/icons/
  *   - templates: Bundle templates to dist/templates.json
  *   - version: Generate dist/version.js from package.json
@@ -32,9 +33,9 @@ import path from 'path';
 import { distDir, generatedDir } from './lib/paths.js';
 
 /** Steps of `npm run build`, in order */
-const BUILD_STEPS = ['clean', 'plugins', 'boundaries', 'modules', 'importmap', 'highlight', 'icons', 'templates', 'version', 'vendor', 'bundle'];
+const BUILD_STEPS = ['clean', 'plugins', 'boundaries', 'modules', 'importmap', 'highlight', 'css', 'icons', 'templates', 'version', 'vendor', 'bundle'];
 /** Steps of `npm run generate`: they write only to app/src/generated/ */
-const GENERATE_STEPS = ['plugins', 'boundaries', 'modules', 'importmap', 'highlight'];
+const GENERATE_STEPS = ['plugins', 'boundaries', 'modules', 'importmap', 'highlight', 'css'];
 
 /**
  * @param {string} command
@@ -86,6 +87,7 @@ const buildSteps = {
   templates: () => runCommand('node scripts/build/bundle-templates.js', 'Bundling templates'),
   version: () => runCommand('node scripts/build/generate-version.js', 'Generating version file'),
   vendor: () => runCommand('node scripts/build/copy-vendor.js', 'Copying third-party files'),
+  css: () => runCommand(`node scripts/build/generate-css.js${generateOnly ? '' : ' --dist'}`, 'Assembling the stylesheet'),
   highlight: () => {
     const rollupPath = path.join('node_modules', '.bin', 'rollup');
     runCommand(`"${rollupPath}" -c rollup.config.highlight.js`, 'Bundling highlight.js');

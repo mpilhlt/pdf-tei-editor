@@ -459,7 +459,7 @@ const dialog = createSingleFromTemplate('dialog', parent, { title: 'Save' });
 - Loaded from `/node_modules/pdfjs-dist/` in development mode and from `/vendor/pdfjs/` in production (`app/src/modules/pdfviewer.js`)
 - The `vendor` step copies the library, worker, viewer and the assets the worker loads to `app/dist/vendor/pdfjs/`
 
-**Other third-party CSS**: `bootstrap.js` sets the URL of the stylesheets that the pages declare with `data-vendor` (`/node_modules/...` or `/vendor/...`).
+**Other third-party CSS**: the app stylesheet (`generated/styles.css` or `dist/app.css`) imports it into the `vendor` cascade layer, from `/node_modules/...` or `/vendor/...`.
 
 ## Related Documentation
 

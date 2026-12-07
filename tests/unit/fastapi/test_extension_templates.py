@@ -88,7 +88,7 @@ class TestCollect(unittest.TestCase):
         (self.templates / "sub" / "nested.html").write_text("<div></div>")
         assets = collect_plugin_assets(self.templates, "p")
         self.assertEqual(assets.templates, {"my-dialog": '<sl-dialog name="pDialog"></sl-dialog>'})
-        self.assertEqual(assets.stylesheet, "/* a.css */\na { color: blue }\n\n/* b.css */\nb { color: red }")
+        self.assertEqual(assets.stylesheet, "@layer extensions {\n/* a.css */\na { color: blue }\n\n/* b.css */\nb { color: red }\n}")
         self.assertEqual(assets.errors, [])
 
     def test_rejected_files_are_skipped(self):

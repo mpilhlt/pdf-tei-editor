@@ -72,3 +72,32 @@ A module that only one plugin uses and that makes no sense without it (it depend
 node scripts/dev/migrate-plugin-folders.js --dry-run   # list moves and rewrites
 node scripts/dev/migrate-plugin-folders.js             # move with git mv, then rewrite
 ```
+
+## Stylesheets
+
+CSS lives with the DOM it styles: a plugin's own CSS in `app/src/plugins/<name>/*.css`, CSS of UI shared by several plugins (layout, toolbar, statusbar, forms, dialogs, markdown) in `app/src/css/*.css`, resets and utilities in `app/src/css/base.css`. The `css` build step (`scripts/build/generate-css.js`) assembles them into cascade layers, so the cascade does not depend on file order or on which plugins exist:
+
+```css
+@layer base, vendor, components, plugins, extensions;
+```
+
+| Layer | Files |
+| --- | --- |
+| `base` | `app/src/css/base.css`: resets, typography, utilities |
+| `vendor` | github-markdown, highlight.js, Shoelace theme, `app/public/css/pdfjs-viewer.css`, PDF.js viewer |
+| `components` | the other `app/src/css/*.css` |
+| `plugins` | `app/src/plugins/<name>/*.css` (not `tests/`) |
+| `extensions` | `templates/*.css` of backend plugin extensions, wrapped by `fastapi_app/lib/plugins/extension_templates.py` |
+| none | `*.override.css` in either place, after all layers |
+
+Rules:
+
+- A later layer wins over an earlier one regardless of specificity, and unlayered CSS wins over all layers. Third-party CSS overrides the base resets, but never the CSS of components, plugins or extensions.
+- Within a layer, specificity decides, then file order (`css/` files and plugin folders sorted by name). Do not rely on file order: when a plugin styles elements that also carry another plugin's classes, make its selectors more specific (e.g. `unit-review.css` prefixes its context menu buttons with their row class).
+- `app/public/css/pdfjs-viewer.css`, the app's adjustments of the PDF.js viewer CSS, is in the `vendor` layer just before `pdf_viewer.css`, so the two compete by specificity.
+- `!important` reverses the layer order: an `!important` declaration in `base` beats one in `plugins`.
+- The PDF.js viewer CSS sets `color-scheme: light dark` on `:root`; the manual and guide pages pin `color-scheme: light` in `app/public/css/manual.css`. Use it only to beat inline styles.
+- CSS that is injected at runtime and is not in a layer (CodeMirror's `.cm-` theme) beats every layered rule. Overrides of it go into a `*.override.css` file.
+- `@import` is not allowed in app stylesheets.
+
+In development, `bootstrap.js` loads `app/src/generated/styles.css` (`@import`s of the sources, so edits show after a reload; run `npm run generate` after adding or removing a CSS file). In production it loads `app/dist/app.css`, the inlined pieces. Pages that need further unlayered CSS (`app/public/css/`) link it after the app stylesheet.

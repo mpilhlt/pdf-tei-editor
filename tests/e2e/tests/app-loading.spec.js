@@ -12,8 +12,12 @@ import { test, expect } from '../fixtures/debug-on-failure.js';
 /** @import { namedElementsTree } from '../../../app/src/ui.js' */
 
 test.describe('Application Loading', () => {
-  // bootstrap.js chooses the URLs of sources, generated and third-party files by mode
-  for (const [mode, url, vendorPrefix] of [['production', '/', '/vendor/'], ['development', '/?dev', '/node_modules/']]) {
+  // bootstrap.js chooses the URLs of sources, generated and third-party files by mode; the app
+  // stylesheet imports the third-party CSS into the `vendor` cascade layer (scripts/build/generate-css.js)
+  for (const [mode, url, appStylesheet, vendorPrefix] of [
+    ['production', '/', '/app.css', '/vendor/'],
+    ['development', '/?dev', '/src/generated/styles.css', '/node_modules/'],
+  ]) {
     test(`loads all scripts and stylesheets in ${mode} mode`, async ({ page }) => {
       /** @type {string[]} */
       const failed = [];
@@ -34,14 +38,26 @@ test.describe('Application Loading', () => {
         return {
           hljs: typeof (/** @type {any} */ (window).hljs?.highlight) === 'function',
           unloaded: links.filter(link => !link.sheet).map(link => link.getAttribute('href') ?? link.outerHTML),
-          vendor: links.filter(link => link.dataset.vendor).map(link => link.getAttribute('href') ?? ''),
+          app: links.filter(link => link.dataset.stylesheet === 'app').map(link => link.sheet?.href ?? ''),
+          // vendor-layer imports of the app stylesheet, with whether their sheet loaded
+          vendor: links.filter(link => link.dataset.stylesheet === 'app').flatMap(link =>
+            [...(link.sheet?.cssRules ?? [])]
+              .filter(rule => rule instanceof CSSImportRule && rule.layerName === 'vendor')
+              .map(rule => /** @type {CSSImportRule} */ (rule))
+              .map(rule => ({ href: rule.styleSheet?.href ?? rule.href, loaded: !!rule.styleSheet?.cssRules.length })),
+          ),
         };
       });
       expect(failed, 'scripts and stylesheets that failed to load').toEqual([]);
       expect(pageErrors).toEqual([]);
       expect(result.unloaded, 'stylesheets without a loaded sheet').toEqual([]);
+      expect(result.app.map(href => new URL(href).pathname)).toEqual([appStylesheet]);
       expect(result.vendor.length).toBeGreaterThan(0);
-      for (const href of result.vendor) expect(href).toContain(vendorPrefix);
+      for (const { href, loaded } of result.vendor) {
+        // app/public/css/pdfjs-viewer.css is in the vendor layer too, with the same URL in both modes
+        if (!href.includes('/css/pdfjs-viewer.css')) expect(href).toContain(vendorPrefix);
+        expect(loaded, `${href} is loaded`).toBe(true);
+      }
       expect(result.hljs, 'highlight.js is loaded').toBe(true);
     });
   }

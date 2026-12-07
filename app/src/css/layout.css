@@ -1,0 +1,75 @@
+#container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  padding: 10px;
+}
+
+#toolbar {
+  height: 55px;
+}
+
+#editors {
+  flex-grow: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  --divider-width: 4px;
+  --divider-hit-area: 12px;
+}
+
+#editors::part(panel) {
+  overflow: hidden;
+  height: 100%;
+  min-width: 0;
+}
+
+#editors::part(start),
+#editors::part(end) {
+  height: 100%;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* Ensure split panel slots fill their space and constrain content */
+#editors [slot="start"],
+#editors [slot="end"] {
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+#pdf-viewer {
+  width: 100%;
+  height: 100%;
+  border: 1px solid #ccc;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+iframe {
+  width: 100%;
+  flex-grow: 1;
+  border: none;
+  order: 1;
+  /* Ensure iframe appears after headerbar and before statusbar */
+}
+
+#xml-editor {
+  width: 100%;
+  height: 100%;
+  border: 1px solid #ccc;
+  display: flex;
+  /* Use flexbox to manage codemirror-container height */
+  flex-direction: column;
+}
+
+#codemirror-container {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}

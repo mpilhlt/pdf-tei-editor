@@ -1,6 +1,7 @@
 /**
- * Unit tests for the `vendor` build step and its counterpart in bootstrap.js
+ * Unit tests for the `vendor` build step and the third-party stylesheets of the `css` step
  * @testCovers scripts/build/copy-vendor.js
+ * @testCovers scripts/build/generate-css.js
  * @testCovers app/public/bootstrap.js
  */
 
@@ -9,15 +10,24 @@ import assert from 'node:assert';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PDFJS_FILES, VENDOR_FILES } from '../../../scripts/build/copy-vendor.js';
+import { VENDOR_STYLESHEETS } from '../../../scripts/build/generate-css.js';
 import { projectRoot, publicDir } from '../../../scripts/build/lib/paths.js';
 
 describe('vendor files', () => {
-  test('bootstrap.js maps the same files to node_modules as the vendor step', () => {
-    const bootstrap = readFileSync(join(publicDir, 'bootstrap.js'), 'utf-8');
-    const block = bootstrap.match(/const vendorFiles = \{([\s\S]*?)\n\}/);
-    assert.ok(block, 'vendorFiles not found in bootstrap.js');
-    const mapped = Object.fromEntries([...block[1].matchAll(/'([^']+)':\s*'([^']+)'/g)].map(m => [m[1], m[2]]));
-    assert.deepStrictEqual(mapped, { ...VENDOR_FILES, 'pdfjs/': 'pdfjs-dist/' });
+  test('the vendor layer of the stylesheet uses files that the vendor step copies', () => {
+    for (const { dev, dist } of VENDOR_STYLESHEETS) {
+      if (dist.startsWith('vendor/pdfjs/')) {
+        const file = dist.slice('vendor/pdfjs/'.length);
+        assert.ok(PDFJS_FILES.includes(file), dist);
+        assert.strictEqual(dev, `/node_modules/pdfjs-dist/${file}`);
+      } else if (dist.startsWith('vendor/')) {
+        assert.strictEqual(dev, `/node_modules/${VENDOR_FILES[dist.slice('vendor/'.length)]}`, dist);
+      } else {
+        // a file of app/public, served at the same path in both modes
+        assert.strictEqual(dev, `/${dist}`);
+        assert.ok(existsSync(join(publicDir, dist)), dist);
+      }
+    }
   });
 
   test('the source files exist in node_modules', () => {
@@ -29,12 +39,11 @@ describe('vendor files', () => {
     }
   });
 
-  test('pages declare third-party stylesheets that bootstrap.js knows', () => {
+  test('pages load the app stylesheet through bootstrap.js, not third-party CSS directly', () => {
     for (const page of ['index.html', 'manual.html', 'guide.html']) {
       const html = readFileSync(join(publicDir, page), 'utf-8');
-      for (const m of html.matchAll(/data-vendor="([^"]+)"/g)) {
-        assert.ok(m[1] in VENDOR_FILES, `${page}: ${m[1]}`);
-      }
+      assert.match(html, /<link rel="stylesheet" data-stylesheet="app">/, page);
+      assert.doesNotMatch(html, /data-vendor=|href="\/?app\.css"/, page);
     }
   });
 });

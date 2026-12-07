@@ -72,7 +72,7 @@ export function scrollToHeading(container, heading) {
 
 /**
  * Adds a "Copy link" button to each heading with an id, shown when the
- * pointer is over the heading (styled by `.heading-link` in app.css).
+ * pointer is over the heading (styled by `.heading-link` in css/markdown.css).
  * @param {HTMLElement} container - The element containing the rendered Markdown
  * @param {(anchor: string) => void} onCopy - Called with the heading's id when its button is clicked
  */

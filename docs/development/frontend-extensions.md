@@ -246,6 +246,7 @@ my_plugin/
 - The server finds the directory from each registered extension file (`<extension>.parent.parent / "templates"`); `plugin.py` does not change. Only `*.html` and `*.css` files directly in the directory are used.
 - The template name is the file stem. Its registry id is `<pluginId>:<name>`, so templates of different plugins and of the app cannot collide.
 - `GET /api/v1/plugins/extensions.js` inlines the templates (`window.registerFrontendExtensionTemplates(pluginId, {...})`) and the stylesheets (`window.registerFrontendExtensionStyles(pluginId, css)`, one `<style data-plugin="...">` per plugin) ahead of the plugin's first extension. They are read on every request, so dev and production behave the same and edits take effect on reload, and they are registered before any extension's `install()`.
+- The stylesheets are wrapped in the cascade layer `extensions`, after the app's layers, so they override app CSS regardless of specificity, but not unlayered CSS such as CodeMirror's injected `.cm-` theme (more specific selectors do not help there; only `!important` does). See [Stylesheets](plugin-isolation.md#stylesheets).
 - Pip-packaged plugins must include `templates/*.html` and `templates/*.css` as package data, like `extensions/*.js`.
 
 Using them from the extension:

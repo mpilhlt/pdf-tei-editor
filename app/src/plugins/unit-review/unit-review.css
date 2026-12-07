@@ -1,0 +1,90 @@
+/* Unit review row of the XML editor context menu. The buttons also have the class
+   .xml-editor-context-menu__history-btn (xmleditor.css, later in the same layer): the row prefix wins */
+.unit-review-menu-row {
+  border-bottom: solid 1px var(--sl-color-neutral-200);
+}
+
+.unit-review-menu-row .unit-review-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  color: white;
+}
+
+.unit-review-menu-row .unit-review-menu-btn[hidden] {
+  display: none;
+}
+
+.unit-review-menu-row .unit-review-menu-btn--ok {
+  background-color: #2f9e57;
+  border-color: #267f46;
+}
+
+.unit-review-menu-row .unit-review-menu-btn--ok:hover:not(:disabled) {
+  background-color: #267f46;
+}
+
+.unit-review-menu-row .unit-review-menu-btn--not-ok {
+  background-color: #d64545;
+  border-color: #b33636;
+}
+
+.unit-review-menu-row .unit-review-menu-btn--not-ok:hover:not(:disabled) {
+  background-color: #b33636;
+}
+
+.unit-review-menu-row .unit-review-menu-btn--ok-outline {
+  color: #2f9e57;
+  border-color: #2f9e57;
+}
+
+.unit-review-menu-row .unit-review-menu-btn--remove,
+.unit-review-menu-row .unit-review-menu-btn--nav {
+  color: var(--sl-color-neutral-700);
+}
+
+/* review diagnostics (review-message.js): comment left in full strength, reviewer right and dimmed;
+   the unit's state is shown by the stripe colour only */
+.review-message,
+.review-message-hint {
+  display: block;
+}
+
+.review-message-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.review-message-entry + .review-message-entry {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px dashed var(--sl-color-neutral-200);
+}
+
+.review-message-comment {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.review-message-no-comment {
+  color: var(--sl-color-neutral-500);
+  font-style: italic;
+}
+
+.review-message-reviewer {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 85%;
+  color: var(--sl-color-neutral-500);
+}
+
+.review-message-hint {
+  margin-bottom: 2px;
+  font-size: 85%;
+  font-style: italic;
+  color: var(--sl-color-neutral-600);
+}

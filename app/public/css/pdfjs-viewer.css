@@ -1,8 +1,9 @@
 /**
  * PDF.js Viewer CSS
  *
- * Note: PDF.js viewer base styles are loaded dynamically via JavaScript in bootstrap.js
- * This file only contains custom overrides and layout styles
+ * Custom overrides and layout styles for the PDF.js viewer. Imported into the `vendor` cascade layer
+ * just before PDF.js's pdf_viewer.css (scripts/build/generate-css.js), so the two compete by
+ * specificity, and a tie goes to PDF.js.
  */
 
 /* Custom overrides for PDF viewer integration */
@@ -104,8 +105,6 @@
 
 /* Override page styles - ensure proper stacking context for text/annotation layers */
 .pdfViewer .page {
-  margin: 10px auto;
-  border: 1px solid #ccc;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
   /* Don't override position, z-index, or dimensions - let PDF.js handle all positioning */
 }
@@ -119,7 +118,7 @@
 
 /* Text layer alignment fix
  * PDF.js text layer calculations assume content-box sizing.
- * Global box-sizing: border-box (from app.css) causes misalignment.
+ * Global box-sizing: border-box (from app/src/css/base.css, a lower layer) causes misalignment.
  * Reset to content-box for all PDF.js elements.
  * See: https://github.com/mozilla/pdf.js/issues/14176
  */

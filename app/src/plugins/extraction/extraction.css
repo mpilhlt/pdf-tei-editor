@@ -1,0 +1,33 @@
+/* Text recognition section of the extraction dialog */
+.dialog-checkbox-section .text-quality {
+  margin-left: calc(var(--sl-toggle-size-small) + var(--sl-spacing-x-small));
+}
+
+.text-quality:empty {
+  display: none;
+}
+
+.text-quality[data-status="missing"] sl-icon {
+  color: var(--sl-color-danger-600);
+}
+
+.text-quality[data-status="poor"] sl-icon {
+  color: var(--sl-color-warning-600);
+}
+
+.text-quality[data-status="good"] sl-icon {
+  color: var(--sl-color-success-600);
+}
+
+.text-quality ul {
+  margin: 2px 0 0;
+  padding-left: 1.2em;
+}
+
+.ocr-engine-row {
+  align-items: flex-end;
+}
+
+.ocr-engine-row sl-select {
+  flex: 1;
+}

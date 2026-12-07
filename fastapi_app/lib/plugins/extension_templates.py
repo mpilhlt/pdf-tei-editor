@@ -214,7 +214,8 @@ def collect_plugin_assets(templates_dir: Path, plugin_id: str) -> PluginAssets:
                 )
         assets.templates[path.stem] = content
 
-    assets.stylesheet = "\n\n".join(stylesheets)
+    # In the `extensions` cascade layer, after the layers of the app (app/src/generated/styles.css)
+    assets.stylesheet = "@layer extensions {\n" + "\n\n".join(stylesheets) + "\n}" if stylesheets else ""
     return assets
 
 
