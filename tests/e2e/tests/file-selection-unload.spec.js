@@ -47,7 +47,9 @@ async function documentState(page) {
       xmlToolbarInert: win.ui.xmlEditor.toolbar.inert,
       pdfToolbarInert: win.ui.pdfViewer.toolbar.inert,
       // enabled entries of the toolbar menus (frontend and backend plugins) that act on the open document
-      enabledDocumentMenuItems: ['ai', 'tools', 'reports', 'admin']
+      // (the task menus belong to the removable `tools` plugin)
+      hasTools: win.app.hasDependency('tools'),
+      enabledDocumentMenuItems: (win.app.hasDependency('tools') ? ['ai', 'tools', 'reports', 'admin'] : [])
         .flatMap(id => Array.from(win.app.getDependency('tools').getMenu(id).querySelectorAll('sl-menu-item'))).filter(item => !item.disabled && /refresh document rules|analyze current xml/i.test(item.textContent))
         .map(item => item.textContent.trim()),
       editorScrollerVisible: getComputedStyle(document.querySelector('#codemirror-container .cm-scroller')).visibility !== 'hidden',
@@ -102,7 +104,7 @@ test.describe('Unloading a document from the file selection', () => {
       expect(loaded.xmlShown).toBe(true);
       expect(loaded.xmlToolbarInert).toBe(false);
       expect(loaded.pdfToolbarInert).toBe(false);
-      expect(loaded.enabledDocumentMenuItems.length).toBeGreaterThan(0);
+      if (loaded.hasTools) expect(loaded.enabledDocumentMenuItems.length).toBeGreaterThan(0);
       expect(loaded.editorScrollerVisible).toBe(true);
 
       // target selectbox: only the XML goes, its lock is released

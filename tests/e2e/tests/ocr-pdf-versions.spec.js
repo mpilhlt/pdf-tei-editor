@@ -10,6 +10,7 @@
  * @testCovers app/src/plugins/file-selection-drawer/plugin.js
  * @testCovers fastapi_app/routers/ocr.py
  * @testCovers fastapi_app/lib/repository/file_repository.py
+ * @requiresPlugins file-selection-drawer
  */
 
 import fs from 'fs';

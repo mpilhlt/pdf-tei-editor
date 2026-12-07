@@ -17,6 +17,7 @@
  * @testCovers app/src/modules/pdfviewer.js
  * @testCovers app/src/modules/tei-utils.js
  * @testCovers app/src/plugins/xpath-navigation/plugin.js
+ * @requiresPlugins editor-sync xpath-navigation
  */
 
 /**

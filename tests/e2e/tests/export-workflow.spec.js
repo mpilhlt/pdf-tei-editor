@@ -3,6 +3,7 @@
  *
  * @testCovers app/src/plugins/file-selection-drawer/plugin.js
  * @testCovers fastapi_app/routers/files_export.py
+ * @requiresPlugins file-selection-drawer
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';
