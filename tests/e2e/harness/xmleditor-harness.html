@@ -6,11 +6,11 @@
   <style> #editor { height: 300px; } </style>
   <script>
     (async () => {
-      const res = await fetch('/importmap.json');
+      const res = await fetch('/src/generated/importmap.json');
       const mapUrl = res.url; // absolute URL of the importmap file
       const map = await res.json();
 
-      // The importmap uses paths relative to its own location (app/web/).
+      // The importmap uses paths relative to its own location (app/src/generated/).
       // Resolve them to absolute paths so they work from any page URL.
       const resolve = (v) => new URL(v, mapUrl).pathname;
       const rebasedMap = {

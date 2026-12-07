@@ -19,7 +19,7 @@ SHOELACE_ICONS_BASE_PATH = os.path.join(
     'assets',
     'icons'
 )
-DESTINATION_ICONS_DIRECTORY = './app/web/assets/icons'
+DESTINATION_ICONS_DIRECTORY = './app/dist/assets/icons'
 
 # Patterns to match icon usage in different contexts:
 # 1. HTML <sl-icon>: <sl-icon name="icon-name">

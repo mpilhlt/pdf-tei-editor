@@ -397,7 +397,7 @@ API tests use a two-phase fixture loading system:
 
 #### Isolated Component Harness Tests
 
-Some specs test individual components in isolation using a standalone HTML harness page rather than the full application. The harness is served by the dev server and loads only the dependencies needed for the component under test (via the importmap from `app/web/importmap.json`, rebased to absolute paths). No login, no fixture loading, no application state required.
+Some specs test individual components in isolation using a standalone HTML harness page rather than the full application. The harness is served by the dev server and loads only the dependencies needed for the component under test (via the importmap from `app/src/generated/importmap.json`, rebased to absolute paths). No login, no fixture loading, no application state required.
 
 Use this approach when:
 

@@ -23,7 +23,7 @@ import { configureTestLog, testLog } from './modules/test-log.js'
 // frontend extension system
 import { loadExtensionsFromServer } from './modules/frontend-extension-registry.js'
 import { FrontendExtensionPlugin } from './modules/frontend-extension-plugin.js'
-import { registerModules } from './module-registry.js'
+import { registerModules } from './generated/module-registry.js'
 import { seededShuffle } from './modules/seeded-shuffle.js'
 
 //

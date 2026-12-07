@@ -4,7 +4,7 @@
  * Base class for frontend extensions registered by backend plugins.
  * Extensions are loaded as IIFEs (imports stripped) and cannot use ES import,
  * so this base class exposes non-plugin utilities via `getDependency()` using
- * the module registry (see module-registry.js).
+ * the module registry (see generated/module-registry.js).
  *
  * The class is exposed globally as `window.FrontendExtensionPlugin` before
  * extensions are loaded, so IIFE extension code can extend it via

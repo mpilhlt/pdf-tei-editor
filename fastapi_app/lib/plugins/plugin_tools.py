@@ -289,7 +289,7 @@ def generate_sandbox_client_script() -> str:
     # scripts/build/generate-sandbox-client-script.py) instead of live extraction.
     sandbox_file = get_settings().project_root_dir / 'app' / 'src' / 'modules' / 'backend-plugin-sandbox.js'
     if not sandbox_file.exists():
-        cached_script = get_settings().project_root_dir / 'app' / 'web' / 'sandbox-client.js'
+        cached_script = get_settings().project_root_dir / 'app' / 'dist' / 'sandbox-client.js'
         if cached_script.exists():
             return cached_script.read_text(encoding='utf-8')
 

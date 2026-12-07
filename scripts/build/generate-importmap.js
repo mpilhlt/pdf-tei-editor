@@ -6,7 +6,7 @@ const directoryUrl = new URL("./../..", import.meta.url);
 await writeImportmaps({
   directoryUrl,
   importmaps: {
-    "./app/web/importmap.json": {
+    "./app/src/generated/importmap.json": {
       importResolution: {
         entryPoints: ["./app/src/app.js", "./app/src/ui.js", "./app/src/manual.js", "./app/src/guide.js"],
       }

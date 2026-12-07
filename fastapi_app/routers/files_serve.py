@@ -13,7 +13,7 @@ Key features:
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
-from pathlib import Path
+from ..config import get_settings
 from typing import Optional
 
 from ..lib.repository.file_repository import FileRepository
@@ -78,7 +78,7 @@ def serve_file_by_id(
     """
     # Special case for empty.pdf
     if document_id == "empty.pdf":
-        empty_pdf_path = Path("app/web/empty.pdf")
+        empty_pdf_path = get_settings().project_root_dir / "app" / "public" / "empty.pdf"
         if empty_pdf_path.exists():
             return FileResponse(
                 empty_pdf_path,

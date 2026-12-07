@@ -8,8 +8,8 @@
  * @testCovers app/src/plugins/info.js
  * @testCovers app/src/templates/info-drawer.html
  * @testCovers app/src/manual.js
- * @testCovers app/web/manual.html
- * @testCovers app/web/bootstrap.js
+ * @testCovers app/public/manual.html
+ * @testCovers app/public/bootstrap.js
  * @testCovers app/src/modules/manual-viewer.js
  * @testCovers app/src/modules/manual-search.js
  * @testCovers app/src/modules/manual-search-box.js

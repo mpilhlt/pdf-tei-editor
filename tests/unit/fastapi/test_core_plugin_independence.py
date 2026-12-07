@@ -43,10 +43,9 @@ def plugin_names() -> set[str]:
     return names
 
 
-# Generated or test runtime directories and generated files, skipped when git is not available
+# Generated or test runtime directories, skipped when git is not available; app/src/generated/plugin-deps.json
+# lists the backend plugins whose extensions depend on frontend plugins
 UNTRACKED_DIR_NAMES = {"__pycache__", "node_modules", "runtime", "test-results", "generated"}
-# plugin-deps.json lists the backend plugins whose extensions depend on frontend plugins
-UNTRACKED_FILES = {PROJECT_ROOT / "app" / "src" / "plugin-deps.json"}
 
 
 def candidate_files() -> list[Path]:
@@ -65,7 +64,7 @@ def candidate_files() -> list[Path]:
             path
             for checked in CHECKED_DIRS
             for path in (PROJECT_ROOT / checked).rglob("*")
-            if not UNTRACKED_DIR_NAMES & set(path.relative_to(PROJECT_ROOT).parts) and path not in UNTRACKED_FILES
+            if not UNTRACKED_DIR_NAMES & set(path.relative_to(PROJECT_ROOT).parts)
         ]
 
 

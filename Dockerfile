@@ -93,8 +93,8 @@ RUN uv sync --frozen $(extras="$(echo "$PTE_PLUGIN_EXTRAS" | tr ',' ' ')"; \
 COPY . .
 
 # Run the build and cleanup in one layer
-RUN uv run python scripts/build/compile-sl-icons.py \
-    && node scripts/build/build.js --steps=plugins,boundaries,modules,highlight,templates,version,pdfjs,bundle \
+RUN node scripts/build/build.js --steps=clean,plugins,boundaries,modules,highlight,templates,version,vendor,bundle \
+    && uv run python scripts/build/compile-sl-icons.py \
     && uv run python scripts/build/generate-sandbox-client-script.py \
     # Remove dev dependencies immediately after build
     && npm prune --omit=dev \
@@ -121,7 +121,8 @@ FROM base AS production
 
 # Copy only production files from builder
 COPY --from=builder /app/.venv /app/.venv
-COPY --from=builder /app/app/web /app/app/web
+COPY --from=builder /app/app/public /app/app/public
+COPY --from=builder /app/app/dist /app/app/dist
 COPY --from=builder /app/fastapi_app /app/fastapi_app
 COPY --from=builder /app/config /app/config
 COPY --from=builder /app/docs /app/docs

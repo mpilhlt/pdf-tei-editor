@@ -1,4 +1,4 @@
-/* Layout of the standalone user manual window (app/web/manual.html, app/src/manual.js) and annotation guide window (app/web/guide.html, app/src/guide.js) */
+/* Layout of the standalone user manual window (app/public/manual.html, app/src/manual.js) and annotation guide window (app/public/guide.html, app/src/guide.js) */
 
 body.manual-window {
   height: auto;
@@ -110,7 +110,7 @@ body.manual-window {
   }
 }
 
-/* Annotation guide window (app/web/guide.html, app/src/guide.js), which uses the layout of the manual window */
+/* Annotation guide window (app/public/guide.html, app/src/guide.js), which uses the layout of the manual window */
 
 .guide-window-note {
   margin-top: 48px;

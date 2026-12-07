@@ -204,7 +204,8 @@ export class PDFJSViewer {
 
           // Determine PDF.js path based on environment
           const isDev = document.querySelector('script[type="importmap"]') !== null;
-          this.pdfjsBase = isDev ? '/node_modules/pdfjs-dist/' : '/pdfjs/';
+          // production: copied by the `vendor` build step (scripts/build/copy-vendor.js)
+          this.pdfjsBase = isDev ? '/node_modules/pdfjs-dist/' : '/vendor/pdfjs/';
           const pdfjsPath = `${this.pdfjsBase}build/pdf.mjs`;
           const workerPath = `${this.pdfjsBase}build/pdf.worker.mjs`;
           const viewerPath = `${this.pdfjsBase}web/pdf_viewer.mjs`;

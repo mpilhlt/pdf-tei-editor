@@ -1,5 +1,5 @@
 /**
- * Entry point of the standalone annotation guide window (app/web/guide.html), served by the backend for every path
+ * Entry point of the standalone annotation guide window (app/public/guide.html), served by the backend for every path
  * below `/guide/`. The URL names the guide and section, e.g. `/guide/fossil-guidelines#citation-model`, and
  * `?ref=<commit>` a commit of the guide file (documents pin their guide refs to commits; see
  * modules/guide-links.js). `/guide/` lists the guides. The window does not start the application: it needs no login

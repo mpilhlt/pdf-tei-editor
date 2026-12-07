@@ -260,9 +260,9 @@ export class Plugin {
    * Get the public API of another registered plugin by name.
    * Mirrors the backend `context.get_dependency(id)` pattern.
    * Use this instead of static imports of other plugins' APIs.
-   * @template {keyof import('../plugin-registry.js').PluginRegistryTypes} N
+   * @template {keyof import('../generated/plugin-registry.js').PluginRegistryTypes} N
    * @param {N} name - Plugin name
-   * @returns {import('../plugin-registry.js').PluginRegistryTypes[N]} The plugin's public API
+   * @returns {import('../generated/plugin-registry.js').PluginRegistryTypes[N]} The plugin's public API
    */
   getDependency(name) {
     return this.context.getDependency(name);

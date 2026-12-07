@@ -19,7 +19,7 @@ Backend plugins can register JavaScript "frontend extensions" that integrate wit
 | `FrontendExtensionRegistry` | `fastapi_app/lib/plugins/frontend_extension_registry.py` | Backend registry for extension files |
 | `frontend-extension-registry.js` | `app/src/modules/` | Frontend registry, global registration fn, extension loader |
 | `frontend-extension-plugin.js` | `app/src/modules/` | `FrontendExtensionPlugin` base class |
-| `module-registry.js` | `app/src/modules/` | Pre-registers utility modules as plugins |
+| `module-registry.js` | `app/src/generated/` | Pre-registers utility modules as plugins (generated) |
 
 ## Extension File Format
 
@@ -116,7 +116,7 @@ These modules are pre-registered by `module-registry.js` and are always availabl
 | `'lint-utils'` | `app/src/modules/lint-utils.js` | `applyMergedDiagnostics`, `inlineCode` (see [Contributing editor diagnostics](#contributing-editor-diagnostics)) |
 | `'xsl-applicability'` | `app/src/modules/xsl-applicability.js` | `stylesheetAppliesTo(rule, xmlDoc)`, `variantMatches(variants, variant)` |
 
-To expose an additional module, add a `@registerModule` tag to its file header and run `npm run generate`, which regenerates `app/src/module-registry.js` (not under version control; `npm install` and `npm run start:dev` also generate it).
+To expose an additional module, add a `@registerModule` tag to its file header and run `npm run generate`, which regenerates `app/src/generated/module-registry.js` (not under version control; `npm install` and `npm run start:dev` also generate it).
 
 ### Plugin APIs (via `getDependency`)
 

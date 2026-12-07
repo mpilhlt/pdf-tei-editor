@@ -8,8 +8,8 @@
  *   - Object-based plugins: `export const plugin = { name: '...' }`
  *
  * Generates:
- *   - app/src/plugin-registry.js  — re-exports for class-based plugins + JSDoc @typedef for getDependency() typing
- *   - app/src/plugin-deps.json    — the dependency declarations (`deps`, `lazyDeps`, `optionalDeps`) of all
+ *   - app/src/generated/plugin-registry.js  — re-exports for class-based plugins + JSDoc @typedef for getDependency() typing
+ *   - app/src/generated/plugin-deps.json    — the dependency declarations (`deps`, `lazyDeps`, `optionalDeps`) of all
  *     plugins and backend plugin extensions, their dependents and the removable plugins
  *     (scripts/build/lib/plugin-deps.js). Fails if a declaration is not a literal.
  *
@@ -19,15 +19,13 @@
 
 import { readFileSync, readdirSync, writeFileSync } from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { collectPluginDeps } from './lib/plugin-deps.js';
+import { ensureParent, generatedDir, projectRoot, srcDir } from './lib/paths.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const projectRoot = path.join(__dirname, '..', '..');
-const pluginsDir = path.join(projectRoot, 'app', 'src', 'plugins');
-const pluginsJsPath = path.join(projectRoot, 'app', 'src', 'plugins.js');
-const registryPath = path.join(projectRoot, 'app', 'src', 'plugin-registry.js');
-const depsPath = path.join(projectRoot, 'app', 'src', 'plugin-deps.json');
+const pluginsDir = path.join(srcDir, 'plugins');
+const pluginsJsPath = path.join(srcDir, 'plugins.js');
+const registryPath = ensureParent(path.join(generatedDir, 'plugin-registry.js'));
+const depsPath = path.join(generatedDir, 'plugin-deps.json');
 
 /**
  * Detect plugin info from a plugin file's source text.
@@ -70,7 +68,7 @@ function deriveNameFromFilename(filename) {
  * @returns {string}
  */
 function typeExpression(filename, isClass, hasApi) {
-  const rel = `./plugins/${filename}`;
+  const rel = `../plugins/${filename}`;
   if (isClass) return `import('${rel}').default`;
   if (hasApi) return `import('${rel}').api`;
   return `import('${rel}').plugin`;
@@ -96,7 +94,7 @@ for (const filename of pluginFiles) {
 // Re-export statements for class-based plugins (alpha order; ordering of the plugins array is managed in plugins.js)
 const reexportLines = discovered
   .filter(({ isClass }) => isClass)
-  .map(({ filename, className }) => `export { default as ${className} } from './plugins/${filename}';`);
+  .map(({ filename, className }) => `export { default as ${className} } from '../plugins/${filename}';`);
 
 // Typedef uses inline object syntax to support plugin names containing dashes,
 // which are not valid JS identifiers and cannot be used in @property tags.

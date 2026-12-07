@@ -450,8 +450,8 @@ Plugins are collected in `app/src/plugins.js`, which is the central registry:
 ```javascript
 // app/src/plugins.js
 
-// Class-based plugins — imported from plugin-registry.js (auto-generated)
-import { MyPlugin } from './plugin-registry.js';
+// Class-based plugins — imported from generated/plugin-registry.js (auto-generated)
+import { MyPlugin } from './generated/plugin-registry.js';
 
 // Object-based plugins — imported directly
 import myObjectPlugin from './plugins/my-object-plugin.js';
@@ -471,8 +471,8 @@ export const myPlugin = MyPlugin.getInstance();
 To add a new class-based plugin:
 
 1. Create `app/src/plugins/my-plugin.js` with the class
-2. Run `npm run generate` to add it to `plugin-registry.js` (generated, not under version control; `npm install` and `npm run start:dev` also generate it)
-3. Import from `./plugin-registry.js` and add to the `plugins` array in `plugins.js`
+2. Run `npm run generate` to add it to `generated/plugin-registry.js` (generated, not under version control; `npm install` and `npm run start:dev` also generate it)
+3. Import from `./generated/plugin-registry.js` and add to the `plugins` array in `plugins.js`
 
 ### Loading Process
 
@@ -641,7 +641,7 @@ To convert an object-based plugin to a Plugin class:
    export default MyPlugin;
 
    // Run build step, then update plugins.js:
-   import { MyPlugin } from './plugin-registry.js';
+   import { MyPlugin } from './generated/plugin-registry.js';
    const plugins = [MyPlugin, ...];
    export const myPlugin = MyPlugin.getInstance();
    ```

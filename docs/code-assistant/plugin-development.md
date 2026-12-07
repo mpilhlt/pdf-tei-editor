@@ -76,12 +76,12 @@ The application starts in phases, each invoked on all plugins in dependency orde
 
 After creating a plugin class:
 
-1. Run `npm run generate` — this adds the class to `app/src/plugin-registry.js` (generated, not under version control; `npm install` and `npm run start:dev` also generate it)
-2. In `app/src/plugins.js`, import the class from `./plugin-registry.js` and add it to the `plugins` array
+1. Run `npm run generate` — this adds the class to `app/src/generated/plugin-registry.js` (generated, not under version control; `npm install` and `npm run start:dev` also generate it)
+2. In `app/src/plugins.js`, import the class from `./generated/plugin-registry.js` and add it to the `plugins` array
 
 ```javascript
 // app/src/plugins.js
-import { MyPlugin } from './plugin-registry.js';
+import { MyPlugin } from './generated/plugin-registry.js';
 
 const plugins = [
   MyPlugin,  // Plugin class — instantiated automatically

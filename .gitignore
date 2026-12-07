@@ -17,15 +17,11 @@ off/
 # installation artifacts
 node_modules
 
-# Build artifacts
-app/web/pdfjs
+# Build output (npm run build)
+app/dist/
 
 # Generated source files (npm run generate, run by npm install and bin/start-dev)
-app/src/plugin-registry.js
-app/src/plugin-deps.json
-app/src/module-registry.js
-app/web/importmap.json
-app/web/highlight.js
+app/src/generated/
 
 # Debug logs
 log/

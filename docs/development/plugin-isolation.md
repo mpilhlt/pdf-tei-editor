@@ -25,7 +25,7 @@ A plugin whose `deps` or `lazyDeps` names a missing plugin is not loaded. In the
 ## The isolation contract
 
 1. **No runtime import across plugins.** A plugin reaches another plugin through `getDependency()`, state or extension points (see [Plugin Communication](../code-assistant/plugin-communication.md)).
-2. **Modules and core files never import plugins at runtime**, directly or through the plugin registry. Only `plugins.js` imports plugin files. Only `app.js` and `plugins.js` import `plugin-registry.js` at runtime, for registration. A type-only `@import` of the registry for `getDependency()` typing is allowed.
+2. **Modules and core files never import plugins at runtime**, directly or through the plugin registry. Only `plugins.js` imports plugin files. Only `app.js` and `plugins.js` import `generated/plugin-registry.js` at runtime, for registration. A type-only `@import` of the registry for `getDependency()` typing is allowed.
 3. **Type imports.** A JSDoc `@import` from another plugin, or from the `*.types.js` of a template that another plugin registers, needs a declared dependency on that plugin (any kind). Core files and modules import no types from plugins. Shared types live in modules, e.g. `UserData` in `modules/user-data.js` and the contribution types in `modules/contributions.js`.
 4. **Tests** import no plugin statically. A test that needs another plugin's code imports it dynamically and declares it with `@requiresPlugins`. A plugin's own tests (`app/src/plugins/<name>/tests/`) may import it.
 5. **Dependencies are declared.** Every `getDependency('x')` of a plugin or extension has a matching entry in `deps`, `lazyDeps` or `optionalDeps`. Every use of an `optionalDeps` entry is guarded by `hasDependency('x')` in the same function (or, for a getter that only returns the dependency, somewhere in the file).
@@ -58,4 +58,4 @@ The check (`scripts/build/check-plugin-boundaries.js`) runs as the `boundaries` 
 
 ## plugin-deps.json
 
-The `plugins` build step (`scripts/build/generate-plugins.js`) writes `app/src/plugin-deps.json` (generated, not under version control). It contains the declarations of all plugins and extensions, `Application.coreDeps`, the registered modules, the dependents of each plugin and the removable plugins. The extraction is in `scripts/build/lib/plugin-deps.js`. The smart test runner reads the dependents to select the tests of plugins that depend on a changed plugin.
+The `plugins` build step (`scripts/build/generate-plugins.js`) writes `app/src/generated/plugin-deps.json` (generated, not under version control). It contains the declarations of all plugins and extensions, `Application.coreDeps`, the registered modules, the dependents of each plugin and the removable plugins. The extraction is in `scripts/build/lib/plugin-deps.js`. The smart test runner reads the dependents to select the tests of plugins that depend on a changed plugin.

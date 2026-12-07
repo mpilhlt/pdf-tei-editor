@@ -8,7 +8,7 @@
  * @testCovers app/src/plugins/annotation-guide.js
  * @testCovers app/src/templates/annotation-guide-drawer.html
  * @testCovers app/src/guide.js
- * @testCovers app/web/guide.html
+ * @testCovers app/public/guide.html
  * @testCovers app/src/modules/guide-viewer.js
  * @testCovers app/src/modules/guide-links.js
  * @testCovers app/src/modules/markdown-page-viewer.js

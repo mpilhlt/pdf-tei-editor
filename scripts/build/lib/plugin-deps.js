@@ -172,7 +172,6 @@ export function readRegisteredModules(root = projectRoot) {
   const names = [];
   for (const dir of [path.join(src, 'modules'), src]) {
     for (const filename of readdirSync(dir).filter(f => f.endsWith('.js'))) {
-      if (filename === 'module-registry.js') continue;
       const source = readFileSync(path.join(dir, filename), 'utf-8');
       if (source.includes('@registerModule')) names.push(path.basename(filename, '.js'));
     }
