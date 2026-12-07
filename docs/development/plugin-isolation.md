@@ -48,7 +48,7 @@ node scripts/build/check-plugin-boundaries.js --quiet  # violations only, as in 
 node scripts/build/check-plugin-boundaries.js --plugin-tests ../pte-plugins/plugins
 ```
 
-The check (`scripts/build/check-plugin-boundaries.js`) accepts both plugin layouts, `app/src/plugins/<name>.js` and `app/src/plugins/<name>/plugin.js`; every file in a plugin folder belongs to that plugin. It runs as the `boundaries` step of `npm run generate` and `npm run build`, after the `plugins` step, and therefore also in the Docker image build and in CI. It fails on violations of rules 1, 2, 3, 5 and 7. Rules 4 and 6 are reported only: the tests move into the plugin folders later, and the check for rule 6 measures what is left. The full report also lists:
+The check (`scripts/build/check-plugin-boundaries.js`) accepts both plugin layouts, `app/src/plugins/<name>.js` and `app/src/plugins/<name>/plugin.js`; every file in a plugin folder belongs to that plugin. It runs as the `boundaries` step of `npm run generate` and `npm run build`, after the `plugins` step, and therefore also in the Docker image build and in CI. It fails on violations of rules 1 to 5 and 7. Rule 6 is reported only: the check measures what is left. The full report also lists:
 
 - the removable plugins,
 - the dependents of every other plugin,
@@ -59,3 +59,14 @@ The check (`scripts/build/check-plugin-boundaries.js`) accepts both plugin layou
 ## plugin-deps.json
 
 The `plugins` build step (`scripts/build/generate-plugins.js`) finds the plugins in both layouts (`scripts/build/lib/plugin-files.js`, which also excludes the `tests/` folders of plugins from every source scan of the build) and writes `app/src/generated/plugin-deps.json` (generated, not under version control). It contains the declarations of all plugins and extensions, `Application.coreDeps`, the registered modules, the dependents of each plugin and the removable plugins. The extraction is in `scripts/build/lib/plugin-deps.js`. The smart test runner reads the dependents to select the tests of plugins that depend on a changed plugin.
+
+## Plugin folders
+
+Every frontend plugin is a folder, `app/src/plugins/<name>/`, with the entry point `plugin.js`, its templates (registered as `new URL('./x.html', import.meta.url)`) with their `*.types.js`, and its tests in `tests/`. The flat layout `app/src/plugins/<name>.js` is still accepted by the build.
+
+`scripts/dev/migrate-plugin-folders.js` moved the plugins, their templates and their tests (#1113). It is idempotent: on a branch started before the move, rebase onto `devel` and run it again. It moves what is still in the old place and rewrites relative imports, `@import` tags, template registrations, `@testCovers` and documentation paths in new files:
+
+```bash
+node scripts/dev/migrate-plugin-folders.js --dry-run   # list moves and rewrites
+node scripts/dev/migrate-plugin-folders.js             # move with git mv, then rewrite
+```

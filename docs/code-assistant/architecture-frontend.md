@@ -13,7 +13,7 @@ For comprehensive architecture details, see [development/architecture.md](../dev
   - `app/src/endpoints.js` - Defines plugin extension points
   - `app/src/ui.js` - UI element management and DOM structure
   - `app/src/state.js` - Application state object definition
-- **Templates**: `app/src/templates/` - HTML templates for UI components
+- **Templates**: in the plugin folder of the plugin that registers them (`app/src/plugins/<name>/*.html`); `app/src/templates/` holds templates shared by several plugins or used by modules
 - **Static files**: `app/public/` - committed files served as they are: `index.html`, `manual.html`, `guide.html`, `bootstrap.js`, favicons, `empty.pdf`, `app.css` and own stylesheets in `css/`
 - **Generated files**: `app/src/generated/` - written by `npm run generate`, gitignored: plugin and module registries, `plugin-deps.json`, importmap, highlight.js bundle
 - **Build output**: `app/dist/` - written by `npm run build`, gitignored: bundles, `templates.json`, `version.js`, icons, third-party files in `vendor/`. The server serves it over `app/public/` at `/`

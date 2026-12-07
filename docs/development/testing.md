@@ -130,7 +130,7 @@ Unit tests validate individual components in isolation without external dependen
 
 ### JavaScript Unit Tests
 
-**Location**: `tests/unit/js/`
+**Location**: `tests/unit/js/`, `app/src/plugins/<name>/tests/` (tests of one plugin)
 **Runner**: Node.js built-in test runner
 **Command**: `npm run test:unit:js`
 
@@ -281,7 +281,7 @@ npm run test:container -- --grep "save"
 
 E2E tests use Playwright to test the full application stack in a browser.
 
-**Location**: `tests/e2e/tests/`
+**Location**: `tests/e2e/tests/`, `app/src/plugins/<name>/tests/e2e/` (specs of one plugin)
 **Naming**: `*.spec.js`
 **Runner**: `e2e-runner.js`
 **Command**: `npm run test:e2e` (local) or `npm run test:container` (containerized)

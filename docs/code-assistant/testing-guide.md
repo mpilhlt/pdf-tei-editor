@@ -47,7 +47,9 @@ import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
 import { navigateAndLogin } from '#e2e-helpers/login-helper.js';
 ```
 
-The code under test is imported with a short relative path (`../../inference-settings.js`).
+The code under test is imported with a short relative path (`../plugin.js` from `tests/`, `../../plugin.js` from `tests/e2e/`).
+
+**Which tests go where.** A test of one frontend plugin goes into `app/src/plugins/<name>/tests/` (unit) or `tests/e2e/` below it (Playwright), with helpers only its specs use in `tests/e2e/helpers/`. A test of plugin `A` together with plugins that `A` depends on belongs to `A`. Tests of modules and core code, and tests that need several plugins without a dependency between them, stay in `tests/` (the latter with `@requiresPlugins`). The boundary check (rule 4 in [plugin-isolation.md](../development/plugin-isolation.md#the-isolation-contract)) fails on a test outside a plugin folder that imports a plugin without `@requiresPlugins`.
 
 **`@requiresPlugins`.** A test that needs plugins it does not belong to lists them in a JSDoc comment (JS) or the module docstring (Python): `@requiresPlugins bookmarks, dashboard`. The runners skip the test, and report it as skipped, when one of the plugins does not exist (`app/src/plugins/<name>.js`, `app/src/plugins/<name>/plugin.js`, `fastapi_app/plugins/<name>/plugin.py` or a plugin in a `--plugin-tests` directory).
 
