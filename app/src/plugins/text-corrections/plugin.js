@@ -33,7 +33,7 @@ import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-sys
 import { notify } from '../../modules/sl-utils.js'
 import { testLog } from '../../modules/test-log.js'
 import { userHasReviewerRole } from '../../modules/acl-utils.js'
-import { summarizePreview } from '../../modules/text-corrections.js'
+import { summarizePreview } from './text-corrections.js'
 
 export { summarizePreview }
 

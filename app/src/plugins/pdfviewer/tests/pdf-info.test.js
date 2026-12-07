@@ -3,13 +3,13 @@
 /**
  * Sections of the "PDF information" dialog of the PDF viewer.
  *
- * @testCovers app/src/modules/pdf-info.js
+ * @testCovers app/src/plugins/pdfviewer/pdf-info.js
  */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { JSDOM } from 'jsdom';
-import { buildPdfInfoSections, renderPdfInfoSections, formatPdfDate } from '../../../app/src/modules/pdf-info.js';
+import { buildPdfInfoSections, renderPdfInfoSections, formatPdfDate } from '../pdf-info.js';
 
 /**
  * @param {Record<string, string>} entries

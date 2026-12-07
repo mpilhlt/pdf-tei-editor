@@ -129,7 +129,7 @@ def _ensure_resp_stmt(xml: str, root: etree._Element, username: str, fullname: s
 def add_person_role(xml: str, username: str, fullname: str, resp: str) -> str | None:
     """
     Gives a person a responsibility in the document: adds a `resp` to the person's `respStmt` in the
-    `titleStmt`, or a new `respStmt` (as `addPersonRole()` in `app/src/modules/document-people.js`).
+    `titleStmt`, or a new `respStmt` (as `addPersonRole()` in `app/src/plugins/document-people/document-people.js`).
 
     Returns:
         The changed text, or None if the person already has the responsibility (case-insensitive)

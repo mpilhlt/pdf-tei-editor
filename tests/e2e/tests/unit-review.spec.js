@@ -13,7 +13,7 @@
  * @testCovers app/src/plugins/unit-review/plugin.js
  * @testCovers app/src/modules/unit-review.js
  * @testCovers app/src/modules/unit-review-popover.js
- * @testCovers app/src/modules/codemirror/unit-review-gutter.js
+ * @testCovers app/src/plugins/unit-review/unit-review-gutter.js
  * @testCovers app/src/plugins/document-actions/plugin.js
  * @testCovers app/src/plugins/xmleditor/plugin.js
  * @testCovers app/src/plugins/unit-comments/plugin.js

@@ -7,7 +7,7 @@
  */
 
 /**
- * @import { FileMetadata } from './api-client-v1.js'
+ * @import { FileMetadata } from '../../modules/api-client-v1.js'
  */
 
 /**

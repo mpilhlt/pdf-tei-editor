@@ -23,7 +23,7 @@
 
 import { Plugin } from '../../modules/plugin-base.js'
 import { JobClient, JobCancelledError, formatJobProgress } from '../../modules/job-client.js'
-import { JobTabChannel, resumeAction } from '../../modules/job-tab-channel.js'
+import { JobTabChannel, resumeAction } from './job-tab-channel.js'
 import { workerTicker } from '../../modules/worker-ticker.js'
 import { notify } from '../../modules/sl-utils.js'
 import { testLog } from '../../modules/test-log.js'

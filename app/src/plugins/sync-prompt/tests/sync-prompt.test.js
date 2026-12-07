@@ -1,5 +1,5 @@
 /**
- * @testCovers app/src/modules/sync-prompt.js
+ * @testCovers app/src/plugins/sync-prompt/sync-prompt.js
  * @testCovers app/src/modules/lint-utils.js
  * @import { Diagnostic } from '@codemirror/lint'
  */
@@ -7,8 +7,8 @@ import { describe, it, after } from 'node:test';
 import assert from 'node:assert';
 import { EditorState } from '@codemirror/state';
 import { setDiagnostics } from '@codemirror/lint';
-import { registerSyncSource, syncSourceNames, syncSourceOptions } from '../../../app/src/modules/lint-utils.js';
-import { newEntries, pagesOf, promptText, syncEntries } from '../../../app/src/modules/sync-prompt.js';
+import { registerSyncSource, syncSourceNames, syncSourceOptions } from '../../../modules/lint-utils.js';
+import { newEntries, pagesOf, promptText, syncEntries } from '../sync-prompt.js';
 
 const DOC = 'hello brave new world';
 

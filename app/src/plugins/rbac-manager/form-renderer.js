@@ -6,10 +6,10 @@
  */
 
 /**
- * @import { EntitySchema, EntityField } from './entity-schemas.js'
+ * @import { EntitySchema, EntityField } from '../../modules/rbac/entity-schemas.js'
  */
 
-import { getEntitySchema } from './entity-schemas.js'
+import { getEntitySchema } from '../../modules/rbac/entity-schemas.js'
 
 /**
  * Render a complete form for an entity

@@ -6,7 +6,7 @@
 
 /**
  * @import { Extension } from '@codemirror/state'
- * @import { MergeViewDocuments } from './xmleditor.js'
+ * @import { MergeViewDocuments } from '../../modules/xmleditor.js'
  */
 
 import { EditorState } from '@codemirror/state'

@@ -3,7 +3,7 @@
 /**
  * Tests for mergeWithPrev / mergeWithNext and XmlAnnotationPopup exported from xml-annotation-popup.js.
  *
- * @testCovers app/src/modules/codemirror/xml-annotation-popup.js
+ * @testCovers app/src/plugins/xml-annotation/xml-annotation-popup.js
  */
 
 import { describe, it } from 'node:test';
@@ -15,7 +15,7 @@ global.document = dom.window.document;
 global.window = dom.window;
 global.Window = dom.window.Window;
 
-const { mergeWithPrev, mergeWithNext, computeOverlayPosition, setPopupAttribute, XmlAnnotationPopup } = await import('../../../app/src/modules/codemirror/xml-annotation-popup.js');
+const { mergeWithPrev, mergeWithNext, computeOverlayPosition, setPopupAttribute, XmlAnnotationPopup } = await import('../xml-annotation-popup.js');
 
 /**
  * Build a parent <p> element whose innerHTML is set to `html`, then return

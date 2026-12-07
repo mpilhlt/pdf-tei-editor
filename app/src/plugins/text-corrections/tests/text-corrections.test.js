@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
 /**
- * @testCovers app/src/modules/text-corrections.js
+ * @testCovers app/src/plugins/text-corrections/text-corrections.js
  */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { summarizePreview } from '../../../app/src/modules/text-corrections.js';
+import { summarizePreview } from '../text-corrections.js';
 
 const correction = { page: 0, line: 3, old: 'teh', new: 'the' };
 const unwritable = { page: 1, line: 2, layer_text: 'a b', tei_text: 'a', reason: 'word count differs' };

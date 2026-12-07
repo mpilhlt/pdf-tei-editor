@@ -17,7 +17,7 @@ import { SlSelect as SlSelectClass, SlOption, SlInput as SlInputClass, SlCheckbo
 import { setLanguageOptions, getSelectedLanguages, matchLanguages } from '../../modules/language-chooser.js'
 import { testLog } from '../../modules/test-log.js'
 import { notify } from '../../modules/sl-utils.js'
-import { describeLlmCorrections } from '../../modules/ocr-llm-corrections.js'
+import { describeLlmCorrections } from './ocr-llm-corrections.js'
 import { JobCancelledError, JobFailedError } from '../../modules/job-client.js'
 import { OcrCancelledError } from '../../modules/ocr-errors.js'
 

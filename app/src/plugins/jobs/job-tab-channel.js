@@ -13,7 +13,7 @@
  *
  * Has no plugin imports. See docs/code-assistant/jobs.md.
  *
- * @import { Job } from './api-client-v1.js'
+ * @import { Job } from '../../modules/api-client-v1.js'
  */
 
 const HOLDER_KEY = 'job-holder'

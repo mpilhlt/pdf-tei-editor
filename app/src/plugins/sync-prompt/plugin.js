@@ -22,7 +22,7 @@
  * @import { SlDialog } from '../../ui.js'
  * @import { ViewUpdate } from '@codemirror/view'
  * @import { syncPromptDialogPart } from './sync-prompt-dialog.types.js'
- * @import { SyncEntry, PromptReason } from '../../modules/sync-prompt.js'
+ * @import { SyncEntry, PromptReason } from './sync-prompt.js'
  * @import { SyncDiagnostic } from '../../modules/lint-utils.js'
  */
 
@@ -32,7 +32,7 @@ import { userHasReviewerRole, userIsAdmin } from '../../modules/acl-utils.js'
 import { getFileDataById } from '../../modules/file-data-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import { replacesDiagnostics, syncSourceNames } from '../../modules/lint-utils.js'
-import { newEntries, pagesOf, promptText, syncEntries } from '../../modules/sync-prompt.js'
+import { newEntries, pagesOf, promptText, syncEntries } from './sync-prompt.js'
 import { testLog } from '../../modules/test-log.js'
 
 await registerTemplate('sync-prompt-dialog', new URL('./sync-prompt-dialog.html', import.meta.url))

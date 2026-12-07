@@ -1,7 +1,7 @@
 /**
  * Unit tests for RBAC form-renderer excludeFromForm support.
  *
- * @testCovers app/src/modules/rbac/form-renderer.js
+ * @testCovers app/src/plugins/rbac-manager/form-renderer.js
  * @testCovers app/src/modules/rbac/entity-schemas.js
  */
 
@@ -18,7 +18,7 @@ global.Window = dom.window.Window
 // Stub customElements.define so module-level define calls don't throw.
 global.customElements = { define: () => {} }
 
-import { getEntitySchema } from '../../../app/src/modules/rbac/entity-schemas.js'
+import { getEntitySchema } from '../../../modules/rbac/entity-schemas.js'
 
 describe('entity-schemas excludeFromForm', () => {
   it('user.groups field has excludeFromForm: true', () => {
@@ -36,7 +36,7 @@ describe('entity-schemas excludeFromForm', () => {
   })
 })
 
-import { renderEntityForm, extractFormData } from '../../../app/src/modules/rbac/form-renderer.js'
+import { renderEntityForm, extractFormData } from '../form-renderer.js'
 
 describe('renderEntityForm excludeFromForm', () => {
   it('does not render a checkbox-group for user.groups', () => {

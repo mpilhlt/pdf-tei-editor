@@ -7,7 +7,7 @@
  * {@link reviewMessageRenderer} returns the `renderMessage` function the drawer uses instead.
  */
 
-import { messageNodes } from './message-format.js'
+import { messageNodes } from '../../modules/message-format.js'
 
 /**
  * One review shown in a review diagnostic

@@ -5,11 +5,11 @@
  * Uses the popover mechanics of the unit review (one popover at a time, closed by Escape or a
  * click outside).
  *
- * @import { MentionCandidate } from './mention-autocomplete.js'
+ * @import { MentionCandidate } from '../../modules/mention-autocomplete.js'
  */
 
-import { show, el, ensureStyle, formatWhen } from './unit-review-popover.js';
-import { attachMentionAutocomplete, renderWithMentions } from './mention-autocomplete.js';
+import { show, el, ensureStyle, formatWhen } from '../../modules/unit-review-popover.js';
+import { attachMentionAutocomplete, renderWithMentions } from '../../modules/mention-autocomplete.js';
 
 /**
  * One comment as shown in the popover

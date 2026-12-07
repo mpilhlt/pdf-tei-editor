@@ -10,7 +10,7 @@
  * caller can open the document-rules resource editor for it.
  *
  * The editorialDecl/interpretation walk mirrors
- * app/src/modules/codemirror/xml-annotation-decorations.js's syntax-tree-
+ * app/src/plugins/xml-annotation/xml-annotation-decorations.js's syntax-tree-
  * walk shape (Element/OpenTag/SelfClosingTag/TagName/Attribute/
  * AttributeName/AttributeValue node names, and the
  * firstChild.firstChild?.nextSibling TagName lookup), narrowed to <ref>'s

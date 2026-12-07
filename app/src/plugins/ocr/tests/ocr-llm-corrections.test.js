@@ -2,12 +2,12 @@
 
 /**
  * Unit tests for the description of LLM corrections in the OCR result.
- * @testCovers app/src/modules/ocr-llm-corrections.js
+ * @testCovers app/src/plugins/ocr/ocr-llm-corrections.js
  */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { describeLlmCorrections } from '../../../app/src/modules/ocr-llm-corrections.js';
+import { describeLlmCorrections } from '../ocr-llm-corrections.js';
 
 /**
  * @param {number} count

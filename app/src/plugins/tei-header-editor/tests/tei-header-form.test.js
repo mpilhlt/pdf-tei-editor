@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
 /**
- * @testCovers app/src/modules/tei-header-form.js
+ * @testCovers app/src/plugins/tei-header-editor/tei-header-form.js
  */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { JSDOM } from 'jsdom';
-import { FIELD_DEFS, readFieldValues, applyFieldValues } from '../../../app/src/modules/tei-header-form.js';
+import { FIELD_DEFS, readFieldValues, applyFieldValues } from '../tei-header-form.js';
 
 const NS = 'http://www.tei-c.org/ns/1.0';
 

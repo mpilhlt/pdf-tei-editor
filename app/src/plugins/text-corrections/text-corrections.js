@@ -1,7 +1,7 @@
 /**
  * Helpers for the "Write text corrections to PDF" action.
  *
- * @import { TextCorrectionsPreview } from './api-client-v1.js'
+ * @import { TextCorrectionsPreview } from '../../modules/api-client-v1.js'
  */
 
 /**

@@ -3,7 +3,7 @@
 /**
  * Tests for xml-annotation-decorations.js — label resolution and StateField factory.
  *
- * @testCovers app/src/modules/codemirror/xml-annotation-decorations.js
+ * @testCovers app/src/plugins/xml-annotation/xml-annotation-decorations.js
  */
 
 import { describe, it } from 'node:test';
@@ -32,7 +32,7 @@ if (!global.document.getSelection) global.document.getSelection = global.window.
 if (!global.Range) global.Range = dom.window.Range;
 if (!global.StaticRange) global.StaticRange = dom.window.StaticRange;
 
-const { resolveLabel, createAnnotationField } = await import('../../../app/src/modules/codemirror/xml-annotation-decorations.js');
+const { resolveLabel, createAnnotationField } = await import('../xml-annotation-decorations.js');
 const { EditorState } = await import('@codemirror/state');
 const { EditorView } = await import('@codemirror/view');
 const { xml } = await import('@codemirror/lang-xml');

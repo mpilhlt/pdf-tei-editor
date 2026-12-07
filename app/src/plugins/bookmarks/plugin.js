@@ -21,7 +21,7 @@
  * @import { EditorView, BlockInfo, ViewUpdate } from '@codemirror/view'
  * @import { ChangeSet } from '@codemirror/state'
  * @import { AnchoredElement } from '../../modules/node-anchor.js'
- * @import { BookmarkLineMark } from '../../modules/codemirror/bookmark-gutter.js'
+ * @import { BookmarkLineMark } from './bookmark-gutter.js'
  */
 
 import { Plugin } from '../../modules/plugin-base.js'
@@ -35,7 +35,7 @@ import { relativeTime } from '../../modules/relative-time.js'
 import { elementAt, elementPath, resolveAnchor, FingerprintCache } from '../../modules/node-anchor.js'
 import { elementName } from '../../modules/unit-review.js'
 import { openCommentPrompt } from '../../modules/unit-review-popover.js'
-import { bookmarkGutter, buildBookmarkMarkers, setBookmarkMarkersEffect } from '../../modules/codemirror/bookmark-gutter.js'
+import { bookmarkGutter, buildBookmarkMarkers, setBookmarkMarkersEffect } from './bookmark-gutter.js'
 
 await registerTemplate('bookmarks-dialog', new URL('./bookmarks-dialog.html', import.meta.url))
 await registerTemplate('bookmarks-menu-item', new URL('./bookmarks-menu-item.html', import.meta.url))

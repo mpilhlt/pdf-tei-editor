@@ -3,11 +3,11 @@
 /**
  * Unit tests for the people of a document: reading the respStmt persons with their revision and
  * comment counts, the responsibilities a user can be given, and adding a person.
- * @testCovers app/src/modules/document-people.js
+ * @testCovers app/src/plugins/document-people/document-people.js
  */
 
 /**
- * @import { PersonRole } from '../../../app/src/modules/document-people.js'
+ * @import { PersonRole } from '../document-people.js'
  */
 
 import { describe, it } from 'node:test';
@@ -15,7 +15,7 @@ import assert from 'node:assert';
 import { JSDOM } from 'jsdom';
 import {
   readPeople, rolesForUser, canAddPeople, addPersonRole, PERSON_ROLES
-} from '../../../app/src/modules/document-people.js';
+} from '../document-people.js';
 
 const DOC = `<TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>

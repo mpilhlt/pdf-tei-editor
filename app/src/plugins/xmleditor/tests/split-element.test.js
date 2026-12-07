@@ -3,7 +3,7 @@
 /**
  * Tests for splitting the XML element that contains a position into two elements.
  *
- * @testCovers app/src/modules/codemirror/split-element.js
+ * @testCovers app/src/plugins/xmleditor/split-element.js
  */
 
 import { describe, it } from 'node:test';
@@ -11,7 +11,7 @@ import assert from 'node:assert';
 import { EditorState } from '@codemirror/state';
 import { ensureSyntaxTree } from '@codemirror/language';
 import { xml } from '@codemirror/lang-xml';
-import { findSplitTarget, splitElementAt } from '../../../app/src/modules/codemirror/split-element.js';
+import { findSplitTarget, splitElementAt } from '../split-element.js';
 
 /**
  * Creates a parsed state from a document in which `|` marks the position.

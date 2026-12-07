@@ -12,7 +12,7 @@
  *
  * No dependency on the template system or navigable-element infrastructure.
  *
- * @import { XMLEditor } from '../xmleditor.js'
+ * @import { XMLEditor } from './plugin.js'
  */
 
 import { undo, redo, selectAll, undoDepth, redoDepth } from '@codemirror/commands'

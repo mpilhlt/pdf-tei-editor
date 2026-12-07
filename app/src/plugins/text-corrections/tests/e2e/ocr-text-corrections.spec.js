@@ -6,7 +6,7 @@
  * cancel button of the job's progress widget cancels the job, which makes the write fail as cancelled.
  *
  * @testCovers app/src/plugins/text-corrections/plugin.js
- * @testCovers app/src/modules/text-corrections.js
+ * @testCovers app/src/plugins/text-corrections/text-corrections.js
  * @testCovers fastapi_app/routers/ocr.py
  */
 

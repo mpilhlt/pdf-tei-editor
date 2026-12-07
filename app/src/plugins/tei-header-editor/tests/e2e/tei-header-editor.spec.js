@@ -7,7 +7,7 @@
  * annotator-only users - see acl-utils.js's userIsAnnotatorOnly()).
  *
  * The dialog renders a fixed list of plain fields (see FIELD_DEFS in
- * app/src/modules/tei-header-form.js) rather than a schema-derived
+ * app/src/plugins/tei-header-editor/tei-header-form.js) rather than a schema-derived
  * recursive tree - see docs/superpowers/specs/2026-10-07-teiheader-editor-plugin-design.md's
  * "Revision 2" for why. This test also asserts the save is diff-based:
  * editing one field (publisher) must leave an untouched nested structure
@@ -18,7 +18,7 @@
  * richest untouched structure actually available to snapshot.)
  *
  * @testCovers app/src/plugins/tei-header-editor/plugin.js
- * @testCovers app/src/modules/tei-header-form.js
+ * @testCovers app/src/plugins/tei-header-editor/tei-header-form.js
  * @testCovers app/src/modules/acl-utils.js
  */
 

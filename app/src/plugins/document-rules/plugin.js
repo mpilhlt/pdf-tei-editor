@@ -56,7 +56,7 @@ import { GFM } from '@lezer/markdown'
 import { history, historyKeymap, defaultKeymap } from '@codemirror/commands'
 import { getTheme } from '../../modules/codemirror/editor-themes.js'
 import { dialogSearch } from '../../modules/codemirror/dialog-search.js'
-import { createOverrideRefField, createOverrideRefClickHandler, refDecorationTheme } from '../../modules/document-rules-decorations.js'
+import { createOverrideRefField, createOverrideRefClickHandler, refDecorationTheme } from './document-rules-decorations.js'
 
 // Register templates at module level
 await registerTemplate('document-rules-menu-item', new URL('./document-rules-menu-item.html', import.meta.url))

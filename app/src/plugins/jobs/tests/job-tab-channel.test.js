@@ -3,12 +3,12 @@
 /**
  * Tests for the coordination of tabs that drive client jobs
  *
- * @testCovers app/src/modules/job-tab-channel.js
+ * @testCovers app/src/plugins/jobs/job-tab-channel.js
  */
 
 import { test, describe } from 'node:test'
 import assert from 'node:assert'
-import { JobTabChannel, resumeAction } from '../../../app/src/modules/job-tab-channel.js'
+import { JobTabChannel, resumeAction } from '../job-tab-channel.js'
 
 /** Connects fake BroadcastChannel ports: a message reaches every other port, asynchronously */
 class FakeHub {

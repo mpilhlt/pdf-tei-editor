@@ -2,7 +2,7 @@
 
 /**
  * Unit tests for the rendering of unit review diagnostics in the diagnostics drawer.
- * @testCovers app/src/modules/review-message.js
+ * @testCovers app/src/plugins/unit-review/review-message.js
  */
 
 import { describe, it } from 'node:test';
@@ -11,7 +11,7 @@ import { JSDOM } from 'jsdom';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
 global.document = dom.window.document;
-const { reviewMessageElement, reviewMessageRenderer, NO_COMMENT } = await import('../../../app/src/modules/review-message.js');
+const { reviewMessageElement, reviewMessageRenderer, NO_COMMENT } = await import('../review-message.js');
 
 describe('reviewMessageElement', () => {
   it('shows each comment with the reviewer id, without a state label', () => {

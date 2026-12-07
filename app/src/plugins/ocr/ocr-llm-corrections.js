@@ -1,7 +1,7 @@
 /**
  * Text for the corrections an LLM made to the text layer during an OCR run.
  *
- * @import { OcrLlmCorrection } from './api-client-v1.js'
+ * @import { OcrLlmCorrection } from '../../modules/api-client-v1.js'
  */
 
 /** Maximum number of corrections listed in the OCR result */

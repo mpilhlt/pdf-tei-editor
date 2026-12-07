@@ -5,7 +5,7 @@
  * both documents, follows edits in the editor and closes when the merge view is hidden.
  *
  * @testCovers app/src/plugins/merge-view/plugin.js
- * @testCovers app/src/modules/side-by-side-diff-window.js
+ * @testCovers app/src/plugins/merge-view/side-by-side-diff-window.js
  * @testCovers app/src/modules/xmleditor.js
  * @testCovers app/src/plugins/merge-view/merge-view-toolbar.html
  * @testCovers app/src/plugins/merge-view/merge-view-selector.html

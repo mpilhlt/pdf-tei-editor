@@ -32,7 +32,7 @@ import { XMLEditor } from '../../modules/xmleditor.js'
 import { UrlHash } from '../../modules/browser-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import { filterFileData, getSelectedFileVersions, appendVersionOptions } from '../../modules/version-options.js'
-import { SideBySideDiffWindow } from '../../modules/side-by-side-diff-window.js'
+import { SideBySideDiffWindow } from './side-by-side-diff-window.js'
 
 await registerTemplate('merge-view-toolbar', new URL('./merge-view-toolbar.html', import.meta.url))
 await registerTemplate('merge-view-selector', new URL('./merge-view-selector.html', import.meta.url))

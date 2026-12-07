@@ -6,12 +6,12 @@
  *
  * This module has no dependency on the application, so it can be unit-tested in node.
  *
- * @import { UserData } from './user-data.js'
+ * @import { UserData } from '../../modules/user-data.js'
  */
 
-import { userHasRole } from './acl-utils.js'
-import { addRespStmt, getRespStmtById } from './tei-utils.js'
-import { readComments, LIST_TYPE as COMMENT_LIST_TYPE } from './unit-comments.js'
+import { userHasRole } from '../../modules/acl-utils.js'
+import { addRespStmt, getRespStmtById } from '../../modules/tei-utils.js'
+import { readComments, LIST_TYPE as COMMENT_LIST_TYPE } from '../../modules/unit-comments.js'
 
 const TEI_NS = 'http://www.tei-c.org/ns/1.0'
 const XML_NS = 'http://www.w3.org/XML/1998/namespace'

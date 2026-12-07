@@ -27,7 +27,7 @@
  * @import { Diagnostic } from '@codemirror/lint'
  * @import { FixableDiagnostic, DrawerAction } from '../../modules/lint-utils.js'
  * @import { Unit, UnitScan, ReviewData, CombinedUnit, ReviewSummary, MarkState, Mark, Reviewer } from '../../modules/unit-review.js'
- * @import { LineMark, LineMarkState, BubbleKind } from '../../modules/codemirror/unit-review-gutter.js'
+ * @import { LineMark, LineMarkState, BubbleKind } from './unit-review-gutter.js'
  * @import { PopoverReview } from '../../modules/unit-review-popover.js'
  * @import { MentionCandidate } from '../../modules/mention-autocomplete.js'
  * @import { ZoneLabel } from '../../modules/zone-lines.js'
@@ -48,12 +48,12 @@ import {
   LIST_TYPE, DEFAULT_UNIT_PATH, PAGES_UNIT_PATH, findUnits, readReviewData, serializeReviewData, combineReviews,
   setMark, reconcileReviewData, emptyReviewData, renumberMarks, baseFingerprint, findUnitElements
 } from '../../modules/unit-review.js'
-import { unitReviewGutter, buildUnitReviewMarkers, setUnitReviewMarkersEffect } from '../../modules/codemirror/unit-review-gutter.js'
+import { unitReviewGutter, buildUnitReviewMarkers, setUnitReviewMarkersEffect } from './unit-review-gutter.js'
 import { openReviewPopover, openCommentPrompt, closePopover, formatWhen } from '../../modules/unit-review-popover.js'
 import { mentionCandidates } from '../../modules/mention-autocomplete.js'
 import { getFileDataById } from '../../modules/file-data-utils.js'
 import { isRemoteUpdate } from '../../modules/xmleditor.js'
-import { reviewMessageRenderer } from '../../modules/review-message.js'
+import { reviewMessageRenderer } from './review-message.js'
 
 /** Diagnostic source tag of this plugin's diagnostics */
 const SOURCE = 'unit-review'

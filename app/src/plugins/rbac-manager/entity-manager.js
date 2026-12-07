@@ -6,11 +6,11 @@
  */
 
 /**
- * @import { EntitySchema } from './entity-schemas.js'
- * @import { ApiClientV1, RenameResponse } from '../api-client-v1.js'
+ * @import { EntitySchema } from '../../modules/rbac/entity-schemas.js'
+ * @import { ApiClientV1, RenameResponse } from '../../modules/api-client-v1.js'
  */
 
-import { getEntitySchema, validateEntity } from './entity-schemas.js'
+import { getEntitySchema, validateEntity } from '../../modules/rbac/entity-schemas.js'
 
 /**
  * Entity manager class for handling CRUD operations

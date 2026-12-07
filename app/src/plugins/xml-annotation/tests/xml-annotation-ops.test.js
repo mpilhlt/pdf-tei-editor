@@ -5,13 +5,13 @@
  * plugin. Regression coverage for issue #443 (tagging a partially-tagged
  * selection must not produce overlapping XML).
  *
- * @testCovers app/src/modules/codemirror/xml-annotation-ops.js
+ * @testCovers app/src/plugins/xml-annotation/xml-annotation-ops.js
  */
 
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-const { relocatePartialAnnotationTags } = await import('../../../app/src/modules/codemirror/xml-annotation-ops.js')
+const { relocatePartialAnnotationTags } = await import('../xml-annotation-ops.js')
 const { EditorState } = await import('@codemirror/state')
 const { xml } = await import('@codemirror/lang-xml')
 

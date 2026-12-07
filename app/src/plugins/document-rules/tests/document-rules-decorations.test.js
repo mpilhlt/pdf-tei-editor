@@ -2,14 +2,14 @@
 
 /**
  * Unit tests for the document-rules ref-decoration CodeMirror extension.
- * @testCovers app/src/modules/document-rules-decorations.js
+ * @testCovers app/src/plugins/document-rules/document-rules-decorations.js
  */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { EditorState } from '@codemirror/state';
 import { xml } from '@codemirror/lang-xml';
-import { buildRefDecorations, createOverrideRefField, createOverrideRefClickHandler } from '../../../app/src/modules/document-rules-decorations.js';
+import { buildRefDecorations, createOverrideRefField, createOverrideRefClickHandler } from '../document-rules-decorations.js';
 
 // Real documents in this codebase write <ref target="..."/> as a
 // self-closing element (SelfClosingTag in the lezer XML grammar), not as
@@ -66,7 +66,7 @@ describe('buildRefDecorations', () => {
     // header (e.g. appInfo/application citing the extractor tool) - those
     // are unrelated to document rules and must not be decorated/clickable
     // (fixed in a follow-up after the plan's original draft; see
-    // app/src/modules/document-rules-decorations.js's module doc-comment).
+    // app/src/plugins/document-rules/document-rules-decorations.js's module doc-comment).
     const doc = `<TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
     <encodingDesc><appInfo><application><ref target="https://example.com/tool.md"/></application></appInfo></encodingDesc>

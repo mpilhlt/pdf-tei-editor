@@ -14,7 +14,7 @@
 
 import { StateField, StateEffect, RangeSet, RangeSetBuilder } from '@codemirror/state';
 import { EditorView as View, GutterMarker } from '@codemirror/view';
-import { lineMarkerSource } from './line-marker-gutter.js';
+import { lineMarkerSource } from '../../modules/codemirror/line-marker-gutter.js';
 
 /**
  * @typedef {object} BookmarkLineMark

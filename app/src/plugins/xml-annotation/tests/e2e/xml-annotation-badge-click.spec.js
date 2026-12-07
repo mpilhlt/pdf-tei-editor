@@ -4,7 +4,7 @@
  * A click on the badge of an element that is not the selected one opens its popup without
  * selecting the element: the cursor, the `xpath` state and the scroll position stay as they are.
  *
- * @testCovers app/src/modules/codemirror/xml-annotation-decorations.js
+ * @testCovers app/src/plugins/xml-annotation/xml-annotation-decorations.js
  * @testCovers app/src/plugins/xml-annotation/plugin.js
  */
 

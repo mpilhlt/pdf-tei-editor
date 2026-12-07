@@ -3,10 +3,10 @@
  * `registerSyncSource()` in lint-utils.js) are new, and the text of the prompt.
  *
  * @import { EditorState } from '@codemirror/state'
- * @import { SyncDiagnostic } from './lint-utils.js'
+ * @import { SyncDiagnostic } from '../../modules/lint-utils.js'
  */
 
-import { collectDiagnostics, diagnosticKey, syncSourceOptions } from './lint-utils.js'
+import { collectDiagnostics, diagnosticKey, syncSourceOptions } from '../../modules/lint-utils.js'
 
 /**
  * A diagnostic of a sync source that can be synchronized, with its key

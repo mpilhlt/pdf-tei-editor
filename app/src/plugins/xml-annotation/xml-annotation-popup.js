@@ -4,7 +4,7 @@
  * Triggered by the `ann-badge-click` custom event bubbled from badge widgets.
  * Shows the annotation tag's editable attributes and a "Remove annotation" link.
  *
- * @import { XMLEditor } from '../xmleditor.js'
+ * @import { XMLEditor } from '../xmleditor/plugin.js'
  */
 
 /**

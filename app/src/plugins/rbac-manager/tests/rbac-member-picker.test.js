@@ -1,7 +1,7 @@
 /**
  * Unit tests for the createMemberPicker widget factory.
  *
- * @testCovers app/src/modules/rbac/member-picker.js
+ * @testCovers app/src/plugins/rbac-manager/member-picker.js
  */
 
 import { describe, it, beforeEach } from 'node:test'
@@ -27,7 +27,7 @@ dom.window.customElements.define('filtered-combobox', class extends dom.window.H
   clear() { this._value = null }
 })
 
-import { createMemberPicker } from '../../../app/src/modules/rbac/member-picker.js'
+import { createMemberPicker } from '../member-picker.js'
 
 const COLUMNS = [
   { key: 'username', label: 'Username', monospace: true },
