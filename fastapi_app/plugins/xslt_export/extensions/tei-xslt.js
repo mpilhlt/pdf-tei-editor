@@ -44,7 +44,10 @@ export default class TeiXsltExtension extends FrontendExtensionPlugin {
     ];
   }
 
-  async start() {
+  /**
+   * Startup phase `authenticated`: loads the stylesheets and registers them with the XSL viewer.
+   */
+  async authenticated() {
     const TEI_NAMESPACE = 'http://www.tei-c.org/ns/1.0';
     // The stylesheets render the bibliographic references, so they are only offered for
     // documents that contain biblStruct elements, whatever their variant

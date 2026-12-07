@@ -74,6 +74,31 @@ class TeiValidationPlugin extends Plugin {
     }
   }
 
+  /**
+   * Startup phase `start`: validation is off until the documents restored at startup are loaded.
+   */
+  start() {
+    this.configure({ mode: 'off' });
+  }
+
+  /**
+   * Startup phase `documentsLoaded`: validates the restored document and measures how long it
+   * takes. If it took longer than 3 seconds (slow server), validation is turned off, otherwise it
+   * runs automatically. Not done when the startup shows a merge view (`state.diff` differs from
+   * `state.xml`). Not awaited, so it does not delay the `ready` phase.
+   */
+  documentsLoaded() {
+    const state = this.state;
+    if (state?.diff && state.diff !== state.xml) return;
+    const startTime = Date.now();
+    this.#logger.info('Validating XML...');
+    this.validate().then(() => {
+      const seconds = Math.round((Date.now() - startTime) / 1000);
+      this.#logger.info(`Validation took ${seconds} seconds${seconds > 3 ? ', disabling it.' : '.'}`);
+      this.configure({ mode: seconds > 3 ? 'off' : 'auto' });
+    }).catch(error => this.#logger.warn('Validation at startup failed: ' + String(error)));
+  }
+
   static extensionPoints = [ep.validation.validate, ep.validation.configure, ep.validation.inProgress];
 
   /**

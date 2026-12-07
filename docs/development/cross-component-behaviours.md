@@ -20,6 +20,10 @@ Use an extension point for something that happens without leaving a value behind
 
 If a plugin has an event that a behaviour needs and no extension point for it yet, add one: invoke it from the plugin, document it in `app/src/extension-points.js` with its caller, handlers and signature. The source plugin does not learn which plugins react to it.
 
+### Startup behaviours: a lifecycle phase is the trigger
+
+A behaviour that runs once when the application starts uses a startup phase as its trigger (`authenticated` or `documentsLoaded`, see `app/src/extension-points.js` and [Plugin System](plugin-system-frontend.md#startup-lifecycle)). It implements the phase as a method of its plugin and reads its conditions from the state like any other behaviour. It must not detect the startup from a state change such as "the first change of `xml`": that trigger fires again on later loads.
+
 ### Conditions: publish what others depend on
 
 A behaviour decides only on what is in the application state. It never asks another plugin for its settings via `getDependency()`, and never reads widgets via the `ui` object.
@@ -118,3 +122,7 @@ No plugin gains a dependency: `EditorSyncPlugin` already depends on the core plu
 | XML editor selection changed, e.g. stepping through a `<pb/>` navigation with ‹ › or the arrow keys | "Locate in PDF" on, selected node is a `<pb/>` | PDF shows the page of the `<pb/>` (by its `n` or position, verified by the text that follows it) | `EditorSyncPlugin` |
 | `pdfViewer.pageChanged`, user-initiated | "Locate in PDF" on, `xpath` selects the `<pb/>` of the page | `xpath` set to that `<pb/>` | `EditorSyncPlugin` |
 | `pdfViewer.pageChanged`, user-initiated | "Locate in PDF" on, otherwise | XML editor scrolled to the `<pb/>` of the page | `EditorSyncPlugin` |
+| Startup phase `authenticated` | `state.pdf` or `state.xml` set (session or URL hash) | Documents loaded, with the node of `state.xpath` or the `xpath` URL hash parameter selected | `ServicesPlugin` |
+| Startup phase `documentsLoaded` | `state.diff` set and different from `state.xml` | Merge view shown | `MergeViewPlugin` |
+| Startup phase `start`, then `documentsLoaded` | No merge view at startup (`state.diff` unset or equal to `state.xml`) | Validation off during the load; then the document is validated, and validation stays off if that took longer than 3 seconds | `TeiValidationPlugin` |
+| Startup phase `documentsLoaded` | No merge view at startup | Files synchronized in the background (`ep.sync.syncFiles`), file list refreshed if the sync changed files | `FiledataPlugin` |

@@ -1287,7 +1287,7 @@ See [Frontend Extensions](../development/frontend-extensions.md) for detailed do
 Quick reference:
 
 - Register extensions via `FrontendExtensionRegistry.register_extension(path, plugin_id)`
-- Extensions integrate with PluginManager lifecycle (`install`, `start`, `onStateUpdate`)
+- Extensions integrate with PluginManager lifecycle (`install`, the startup phases `start`, `authenticated`, `documentsLoaded`, `ready`, and `onStateUpdate`); `start()` runs before the login
 - Use sandbox for controlled API access (`ui`, `dialog`, `notify`, `invoke`, etc.)
 - Ship HTML templates and stylesheets in `templates/` next to `extensions/`; they are inlined into the extension bundle and used with `this.createSingleFromTemplate(name, ...)`. Top-level element names start with the plugin id in camelCase. See [HTML Templates and Stylesheets](../development/frontend-extensions.md#html-templates-and-stylesheets) and the reference implementation `tests/fixtures/plugins/reference_plugin`
 - Test fixture plugins can set `"hidden": True` in their metadata to be left out of the plugin manager list

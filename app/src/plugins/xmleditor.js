@@ -652,6 +652,14 @@ class XmlEditorPlugin extends Plugin {
   }
 
   /**
+   * Startup phase `documentsLoaded`: turns on line wrapping once the documents restored at
+   * startup are loaded (behaviour kept from the former start plugin).
+   */
+  documentsLoaded() {
+    this.#xmlEditor.setLineWrapping(true);
+  }
+
+  /**
    * Runs after all plugins are installed to configure xmleditor event handlers
    */
   async start() {

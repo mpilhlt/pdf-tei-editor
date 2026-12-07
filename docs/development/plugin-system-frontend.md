@@ -129,8 +129,19 @@ class MyPlugin extends Plugin {
   }
 
   async start() {
-    // Called when app starts
-    // Begin plugin operations
+    // Startup phase 1: own UI setup, before the login
+  }
+
+  async authenticated() {
+    // Startup phase 2: state.user is set, load data that needs a login
+  }
+
+  async documentsLoaded({ restored }) {
+    // Startup phase 3: the documents restored at startup are loaded
+  }
+
+  async ready() {
+    // Startup phase 4: deferred, non-critical work
   }
 
   async shutdown() {
@@ -139,6 +150,20 @@ class MyPlugin extends Plugin {
   }
 }
 ```
+
+#### Startup lifecycle
+
+`Application.start()` runs the startup in phases. Each phase is an extension point invoked on all plugins sequentially in dependency order. A handler that throws is logged and skipped; the phase goes on with the next plugin.
+
+| Phase | Runs after | Guarantees to handlers | Typical handlers |
+| --- | --- | --- | --- |
+| `start` | `install` | DOM and templates ready, no server data that needs a login | own UI setup, collecting contributions |
+| login gate | `start` | none | `authentication.loginGate`: shows the login dialog if needed; its failure aborts the startup |
+| `authenticated` | the login gate | `state.user` set | `config` loads, `filedata` loads the file list, `services` restores the documents |
+| `documentsLoaded`, with `{ restored }` | `authenticated` | restored documents are loaded | merge view, validation timing, background sync, heartbeat |
+| `ready` | `documentsLoaded` | startup complete | deferred, non-critical work; afterwards the core calls `setAppReady()` |
+
+No plugin needs to run last. A step that needs another plugin's step goes into a later phase, or its plugin declares a dependency on the other plugin. Startup steps that connect plugins are [cross-component behaviours](cross-component-behaviours.md) with a phase as their trigger. Frontend extensions take part in the phases like other plugins.
 
 #### State Management in Plugin Classes
 
@@ -364,8 +389,7 @@ Endpoints are extension points where plugins can provide functionality. Defined 
 ### Standard Lifecycle Endpoints
 
 - `install` - Plugin initialization, receives initial state
-- `start` - Application startup after all plugins installed
-- `ready` - Deferred initialization after page load
+- `start`, `authenticated`, `documentsLoaded`, `ready` - The [startup lifecycle](#startup-lifecycle) phases
 - `shutdown` - Cleanup on application exit
 
 ### State Management Endpoints
@@ -456,8 +480,7 @@ To add a new class-based plugin:
 2. **Dependency resolution** - Topological sort determines load order
 3. **Instantiation** - Plugin classes instantiated via `createInstance()`
 4. **Installation** - `install` endpoint invoked sequentially in dependency order
-5. **Startup** - `start` endpoint invoked after all installations complete
-6. **Ready** - `ready` endpoint invoked after initial page load
+5. **Startup** - the [startup lifecycle](#startup-lifecycle) phases `start`, login gate, `authenticated`, `documentsLoaded` and `ready`
 
 ### Dependency Order Example
 

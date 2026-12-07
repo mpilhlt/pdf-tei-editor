@@ -47,7 +47,15 @@ class AuthenticationPlugin extends Plugin {
     this.activityTracker = null;
   }
 
-  static extensionPoints = [ep.rbac.userRenamed, ep.rbac.userRelabeled];
+  static extensionPoints = [ep.rbac.userRenamed, ep.rbac.userRelabeled, ep.authentication.loginGate];
+
+  /**
+   * Extension point handler for `ep.authentication.loginGate`.
+   * Awaited by `Application.start()` between the `start` and `authenticated` phases.
+   * Delegates to {@link AuthenticationPlugin#ensureAuthenticated}.
+   * @returns {Promise<UserData>}
+   */
+  [ep.authentication.loginGate]() { return this.ensureAuthenticated() }
 
   /**
    * Extension point handler for `ep.rbac.userRenamed`.
