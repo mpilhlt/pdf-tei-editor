@@ -12,7 +12,7 @@
  * drawer lists them without fixes and actions (#1016).
  *
  * @testCovers app/src/plugins/sync-prompt/plugin.js
- * @testCovers app/src/modules/sync-prompt.js
+ * @testCovers app/src/plugins/sync-prompt/sync-prompt.js
  * @testCovers app/src/plugins/diagnostics-drawer/plugin.js
  * @testCovers app/src/plugins/sync-prompt/sync-prompt-dialog.html
  */

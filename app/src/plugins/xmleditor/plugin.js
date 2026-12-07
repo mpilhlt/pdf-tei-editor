@@ -32,8 +32,8 @@ import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
 import Plugin from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { sortContributions, warnDeprecatedField } from '../../modules/contributions.js'
-import XmlEditorDraftStore from '../../modules/xml-editor-draft-store.js'
-import { XmlEditorContextMenu } from '../../modules/codemirror/xml-editor-context-menu.js'
+import XmlEditorDraftStore from './xml-editor-draft-store.js'
+import { XmlEditorContextMenu } from './xml-editor-context-menu.js'
 
 /**
  * Adaptive draft save throttle (ms): well-formed typing is flushed less often, malformed

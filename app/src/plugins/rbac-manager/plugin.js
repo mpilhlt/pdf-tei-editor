@@ -16,12 +16,12 @@
 import { Plugin } from '../../modules/plugin-base.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { getEntitySchema, getEntityTypes } from '../../modules/rbac/entity-schemas.js'
-import { renderEntityForm, extractFormData, displayFormErrors, clearFormErrors } from '../../modules/rbac/form-renderer.js'
-import { createEntityManagers } from '../../modules/rbac/entity-manager.js'
+import { renderEntityForm, extractFormData, displayFormErrors, clearFormErrors } from './form-renderer.js'
+import { createEntityManagers } from './entity-manager.js'
 import { userIsAdmin } from '../../modules/acl-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import { createValueEditor, validateConfigOverride, CONFIG_METADATA_KEY_RE } from '../../modules/config-value-editor.js'
-import { createMemberPicker } from '../../modules/rbac/member-picker.js'
+import { createMemberPicker } from './member-picker.js'
 import '../../modules/filtered-combobox.js'
 import ep from '../../extension-points.js'
 
@@ -82,7 +82,7 @@ class RbacManagerPlugin extends Plugin {
   /** @type {HTMLElement | null} */
   #menuItem = null
 
-  /** @type {Record<string, import('../../modules/rbac/entity-manager.js').EntityManager>} */
+  /** @type {Record<string, import('./entity-manager.js').EntityManager>} */
   #entityManagers = {}
 
   /** @type {string} */

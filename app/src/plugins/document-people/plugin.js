@@ -4,7 +4,7 @@
  * Adds a "People" button next to "Edit header metadata" in the XML editor toolbar. It opens a
  * dialog listing the persons of `/TEI/teiHeader/fileDesc/titleStmt/respStmt` with their
  * responsibilities and the number of revisions and comments they own in the document (see
- * modules/document-people.js). Reviewers and admins can add users from the user database with a
+ * document-people.js). Reviewers and admins can add users from the user database with a
  * responsibility (annotator, reviewer, commenter) that matches the user's roles. Each person who is
  * a user can be sent a short message, which appears in the recipient's messages and is not stored
  * in the document (`POST /api/v1/messages/direct`). In documents they can view but not edit,
@@ -19,7 +19,7 @@
  * @import { StatusButton } from '../../modules/panels/widgets/status-button.js'
  * @import { SlDialog, SlSelect, SlInput } from '../../ui.js'
  * @import { User } from '../../modules/api-client-v1.js'
- * @import { DocumentPerson, PersonRole } from '../../modules/document-people.js'
+ * @import { DocumentPerson, PersonRole } from './document-people.js'
  * @import { documentPeopleDialogPart } from './document-people-dialog.types.js'
  */
 
@@ -30,7 +30,7 @@ import { insertByOrder } from '../../modules/contributions.js'
 import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import { testLog } from '../../modules/test-log.js'
-import { readPeople, rolesForUser, canAddPeople, addPersonRole, PERSON_ROLES } from '../../modules/document-people.js'
+import { readPeople, rolesForUser, canAddPeople, addPersonRole, PERSON_ROLES } from './document-people.js'
 import { standOffContributions } from '../../modules/acl-utils.js'
 import ui from '../../ui.js'
 

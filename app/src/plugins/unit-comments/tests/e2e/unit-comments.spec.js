@@ -10,8 +10,8 @@
  * @testCovers app/src/modules/unit-comments.js
  * @testCovers app/src/modules/node-anchor.js
  * @testCovers app/src/modules/standoff-list.js
- * @testCovers app/src/modules/unit-comment-popover.js
- * @testCovers app/src/modules/codemirror/unit-comment-gutter.js
+ * @testCovers app/src/plugins/unit-comments/unit-comment-popover.js
+ * @testCovers app/src/plugins/unit-comments/unit-comment-gutter.js
  * @testCovers app/src/plugins/document-actions/plugin.js
  * @testCovers app/src/plugins/document-actions/save-document-dialog.html
  */

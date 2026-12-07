@@ -24,7 +24,7 @@
  * @import { DrawerAction } from '../../modules/lint-utils.js'
  * @import { UnitComment, CommentThread, ThreadStatus } from '../../modules/unit-comments.js'
  * @import { AnchoredElement } from '../../modules/node-anchor.js'
- * @import { CommentLineMark } from '../../modules/codemirror/unit-comment-gutter.js'
+ * @import { CommentLineMark } from './unit-comment-gutter.js'
  * @import { MentionCandidate } from '../../modules/mention-autocomplete.js'
  */
 
@@ -43,10 +43,10 @@ import {
   editComment, deleteComment, threadStatus, mergeAuthorComments
 } from '../../modules/unit-comments.js'
 import { elementAt, elementPath, resolveAnchor, FingerprintCache } from '../../modules/node-anchor.js'
-import { unitCommentGutter, buildUnitCommentMarkers, setUnitCommentMarkersEffect } from '../../modules/codemirror/unit-comment-gutter.js'
+import { unitCommentGutter, buildUnitCommentMarkers, setUnitCommentMarkersEffect } from './unit-comment-gutter.js'
 import { openCommentPrompt, closePopover } from '../../modules/unit-review-popover.js'
 import { isRemoteUpdate } from '../../modules/xmleditor.js'
-import { openThreadPopover } from '../../modules/unit-comment-popover.js'
+import { openThreadPopover } from './unit-comment-popover.js'
 import { getFileDataById } from '../../modules/file-data-utils.js'
 import { mentionCandidates } from '../../modules/mention-autocomplete.js'
 import { isFrozenFile, standOffContributions } from '../../modules/acl-utils.js'

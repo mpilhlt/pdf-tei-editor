@@ -7,7 +7,7 @@
  * @import { PluginContext } from '../../modules/plugin-context.js'
  * @import { SlDialog } from '../../ui.js'
  * @import { pdfInfoDialogPart } from './pdf-info-dialog.types.js'
- * @import { PdfJsMetadata } from '../../modules/pdf-info.js'
+ * @import { PdfJsMetadata } from './pdf-info.js'
  */
 
 /**
@@ -32,7 +32,7 @@ import Plugin from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { warnDeprecatedField } from '../../modules/contributions.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
-import { buildPdfInfoSections, renderPdfInfoSections } from '../../modules/pdf-info.js'
+import { buildPdfInfoSections, renderPdfInfoSections } from './pdf-info.js'
 
 await registerTemplate('pdf-info-dialog', new URL('./pdf-info-dialog.html', import.meta.url))
 

@@ -11,7 +11,7 @@
  * @testCovers app/src/plugins/bookmarks/bookmarks-dialog.html
  * @testCovers app/src/plugins/bookmarks/bookmarks-menu-item.html
  * @testCovers app/src/modules/node-anchor.js
- * @testCovers app/src/modules/codemirror/bookmark-gutter.js
+ * @testCovers app/src/plugins/bookmarks/bookmark-gutter.js
  * @testCovers app/src/modules/unit-review-popover.js
  * @testCovers fastapi_app/routers/bookmarks.py
  * @testCovers fastapi_app/lib/bookmarks/store.py

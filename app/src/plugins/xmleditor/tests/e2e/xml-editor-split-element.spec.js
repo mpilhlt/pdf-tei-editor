@@ -7,8 +7,8 @@
  * read-only for typing but the document is editable (as in the visual annotation mode), at the
  * right-clicked position. Holding Shift swaps in "Split <tag> in new line".
  *
- * @testCovers app/src/modules/codemirror/xml-editor-context-menu.js
- * @testCovers app/src/modules/codemirror/split-element.js
+ * @testCovers app/src/plugins/xmleditor/xml-editor-context-menu.js
+ * @testCovers app/src/plugins/xmleditor/split-element.js
  */
 
 /**
