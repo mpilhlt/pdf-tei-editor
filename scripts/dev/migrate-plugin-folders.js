@@ -125,8 +125,8 @@ function testTarget(rel, plugin) {
 }
 
 /**
- * The template files (`.html` relative to `app/src/templates`) that a plugin source registers
- * with a string path.
+ * The template files (`.html` relative to `app/src/templates`) that a plugin source registers,
+ * with a string path or as `new URL('../templates/<t>.html', import.meta.url)`.
  * @param {string} source
  * @returns {string[]}
  */
@@ -134,6 +134,8 @@ function registeredTemplateFiles(source) {
   const files = [];
   const re = /registerTemplate\s*\(\s*(['"`])[^'"`]+\1\s*,\s*(['"`])([^'"`<]+\.html)\2/g;
   for (const m of source.matchAll(re)) if (!m[3].includes('/')) files.push(m[3]);
+  const url = /registerTemplate\s*\(\s*(['"`])[^'"`]+\1\s*,\s*new\s+URL\s*\(\s*(['"`])(?:\.\.\/)+templates\/([^'"`/]+\.html)\2/g;
+  for (const m of source.matchAll(url)) files.push(m[3]);
   return files;
 }
 
@@ -308,7 +310,8 @@ export function rewritePaths(content, moves) {
   const rules = [];
   const esc = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const [from, to] of moves) {
-    rules.push([new RegExp(`(?<![\\w.\\-/])${esc(from)}(?![\\w\\-/])`, 'g'), to]);
+    // also after `../` (relative links in documentation), not after a directory name
+    rules.push([new RegExp(`(?<![\\w.\\-]|[\\w\\-]/)${esc(from)}(?![\\w\\-/])`, 'g'), to]);
     if (from.startsWith('app/src/') && to.startsWith('app/src/')) {
       rules.push([new RegExp(`(?<![\\w.\\-])${esc(from.slice(4))}(?![\\w\\-/])`, 'g'), to.slice(4)]);
       // `plugins/x.js` only for plugin sources: `templates/x.html` is also used by backend extensions

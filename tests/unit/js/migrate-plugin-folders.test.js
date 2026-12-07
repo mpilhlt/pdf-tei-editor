@@ -113,5 +113,7 @@ describe('migrate-plugin-folders', () => {
     const moves = new Map([['app/src/plugins/info.js', 'app/src/plugins/info/plugin.js']]);
     assert.strictEqual(rewritePaths('/src/plugins/info.js plugins/info.json x/plugins/info.js', moves),
       '/src/plugins/info/plugin.js plugins/info.json x/plugins/info.js');
+    assert.strictEqual(rewritePaths('[x](../../app/src/plugins/info.js)', moves),
+      '[x](../../app/src/plugins/info/plugin.js)');
   });
 });
