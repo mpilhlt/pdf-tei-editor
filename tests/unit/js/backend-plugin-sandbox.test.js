@@ -1,11 +1,9 @@
 /**
  * Unit tests for PluginSandbox's document-reload and toast-notification methods.
  *
- * PluginSandbox transitively imports the XML editor plugin, which expects a
- * fully booted app DOM (custom elements, CodeMirror, etc.) and cannot be
- * imported as-is under a plain Node test. Since neither import is exercised
- * by the methods under test here, both are stubbed via node:test's
- * mock.module() so only a minimal `window.addEventListener` stub is needed.
+ * The sl-utils module is stubbed via node:test's mock.module() so that only a
+ * minimal `window.addEventListener` stub is needed. The plugins the sandbox
+ * uses come from its host object, built here from a stub `getDependency()`.
  *
  * @testCovers app/src/modules/backend-plugin-sandbox.js
  */
@@ -14,10 +12,6 @@ import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert';
 
 global.window = { addEventListener: () => {}, location: { origin: 'http://localhost' } };
-
-mock.module('../../../app/src/plugins/xmleditor.js', {
-  namedExports: { openDocumentAtLine: () => {} }
-});
 
 const notifyCalls = [];
 mock.module('../../../app/src/modules/sl-utils.js', {
@@ -28,13 +22,27 @@ mock.module('../../../app/src/modules/sl-utils.js', {
 
 const { PluginSandbox } = await import('../../../app/src/modules/backend-plugin-sandbox.js');
 
+/**
+ * The sandbox host, as BackendPluginsPlugin builds it, from a stub `getDependency()`
+ * @param {{getDependency: (name: string) => any}} context
+ */
+function hostFrom(context) {
+  return {
+    client: () => context.getDependency('client'),
+    services: () => context.getDependency('services'),
+    sse: () => context.getDependency('sse'),
+    config: () => context.getDependency('config'),
+    openDocumentAtLine: async () => {}
+  };
+}
+
 function makeSandbox({ xml = null, pdf = null, servicesLoad = async () => {} } = {}) {
   const services = { load: mock.fn(servicesLoad) };
   const context = {
     getCurrentState: () => ({ xml, pdf }),
     getDependency: (name) => (name === 'services' ? services : undefined)
   };
-  const sandbox = new PluginSandbox(context, /** @type {any} */ ({}));
+  const sandbox = new PluginSandbox(/** @type {any} */ (context), /** @type {any} */ ({}), hostFrom(context));
   return { sandbox, services };
 }
 
@@ -66,7 +74,7 @@ describe('PluginSandbox.openControlledWindow()', () => {
       getCurrentState: () => ({ sessionId: null }),
       getDependency: (name) => ({ config: { get: configGet }, client })[name]
     };
-    const sandbox = new PluginSandbox(context, /** @type {any} */ ({}));
+    const sandbox = new PluginSandbox(/** @type {any} */ (context), /** @type {any} */ ({}), hostFrom(context));
     const windowOpen = mock.fn(() => windowOpenReturns);
     window.open = windowOpen;
     return { sandbox, windowOpen, configGet };
@@ -128,7 +136,7 @@ describe('PluginSandbox.createLaunchUrl()', () => {
       getCurrentState: () => ({ sessionId: 'secret' }),
       getDependency: (name) => (name === 'client' ? { apiClient: { pluginsLaunchToken } } : undefined)
     };
-    return { sandbox: new PluginSandbox(context, /** @type {any} */ ({})), pluginsLaunchToken };
+    return { sandbox: new PluginSandbox(/** @type {any} */ (context), /** @type {any} */ ({}), hostFrom(context)), pluginsLaunchToken };
   }
 
   it('adds a launch token to URLs of plugin routes', async () => {

@@ -25,7 +25,7 @@
  * @import { ToolsMenuContribution } from './tools.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
- * @import { UserData } from './authentication.js'
+ * @import { UserData } from '../modules/user-data.js'
  * @import { SlMenuItem, SlDialog } from '../ui.js'
  * @import { documentRulesEditMenuItemPart } from '../templates/document-rules-menu-item.types.js'
  * @import { documentRulesEditorDialogPart } from '../templates/document-rules-editor-dialog.types.js'

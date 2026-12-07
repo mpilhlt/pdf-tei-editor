@@ -6,7 +6,7 @@
  *
  * This module has no dependency on the application, so it can be unit-tested in node.
  *
- * @import { UserData } from '../plugins/authentication.js'
+ * @import { UserData } from './user-data.js'
  */
 
 import { userHasRole } from './acl-utils.js'

@@ -17,7 +17,7 @@ import ep from '../extension-points.js'
 import { notify } from '../modules/sl-utils.js'
 import { testLog } from '../modules/test-log.js'
 import { loadWhenFinished } from '../modules/background-result.js'
-import { OcrCancelledError } from './ocr.js'
+import { OcrCancelledError } from '../modules/ocr-errors.js'
 
 /** Tooltip of the menu item */
 const TOOLTIP = 'The language model corrects the text layer of the PDF directly, without a review. To review the corrections first, use "Find OCR errors".'

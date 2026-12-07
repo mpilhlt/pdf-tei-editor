@@ -26,7 +26,6 @@ import { undoDepth, redoDepth } from '@codemirror/commands'
 import { undoIgnoringCommandReadOnly, redoIgnoringCommandReadOnly } from '../modules/codemirror/command-read-only.js'
 import { detectXmlIndentation } from '../modules/codemirror/codemirror-utils.js'
 import { getFileDataById } from '../modules/file-data-utils.js'
-import FiledataPlugin from './filedata.js'
 import { isGoldFile, standOffContributions, userHasRole, userIsAnnotatorOnly } from '../modules/acl-utils.js'
 import { registerTemplate, createFromTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { THEMES, getTheme } from '../modules/codemirror/editor-themes.js'
@@ -168,7 +167,9 @@ class XmlEditorPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'xmleditor',
-      deps: ['logger', 'client', 'sse']
+      deps: ['logger', 'client', 'sse'],
+      // filedata lists xmleditor in deps, so deps would be a cycle; used only in handlers
+      lazyDeps: ['filedata']
     });
     this.#xmlEditor = new NavXmlEditor('codemirror-container');
     this.#draftStore = new XmlEditorDraftStore({ logger: console });
@@ -1151,7 +1152,7 @@ class XmlEditorPlugin extends Plugin {
     this.#saveInFlight = new Promise(resolve => { endSave = resolve; });
     try {
       this.#hashBeingSaved = fileHash;
-      const filedata = FiledataPlugin.getInstance();
+      const filedata = this.getDependency('filedata');
       const result = await filedata.saveXml(fileHash);
       if (!result || typeof result != 'object' || !result.status) {
         this.#logger.warn('Invalid result from filedata.saveXml: ' + result);
@@ -1415,7 +1416,7 @@ class XmlEditorPlugin extends Plugin {
         prettyPrintXmlDom(xmlDoc, 'teiHeader');
         await this.#xmlEditor.updateEditorFromXmlTree();
         this.#xmlEditor.markAsClean();
-        const filedata = FiledataPlugin.getInstance();
+        const filedata = this.getDependency('filedata');
         await filedata.saveXml(this.state.xml);
       }
 

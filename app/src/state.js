@@ -6,7 +6,7 @@
 
 /**
  * @import { FileListItem } from './modules/file-data-utils'
- * @import { UserData } from './plugins/authentication'
+ * @import { UserData } from './modules/user-data.js'
  */
 
 /**

@@ -10,7 +10,7 @@
 /**
  * @import { ApplicationState } from '../state.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { AuthenticationData } from './authentication.js'
+ * @import { AuthenticationData } from '../modules/user-data.js'
  * @import { LockedDetail, OcrRequest, Job } from '../modules/api-client-v1.js'
  */
 

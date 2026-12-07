@@ -38,7 +38,9 @@ export class BackendPluginsPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'backend-plugins',
-      deps: ['client', 'extraction'],
+      deps: ['logger', 'client', 'extraction'],
+      // used by the plugin sandbox when a backend plugin's page sends a command
+      lazyDeps: ['services', 'sse', 'config', 'xmleditor'],
       optionalDeps: ['tools']
     });
 
@@ -70,7 +72,13 @@ export class BackendPluginsPlugin extends Plugin {
     this.#dialogUi = this.createUi(dialogElement)
 
     // Create plugin sandbox once
-    this.pluginSandbox = new PluginSandbox(this.context, this.#dialogUi);
+    this.pluginSandbox = new PluginSandbox(this.context, this.#dialogUi, {
+      client: () => this.getDependency('client'),
+      services: () => this.getDependency('services'),
+      sse: () => this.getDependency('sse'),
+      config: () => this.getDependency('config'),
+      openDocumentAtLine: (stableId, lineNumber, column) => this.getDependency('xmleditor').openDocumentAtLine(stableId, lineNumber, column)
+    });
     window.pluginSandbox = this.pluginSandbox;
 
     this.#dialogUi.closeBtn.addEventListener('click', () => this.#dialogUi.hide());

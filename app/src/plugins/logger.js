@@ -9,19 +9,8 @@
  */
 
 import { Plugin } from '../modules/plugin-base.js'
+import { logLevel } from '../modules/log-level.js'
 
-/**
- * A object mapping human readable log level names to numbers
- */
-const logLevel = {
-  SUPPRESS : 0,
-  CRITICAL: 1,
-  WARN: 2,
-  INFO: 3,
-  LOG: 4,
-  DEBUG: 5,
-  VERBOSE: 6
-}
 
 /**
  * Logger Plugin Class

@@ -16,7 +16,7 @@
  * @import { StatusToggleButton } from '../modules/panels/widgets/status-toggle-button.js'
  * @import { StatusDropdown, StatusDropdownItem } from '../modules/panels/widgets/status-dropdown.js'
  * @import { SlDialog } from '../ui.js'
- * @import { UserData } from './authentication.js'
+ * @import { UserData } from '../modules/user-data.js'
  * @import { NavigationXpathItem } from '../modules/api-client-v1.js'
  * @import { xpathNavigationDialogPart } from '../templates/xpath-navigation-dialog.types.js'
  * @import { EditorView } from '@codemirror/view'

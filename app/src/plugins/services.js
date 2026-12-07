@@ -10,7 +10,6 @@
 import { Plugin } from '../modules/plugin-base.js'
 import ep from '../extension-points.js'
 import ui from '../ui.js'
-import { SsePlugin } from '../plugin-registry.js'
 import { getFileDataById, getPdfOfArtifact } from '../modules/file-data-utils.js'
 import { notify } from '../modules/sl-utils.js'
 import { resolveDeduplicated } from '../modules/codemirror/codemirror-utils.js'
@@ -53,7 +52,7 @@ class ServicesPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'services',
-      deps: ['file-selection', 'document-actions', 'logger', 'config', 'dialog', 'client', 'access-control', 'xmleditor', 'pdfviewer', 'tei-validation']
+      deps: ['file-selection', 'document-actions', 'logger', 'config', 'dialog', 'client', 'access-control', 'xmleditor', 'pdfviewer', 'tei-validation', 'sse']
     })
   }
 
@@ -71,13 +70,13 @@ class ServicesPlugin extends Plugin {
     this.#fileSelection = this.getDependency('file-selection')
 
     // Listen for maintenance mode events
-    SsePlugin.getInstance().addEventListener('maintenanceOn', async (event) => {
+    this.getDependency('sse').addEventListener('maintenanceOn', async (event) => {
       const data = JSON.parse(event.data)
       await this.dispatchStateChange({ maintenanceMode: true })
       ui.spinner.show(data.message || '')
     })
 
-    SsePlugin.getInstance().addEventListener('maintenanceOff', async (event) => {
+    this.getDependency('sse').addEventListener('maintenanceOff', async (event) => {
       ui.spinner.hide()
       await this.dispatchStateChange({ maintenanceMode: false })
       const data = JSON.parse(event.data)
@@ -86,7 +85,7 @@ class ServicesPlugin extends Plugin {
       }
     })
 
-    SsePlugin.getInstance().addEventListener('maintenanceReload', () => {
+    this.getDependency('sse').addEventListener('maintenanceReload', () => {
       window.location.reload()
     })
 
@@ -97,17 +96,17 @@ class ServicesPlugin extends Plugin {
       storage: getSessionStorage(),
       logger: this.#logger
     })
-    SsePlugin.getInstance().addEventListener('serverChanged', () => this.#serverChangeMonitor.check())
-    SsePlugin.getInstance().onConnectionChange(() => this.#serverChangeMonitor.check())
+    this.getDependency('sse').addEventListener('serverChanged', () => this.#serverChangeMonitor.check())
+    this.getDependency('sse').onConnectionChange(() => this.#serverChangeMonitor.check())
 
     // Another session of the user took over the lock of the open document
-    SsePlugin.getInstance().addEventListener('lockTakenOver', async (event) => {
+    this.getDependency('sse').addEventListener('lockTakenOver', async (event) => {
       const data = JSON.parse(event.data)
       await this.#onLockTakenOver(data.stable_id)
     })
 
     // Listen for lock release events to attempt acquiring locks for read-only documents
-    SsePlugin.getInstance().addEventListener('lockReleased', async (event) => {
+    this.getDependency('sse').addEventListener('lockReleased', async (event) => {
       const data = JSON.parse(event.data)
       const releasedStableId = data.stable_id
 

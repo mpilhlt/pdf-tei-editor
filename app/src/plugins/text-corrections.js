@@ -24,7 +24,7 @@
  * @import { SlDialog, SlMenuItem } from '../ui.js'
  * @import { textCorrectionsDialogPart } from '../templates/text-corrections-dialog.types.js'
  * @import { TextCorrectionsPreview, TextCorrectionsResult } from '../modules/api-client-v1.js'
- * @import { UserData } from './authentication.js'
+ * @import { UserData } from '../modules/user-data.js'
  */
 
 import { Plugin } from '../modules/plugin-base.js'

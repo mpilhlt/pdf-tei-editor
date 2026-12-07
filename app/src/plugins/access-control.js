@@ -12,7 +12,7 @@
  * @import { ApplicationState } from '../state.js'
  * @import { StatusText } from '../modules/panels/widgets/status-text.js'
  * @import { StatusSwitch } from '../modules/panels/widgets/status-switch.js'
- * @import { UserData } from './authentication.js'
+ * @import { UserData } from '../modules/user-data.js'
  * @import { AccessControlModeResponse } from '../modules/api-client-v1.js'
  */
 

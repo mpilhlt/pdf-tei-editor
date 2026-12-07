@@ -17,14 +17,7 @@ import { SessionActivityTracker } from '../modules/session-activity-tracker.js';
 import { setAppReady } from '../modules/test-log.js';
 
 /**
- * @typedef {Object} UserData 
- * @property {string} username
- * @property {string} fullname
- * @property {string[]} roles
- */
-
-/**
- * @typedef { UserData & {sessionId: string} } AuthenticationData
+ * @import { UserData, AuthenticationData } from '../modules/user-data.js'
  */
 
 // Register templates
