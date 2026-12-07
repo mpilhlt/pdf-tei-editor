@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 /**
- * Check the plugin isolation contract (#1113) on the flat plugin layout (`app/src/plugins/<name>.js`).
+ * Check the plugin isolation contract (#1113) on both plugin layouts: `app/src/plugins/<name>.js` and
+ * `app/src/plugins/<name>/plugin.js`. Every file in a plugin folder belongs to that plugin.
  *
  * Rules (see docs/development/plugin-isolation.md):
  *
@@ -39,6 +40,8 @@ import * as walk from 'acorn-walk';
 import { collectPluginDeps, parseModule, projectRoot } from './lib/plugin-deps.js';
 import { importsOfFile, resolveSpecifier } from '../../tests/lib/import-graph.js';
 import { parseRequiredPlugins } from '../../tests/lib/test-discovery.js';
+import { parseTemplateRegistrations, resolveTemplatePath } from './bundle-templates.js';
+import { listSourceFiles } from './lib/plugin-files.js';
 
 /** Rules that are reported but do not fail the check yet */
 export const REPORT_ONLY_RULES = new Set([4, 6]);
@@ -117,12 +120,17 @@ export function typeImportSpecifiers(source) {
 }
 
 /**
- * The template files a plugin registers: `registerTemplate('id', 'file.html')`.
+ * The template files a source file registers, as a path or as a module-relative URL
+ * (see scripts/build/bundle-templates.js).
  * @param {string} source
- * @returns {string[]} Template file names
+ * @param {string} file - Absolute path of the source file
+ * @param {string} src - Absolute path of app/src
+ * @returns {string[]} Absolute paths of the template files
  */
-function registeredTemplates(source) {
-  return [...source.matchAll(/registerTemplate\(\s*['"][^'"]+['"]\s*,\s*['"]([^'"]+\.html)['"]/g)].map(m => m[1]);
+function registeredTemplates(source, file, src) {
+  return parseTemplateRegistrations(source, file)
+    .filter(r => r.pathOrHtml.endsWith('.html'))
+    .map(r => resolveTemplatePath(r, src));
 }
 
 /**
@@ -254,11 +262,29 @@ export async function checkBoundaries({ extraDirs = [] } = {}) {
   const pluginDeps = collectPluginDeps({ extraDirs });
   const src = path.join(projectRoot, 'app', 'src');
   const pluginsDir = path.join(src, 'plugins');
-  const templatesDir = path.join(src, 'templates');
   const registryFile = 'app/src/generated/plugin-registry.js';
 
   /** @type {Map<string, string>} plugin file -> plugin name */
   const pluginOfFile = new Map(Object.values(pluginDeps.plugins).map(d => [d.file, d.name]));
+  /** @type {Map<string, string>} folder of a plugin in the folder layout (`app/src/plugins/<name>/`) -> plugin name */
+  const pluginOfFolder = new Map(Object.values(pluginDeps.plugins)
+    .filter(d => d.file.endsWith('/plugin.js'))
+    .map(d => [d.file.slice(0, -'plugin.js'.length), d.name]));
+  /**
+   * The plugin a file belongs to: a plugin file, or any file in a plugin folder.
+   * @param {string} file - Relative to the project root
+   * @returns {string|null}
+   */
+  const pluginOf = file => {
+    const direct = pluginOfFile.get(file);
+    if (direct) return direct;
+    const folder = /^app\/src\/plugins\/[^/]+\//.exec(file)?.[0];
+    return (folder && pluginOfFolder.get(folder)) ?? null;
+  };
+  /** @type {Array<[string, string]>} the source files of each plugin (absolute path, plugin name), without tests */
+  const pluginSources = Object.values(pluginDeps.plugins).flatMap(d => d.file.endsWith('/plugin.js')
+    ? listSourceFiles(path.join(projectRoot, path.dirname(d.file))).map(f => /** @type {[string, string]} */ ([f, d.name]))
+    : [/** @type {[string, string]} */ ([path.join(projectRoot, d.file), d.name])]);
   /** @type {Map<string, string>} extension file -> extension name */
   const extensionOfFile = new Map(Object.values(pluginDeps.extensions).map(d => [d.file, d.name]));
   const isPluginName = (/** @type {string} */ n) => n in pluginDeps.plugins;
@@ -276,12 +302,11 @@ export async function checkBoundaries({ extraDirs = [] } = {}) {
     if (!map.has(key)) map.set(key, new Set());
     /** @type {Set<string>} */ (map.get(key)).add(owner);
   };
-  for (const [file, name] of pluginOfFile) {
-    const source = readFileSync(path.join(projectRoot, file), 'utf-8');
-    for (const template of registeredTemplates(source)) {
-      addOwner(templateOwners, `app/src/templates/${template}`, name);
-      addOwner(templateOwners, `app/src/templates/${template.replace(/\.html$/, '.types.js')}`, name);
-      const html = path.join(templatesDir, template);
+  for (const [abs, name] of pluginSources) {
+    const source = readFileSync(abs, 'utf-8');
+    for (const html of registeredTemplates(source, abs, src)) {
+      addOwner(templateOwners, rel(html), name);
+      addOwner(templateOwners, rel(html).replace(/\.html$/, '.types.js'), name);
       if (existsSync(html)) {
         for (const m of readFileSync(html, 'utf-8').matchAll(/\bname="([\w-]+)"/g)) addOwner(nameOwners, m[1], name);
       }
@@ -309,14 +334,14 @@ export async function checkBoundaries({ extraDirs = [] } = {}) {
     const file = rel(abs);
     if (file.startsWith('app/src/generated/')) continue;
     const source = readFileSync(abs, 'utf-8');
-    const plugin = pluginOfFile.get(file) ?? null;
+    const plugin = pluginOf(file);
     const isCore = !plugin && !file.startsWith('app/src/modules/') && !file.startsWith('app/src/templates/') && !file.startsWith('app/src/plugins/');
     const isModule = file.startsWith('app/src/modules/');
     const declared = plugin ? declaredOf(plugin) : new Set();
 
     // rules 1 and 2: runtime imports
     for (const target of await importsOfFile(abs)) {
-      const targetPlugin = pluginOfFile.get(target);
+      const targetPlugin = pluginOf(target);
       if (target.startsWith('app/src/modules/')) {
         if (plugin) addOwner(moduleImporters, target, plugin);
         else sharedModules.add(target);
@@ -341,7 +366,8 @@ export async function checkBoundaries({ extraDirs = [] } = {}) {
       if (!resolved) continue;
       const target = rel(resolved);
       if (target === registryFile) continue;
-      const owners = pluginOfFile.has(target) ? new Set([/** @type {string} */ (pluginOfFile.get(target))]) : templateOwners.get(target);
+      const targetPlugin = pluginOf(target);
+      const owners = targetPlugin ? new Set([targetPlugin]) : templateOwners.get(target);
       if (!owners || (plugin && owners.has(plugin))) continue;
       if (plugin) {
         if (![...owners].some(o => declared.has(o))) {
@@ -396,7 +422,7 @@ export async function checkBoundaries({ extraDirs = [] } = {}) {
     const ownPlugin = pluginTestDir.exec(file)?.[1];
     if (ownPlugin) required.add(ownPlugin);
     for (const target of await importsOfFile(abs)) {
-      const targetPlugin = pluginOfFile.get(target) ?? (target === registryFile ? 'registry' : null);
+      const targetPlugin = pluginOf(target) ?? (target === registryFile ? 'registry' : null);
       if (targetPlugin && !required.has(targetPlugin)) {
         violations.push({ rule: 4, file, message: `imports ${target}; plugin tests belong to the plugin, cross-plugin tests need @requiresPlugins ${targetPlugin}` });
       }

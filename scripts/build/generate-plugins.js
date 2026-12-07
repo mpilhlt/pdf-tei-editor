@@ -3,7 +3,8 @@
 /**
  * Generate plugin-registry.js from plugin sources.
  *
- * Scans app/src/plugins/*.js to detect:
+ * Scans the plugins in both layouts, app/src/plugins/<name>.js and app/src/plugins/<name>/plugin.js
+ * (scripts/build/lib/plugin-files.js), to detect:
  *   - Class-based plugins: `export default class XxxPlugin extends Plugin`
  *   - Object-based plugins: `export const plugin = { name: '...' }`
  *
@@ -17,9 +18,10 @@
  * and warns about any missing entries.
  */
 
-import { readFileSync, readdirSync, writeFileSync } from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 import { collectPluginDeps } from './lib/plugin-deps.js';
+import { listPluginEntries } from './lib/plugin-files.js';
 import { ensureParent, generatedDir, projectRoot, srcDir } from './lib/paths.js';
 
 const pluginsDir = path.join(srcDir, 'plugins');
@@ -30,15 +32,14 @@ const depsPath = path.join(generatedDir, 'plugin-deps.json');
 /**
  * Detect plugin info from a plugin file's source text.
  * @param {string} source
- * @param {string} filename - base filename (e.g. 'xmleditor.js')
+ * @param {string} entryName - plugin name derived from the file or folder name (e.g. 'xmleditor')
  * @returns {{ name: string, isClass: boolean, className: string|null, hasApi: boolean } | null}
  */
-function detectPlugin(source, filename) {
+function detectPlugin(source, entryName) {
   // Class-based: `class XxxPlugin extends Plugin` (with separate export default, or inline)
   const classDecl = source.match(/class\s+(\w+)\s+extends\s+Plugin\b/);
   if (classDecl) {
-    const pluginName = deriveNameFromFilename(filename);
-    return { name: pluginName, isClass: true, className: classDecl[1], hasApi: false };
+    return { name: entryName, isClass: true, className: classDecl[1], hasApi: false };
   }
 
   // Object-based: `const plugin = { name: 'xxx' }` or `export const plugin = { name: 'xxx' }`
@@ -52,17 +53,8 @@ function detectPlugin(source, filename) {
 }
 
 /**
- * Derive a plugin name from its filename (strip .js, no extra transform).
- * @param {string} filename
- * @returns {string}
- */
-function deriveNameFromFilename(filename) {
-  return path.basename(filename, '.js');
-}
-
-/**
  * Determine the JSDoc type import expression for a plugin entry.
- * @param {string} filename - base filename
+ * @param {string} filename - path relative to app/src/plugins (e.g. 'xmleditor.js' or 'xmleditor/plugin.js')
  * @param {boolean} isClass
  * @param {boolean} hasApi
  * @returns {string}
@@ -75,18 +67,22 @@ function typeExpression(filename, isClass, hasApi) {
 }
 
 // Scan plugin files
-const pluginFiles = readdirSync(pluginsDir)
-  .filter(f => f.endsWith('.js'))
-  .sort();
+let pluginEntries;
+try {
+  pluginEntries = listPluginEntries(pluginsDir);
+} catch (error) {
+  console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 
 /** @type {Array<{ filename: string, name: string, isClass: boolean, className: string|null, hasApi: boolean }>} */
 const discovered = [];
 
-for (const filename of pluginFiles) {
-  const source = readFileSync(path.join(pluginsDir, filename), 'utf-8');
-  const info = detectPlugin(source, filename);
+for (const entry of pluginEntries) {
+  const source = readFileSync(entry.file, 'utf-8');
+  const info = detectPlugin(source, entry.name);
   if (info) {
-    discovered.push({ filename, ...info });
+    discovered.push({ filename: entry.relPath, ...info });
   }
 }
 
