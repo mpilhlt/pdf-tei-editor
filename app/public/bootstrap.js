@@ -44,8 +44,11 @@ function vendorUrl(file) {
     : `${root}vendor/${file}`
 }
 
-for (const link of document.querySelectorAll('link[data-vendor]')) {
-  link.setAttribute('href', vendorUrl(link.getAttribute('data-vendor') || ''))
+// the URLs are built from the keys of vendorFiles only, not from text in the page
+for (const file of Object.keys(vendorFiles)) {
+  for (const link of document.querySelectorAll(`link[data-vendor="${file}"]`)) {
+    link.setAttribute('href', vendorUrl(file))
+  }
 }
 
 // highlight.js bundle (window.hljs), used for code blocks in rendered markdown

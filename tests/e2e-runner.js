@@ -22,7 +22,7 @@
 
 import { spawn, execSync } from 'child_process';
 import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
+import { dirname, resolve, sep } from 'path';
 import { Option } from 'commander';
 import { LocalServerManager } from './lib/local-server-manager.js';
 // import { ContainerServerManager } from './lib/container-server-manager.js'; // Removed - not used in new container approach
@@ -174,9 +174,10 @@ class PlaywrightRunner {
     // Check if any source files are newer than the build
     try {
       // templates (*.html) are bundled as well; the generated files are written by every `npm run generate`
-      const srcFiles = execSync(`find "${srcDir}" -type f \\( -name "*.js" -o -name "*.html" \\) -not -path "${srcDir}/generated/*"`, { encoding: 'utf-8' })
-        .split('\n')
-        .filter(f => f.trim());
+      const { readdirSync } = await import('fs');
+      const srcFiles = readdirSync(srcDir, { recursive: true, encoding: 'utf-8' })
+        .filter(f => /\.(js|html)$/.test(f) && !f.startsWith(`generated${sep}`))
+        .map(f => resolve(srcDir, f));
 
       for (const srcFile of srcFiles) {
         if (existsSync(srcFile)) {
