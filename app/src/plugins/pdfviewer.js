@@ -5,10 +5,9 @@
 /**
  * @import { ApplicationState } from '../state.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
- * @import { UIPart, SlDrawer, SlDialog } from '../ui.js'
+ * @import { SlDialog } from '../ui.js'
  * @import { pdfInfoDialogPart } from '../templates/pdf-info-dialog.types.js'
  * @import { PdfJsMetadata } from '../modules/pdf-info.js'
- * @import { diagnosticsDrawerPart, diagnosticsButtonPart } from '../templates/diagnostics-drawer.types.js'
  */
 
 /**
@@ -50,8 +49,6 @@ const PAGE_CHANGED_DELAY_MS = 300;
  * @property {import('../modules/panels/status-bar.js').StatusBar} headerbar
  * @property {import('../modules/panels/tool-bar.js').ToolBar} toolbar
  * @property {import('../modules/panels/status-bar.js').StatusBar} statusbar
- * @property {UIPart<SlDrawer, diagnosticsDrawerPart>} diagnosticsDrawer - Diagnostics drawer over the PDF pages (added by diagnostics-drawer plugin)
- * @property {UIPart<HTMLButtonElement, diagnosticsButtonPart>} diagnosticsButton - Floating button that shows the retracted diagnostics drawer (added by diagnostics-drawer plugin)
  */
 
 class PdfViewerPlugin extends Plugin {

@@ -196,6 +196,8 @@ class DocumentActionsPlugin extends Plugin {
 
 Only add a plugin to `deps` when it must be fully installed before this plugin's own `install()` runs. Declare plugins only needed at action time in `lazyDeps`, and plugins used only if present in `optionalDeps`, see [Plugin Communication](plugin-communication.md).
 
+Every `getDependency()` call needs a matching declaration, the lists must be literal arrays, and plugins must not import each other at runtime. `npm run generate` checks this (the `boundaries` step); see [Plugin Isolation](../development/plugin-isolation.md) for the full contract.
+
 ## Adding Buttons to the XML Editor
 
 The `xmleditor` dependency adds widgets to the editor's bars: `addToolbarWidget(widget, priority, section, order)`, `addStatusbarWidget(widget, position, priority, order)` and `addHeaderbarWidget(widget, position, priority, order)`. The priority decides which widgets stay visible longest when the bar runs out of space; the order decides the position, so that it does not depend on the order in which plugins are installed. In the status bar and header bar, widgets are sorted by ascending order (the editor's own widgets have order 0); in the toolbar sections, the highest order is leftmost. Widgets added to a container that another plugin owns without such an API (e.g. `ui.xmlEditor.toolbar.headerGroup`) use `insertByOrder(container, element, order)` from `app/src/modules/contributions.js`.

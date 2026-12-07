@@ -26,6 +26,7 @@
  * imported by a single plugin only.
  *
  * Usage: node scripts/build/check-plugin-boundaries.js [--report-only] [--quiet] [--json]
+ *          (`--quiet`: no dependency report, only counts for the report-only rules)
  *          [--plugin-tests <dir>]...
  *
  * `--plugin-tests <dir>` adds the backend plugin extensions of an external plugin directory
@@ -481,6 +482,7 @@ export function formatReport({ violations, pluginDeps, singleImporterModules }, 
   for (const rule of [...byRule.keys()].sort()) {
     const list = byRule.get(rule);
     lines.push(`Rule ${rule}${REPORT_ONLY_RULES.has(rule) ? ' (report only)' : ''}: ${list.length} violation(s)`);
+    if (quiet && REPORT_ONLY_RULES.has(rule)) continue;
     for (const v of list) lines.push(`  ${v.file}${v.line ? `:${v.line}` : ''}: ${v.message}`);
     lines.push('');
   }

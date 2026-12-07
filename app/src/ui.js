@@ -50,39 +50,22 @@ import SlTabPanel from '@shoelace-style/shoelace/dist/components/tab-panel/tab-p
 import './modules/panels/index.js';
 
 /**
- * Import type definitions from plugins
+ * Types of the core containers. The global `ui` tree types only the containers that plugins
+ * contribute to or that are shared app-wide. They belong to plugins that cannot be removed.
+ * Every other plugin types its UI parts locally, from the `*.types.js` of its templates, and keeps
+ * references to them; it does not reach into other plugins' parts (plugin-local UI parts, #364).
  *
  * @import {ToolBar} from './modules/panels/tool-bar.js'
- * @import {dialogPart} from './plugins/dialog.js'
- * @import {saveDocumentDialogPart} from './templates/save-document-dialog.types.js'
- * @import {extractionActionsPart} from './templates/extraction-buttons.types.js'
- * @import {extractionOptionsPart} from './templates/extraction-dialog.types.js'
- * @import {ocrOptionsDialogPart} from './templates/ocr-dialog.types.js'
- * @import {textCorrectionsDialogPart} from './templates/text-corrections-dialog.types.js'
- * @import {syncPromptDialogPart} from './templates/sync-prompt-dialog.types.js'
- * @import {HelpWidgetElements} from './plugins/help.js'
- * @import {infoDrawerPart} from './plugins/info.js'
- * @import {annotationGuideDrawerPart} from './plugins/annotation-guide.js'
- * @import {loginDialog} from './plugins/authentication.js'
- * @import {messagesDialogPart} from './templates/messages-dialog.types.js'
- * @import {bookmarksDialogPart} from './templates/bookmarks-dialog.types.js'
- * @import {accessTokensDialogPart} from './templates/access-tokens-dialog.types.js'
- * @import {xpathNavigationDialogPart} from './templates/xpath-navigation-dialog.types.js'
- * @import {pdfViewerPart} from './plugins/pdfviewer.js'
- * @import {xmlEditorPart} from './plugins/xmleditor.js'
- * @import {toolbarPart} from './plugins/toolbar.js'
- * @import {teiRevisionHistoryDrawerPart} from './plugins/tei-tools.js'
- * @import {fileDrawerPart} from './plugins/file-selection-drawer.js'
- * @import {backendPluginsResultDialogPart} from './plugins/backend-plugins.js'
- * @import {userProfileDialog} from './plugins/user-account.js'
- * @import {configEditorDialogPart} from './plugins/config-editor.js'
- * @import {documentRulesEditorDialogPart} from './templates/document-rules-editor-dialog.types.js'
- * @import {documentRulesUpdateDialogPart} from './templates/document-rules-update-dialog.types.js'
- * @import {documentRulesProposeDialogPart} from './templates/document-rules-propose-dialog.types.js'
- * @import {teiHeaderEditorDialogPart} from './templates/tei-header-editor-dialog.types.js'
- * @import {pluginAdminDialogPart} from './templates/plugin-admin-dialog.types.js'
- * @import {pluginAdminConfirmDialogPart} from './templates/plugin-admin-confirm-dialog.types.js'
- * @import {progressWidgetPart} from './plugins/progress.js'
+ * @import {StatusBar} from './modules/panels/status-bar.js'
+ */
+
+/**
+ * An editor panel (`index.html`): the PDF viewer and the XML editor, each with a headerbar, a
+ * toolbar and a statusbar that plugins contribute to
+ * @typedef {object} editorPanelPart
+ * @property {StatusBar} headerbar
+ * @property {ToolBar} toolbar
+ * @property {StatusBar} statusbar
  */
 
 /**
@@ -94,39 +77,13 @@ import './modules/panels/index.js';
 
 
 /**
- * The top-level UI parts
+ * The core containers of the UI. Elements that plugins create are reachable at runtime under
+ * their `name` too, but are not typed here.
  * @typedef {object} namedElementsTree
- * @property {UIPart<ToolBar, toolbarPart>} toolbar - The main toolbar
- * @property {UIPart<HTMLDivElement, pdfViewerPart>} pdfViewer - The PDFJS-based PDF viewer with statusbar
- * @property {UIPart<HTMLDivElement, xmlEditorPart>} xmlEditor - The codemirror-based xml editor with statusbar
+ * @property {ToolBar} toolbar - The main toolbar
+ * @property {UIPart<HTMLDivElement, editorPanelPart>} pdfViewer - The PDFJS-based PDF viewer panel
+ * @property {UIPart<HTMLDivElement, editorPanelPart>} xmlEditor - The codemirror-based XML editor panel
  * @property {Spinner} spinner - A spinner/blocker to inform the user about long-running processes
- * @property {HTMLDivElement} helpIcon - Help icon wrapper (added by help plugin)
- * @property {HTMLDivElement} topicsContainer - Help topics container (added by help plugin)
- * @property {UIPart<SlDrawer, infoDrawerPart>} infoDrawer - A drawer component to display information and help
- * @property {UIPart<SlDrawer, annotationGuideDrawerPart>} annotationGuideDrawer - Annotation guide drawer (added by annotation-guide plugin)
- * @property {UIPart<SlDrawer, fileDrawerPart>} fileDrawer - File selection drawer (added by file-selection-drawer plugin)
- * @property {UIPart<SlDrawer, teiRevisionHistoryDrawerPart>} teiRevisionHistoryDrawer - TEI revision history drawer (added by tei-tools plugin)
- * @property {UIPart<SlDialog, dialogPart>} dialog - A dialog to display messages or errors
- * @property {UIPart<SlDialog, extractionOptionsPart>} extractionOptions - A dialog to choose extraction options
- * @property {UIPart<SlDialog, ocrOptionsDialogPart>} ocrOptionsDialog - A dialog to configure text recognition (added by ocr plugin)
- * @property {UIPart<SlDialog, textCorrectionsDialogPart>} textCorrectionsDialog - A dialog to preview and write text corrections to the PDF (added by text-corrections plugin)
- * @property {UIPart<SlDialog, syncPromptDialogPart>} syncPromptDialog - A dialog asking to write text changes into the PDF (added by sync-prompt plugin)
- * @property {UIPart<SlDialog, loginDialog>} loginDialog - A dialog for login
- * @property {UIPart<SlDialog, saveDocumentDialogPart>} saveDocumentDialog - Save revision dialog (added by document-actions plugin)
- * @property {UIPart<SlDialog, backendPluginsResultDialogPart>} pluginResultDialog - Backend plugins result dialog (added by backend-plugins plugin)
- * @property {UIPart<SlDialog, userProfileDialog>} userProfileDialog - User profile dialog (added by user-account plugin)
- * @property {UIPart<SlDialog, messagesDialogPart>} [messagesDialog] - Messages dialog (added by messages plugin)
- * @property {UIPart<SlDialog, bookmarksDialogPart>} [bookmarksDialog] - Bookmarks dialog (added by bookmarks plugin)
- * @property {UIPart<SlDialog, accessTokensDialogPart>} [accessTokensDialog] - Access tokens dialog (added by access-tokens plugin)
- * @property {UIPart<SlDialog, xpathNavigationDialogPart>} [xpathNavigationDialog] - Navigation XPaths dialog (added by xpath-navigation plugin)
- * @property {UIPart<SlDialog, configEditorDialogPart>} [configEditorDialog] - Config editor dialog (added by config-editor plugin)
- * @property {UIPart<SlDialog, documentRulesEditorDialogPart>} [documentRulesEditorDialog] - Document rules resource editor dialog (added by document-rules plugin)
- * @property {UIPart<SlDialog, documentRulesUpdateDialogPart>} [documentRulesUpdateDialog] - "Update machine rules from guide" sub-dialog of the document rules editor (added by document-rules plugin)
- * @property {UIPart<SlDialog, documentRulesProposeDialogPart>} [documentRulesProposeDialog] - "Propose upstream" sub-dialog of the document rules editor for a human/machine pair (added by document-rules plugin)
- * @property {UIPart<SlDialog, teiHeaderEditorDialogPart>} [teiHeaderEditorDialog] - TEI header editor dialog (added by tei-header-editor plugin)
- * @property {UIPart<SlDialog, pluginAdminDialogPart>} [pluginAdminDialog] - Plugin manager dialog (added by plugin-admin plugin)
- * @property {UIPart<SlDialog, pluginAdminConfirmDialogPart>} [pluginAdminConfirmDialog] - Plugin manager confirmation dialog (added by plugin-admin plugin)
- * @property {UIPart<HTMLDivElement, progressWidgetPart>} progressWidget - Progress indicator widget (added by progress plugin)
  */
 
 /**

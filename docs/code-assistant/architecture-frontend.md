@@ -56,7 +56,9 @@ The application uses a typed UI hierarchy system:
 
 ### UI Part Location and Documentation
 
-- UI parts are defined in the plugin that uses/creates them
+- UI parts are defined in the plugin that uses/creates them, and are local to it: the plugin types them from the `*.types.js` of its templates and keeps references to them (e.g. the return value of `createSingleFromTemplate()` in a private field)
+- The global `ui` tree in `app/src/ui.js` types only the core containers (`toolbar`, the `pdfViewer` and `xmlEditor` panels with their bars, `spinner`). A container's typedef lists only its own widgets, not those that other plugins add
+- Navigating into another plugin's parts through the global `ui` tree is deprecated. A plugin that has to give access to part of its UI exposes a method or an extension point. The boundary check reports such accesses (rule 6 in [Plugin Isolation](../development/plugin-isolation.md))
 - Each part documents the named element hierarchy from its HTML templates
 - UI parts use the `UIPart<T, N>` generic type that combines DOM element type `T` with navigation properties type `N`
 
@@ -77,15 +79,13 @@ The application uses a typed UI hierarchy system:
  * @property {SlButton} closeBtn - Direct DOM element (no navigation)
  */
 
-// Usage in parent part
-/**
- * @typedef {object} namedElementsTree
- * @property {UIPart<SlDialog, dialogPart>} dialog - Dialog with navigation properties
- */
+// Reference kept by the plugin that creates the part
+/** @type {UIPart<SlDialog, dialogPart>} */
+#ui = this.createUi(createSingleFromTemplate('dialog-template', document.body))
 
 // Usage in code
-ui.dialog.show()                    // Call DOM method directly
-ui.dialog.message.innerHTML = text  // Access child element
+this.#ui.show()                    // Call DOM method directly
+this.#ui.message.innerHTML = text  // Access child element
 ```
 
 ## Template Registration System

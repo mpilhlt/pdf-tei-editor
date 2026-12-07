@@ -1,0 +1,61 @@
+# Plugin Isolation
+
+A frontend plugin is *removable* when no other code depends on it. Removing a removable plugin means deleting its files and nothing else: the build succeeds, the remaining tests pass and the app works without the plugin. This page describes the rules that keep plugins removable and the check that enforces them (#1113).
+
+Frontend plugins are depended on by three kinds of code: other frontend plugins, the frontend extensions of backend plugins (`fastapi_app/plugins/*/extensions/*.js`) and external plugins such as the pte-plugins repository. **Plugin names are a public API**: extensions and external plugins refer to plugins by name, in their dependency lists and in `getDependency()`. Renaming or removing a plugin that has dependents outside the repository is a breaking change.
+
+## Dependency kinds
+
+Every plugin and extension declares its dependencies in the configuration of its constructor:
+
+```javascript
+super(context, { name: 'my-plugin', deps: ['logger'], lazyDeps: ['filedata'], optionalDeps: ['tools'] })
+```
+
+| Kind | Install order | Plugin must exist | Blocks removal | Use |
+| --- | --- | --- | --- | --- |
+| `deps` | after the dependency | yes | yes | the plugin uses the dependency during `install` or `start` |
+| `lazyDeps` | not affected | yes | yes | the plugin uses the dependency only later, e.g. in a handler; allows a dependency that `deps` would turn into a cycle |
+| `optionalDeps` | after the dependency, if present | no | no | the plugin uses the dependency only when it is there, guarded by `hasDependency(name)` |
+
+The lists must be literal arrays of strings, because the build reads them without running the code. Extensions may also list registered modules (`@registerModule`, e.g. `tei-utils`) in `deps`.
+
+A plugin whose `deps` or `lazyDeps` names a missing plugin is not loaded. In the `testing` application mode this is an error, so a removal that switches off a dependent plugin fails the tests.
+
+## The isolation contract
+
+1. **No runtime import across plugins.** A plugin reaches another plugin through `getDependency()`, state or extension points (see [Plugin Communication](../code-assistant/plugin-communication.md)).
+2. **Modules and core files never import plugins at runtime**, directly or through the plugin registry. Only `plugins.js` imports plugin files. Only `app.js` and `plugins.js` import `plugin-registry.js` at runtime, for registration. A type-only `@import` of the registry for `getDependency()` typing is allowed.
+3. **Type imports.** A JSDoc `@import` from another plugin, or from the `*.types.js` of a template that another plugin registers, needs a declared dependency on that plugin (any kind). Core files and modules import no types from plugins. Shared types live in modules, e.g. `UserData` in `modules/user-data.js` and the contribution types in `modules/contributions.js`.
+4. **Tests** import no plugin statically. A test that needs another plugin's code imports it dynamically and declares it with `@requiresPlugins`. A plugin's own tests (`app/src/plugins/<name>/tests/`) may import it.
+5. **Dependencies are declared.** Every `getDependency('x')` of a plugin or extension has a matching entry in `deps`, `lazyDeps` or `optionalDeps`. Every use of an `optionalDeps` entry is guarded by `hasDependency('x')` in the same function (or, for a getter that only returns the dependency, somewhere in the file).
+6. **UI parts are plugin-local.** A plugin accesses only its own UI parts and the core containers of the global `ui` tree. Reaching into another plugin's parts, through `ui.<name>` or a DOM query for its named elements, needs a declared dependency on it.
+7. **Core dependencies are declared.** `app.js` and `Application` name plugins only through `Application.coreDeps` (`logger`, `client`, `config`, `services`). These plugins are not removable. The block between `// @test-start` and `// @test-end` in `app.js`, which exposes plugins to E2E tests, is exempt.
+
+## Plugin-local UI parts
+
+The global `ui` tree (`app/src/ui.js`) types only the core containers: `toolbar`, the `pdfViewer` and `xmlEditor` panels with their headerbar, toolbar and statusbar, and `spinner`. They belong to plugins that cannot be removed.
+
+Every other UI part is local to the plugin that creates it. The plugin types it from the `*.types.js` of its template and keeps a reference, e.g. the return value of `createSingleFromTemplate()` in a private field. A container's typedef lists only the container's own widgets, not the widgets that other plugins add to it. A plugin that has to give another plugin access to part of its UI exposes a method or an extension point, not its element tree.
+
+Elements are still reachable at runtime under their `name` in the `ui` tree, which E2E tests use. Navigating into other plugins' parts from plugin code is deprecated.
+
+## The boundary check
+
+```bash
+npm run check:boundaries                               # full report
+node scripts/build/check-plugin-boundaries.js --quiet  # violations only, as in the build
+node scripts/build/check-plugin-boundaries.js --plugin-tests ../pte-plugins/plugins
+```
+
+The check (`scripts/build/check-plugin-boundaries.js`) runs as the `boundaries` step of `npm run generate` and `npm run build`, after the `plugins` step, and therefore also in the Docker image build and in CI. It fails on violations of rules 1, 2, 3, 5 and 7. Rules 4 and 6 are reported only: the tests move into the plugin folders later, and the check for rule 6 measures what is left. The full report also lists:
+
+- the removable plugins,
+- the dependents of every other plugin,
+- the modules in `app/src/modules` that only one plugin imports (candidates to move into that plugin).
+
+`--plugin-tests <dir>` adds the backend plugin extensions of an external plugin directory, e.g. a pte-plugins checkout, so that its dependencies count.
+
+## plugin-deps.json
+
+The `plugins` build step (`scripts/build/generate-plugins.js`) writes `app/src/plugin-deps.json` (generated, not under version control). It contains the declarations of all plugins and extensions, `Application.coreDeps`, the registered modules, the dependents of each plugin and the removable plugins. The extraction is in `scripts/build/lib/plugin-deps.js`. The smart test runner reads the dependents to select the tests of plugins that depend on a changed plugin.
