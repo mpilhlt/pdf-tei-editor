@@ -20,8 +20,8 @@
  *    for named elements of another plugin need a declared dependency on it.
  * 7. `app.js` and `Application` name plugins only through `Application.coreDeps`.
  *
- * Rules 4 and 6 are reported but do not fail the check yet: the tests move into the plugin
- * folders in phase 6, and the UI parts become plugin-local step by step.
+ * Rule 6 is reported but does not fail the check yet: the UI parts become plugin-local step by
+ * step.
  *
  * Also prints the removable plugins, the dependents of the others, and the modules that are
  * imported by a single plugin only.
@@ -44,7 +44,7 @@ import { parseTemplateRegistrations, resolveTemplatePath } from './bundle-templa
 import { listSourceFiles } from './lib/plugin-files.js';
 
 /** Rules that are reported but do not fail the check yet */
-export const REPORT_ONLY_RULES = new Set([4, 6]);
+export const REPORT_ONLY_RULES = new Set([6]);
 
 /** Top-level parts of the global `ui` tree that every plugin may use */
 export const CORE_CONTAINERS = new Set(['toolbar', 'pdfViewer', 'xmlEditor', 'spinner']);

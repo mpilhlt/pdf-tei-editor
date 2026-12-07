@@ -60,7 +60,10 @@ def find_used_icons(directory, patterns, extensions):
         print(f"Error: Directory not found: {directory}")
         return found_icons
 
-    for root, _, files in os.walk(directory):
+    for root, dirs, files in os.walk(directory):
+        # the tests of frontend plugins (plugins/<name>/tests/) are not sources
+        if os.path.basename(os.path.dirname(root)) == 'plugins':
+            dirs[:] = [d for d in dirs if d != 'tests']
         for file in files:
             if any(file.endswith(ext) for ext in extensions):
                 filepath = os.path.join(root, file)

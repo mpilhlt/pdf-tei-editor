@@ -276,6 +276,7 @@ export function rewriteSpecifiers(content, file, oldFile, moves, exists) {
       const resolved = path.posix.normalize(path.posix.join(base, bare));
       const target = moves.get(resolved) ?? resolved;
       if (!exists(target)) continue;
+      if (target === resolved && base === bases[0]) return match;
       return `${prefix}${quote}${specifierFor(file, target, trailingSlash)}${quote}`;
     }
     return match;
