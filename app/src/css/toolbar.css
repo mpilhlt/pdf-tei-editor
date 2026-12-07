@@ -1,0 +1,64 @@
+/* z-index issues */
+tool-bar {
+  z-index: calc(var(--sl-z-index-dropdown)-1) !important;
+}
+
+/* A toolbar without a document to act on (PDF viewer, XML editor) */
+tool-bar[inert] {
+  opacity: 0.5;
+}
+
+tool-bar.dropdown-open {
+  z-index: var(--sl-z-index-dropdown) !important;
+}
+
+div[name = "xmlEditor"] tool-bar sl-button {
+  max-height: 19px;
+}
+
+div[name = "xmlEditor"] tool-bar sl-button::part(label) {
+  line-height: 19px;
+}
+
+/* The PDF viewer and XML editor toolbars sit side by side, so they share a fixed
+   height and their bottom borders line up whatever widgets they contain. Their
+   widgets (status-button, flat status-toggle-button) are 18px high; a taller
+   widget is centered and overflows the row instead of making it taller. */
+#pdf-toolbar, #xml-toolbar {
+  height: 23px;
+  box-sizing: border-box;
+}
+
+
+/* special styling of the toolbar to align the labels of the selectboxes and button groups */
+#toolbar sl-button-group[label]:before {
+  content: attr(label);
+  position: absolute;
+  top: -8px;
+  left: 0;
+  color: var(--sl-color-gray-500);
+  font-size: smaller;
+  white-space: nowrap;
+  display: block;
+}
+
+#toolbar sl-select::part(form-control-label) {
+  font-size: smaller;
+}
+
+#toolbar sl-select::part(display-input) {
+  font-size: var(--sl-font-size-x-small);
+}
+
+#toolbar sl-select::part(form-control) {
+  transform: translateY(-5px);
+}
+
+#toolbar sl-button::part(base) {
+  margin-top: 5px;
+}
+
+sl-button-group[label] {
+  position: relative;
+  /* To contain the absolute positioning of the :before pseudo-element */
+}

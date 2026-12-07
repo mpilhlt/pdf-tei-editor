@@ -218,7 +218,7 @@ class UnitReviewPlugin extends Plugin {
     // the review diagnostics are listed in the diagnostics drawer and the strip shows the state, also
     // while review mode is off: no hover tooltip, which would repeat the context menu's review
     // buttons, and no lint gutter marker. Instead, the lint gutter marker of other diagnostics on the
-    // line (e.g. LLM findings) takes the review's color (see app.css)
+    // line (e.g. LLM findings) takes the review's color (see unit-review.override.css)
     this.#xmlEditor.createExtensionSlot([drawerOnlyDiagnostics(SOURCE), markClassGutterLines()])
 
     this.#toggle = PanelUtils.createToggleButton({

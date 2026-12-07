@@ -27,7 +27,7 @@
  * greyed out with the label stored when they were added and cannot be selected; they are never
  * removed automatically, only by their star (a removed favorite keeps its entry until the submenu
  * is next opened). The outline star of a non-favorite only shows while
- * its row is hovered (app.css). A star click toggles the favorite without selecting the model.
+ * its row is hovered (inference-settings.css). A star click toggles the favorite without selecting the model.
  *
  * See docs/superpowers/specs/2026-09-24-llm-annotation-review-design.md
  * (Part F) for the design rationale.

@@ -1171,7 +1171,7 @@ describe('XmlAnnotationPopup - viewport-aware positioning', () => {
 
 describe('XmlAnnotationPopup - follows editor scroll', () => {
   // `scroll` events don't bubble, and in the real app it's an ANCESTOR of
-  // CodeMirror's own view.scrollDOM (app.css's #codemirror-container) that
+  // CodeMirror's own view.scrollDOM (#codemirror-container in app/src/css/layout.css) that
   // actually has overflow:auto and scrolls — not view.scrollDOM itself. So
   // these tests dispatch the (non-bubbling) scroll event on some nested,
   // document-attached element standing in for that ancestor, to verify the

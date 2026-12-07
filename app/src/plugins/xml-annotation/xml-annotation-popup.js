@@ -379,7 +379,7 @@ export class XmlAnnotationPopup {
    *
    * Listens on `window` with `capture:true` rather than on
    * `view.scrollDOM` directly: `scroll` events don't bubble, and in this
-   * app it's `#codemirror-container` (app.css) — an ancestor of
+   * app it's `#codemirror-container` (css/layout.css) — an ancestor of
    * `view.scrollDOM`, not `view.scrollDOM` itself — that actually has
    * `overflow:auto` and scrolls (CodeMirror's own `.cm-scroller` is left
    * unconstrained in height). A capturing listener on `window` is notified

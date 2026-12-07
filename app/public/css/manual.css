@@ -1,3 +1,8 @@
+/* The app stylesheet includes the PDF.js viewer CSS, which sets `color-scheme: light dark` on :root */
+:root {
+  color-scheme: light;
+}
+
 /* Layout of the standalone user manual window (app/public/manual.html, app/src/manual.js) and annotation guide window (app/public/guide.html, app/src/guide.js) */
 
 body.manual-window {

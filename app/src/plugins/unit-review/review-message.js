@@ -24,7 +24,7 @@ export const NO_COMMENT = 'No comment'
  * Creates the element showing the reviews of a review diagnostic
  * @param {ReviewMessageEntry[]} reviews
  * @param {string} [hint] - Dimmed line above the reviews (e.g. for a unit changed after the review)
- * @returns {HTMLElement} A `span`, laid out as a block (app.css), since the drawer puts it into the message `span`
+ * @returns {HTMLElement} A `span`, laid out as a block (unit-review.css), since the drawer puts it into the message `span`
  */
 export function reviewMessageElement(reviews, hint) {
   const root = document.createElement('span')

@@ -1,0 +1,83 @@
+sl-dialog {
+  --header-spacing: var(--sl-spacing-small);
+  --body-spacing: var(--sl-spacing-small);
+  --footer-spacing: var(--sl-spacing-small);
+}
+
+/* Ensure dialog and drawer text is readable regardless of browser dark mode settings */
+sl-dialog::part(header),
+sl-dialog::part(body),
+sl-dialog::part(footer),
+sl-drawer::part(header),
+sl-drawer::part(body),
+sl-drawer::part(footer) {
+  color: var(--sl-color-neutral-900);
+}
+
+.dialog-big {
+  --width: 75vw;
+}
+
+.dialog-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dialog-column > p {
+  margin: 0;
+  font-size: var(--sl-font-size-small);
+  color: var(--sl-color-neutral-700);
+}
+
+.dialog-column .help-text {
+  margin: -4px 0 0 calc(var(--sl-toggle-size-medium) + var(--sl-spacing-small));
+  font-size: var(--sl-font-size-x-small);
+  color: var(--sl-color-neutral-500);
+}
+
+/* help-text following an input/select sits flush left like Shoelace's own help-text */
+.dialog-column sl-input + .help-text,
+.dialog-column sl-select + .help-text {
+  margin-left: 0;
+}
+
+.dialog-checkbox-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--sl-color-neutral-50);
+  border: 1px solid var(--sl-color-neutral-200);
+  border-radius: var(--sl-border-radius-medium);
+}
+
+.dialog-checkbox-section sl-checkbox::part(label) {
+  font-size: var(--sl-font-size-small);
+  font-weight: var(--sl-font-weight-normal);
+}
+
+.dialog-checkbox-section.ocr-loading {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sl-spacing-x-small);
+  font-size: var(--sl-font-size-small);
+  color: var(--sl-color-neutral-600);
+}
+
+.dialog-checkbox-section .help-text {
+  margin-top: 4px;
+  margin-bottom: 0;
+}
+
+.dialog-row {
+  display: flex block;
+  flex-direction: row;
+  gap: 10px;
+}
+
+/* A dialog opened from another dialog: without this, the dialog created first (lower in the
+   DOM order) would be shown behind the other one, since both use the same z-index */
+sl-dialog.dialog-stacked {
+  --sl-z-index-dialog: 850;
+}

@@ -2,8 +2,8 @@
 
 /**
  * The `vendor` build step: copy the third-party files that the production build loads from
- * node_modules to app/dist/vendor/. In development mode (`?dev`), app/public/bootstrap.js loads
- * the same files from /node_modules/; its `vendorFiles` map must match `VENDOR_FILES`.
+ * node_modules to app/dist/vendor/. In development mode (`?dev`), the same files are loaded from
+ * /node_modules/: the stylesheets through app/src/generated/styles.css (scripts/build/generate-css.js).
  */
 
 import fs from 'fs';

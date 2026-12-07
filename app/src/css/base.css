@@ -1,0 +1,66 @@
+/* Base styles: resets, Shoelace :not(:defined) hiding, global typography and utilities.
+   In the `base` layer; the layer order is declared by the generated stylesheet entry
+   (scripts/build/generate-css.js): base, vendor, components, plugins, extensions */
+
+/* Hide shoelace library components until they have been defined */
+:not(:defined) {
+  visibility: hidden;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  /* Apply to all elements */
+}
+
+
+body {
+  font-family: sans-serif;
+  height: 100vh;
+  width: 100vw;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  /* Add this to the body */
+}
+
+
+h1,
+h2,
+h3 {
+  margin: auto
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+.hbox-with-gap {
+  display: flex;
+  flex-direction: row;
+  margin: 0px;
+  padding: 0px;
+  gap: 10px;
+}
+
+sl-icon.rotating {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Shoelace badges and icon buttons set their own display, which overrides the hidden attribute.
+   !important: in the lowest app layer, a plugin rule that sets display would otherwise win */
+sl-badge[hidden],
+sl-icon-button[hidden] {
+  display: none !important;
+}

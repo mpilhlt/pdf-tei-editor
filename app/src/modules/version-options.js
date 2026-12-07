@@ -109,7 +109,7 @@ function createDocumentLabel(label, isLocked, variantId, isGold) {
 
 /**
  * Appends the options of the given versions to a selectbox: one group per lineage, current versions
- * first, then their superseded (frozen) ancestors, connected to them by lines drawn in CSS (app.css).
+ * first, then their superseded (frozen) ancestors, connected to them by lines drawn in CSS (plugins/file-selection/file-selection.css).
  * Ancestors open read-only; they can be compared or copied into a new version. The gold version is
  * marked with a medal inside its lineage, whose group comes first.
  * @param {SlSelect} select

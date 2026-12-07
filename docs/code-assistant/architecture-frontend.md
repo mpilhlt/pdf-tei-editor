@@ -14,11 +14,11 @@ For comprehensive architecture details, see [development/architecture.md](../dev
   - `app/src/ui.js` - UI element management and DOM structure
   - `app/src/state.js` - Application state object definition
 - **Templates**: in the plugin folder of the plugin that registers them (`app/src/plugins/<name>/*.html`); `app/src/templates/` holds templates shared by several plugins or used by modules
-- **Static files**: `app/public/` - committed files served as they are: `index.html`, `manual.html`, `guide.html`, `bootstrap.js`, favicons, `empty.pdf`, `app.css` and own stylesheets in `css/`
+- **Static files**: `app/public/` - committed files served as they are: `index.html`, `manual.html`, `guide.html`, `bootstrap.js`, favicons, `empty.pdf` and stylesheets in `css/` (`pdfjs-viewer.css` is imported into the `vendor` layer, the others are linked by the pages, unlayered). The app stylesheet is assembled from `app/src/css/` and `app/src/plugins/<name>/*.css` by the `css` build step (see [Stylesheets](../development/plugin-isolation.md#stylesheets))
 - **Generated files**: `app/src/generated/` - written by `npm run generate`, gitignored: plugin and module registries, `plugin-deps.json`, importmap, highlight.js bundle
 - **Build output**: `app/dist/` - written by `npm run build`, gitignored: bundles, `templates.json`, `version.js`, icons, third-party files in `vendor/`. The server serves it over `app/public/` at `/`
 
-`app/public/bootstrap.js` decides between development (`?dev`) and production mode and chooses the URLs: sources from `/src/`, generated files from `/src/generated/` and third-party files from `/node_modules/` in development; bundles from `/` and third-party files from `/vendor/` in production. Pages declare third-party stylesheets as `<link rel="stylesheet" data-vendor="<file>">`; `bootstrap.js` sets their URL.
+`app/public/bootstrap.js` decides between development (`?dev`) and production mode and chooses the URLs: sources from `/src/`, generated files from `/src/generated/` and third-party files from `/node_modules/` in development; bundles from `/` and third-party files from `/vendor/` in production. Pages declare the app stylesheet as `<link rel="stylesheet" data-stylesheet="app">`; `bootstrap.js` sets its URL to `/src/generated/styles.css` in development and `/app.css` in production. Both import the third-party CSS into the `vendor` cascade layer.
 
 ## Long-Running Jobs
 

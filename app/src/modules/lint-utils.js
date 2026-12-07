@@ -169,7 +169,7 @@ const markClassLinesField = StateField.define({
  * Editor extension that gives the gutter elements of a line the classes `cm-lint-line-<class>` for
  * the `markClass` classes of the diagnostics on that line, also of drawer-only ones. A source can so
  * restyle the lint gutter marker of the lines its diagnostics mark (e.g. unit review colors the
- * marker of a line with a not-OK review red, see app.css).
+ * marker of a line with a not-OK review red, see plugins/unit-review/unit-review.override.css).
  * @returns {Extension}
  */
 export function markClassGutterLines() {

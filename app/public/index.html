@@ -6,15 +6,11 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" href="favicon.ico" sizes="any">
     <title>PDF-TEI Editor</title>
-    <!-- CSS for the app's UI -->
-    <link rel="stylesheet" href="app.css">
-    <!-- PDF.js viewer styles -->
-    <link rel="stylesheet" href="css/pdfjs-viewer.css">
-    <!-- The CSS for user documentation rendered from markdown; third-party files (data-vendor) get their URL from bootstrap.js -->
-    <link rel="stylesheet" data-vendor="github-markdown.css">
+    <!-- The app stylesheet, in cascade layers, with the third-party CSS (Shoelace theme, PDF.js viewer,
+         markdown and syntax highlighting) in its vendor layer; bootstrap.js sets the URL -->
+    <link rel="stylesheet" data-stylesheet="app">
+    <!-- Own overrides of third-party CSS, unlayered -->
     <link rel="stylesheet" href="css/github-markdown-light.css">
-    <!-- Syntax highlighting for code blocks in markdown -->
-    <link rel="stylesheet" data-vendor="highlight-light.css">
     <!-- bootstraps the application in development or production mode, loads highlight.js -->
     <script src="./bootstrap.js"></script>
   </head>

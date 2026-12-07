@@ -1,0 +1,32 @@
+/* Inference model submenu: the admin-only copy button must not make the rows taller
+   (sl-icon-button's default padding would, see inference-settings.js) */
+sl-icon-button.inference-copy-model-id::part(base),
+sl-icon-button.inference-favorite-toggle::part(base) {
+  padding: 0;
+}
+
+/* Inference model submenu favorites (see inference-settings.js): the outline star of a model that
+   is not a favorite only shows while its row is hovered or focused; a favorite's filled star always
+   shows. Favorites the provider list no longer contains are greyed out. */
+sl-icon-button.inference-favorite-toggle {
+  font-size: var(--sl-font-size-small);
+}
+sl-icon-button.inference-favorite-toggle:not(.is-favorite) {
+  opacity: 0;
+}
+sl-menu-item:hover > sl-icon-button.inference-favorite-toggle,
+sl-menu-item:focus-visible > sl-icon-button.inference-favorite-toggle,
+sl-menu-item:focus-within > sl-icon-button.inference-favorite-toggle {
+  opacity: 1;
+}
+sl-icon-button.inference-favorite-toggle.is-favorite::part(base) {
+  color: var(--sl-color-amber-600);
+}
+.inference-favorite-provider {
+  margin: 0 0.75em 0 0.5em;
+  color: var(--sl-color-neutral-500);
+  font-size: smaller;
+}
+sl-menu-item.inference-favorite-unavailable::part(label) {
+  color: var(--sl-color-neutral-400);
+}
