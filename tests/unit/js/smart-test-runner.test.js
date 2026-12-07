@@ -12,6 +12,7 @@ import { execSync } from 'child_process';
 import { writeFileSync, readFileSync, existsSync, unlinkSync } from 'fs';
 import { join, basename } from 'path';
 import SmartTestRunner from '../../smart-test-runner.js';
+import { classifyTestFile } from '../../lib/test-discovery.js';
 
 const projectRoot = process.cwd();
 
@@ -204,7 +205,7 @@ test('dummy test', () => {});
       tests: {
         js: ['tests/unit/js/example.test.js'],
         py: ['tests/unit/fastapi/test_example.py'],
-        api: ['tests/api/v1/example.test.js'],
+        api: ['tests/api/v1/example.api.test.js'],
         e2e: ['tests/e2e/tests/example.spec.js']
       },
       analysisResult: { dependencies: {} }
@@ -304,7 +305,7 @@ test('dummy test 2', () => {});
     }
   });
 
-  test('should detect dependencies via madge analysis', async () => {
+  test('should detect dependencies via import analysis', async () => {
     // Create test file that imports from app/src
     const testFile = join(projectRoot, 'tests', 'unit', 'js', 'temp-import-test.test.js');
     testFiles.push(testFile);
@@ -607,7 +608,7 @@ class TestExample(unittest.TestCase):
 
           // All lines should be test file paths
           lines.forEach(line => {
-            assert(line.startsWith('tests/'), `Expected test file path, got: ${line}`);
+            assert(classifyTestFile(line), `Expected test file path, got: ${line}`);
           });
 
           // Should not contain any emoji, progress messages, or other output

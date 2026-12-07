@@ -293,7 +293,7 @@ fastapi_app/plugins/my_plugin/
 │   └── template.xslt
 └── tests/             # Plugin tests
     ├── test_plugin.py # Python unit tests
-    └── script.test.js # JavaScript unit tests (if applicable)
+    └── script.test.js # JavaScript unit tests (if applicable; see testing-guide.md for the naming scheme)
 ```
 
 **Static assets** (`static/`): Files in the `static/` subdirectory are automatically served at `/api/plugins/{plugin_id}/static/`. Use this for HTML templates, JS, CSS, XSLT, and other assets. See [Static File Serving](../development/plugin-system-backend.md#static-file-serving).

@@ -14,7 +14,7 @@
  * to verify that SSE log subscriptions can be re-established after a server restart.
  *
  * Run directly (when unskipped):
- *   node fastapi_app/plugins/log_viewer/tests/test_sse_reconnect.js
+ *   node fastapi_app/plugins/log_viewer/tests/sse-reconnect.integration.test.js
  *
  * @testCovers fastapi_app/plugins/log_viewer/routes.py
  * @testCovers fastapi_app/lib/sse_log_handler.py
@@ -241,7 +241,7 @@ async function main() {
 }
 
 // SKIPPED: see header comment. Remove this block to re-enable.
-console.log('SKIPPED: test_sse_reconnect.js — server lifecycle test disabled (see #270)');
+console.log('SKIPPED: sse-reconnect.integration.test.js — server lifecycle test disabled (see #270)');
 process.exit(0);
 
 // eslint-disable-next-line no-unreachable

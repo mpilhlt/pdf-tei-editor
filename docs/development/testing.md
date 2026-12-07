@@ -31,7 +31,7 @@ tests/
 │   ├── fastapi/                 # FastAPI unit tests (test_*.py)
 │   └── flask/                   # Legacy Flask unit tests (test_*.py)
 ├── api/                         # API integration tests
-│   ├── v1/                      # API v1 tests (*.test.js)
+│   ├── v1/                      # API v1 tests (*.api.test.js)
 │   ├── helpers/                 # Shared test utilities
 │   └── fixtures/                # Test data fixtures
 ├── e2e/                         # End-to-end tests
@@ -39,6 +39,8 @@ tests/
 │   ├── tests/helpers/           # E2E test helpers
 │   └── fixtures/                # E2E test fixtures
 ├── lib/                         # Test infrastructure
+│   ├── test-discovery.js        # Finds tests by name suffix in all test locations
+│   ├── import-graph.js          # Import graph for the smart test runner
 │   ├── local-server-manager.js  # Local server management
 │   ├── container-server-manager.js  # Container management
 │   └── ...                      # Other test utilities
@@ -48,6 +50,8 @@ tests/
 ├── unit-test-runner.js         # JavaScript unit test runner
 └── unit-test-runner.py         # Python unit test runner
 ```
+
+Plugins keep their tests in their own folder: `app/src/plugins/<name>/tests/` (frontend) and `fastapi_app/plugins/<name>/tests/` (backend). The file name suffix states the type of a test (`*.test.js`, `*.api.test.js`, `*.integration.test.js`, `*.spec.js`, `test_*.py`), see [the testing guide](../code-assistant/testing-guide.md#test-structure).
 
 ## Quick Reference
 
@@ -169,8 +173,8 @@ def test_password_hashing():
 
 API integration tests validate backend endpoints without a browser. They run against a local FastAPI server.
 
-**Location**: `tests/api/v1/`
-**Naming**: `*.test.js`
+**Location**: `tests/api/v1/`, `fastapi_app/plugins/<name>/tests/api/`
+**Naming**: `*.api.test.js`
 **Runner**: `backend-test-runner.js`
 **Command**: `npm run test:api`
 

@@ -2,6 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 import { detectContainerTool } from './tests/lib/detect-container-tool.js';
 import { sandboxChromiumLaunchOptions } from './tests/lib/cloud-sandbox.js';
 
+// Spec files whose @requiresPlugins plugins are missing, set by tests/e2e-runner.js
+/** @type {string[]} */
+const ignoredSpecs = process.env.E2E_IGNORE ? JSON.parse(process.env.E2E_IGNORE) : [];
+
 // Detect container tool (docker or podman)
 // Skip detection if E2E_SKIP_WEBSERVER is set (running inside container)
 let composeCmd = 'docker';
@@ -19,7 +23,11 @@ const E2E_BASE_URL = process.env.E2E_BASE_URL || process.env.E2E_CONTAINER_URL |
  * @see https://playwright.dev/docs/test-configuration
  */
 export default defineConfig({
-  testDir: './tests/e2e',
+  /* E2E specs live in tests/e2e/tests/ and in the frontend plugin folders. Backend plugin specs are
+     staged into tests/e2e/tests/ by tests/e2e-runner.js. testMatch is matched against absolute paths. */
+  testDir: '.',
+  testMatch: ['**/tests/e2e/tests/**/*.spec.js', '**/app/src/plugins/*/tests/e2e/**/*.spec.js'],
+  testIgnore: ['**/node_modules/**', '**/.venv/**', '**/data/**', ...ignoredSpecs],
   /* Global setup for configuration */
   globalSetup: './tests/e2e/global-setup.js',
   /* Run tests in files in parallel. Sharded runs (E2E_SHARD, set by tests/e2e-runner.js --shard)

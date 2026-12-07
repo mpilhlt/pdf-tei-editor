@@ -28,5 +28,5 @@ reference_plugin/
 ## Tests
 
 - `tests/unit/fastapi/test_extension_templates.py` (collector, validation)
-- `tests/api/v1/plugins_extensions.test.js` (bundle)
+- `tests/api/v1/plugins_extensions.api.test.js` (bundle)
 - `tests/e2e/tests/frontend-extension.spec.js` (rendering in the app)

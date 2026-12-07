@@ -29,6 +29,7 @@ import { LocalServerManager } from './lib/local-server-manager.js';
 import { createTestRunnerCommand, processEnvArgs, resolveMode, validateFixture } from './lib/cli-builder.js';
 import { loadEnvFile } from './lib/env-loader.js';
 import { isPluginTestFile, removeStagedPluginTests, stagePluginTests, stagedPathOf } from './lib/plugin-tests.js';
+import { discoverTests, partitionByRequiredPlugins, reportSkipped } from './lib/test-discovery.js';
 import { loadFixture, importFixtureFiles } from './lib/fixture-loader.js';
 import { logger } from './api/helpers/test-logger.js';
 
@@ -115,6 +116,7 @@ const testFiles = program.args;
  * @property {boolean} bail - Abort on first failure
  * @property {string|null} shard - Shard to run, e.g. `2/4`
  * @property {string[]} testFiles - Specific test files to run
+ * @property {string[]} [ignoredFiles] - Absolute paths of spec files to skip (missing @requiresPlugins plugins)
  */
 
 /**
@@ -353,6 +355,8 @@ class PlaywrightRunner {
         E2E_DEBUG_ON_FAILURE: options.debugOnFailure ? 'true' : 'false',
         // Shards split by file, so that the tests of a file keep running in order (playwright.config.js)
         ...(options.shard ? { E2E_SHARD: options.shard } : {}),
+        // Specs whose @requiresPlugins plugins are missing (playwright.config.js)
+        ...(options.ignoredFiles?.length ? { E2E_IGNORE: JSON.stringify(options.ignoredFiles) } : {}),
       },
     });
 
@@ -448,10 +452,26 @@ class PlaywrightRunner {
 
       // Stage plugin E2E tests next to the core ones; plugin test files given as
       // arguments are run from their staged copies
-      stagePluginTests('e2e', cliOptions.pluginTests || []);
-      playwrightOptions.testFiles = playwrightOptions.testFiles.map(
-        file => isPluginTestFile(file, 'e2e') ? stagedPathOf(file, 'e2e') : file
-      );
+      const pluginTestDirs = cliOptions.pluginTests || [];
+      stagePluginTests('e2e', pluginTestDirs);
+      const runPath = (/** @type {string} */ file) => isPluginTestFile(file, 'e2e') ? stagedPathOf(file, 'e2e') : file;
+
+      // Skip specs whose @requiresPlugins plugins are missing
+      const candidates = playwrightOptions.testFiles.length > 0
+        ? playwrightOptions.testFiles
+        : discoverTests('e2e', pluginTestDirs);
+      const { runnable, skipped } = partitionByRequiredPlugins(candidates, pluginTestDirs);
+      reportSkipped(skipped);
+      if (playwrightOptions.testFiles.length > 0) {
+        if (runnable.length === 0) {
+          logger.info('All test files were skipped');
+          await this.stopServer({ noCleanup: cliOptions.cleanup === false });
+          removeStagedPluginTests('e2e');
+          return 0;
+        }
+        playwrightOptions.testFiles = runnable.map(runPath);
+      }
+      playwrightOptions.ignoredFiles = skipped.map(({ file }) => resolve(projectRoot, runPath(file)));
 
       // Run tests
       try {
