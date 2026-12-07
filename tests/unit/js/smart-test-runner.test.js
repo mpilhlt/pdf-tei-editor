@@ -919,3 +919,25 @@ class TestExample(unittest.TestCase):
   });
 
 });
+
+describe('Dependent plugins', () => {
+  test('a changed plugin adds the plugins and extensions that depend on it', () => {
+    const runner = new SmartTestRunner();
+    const result = runner.addDependentPlugins(['app/src/plugins/xsl-viewer.js']);
+    assert.ok(result.includes('app/src/plugins/xsl-viewer.js'));
+    // tei-xslt lists xsl-viewer in deps
+    assert.ok(result.includes('fastapi_app/plugins/xslt_export/extensions/tei-xslt.js'), result.join(', '));
+  });
+
+  test('a file in a plugin directory counts as a change of the plugin', () => {
+    const runner = new SmartTestRunner();
+    const result = runner.addDependentPlugins(['app/src/plugins/xmleditor/tests/some.test.js']);
+    // filedata lists xmleditor in deps
+    assert.ok(result.includes('app/src/plugins/filedata.js'), result.join(', '));
+  });
+
+  test('other files are kept as they are', () => {
+    const runner = new SmartTestRunner();
+    assert.deepStrictEqual(runner.addDependentPlugins(['app/src/modules/utils.js', 'README.md']), ['app/src/modules/utils.js', 'README.md']);
+  });
+});
