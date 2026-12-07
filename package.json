@@ -105,6 +105,8 @@
         "@semantic-release/git": "11.0.1",
         "@types/node": "^26.6.11",
         "@types/uuid": "^11.0.0",
+        "acorn": "^8.19.0",
+        "acorn-walk": "^8.3.5",
         "adm-zip": "^0.6.0",
         "comment-parser": "^1.4.11",
         "es-module-lexer": "^3.0.5",
