@@ -3,6 +3,8 @@
  * Provides common functionality for StatusBar, MenuBar, and ToolBar
  */
 
+import { sortContributions, warnDeprecatedField } from '../contributions.js';
+
 class BasePanel extends HTMLElement {
   constructor() {
     super();
@@ -401,95 +403,56 @@ class BasePanel extends HTMLElement {
 }
 
 /**
- * A single toolbar/panel contribution from a plugin.
+ * A contribution to a panel such as the main toolbar, see app/src/modules/contributions.js.
  * @typedef {Object} PanelContribution
  * @property {HTMLElement} element - The element to add to the panel.
+ * @property {'left'|'center'|'right'} [section] - Zone of the panel. Default: 'center'.
+ * @property {number} [order] - Position within the zone, ascending from left to right. Default: 0.
  * @property {number} [priority] - Overflow priority: higher values stay visible longer when the panel runs out of space. Default: 0.
- * @property {number} [order] - Order within the zone, see {@link resolveContributions}. Default: the priority, so that contributions without an `order` keep their position.
- * @property {'left'|'center'|'right'|number} [position] - Placement hint. Default: 'center'.
+ * @property {'left'|'center'|'right'|number} [position] - Deprecated, use `section`.
  */
+
+/** Zones of a panel, in display order */
+const PANEL_SECTIONS = Object.freeze(['left', 'center', 'right']);
 
 /**
- * Resolves an array of panel contributions into display order.
- *
- * The display order is decided by `order` (falling back to `priority`), while `priority` alone
- * decides which items are hidden first on overflow, so that an item can sit at the far left
- * and still be among the first to go.
- *
- * Position semantics:
- * - `'left'`   — left zone; higher-order items appear furthest left.
- * - `'center'` — center zone (default); higher-order items appear leftmost in zone.
- * - `'right'`  — right zone; higher-order items appear furthest right.
- * - `1`, `2`   — absolute positions from the start (1 = first, 2 = second).
- * - `-1`, `-2` — absolute positions from the end (−1 = last, −2 = second-to-last).
- *
- * Conflict resolution for absolute positions: when two items claim the same slot,
- * the higher-order item keeps it; the lower-order item moves one step toward
- * center (right for start-edge items, left for end-edge items).
+ * Convert a contribution in the deprecated shape (`position`, and `priority` or `order` sorted
+ * downwards in the left and center zones) to `section` and ascending `order`, keeping its place:
+ * in the left and center zones, the order becomes `100 - value`, in the right zone it stays.
+ * Numeric positions (1, 2, ... from the start, -1, -2, ... from the end) become the outermost
+ * places of the left and right zones.
+ * @param {PanelContribution} contribution
+ * @param {string} container - Name of the container, for the deprecation warning
+ * @returns {PanelContribution}
+ */
+function normalizeLegacyContribution(contribution, container) {
+  if (contribution.section !== undefined) return contribution;
+  const { position, priority, order } = contribution;
+  if (position !== undefined) warnDeprecatedField(container, 'position', '"section"', contribution);
+  if (order === undefined && priority !== undefined) warnDeprecatedField(container, 'priority (as order)', '"section" and "order"', contribution);
+  const value = order ?? priority ?? 0;
+  if (typeof position === 'number') {
+    return position > 0
+      ? { ...contribution, section: 'left', order: -1e6 + position }
+      : { ...contribution, section: 'right', order: 1e6 + position };
+  }
+  const section = position ?? 'center';
+  return { ...contribution, section, order: section === 'right' ? value : 100 - value };
+}
+
+/**
+ * Sort panel contributions into display order: by zone (`left`, `center`, `right`), then by
+ * ascending `order`, then by element name (see app/src/modules/contributions.js). Contributions
+ * in the deprecated shape are converted first, see {@link normalizeLegacyContribution}. The
+ * `priority` only decides which items are hidden first on overflow.
  *
  * @param {PanelContribution[]} contributions
- * @returns {PanelContribution[]} Contributions sorted into resolved display order
+ * @param {string} [container='panel'] - Name of the container, for deprecation warnings
+ * @returns {PanelContribution[]} Contributions in display order
  */
-function resolveContributions(contributions) {
-  /** @param {PanelContribution} c */
-  const ord = c => c.order ?? c.priority ?? 0;
-
-  // Separate absolute-edge items (numeric position) from zone items (string position)
-  const edgeItems = contributions.filter(c => typeof c.position === 'number');
-  const zoneItems = contributions.filter(c => typeof c.position !== 'number');
-
-  // Within each zone, sort by order:
-  //   left/center → high order first (= furthest left / leftmost in zone)
-  //   right       → low order first (so high order ends up furthest right)
-  const left = zoneItems
-    .filter(c => c.position === 'left')
-    .sort((a, b) => ord(b) - ord(a));
-
-  const center = zoneItems
-    .filter(c => !c.position || c.position === 'center')
-    .sort((a, b) => ord(b) - ord(a));
-
-  const right = zoneItems
-    .filter(c => c.position === 'right')
-    .sort((a, b) => ord(a) - ord(b));
-
-  const ordered = [...left, ...center, ...right];
-
-  // Insert start-edge items (1, 2, …) in ascending position order
-  const startEdge = edgeItems
-    .filter(c => c.position > 0)
-    .sort((a, b) => a.position - b.position);
-
-  for (const item of startEdge) {
-    const idx = Math.min(item.position - 1, ordered.length);
-    const existing = ordered[idx];
-    if (!existing || ord(item) >= ord(existing)) {
-      ordered.splice(idx, 0, item);
-    } else {
-      // Yield: move one step toward center (right)
-      ordered.splice(idx + 1, 0, item);
-    }
-  }
-
-  // Insert end-edge items in ascending order (most-negative first, e.g. -2 before -1)
-  // so that as length grows each subsequent item still lands at the correct end position.
-  const endEdge = edgeItems
-    .filter(c => c.position < 0)
-    .sort((a, b) => a.position - b.position);
-
-  for (const item of endEdge) {
-    // position -1 → last slot (index = length), -2 → second-to-last, etc.
-    const idx = Math.max(0, ordered.length + item.position + 1);
-    const existing = ordered[idx];
-    if (!existing || ord(item) >= ord(existing)) {
-      ordered.splice(idx, 0, item);
-    } else {
-      // Yield: move one step toward center (left)
-      ordered.splice(Math.max(0, idx - 1), 0, item);
-    }
-  }
-
-  return ordered;
+function resolveContributions(contributions, container = 'panel') {
+  const normalized = contributions.map(c => normalizeLegacyContribution(c, container));
+  return sortContributions(normalized, PANEL_SECTIONS, 'center');
 }
 
 export { BasePanel, resolveContributions };

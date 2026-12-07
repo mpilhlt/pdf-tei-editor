@@ -10,6 +10,7 @@
 
 import { Plugin } from '../modules/plugin-base.js';
 import { registerTemplate, createFromTemplate } from '../modules/ui-system.js';
+import ep from '../extension-points.js';
 
 /**
  * @typedef HelpTopic
@@ -17,6 +18,16 @@ import { registerTemplate, createFromTemplate } from '../modules/ui-system.js';
  * @property {string} label - Topic display name
  * @property {string} icon - Shoelace icon name
  * @property {Function} callback - Handler when topic is selected
+ * @property {number} order - Position in the menu, ascending
+ */
+
+/**
+ * A help topic contributed through `ep.help.topics`
+ * @typedef {object} HelpTopicContribution
+ * @property {string} label - Topic display name
+ * @property {string} icon - Shoelace icon name
+ * @property {() => void} callback - Handler when the topic is selected
+ * @property {number} [order=0] - Position in the menu, ascending
  */
 
 // Register template at module level
@@ -72,15 +83,33 @@ class HelpPlugin extends Plugin {
   }
 
   /**
-   * Register a help topic that will appear in the radial menu
+   * Collects the topics contributed through `ep.help.topics`.
+   * @returns {Promise<void>}
+   */
+  async start() {
+    const results = await this.context.invokePluginEndpoint(ep.help.topics, [], { result: 'values', throws: false });
+    /** @type {HelpTopicContribution[]} */
+    const contributions = results.flatMap(items => Array.isArray(items) ? items : []);
+    for (const { label, icon, callback, order } of contributions) {
+      if (typeof callback === 'function') this.registerTopic(label, icon, callback, { order });
+    }
+  }
+
+  /**
+   * Register a help topic that will appear in the radial menu. Topics that exist from the start are
+   * contributed through `ep.help.topics` instead.
    * @param {string} label - Topic display name
    * @param {string} icon - Shoelace icon name
    * @param {Function} callback - Handler when topic is selected
+   * @param {{order?: number}} [options] - `order`: position in the menu, ascending (default 0)
    * @returns {string} Topic ID for later removal
    */
-  registerTopic(label, icon, callback) {
+  registerTopic(label, icon, callback, { order = 0 } = {}) {
     const topicId = `topic-${Date.now()}-${Math.random()}`;
-    this.topics.push({ id: topicId, label, icon, callback });
+    const topic = { id: topicId, label, icon, callback, order };
+    const index = this.topics.findIndex(t => t.order > order || (t.order === order && t.label.localeCompare(label) > 0));
+    if (index === -1) this.topics.push(topic);
+    else this.topics.splice(index, 0, topic);
     this.updateIconVisibility();
     return topicId;
   }

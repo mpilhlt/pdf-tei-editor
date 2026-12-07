@@ -38,7 +38,8 @@ export class BackendPluginsPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'backend-plugins',
-      deps: ['client', 'extraction', 'tools']
+      deps: ['client', 'extraction'],
+      optionalDeps: ['tools']
     });
 
     /** @type {BackendPlugin[]} */
@@ -174,9 +175,12 @@ export class BackendPluginsPlugin extends Plugin {
   /**
    * Add the endpoints of all backend plugins to the toolbar's task menus, replacing the items
    * added before. The section is the endpoint's `category`, falling back to the plugin's, see
-   * the tools plugin's `SECTIONS`; entries within a section are sorted by label.
+   * the tools plugin's `SECTIONS`; entries within a section are sorted by label. The endpoints
+   * change with the session, so they are added through the tools plugin's API rather than the
+   * `ep.tools.menuItems` extension point, which is collected once.
    */
   populateMenu() {
+    if (!this.hasDependency('tools')) return;
     this.#tools.removeMenuItems(this._menuItems);
     this._menuItems = [];
 

@@ -101,7 +101,7 @@ class MyPlugin extends Plugin {
   [ep.toolbar.contentItems](...args) { return this.getToolbarContentItems(...args) }
 
   getToolbarContentItems() {
-    return [{ element: this.#ui, priority: 5, position: 'center' }]
+    return [{ element: this.#ui, section: 'center', order: 95, priority: 5 }]
   }
 }
 ```
@@ -120,12 +120,16 @@ const results = await this.context.invokePluginEndpoint(
   ep.toolbar.contentItems, [], { result: 'values', throws: false }
 )
 const contributions = results.flatMap(items => Array.isArray(items) ? items : [])
-for (const { element, priority = 0 } of resolveContributions(contributions)) {
+for (const { element, priority = 0 } of resolveContributions(contributions, ep.toolbar.contentItems)) {
   ui.toolbar.add(element, priority)
 }
 ```
 
-A `PanelContribution` (`app/src/modules/panels/base-panel.js`) has `element`, `position` (`'left'`, `'center'`, `'right'` or an absolute slot such as `1` or `-1`), `order` (position within the zone, defaults to `priority`) and `priority` (overflow: higher stays visible longer). Use `order` when an item should sit far left but be hidden early, e.g. the Collection selector.
+A `PanelContribution` (`app/src/modules/panels/base-panel.js`) has `element`, `section` (`'left'`, `'center'` or `'right'`), `order` (position within the section, ascending) and `priority` (overflow: higher stays visible longer). `position` and `priority` as order are deprecated.
+
+### Ordering contributions
+
+Every container that several plugins contribute to orders the contributions by section, then ascending `order`, then the element's `name` attribute, so that the layout never depends on the order in which plugins are registered, installed or started (`app/src/modules/contributions.js`: `sortContributions` for collected contributions, `insertByOrder`/`findInsertionPoint` for elements added one at a time). Give each contribution an explicit `order` and list the in-repo orders in the extension point's documentation in `app/src/extension-points.js`, so that new contributions can be placed between them. The containers: toolbar (`toolbar.contentItems`), user menu (`toolbar.menuItems`), task menus (`tools.menuItems`), help menu (`help.topics`), XML editor context menu (`xmlEditor.contextMenuItems`), PDF viewer status bar (`pdfViewer.statusbarItems`), dashboard (`dashboard.contributions`), and the XML editor bars through `addToolbarWidget`/`addStatusbarWidget`/`addHeaderbarWidget` (see [plugin-development.md](plugin-development.md)). `tests/e2e/tests/plugin-order.spec.js` checks the result with a shuffled plugin registry (`#shufflePlugins=<seed>`).
 
 ### Dashboard contributions
 
@@ -166,9 +170,21 @@ class DocumentActionsPlugin extends Plugin {
 }
 ```
 
-Only add a plugin to `deps` when it must be fully installed before this plugin's own `install()` runs. For plugins only needed at action time (button clicks, async operations), the private getter above is sufficient — no `deps` entry required.
+Every plugin reached through `getDependency()` is declared in one of three lists:
 
-**Check for circular deps**: before declaring a dep, verify the full chain does not lead back to the current plugin. If plugin A depends on B and B (transitively) depends on A, declare neither as a dep — use lazy `getDependency()` calls at call time instead.
+| List | Install order | Must exist | Use |
+| --- | --- | --- | --- |
+| `deps` | after the dependency | yes | needed during this plugin's own `install()` or `start()` |
+| `lazyDeps` | not affected | yes | needed only at action time (handlers, button clicks, async operations); also for a dependency that `deps` would turn into a cycle |
+| `optionalDeps` | after the dependency, if present | no | used only if the plugin exists; guard every use with `this.hasDependency(name)` |
+
+```javascript
+super(context, { name: 'document-actions', deps: ['logger'], lazyDeps: ['xmleditor', 'client'], optionalDeps: ['bookmarks'] })
+```
+
+A plugin whose `deps` or `lazyDeps` name a plugin that does not exist is not loaded, and neither are the plugins that depend on it. In the `testing` application mode this is reported as a console error and as the `PLUGIN_DEPENDENCY_MISSING` test log event, which fails E2E tests; otherwise it is a warning. The plugins that `app.js` uses by name are listed in `Application.coreDeps` (`logger`, `client`, `config`, `services`) and reached through `app.getCoreDependency(name)`.
+
+**Check for circular deps**: before adding an entry to `deps` or `optionalDeps`, verify the full chain does not lead back to the current plugin. If it does, declare the dependency in `lazyDeps`, which does not affect the order.
 
 ---
 

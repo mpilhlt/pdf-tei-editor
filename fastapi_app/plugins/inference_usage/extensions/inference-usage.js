@@ -45,17 +45,18 @@ export default class InferenceUsageExtension extends FrontendExtensionPlugin {
    * Extension point handler for `toolbar.menuItems`.
    * Called by ToolbarPlugin during start() to collect this plugin's user-menu contribution.
    * Delegates to {@link InferenceUsageExtension#getMenuItems}.
-   * @returns {Array<{element: HTMLElement, after: string}>}
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   ['toolbar.menuItems']() {
     return this.getMenuItems();
   }
 
   /**
-   * @returns {Array<{element: HTMLElement, after: string}>}
+   * The "Inference usage" entry of the user menu, below "Access Tokens".
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   getMenuItems() {
-    return [{ element: this.#menuItem, after: 'accessTokensMenuItem' }];
+    return [{ element: this.#menuItem, section: 'account', order: 30 }];
   }
 
   async start() {

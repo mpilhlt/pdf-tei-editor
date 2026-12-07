@@ -6,6 +6,7 @@
  */
 
 /**
+ * @import { ToolsMenuContribution } from './tools.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
  * @import { SlDialog } from '../ui.js'
@@ -13,6 +14,7 @@
  */
 
 import { Plugin } from '../modules/plugin-base.js'
+import ep from '../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { userIsAdmin } from '../modules/acl-utils.js'
 import { notify } from '../modules/sl-utils.js'
@@ -38,7 +40,27 @@ const DELETABLE_KEY_PREFIX = 'plugin.'
 class ConfigEditorPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'config-editor', deps: ['client', 'tools', 'logger', 'dialog'] })
+    super(context, { name: 'config-editor', deps: ['client', 'logger', 'dialog'] })
+  }
+
+  static extensionPoints = [ep.tools.menuItems];
+
+  /**
+   * Extension point handler for `ep.tools.menuItems`.
+   * Called by ToolsPlugin.start(), after all plugins are installed, to collect the "Configuration Editor" entry of the Admin menu (System section).
+   * Delegates to {@link ConfigEditorPlugin#getToolsMenuItems}.
+   * @returns {ToolsMenuContribution[]}
+   */
+  [ep.tools.menuItems]() {
+    return this.getToolsMenuItems()
+  }
+
+  /**
+   * The entries of this plugin in the task menus of the toolbar: the "Configuration Editor" entry of the Admin menu (System section).
+   * @returns {ToolsMenuContribution[]}
+   */
+  getToolsMenuItems() {
+    return [{ element: this.#menuItem, section: 'admin-system', order: 10 }]
   }
 
   get #logger() { return this.getDependency('logger') }
@@ -73,12 +95,12 @@ class ConfigEditorPlugin extends Plugin {
     const dialog = createSingleFromTemplate('config-editor-dialog', document.body)
     this.#dialogUi = this.createUi(dialog)
     this.#setupDialogListeners()
+
+    this.#menuItem = createSingleFromTemplate('config-editor-menu-item')
+    this.#menuItem.addEventListener('click', () => this.#openDialog())
   }
 
   async start() {
-    this.#menuItem = createSingleFromTemplate('config-editor-menu-item')
-    this.getDependency('tools').addMenuItems([this.#menuItem], 'admin-system')
-    this.#menuItem.addEventListener('click', () => this.#openDialog())
     this.#menuItem.style.display = userIsAdmin(this.state.user) ? '' : 'none'
   }
 

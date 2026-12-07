@@ -84,10 +84,10 @@ class AccessTokensPlugin extends Plugin {
 
   /**
    * The user menu items of the plugin.
-   * @returns {Array<{element: HTMLElement, after: string}>}
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   menuItems() {
-    return [{ element: this.#menuItem, after: 'apiKeysMenuItem' }]
+    return [{ element: this.#menuItem, section: 'account', order: 20 }]
   }
 
   /**

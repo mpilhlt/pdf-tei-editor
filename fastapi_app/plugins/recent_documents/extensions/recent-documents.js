@@ -92,7 +92,7 @@ export default class RecentDocumentsExtension extends FrontendExtensionPlugin {
       element: dashboard.renderDocumentList(groups),
       cols: 1,
       rows: rowsForLines(lines),
-      priority: 100
+      order: 0
     }];
   }
 }

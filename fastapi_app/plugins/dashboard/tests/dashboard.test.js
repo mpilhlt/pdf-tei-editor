@@ -94,9 +94,19 @@ describe('packDashboard', () => {
     assertNoGapsOrOverlaps(result);
   });
 
-  it('keeps contributions with equal priority in their original order', () => {
-    const result = packDashboard([box('first', 1, 1, 0), box('second', 1, 1, 0)]);
+  it('sorts contributions with equal priority by id, independent of their order', () => {
+    const result = packDashboard([box('second', 1, 1, 0), box('first', 1, 1, 0)]);
     assert.deepStrictEqual(layout(result), { first: [0, 0, 1, 1], second: [1, 0, 1, 1] });
+  });
+
+  it('places boxes by ascending order, and takes the deprecated priority as order 100 - priority', () => {
+    const result = packDashboard([
+      { id: 'review', title: '', element: null, order: 40 },
+      { id: 'legacy', title: '', element: null, priority: 70 },
+      { id: 'recent', title: '', element: null, order: 0 },
+      { id: 'progress', title: '', element: null, priority: 50 },
+    ]);
+    assert.deepStrictEqual(result.placements.map(p => p.item.id), ['recent', 'legacy', 'review', 'progress']);
   });
 
   it('normalizes invalid sizes to one column and one row', () => {

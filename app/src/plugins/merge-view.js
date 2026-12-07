@@ -85,8 +85,8 @@ class MergeViewPlugin extends Plugin {
   /**
    * Extension point handler for `ep.toolbar.contentItems`.
    * Called by ToolbarPlugin during start() to collect the toolbar contributions. Returns the "Compare
-   * with version" selectbox, right of the file-selection controls (order 11-14) and left of the
-   * Document actions (order 8).
+   * with version" selectbox, right of the file-selection controls (order 86-89) and left of the
+   * Document actions (order 92).
    * Delegates to {@link MergeViewPlugin#getToolbarContentItems}.
    * @returns {PanelContribution[]}
    */
@@ -294,7 +294,7 @@ class MergeViewPlugin extends Plugin {
    * @returns {PanelContribution[]}
    */
   getToolbarContentItems() {
-    return [{ element: this.#select, order: 10, priority: 9, position: 'center' }]
+    return [{ element: this.#select, section: 'center', order: 90, priority: 9 }]
   }
 
   /**

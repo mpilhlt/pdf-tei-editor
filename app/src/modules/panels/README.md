@@ -329,7 +329,7 @@ Widgets are assigned priorities (higher = more important):
 - **Priority 5-9**: Important features  
 - **Priority 1-4**: Nice-to-have features (hidden first)
 
-The priority only decides what is hidden first. Where a widget is placed is decided separately: by the call order for `add()`, by `order` for `addToSection()` and for `resolveContributions()` (which falls back to `priority` when no `order` is given).
+The priority only decides what is hidden first. Where a widget is placed is decided separately: by the call order for `add()`, by `order` for `addToSection()`, and for `resolveContributions()` by `section` (`left`, `center`, `right`), then ascending `order`, then element name (see `app/src/modules/contributions.js`). Contributions in the deprecated shape (`position`, `priority` as order) are converted so that they keep their old place.
 
 ## Styling
 

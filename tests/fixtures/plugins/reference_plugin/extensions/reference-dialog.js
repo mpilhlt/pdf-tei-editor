@@ -3,8 +3,8 @@
  * Reference implementation of a frontend extension that builds its UI from the
  * HTML templates in the plugin's templates/ directory:
  *
- * - templates/toolbar-button.html: toolbar button, created without a parent node
- *   and inserted by the extension, so updateUi() has to be called afterwards
+ * - templates/toolbar-button.html: toolbar button, created without a parent node and
+ *   contributed through `toolbar.contentItems`; the toolbar inserts it and updates `ui`
  * - templates/dialog.html: dialog with a ${title} parameter, appended to document.body,
  *   which makes its named elements reachable through getDependency('ui')
  * - templates/reference-plugin.css: stylesheet added to the page before install()
@@ -18,10 +18,13 @@
 
 export default class ReferenceDialogExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'reference-plugin', deps: ['ui', 'ui-system'] });
+    super(context, { name: 'reference-plugin', deps: ['ui'] });
   }
 
-  static extensionPoints = ['reference-plugin.show'];
+  static extensionPoints = ['reference-plugin.show', 'toolbar.contentItems'];
+
+  /** @type {HTMLElement|null} */
+  #button = null;
 
   /**
    * Creates the dialog and the toolbar button from the plugin's templates.
@@ -35,11 +38,19 @@ export default class ReferenceDialogExtension extends FrontendExtensionPlugin {
     const ui = this.getDependency('ui');
     ui.referencePluginDialog.closeBtn.addEventListener('click', () => ui.referencePluginDialog.hide());
 
-    // Created without a parent and inserted by the extension: update `ui` afterwards
-    const button = this.createSingleFromTemplate('toolbar-button');
-    button.addEventListener('click', () => this['reference-plugin.show']('Rendered from a plugin template'));
-    ui.toolbar.add(button, 0, -1);
-    this.getDependency('ui-system').updateUi();
+    // Created without a parent; the toolbar inserts it (see below) and updates `ui`
+    this.#button = this.createSingleFromTemplate('toolbar-button');
+    this.#button.addEventListener('click', () => this['reference-plugin.show']('Rendered from a plugin template'));
+  }
+
+  /**
+   * Extension point handler for `toolbar.contentItems`.
+   * Called by ToolbarPlugin.start() to collect the toolbar button, which goes to the start of the
+   * left section, independent of the order in which plugins are installed.
+   * @returns {Array<{element: HTMLElement, section: 'left', order: number}>}
+   */
+  ['toolbar.contentItems']() {
+    return [{ element: this.#button, section: 'left', order: 1 }];
   }
 
   /**

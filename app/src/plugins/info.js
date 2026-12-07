@@ -18,6 +18,7 @@
 
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { HelpTopicContribution } from './help.js'
  * @import { ApplicationState } from '../state.js'
  * @import { SlDrawer, SlMenuItem } from '../ui.js'
  * @import { MarkdownHeading } from '../modules/markdown-utils.js'
@@ -27,6 +28,7 @@
  */
 
 import { Plugin } from '../modules/plugin-base.js'
+import ep from '../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { addHeadingLinkButtons, fitTocMenu, populateTocMenu, scrollToHeading, visibleHeadingAnchor } from '../modules/markdown-toc.js'
 import { manualWindowUrl, parseManualUrl, parseManualWindowUrl } from '../modules/manual-links.js'
@@ -45,7 +47,27 @@ export const MANUAL_WINDOW_NAME = 'pte-manual'
 class InfoPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'info', deps: ['authentication', 'client', 'toolbar', 'help', 'logger', 'config', 'dialog'] })
+    super(context, { name: 'info', deps: ['authentication', 'client', 'toolbar', 'logger', 'config', 'dialog'] })
+  }
+
+  static extensionPoints = [ep.help.topics];
+
+  /**
+   * Extension point handler for `ep.help.topics`.
+   * Called once by HelpPlugin.start(), after all plugins are installed, to collect the "User Manual" topic of the help menu.
+   * Delegates to {@link InfoPlugin#getHelpTopics}.
+   * @returns {HelpTopicContribution[]}
+   */
+  [ep.help.topics]() {
+    return this.getHelpTopics()
+  }
+
+  /**
+   * The topics of this plugin in the help menu: "User Manual".
+   * @returns {HelpTopicContribution[]}
+   */
+  getHelpTopics() {
+    return [{ label: 'User Manual', icon: 'book', order: 10, callback: () => this.open() }]
   }
 
   /** @type {SlDrawer & infoDrawerPart} */
@@ -156,12 +178,6 @@ class InfoPlugin extends Plugin {
     }).catch(error => {
       logger.debug('Failed to load version:', error)
     })
-
-    this.getDependency('help').registerTopic(
-      'User Manual',
-      'book',
-      () => this.open()
-    )
 
     // @ts-ignore
     window.appInfo = this

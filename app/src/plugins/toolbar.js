@@ -28,6 +28,22 @@ import ui, { updateUi } from '../ui.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import ep from '../extension-points.js'
 import { resolveContributions } from '../modules/panels/base-panel.js'
+import { groupBySection, sortContributions, warnDeprecatedField } from '../modules/contributions.js'
+
+/**
+ * A contribution to the user menu (`toolbar.menuItems`)
+ * @typedef {Object} MenuContribution
+ * @property {HTMLElement} element - The menu item
+ * @property {string} [section] - One of MENU_SECTIONS; other sections come after them
+ * @property {number} [order] - Position within the section, ascending
+ * @property {string} [after] - Deprecated: `name` of the item to place this one behind
+ */
+
+/**
+ * Sections of the user menu, in display order, separated by dividers: "user" (name, messages,
+ * bookmarks), "account" (profile, keys, tokens, usage), "session" (logout)
+ */
+const MENU_SECTIONS = Object.freeze(['user', 'account', 'session'])
 
 // Register template
 await registerTemplate('toolbar-menu-button', 'toolbar-menu-button.html')
@@ -101,7 +117,7 @@ class ToolbarPlugin extends Plugin {
     const allContributions = contentResults
       .flatMap(items => Array.isArray(items) ? items : [])
       .filter(({ element }) => element instanceof HTMLElement && !element.isConnected)
-    for (const { element, priority = 0 } of resolveContributions(allContributions)) {
+    for (const { element, priority = 0 } of resolveContributions(allContributions, ep.toolbar.contentItems)) {
       ui.toolbar.add(element, priority)
     }
 
@@ -109,29 +125,7 @@ class ToolbarPlugin extends Plugin {
     const menuResults = await this.context.invokePluginEndpoint(
       ep.toolbar.menuItems, [], { result: 'values', throws: false }
     )
-    // Items with an `after` hint are placed once all other items are in the menu, so that
-    // the plugin order does not matter
-    /** @type {Array<{element: HTMLElement, after: string}>} */
-    const placedAfter = []
-    for (const items of menuResults) {
-      if (!Array.isArray(items)) continue
-      for (const { element, after } of items) {
-        if (!(element instanceof HTMLElement)) continue
-        if (after) {
-          placedAfter.push({ element, after })
-        } else {
-          this.#menuUi.menu.appendChild(element)
-        }
-      }
-    }
-    for (const { element, after } of placedAfter) {
-      const anchor = this.#menuUi.menu.querySelector(`:scope > [name="${after}"]`)
-      if (anchor) {
-        anchor.after(element)
-      } else {
-        this.#menuUi.menu.appendChild(element)
-      }
-    }
+    this.#placeMenuItems(menuResults.flatMap(items => Array.isArray(items) ? items : []))
 
     // Move the toolbar menu to the end of the toolbar
     ui.toolbar.appendChild(this.#menuUi)
@@ -140,6 +134,30 @@ class ToolbarPlugin extends Plugin {
     this.#initToolbarZIndexAutoFix()
 
     this.#logger.debug('Toolbar started: collected plugin contributions, menu moved to end')
+  }
+
+  /**
+   * Place the user menu contributions: sorted by section (MENU_SECTIONS), order and name, with a
+   * divider between sections. Contributions in the deprecated shape are placed afterwards: those
+   * with `after` behind the named item (appended if it does not exist), the others at the end.
+   * @param {MenuContribution[]} contributions
+   */
+  #placeMenuItems(contributions) {
+    const valid = contributions.filter(({ element }) => element instanceof HTMLElement)
+    const current = valid.filter(c => c.section !== undefined)
+    const legacy = valid.filter(c => c.section === undefined)
+    const menu = this.#menuUi.menu
+    for (const [index, group] of groupBySection(sortContributions(current, MENU_SECTIONS)).entries()) {
+      if (index > 0) menu.appendChild(document.createElement('sl-divider'))
+      for (const { element } of group.items) menu.appendChild(element)
+    }
+    for (const contribution of legacy) {
+      const { element, after } = contribution
+      warnDeprecatedField(ep.toolbar.menuItems, after ? 'after' : 'missing section', '"section" and "order"', contribution)
+      const anchor = after ? menu.querySelector(`:scope > [name="${after}"]`) : null
+      if (anchor) anchor.after(element)
+      else menu.appendChild(element)
+    }
   }
 
   /**

@@ -54,6 +54,7 @@
  */
 
 import { Plugin } from '../modules/plugin-base.js';
+import ep from '../extension-points.js';
 import { notify } from '../modules/sl-utils.js';
 import { userIsAdmin } from '../modules/acl-utils.js';
 
@@ -62,6 +63,7 @@ const FAVORITES_PREFERENCE_KEY = 'inference-settings.favorites';
 
 /**
  * @import { PluginContext } from '../modules/plugin-context.js'
+ * @import { ToolsMenuContribution } from './tools.js'
  * @import { ProviderResponse, ModelResponse } from '../modules/api-client-v1.js'
  */
 
@@ -79,11 +81,30 @@ const FAVORITES_PREFERENCE_KEY = 'inference-settings.favorites';
 export class InferenceSettingsPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'inference-settings', deps: ['client', 'tools', 'api-keys', 'dialog'] });
+    super(context, { name: 'inference-settings', deps: ['client', 'api-keys', 'dialog'] });
+  }
+
+  static extensionPoints = [ep.tools.menuItems];
+
+  /**
+   * Extension point handler for `ep.tools.menuItems`.
+   * Called by ToolsPlugin.start(), after all plugins are installed, to collect the "Default Model" entry of the AI tools menu (Model section).
+   * Delegates to {@link InferenceSettingsPlugin#getToolsMenuItems}.
+   * @returns {ToolsMenuContribution[]}
+   */
+  [ep.tools.menuItems]() {
+    return this.getToolsMenuItems();
+  }
+
+  /**
+   * The entries of this plugin in the task menus of the toolbar: the "Default Model" entry of the AI tools menu (Model section).
+   * @returns {ToolsMenuContribution[]}
+   */
+  getToolsMenuItems() {
+    return [{ element: this.#createMenuItem(), section: 'inference', order: 0 }];
   }
 
   get #client() { return this.getDependency('client') }
-  get #tools() { return this.getDependency('tools') }
   get #apiKeys() { return this.getDependency('api-keys') }
   get #dialog() { return this.getDependency('dialog') }
 
@@ -703,11 +724,22 @@ export class InferenceSettingsPlugin extends Plugin {
   }
 
   /**
-   * Build the "Default Model" Tools-menu item + its submenu, register it,
-   * and kick off the first provider fetch (not awaited - see module
+   * Build the "Default Model" item of the AI tools menu (contributed through
+   * `ep.tools.menuItems`) and kick off the first provider fetch (not awaited - see module
    * doc-comment on startup-blocking).
    */
   async start() {
+    this.#createMenuItem();
+    this._refresh();
+  }
+
+  /**
+   * Build the "Default Model" item and its submenu, once. Called by start() and by the
+   * `ep.tools.menuItems` handler, whichever comes first.
+   * @returns {HTMLElement}
+   */
+  #createMenuItem() {
+    if (this._menuItem) return this._menuItem;
     const parentItem = document.createElement('sl-menu-item');
     const labelNode = document.createTextNode('Default Model');
     parentItem.appendChild(labelNode);
@@ -723,10 +755,7 @@ export class InferenceSettingsPlugin extends Plugin {
     // No public "submenu opened" event exists on sl-menu-item - see the
     // "Refresh on next submenu open" note in this file's module doc-comment.
     parentItem.addEventListener('mouseenter', () => this._refresh());
-
-    this.#tools.addMenuItems([parentItem], 'inference');
-
-    this._refresh();
+    return parentItem;
   }
 
   /**

@@ -110,21 +110,19 @@ async function setupPlugin(configListResponse) {
       configSet: async ({ key, value }) => { configSetCalls.push({ key, value }); }
     }
   };
-  const mockTools = {
-    addMenuItems: (items) => { items.forEach(item => document.body.appendChild(item)); }
-  };
   const mockLogger = { debug() {}, error() {}, warn() {}, info() {} };
 
   const plugin = new ConfigEditorPlugin(ctx);
   plugin.getDependency = (name) => {
     if (name === 'client') return mockClient;
-    if (name === 'tools') return mockTools;
     if (name === 'logger') return mockLogger;
     throw new Error(`unexpected dependency: ${name}`);
   };
 
   await plugin.install({ user: null });
   await plugin.start();
+  // the tools plugin would insert the item into its menu
+  for (const { element } of plugin.getToolsMenuItems()) document.body.appendChild(element);
 
   // Real sl-dialog custom element isn't registered under jsdom, so .show()/.hide()
   // don't exist - stub them, same as other tests treat unregistered Shoelace

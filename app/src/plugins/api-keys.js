@@ -30,10 +30,10 @@ class ApiKeysPlugin extends Plugin {
 
   /**
    * Extension point handler for `ep.toolbar.menuItems`. The item is placed below "User Profile".
-   * @returns {Array<{element: HTMLElement, after: string}>}
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   [ep.toolbar.menuItems]() {
-    return [{ element: this.#menuItem, after: 'profileMenuItem' }]
+    return [{ element: this.#menuItem, section: 'account', order: 10 }]
   }
 
   get #client() { return this.getDependency('client') }

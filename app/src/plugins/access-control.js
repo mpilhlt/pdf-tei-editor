@@ -110,8 +110,8 @@ class AccessControlPlugin extends Plugin {
     this.#permissionsDropdown = this.#createPermissionsDropdown()
 
     const xmlEditor = this.getDependency('xmleditor')
-    xmlEditor.addStatusbarWidget(this.#permissionInfoWidget, 'left', 1)
-    xmlEditor.addStatusbarWidget(this.#permissionsDropdown, 'left', 2)
+    xmlEditor.addStatusbarWidget(this.#permissionInfoWidget, 'left', 1, 10)
+    xmlEditor.addStatusbarWidget(this.#permissionsDropdown, 'left', 2, 20)
 
     this.#hideAccessControlWidgets()
   }

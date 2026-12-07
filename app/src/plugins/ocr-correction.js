@@ -9,9 +9,11 @@
  *
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { SlMenuItem } from '../ui.js'
+ * @import { ToolsMenuContribution } from './tools.js'
  */
 
 import { Plugin } from '../modules/plugin-base.js'
+import ep from '../extension-points.js'
 import { notify } from '../modules/sl-utils.js'
 import { testLog } from '../modules/test-log.js'
 import { loadWhenFinished } from '../modules/background-result.js'
@@ -35,7 +37,7 @@ function escapeHtml(text) {
 class OcrCorrectionPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'ocr-correction', deps: ['tools', 'ocr', 'dialog', 'services', 'file-selection', 'inference-settings'] })
+    super(context, { name: 'ocr-correction', deps: ['ocr', 'dialog', 'services', 'file-selection', 'inference-settings'] })
   }
 
   /** @type {SlMenuItem|null} */
@@ -44,15 +46,44 @@ class OcrCorrectionPlugin extends Plugin {
   /** stable_ids of the PDFs being corrected */
   #running = new Set()
 
+  static extensionPoints = [ep.tools.menuItems];
+
+  /**
+   * Extension point handler for `ep.tools.menuItems`.
+   * Called by ToolsPlugin.start(), after all plugins are installed, to collect the "Correct OCR errors in PDF without review" entry of the AI tools menu (OCR section).
+   * Delegates to {@link OcrCorrectionPlugin#getToolsMenuItems}.
+   * @returns {ToolsMenuContribution[]}
+   */
+  [ep.tools.menuItems]() {
+    return this.getToolsMenuItems()
+  }
+
+  /**
+   * The entries of this plugin in the task menus of the toolbar: the "Correct OCR errors in PDF without review" entry of the AI tools menu (OCR section).
+   * @returns {ToolsMenuContribution[]}
+   */
+  getToolsMenuItems() {
+    return [{ element: this.#createMenuItem(), section: 'ocr', order: 20 }]
+  }
+
   async start() {
+    this.#createMenuItem()
+    this.#updateMenuItem()
+  }
+
+  /**
+   * Create the menu item, once.
+   * @returns {SlMenuItem}
+   */
+  #createMenuItem() {
+    if (this.#menuItem) return this.#menuItem
     const item = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'))
     item.textContent = 'Correct OCR errors in PDF without review'
     item.addEventListener('click', () => {
       this.run().catch(error => this.#fail(error))
     })
     this.#menuItem = item
-    this.getDependency('tools').addMenuItems([item], 'ocr')
-    this.#updateMenuItem()
+    return item
   }
 
   onPdfChange() {

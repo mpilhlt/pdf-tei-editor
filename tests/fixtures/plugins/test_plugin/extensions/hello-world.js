@@ -10,7 +10,10 @@ export default class HelloWorldExtension extends FrontendExtensionPlugin {
     super(context, { name: 'hello-world-test', deps: ['dialog'] });
   }
 
-  static extensionPoints = ['hello-world-test.greet'];
+  static extensionPoints = ['hello-world-test.greet', 'toolbar.contentItems'];
+
+  /** @type {HTMLElement|null} */
+  #button = null;
 
   /**
    * @param {Object} state - Initial application state
@@ -29,7 +32,17 @@ export default class HelloWorldExtension extends FrontendExtensionPlugin {
       this.getDependency('dialog').info('Hello World from frontend extension!');
     });
 
-    this.getDependency('ui').toolbar.add(button, 0, -1);
+    this.#button = button;
+  }
+
+  /**
+   * Extension point handler for `toolbar.contentItems`.
+   * Called by ToolbarPlugin.start() to collect the toolbar button (left section, after the
+   * button of the reference plugin).
+   * @returns {Array<{element: HTMLElement, section: 'left', order: number}>}
+   */
+  ['toolbar.contentItems']() {
+    return [{ element: this.#button, section: 'left', order: 2 }];
   }
 
   /**

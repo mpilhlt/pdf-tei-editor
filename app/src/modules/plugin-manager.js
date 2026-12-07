@@ -56,6 +56,18 @@
  * 
  * The no-call flag (`!`) converts function invocation into value retrieval, enabling
  * data collection workflows using the same plugin traversal and dependency ordering.
+ *
+ * ## Dependency kinds
+ *
+ * | Kind | Install order | Must exist | Use |
+ * | --- | --- | --- | --- |
+ * | `deps` | after the dependency | yes | the plugin uses the dependency during `install` or `start` |
+ * | `lazyDeps` | not affected | yes | the plugin calls the dependency only later, e.g. in a handler; allows a dependency that `deps` would turn into a cycle |
+ * | `optionalDeps` | after the dependency, if present | no | the plugin uses the dependency only when it is there, guarded by `hasDependency(name)` |
+ *
+ * A plugin whose `deps` or `lazyDeps` name a plugin that is not registered, or that is itself
+ * unavailable, is unavailable: it is not invoked. {@link PluginManager#getMissingDependencies}
+ * lists these plugins, so that the application can report them (an error in test mode).
  */
 
 import Plugin from './plugin-base.js';
@@ -64,7 +76,9 @@ import Plugin from './plugin-base.js';
  * The minimal plugin configuration object
  * @typedef {object & Record<string, any>} PluginConfig
  * @property {string} name - The name of the plugin
- * @property {string[]} [deps] - The names of the plugins this plugin depends on
+ * @property {string[]} [deps] - Plugins this plugin needs during install/start; installed before it
+ * @property {string[]} [lazyDeps] - Plugins this plugin needs, but only after startup; no effect on the order
+ * @property {string[]} [optionalDeps] - Plugins this plugin uses if they exist; installed before it if present
  * @property {any} [initialize] - Optional initialization function 
  */
 
@@ -85,6 +99,14 @@ import Plugin from './plugin-base.js';
 
 /**
  * @typedef {({status: 'fulfilled', value: any} | {status: 'rejected', reason: Error})} InvocationResult
+ */
+
+/**
+ * A plugin that is not invoked because hard dependencies are missing
+ * @typedef {Object} MissingDependencyReport
+ * @property {string} plugin - Name of the unavailable plugin
+ * @property {string[]} missing - Its `deps`/`lazyDeps` entries that are not registered
+ * @property {string[]} unavailable - Its `deps`/`lazyDeps` entries that are registered but unavailable themselves
  */
 
 /**
@@ -109,6 +131,12 @@ export class PluginManager {
 
     /** @type {Map<string, PluginConfig[]>} */
     this.endpointCache = new Map();
+
+    /** @type {Map<string, MissingDependencyReport>} Unavailable plugins by name */
+    this.unavailablePlugins = new Map();
+
+    /** @type {Set<string>} Unavailable plugins already warned about */
+    this.warnedUnavailable = new Set();
 
     /** @type {InvokeOptions} */
     this.config = {
@@ -157,7 +185,9 @@ export class PluginManager {
     // Normalize dependencies
     const normalizedPlugin = {
       ...pluginConfig,
-      deps: Array.isArray(pluginConfig.deps) ? pluginConfig.deps : []
+      deps: Array.isArray(pluginConfig.deps) ? pluginConfig.deps : [],
+      lazyDeps: Array.isArray(pluginConfig.lazyDeps) ? pluginConfig.lazyDeps : [],
+      optionalDeps: Array.isArray(pluginConfig.optionalDeps) ? pluginConfig.optionalDeps : []
     };
 
     // Register plugin
@@ -234,6 +264,25 @@ export class PluginManager {
   }
 
   /**
+   * Whether a plugin is registered and available (all its hard dependencies exist). Use it to
+   * guard calls to plugins listed in `optionalDeps`.
+   * @param {string} name - Plugin name
+   * @returns {boolean}
+   */
+  hasDependency(name) {
+    return this.pluginsByName.has(name) && !this.unavailablePlugins.has(name);
+  }
+
+  /**
+   * The plugins that are not invoked because a `deps` or `lazyDeps` entry is missing, directly
+   * or through another unavailable plugin.
+   * @returns {MissingDependencyReport[]}
+   */
+  getMissingDependencies() {
+    return [...this.unavailablePlugins.values()];
+  }
+
+  /**
    * Get plugins that implement a specific endpoint in dependency order
    * @param {string} endpoint - Endpoint path (e.g., 'install', 'state.update')
    * @returns {PluginConfig[]} Array of plugins that implement the endpoint
@@ -246,13 +295,13 @@ export class PluginManager {
 
     // Filter plugins that have the endpoint and all their dependencies are satisfied
     const filteredPlugins = this.dependencyOrderedPlugins.filter(plugin => {
-      // Check if any dependencies are missing
-      if (plugin.deps && plugin.deps.length > 0) {
-        const missingDependencies = plugin.deps.filter(depName => !this.pluginsByName.has(depName));
-        if (missingDependencies.length > 0) {
-          console.warn(`Plugin ${plugin.name} is not loaded because its dependencies do not exist: ${missingDependencies.join(', ')}`);
-          return false;
+      const report = this.unavailablePlugins.get(plugin.name);
+      if (report) {
+        if (!this.warnedUnavailable.has(plugin.name)) {
+          this.warnedUnavailable.add(plugin.name);
+          console.warn(`Plugin ${plugin.name} is not loaded because ${describeMissing(report)}`);
         }
+        return false;
       }
 
       // Check if plugin has the requested endpoint
@@ -494,13 +543,14 @@ export class PluginManager {
 
       visiting.add(plugin.name);
 
-      // Visit all dependencies first
-      for (const depName of plugin.deps || []) {
+      // Visit all dependencies first; optional dependencies only if present.
+      // lazyDeps do not affect the order.
+      for (const depName of [...(plugin.deps || []), ...(plugin.optionalDeps || [])]) {
         const dependency = this.pluginsByName.get(depName);
         if (dependency) {
           visit(dependency, [...path, plugin.name]);
         }
-        // Missing dependencies are handled in getPlugins()
+        // Missing dependencies are handled by computeUnavailablePlugins()
       }
 
       visiting.delete(plugin.name);
@@ -516,12 +566,38 @@ export class PluginManager {
     }
 
     this.dependencyOrderedPlugins = resolved;
+    this.computeUnavailablePlugins();
 
     // Debug output
     const pluginNames = resolved.map(p => p.name);
     if (this.debug) {
       console.log(`🔗 Plugin dependency order: ${pluginNames.join(' → ')}`);
     }
+  }
+
+  /**
+   * Find the plugins whose hard dependencies (`deps`, `lazyDeps`) are missing, directly or
+   * through another unavailable plugin.
+   * @private
+   */
+  computeUnavailablePlugins() {
+    /** @type {Map<string, MissingDependencyReport>} */
+    const unavailable = new Map();
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const plugin of this.registeredPlugins) {
+        if (unavailable.has(plugin.name)) continue;
+        const hard = [...(plugin.deps || []), ...(plugin.lazyDeps || [])];
+        const missing = hard.filter(name => !this.pluginsByName.has(name));
+        const unavailableDeps = hard.filter(name => unavailable.has(name));
+        if (missing.length || unavailableDeps.length) {
+          unavailable.set(plugin.name, { plugin: plugin.name, missing, unavailable: unavailableDeps });
+          changed = true;
+        }
+      }
+    }
+    this.unavailablePlugins = unavailable;
   }
 
   /**
@@ -556,7 +632,10 @@ export class PluginManager {
   convertPluginInstance(pluginInstance) {
     const pluginObject = {
       name: pluginInstance.name,
-      deps: [...pluginInstance.deps], // Create a copy to avoid reference issues
+      // Copies, to avoid reference issues
+      deps: [...pluginInstance.deps],
+      lazyDeps: [...(pluginInstance.lazyDeps || [])],
+      optionalDeps: [...(pluginInstance.optionalDeps || [])],
     };
 
     const getPointsFn = pluginInstance.getExtensionPoints;
@@ -594,6 +673,18 @@ export class PluginManager {
     current[pathParts[pathParts.length - 1]] = value;
   }
 
+}
+
+/**
+ * Describe why a plugin is unavailable.
+ * @param {MissingDependencyReport} report
+ * @returns {string}
+ */
+export function describeMissing(report) {
+  const parts = [];
+  if (report.missing.length) parts.push(`its dependencies do not exist: ${report.missing.join(', ')}`);
+  if (report.unavailable.length) parts.push(`its dependencies are not loaded: ${report.unavailable.join(', ')}`);
+  return parts.join('; ');
 }
 
 // Export the class

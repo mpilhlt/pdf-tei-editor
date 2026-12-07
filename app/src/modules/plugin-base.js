@@ -15,7 +15,9 @@ export class Plugin {
    * @param {PluginContext} context - Plugin context providing controlled access to application services
    * @param {object} [config] - Plugin configuration
    * @param {string} [config.name] - Plugin name
-   * @param {string[]} [config.deps] - Plugin dependencies
+   * @param {string[]} [config.deps] - Plugins needed during install/start; installed before this one
+   * @param {string[]} [config.lazyDeps] - Plugins needed only after startup (e.g. in handlers); no effect on the order
+   * @param {string[]} [config.optionalDeps] - Plugins used if they exist, guarded by {@link Plugin#hasDependency}
    */
   constructor(context, config = {}) {
     if (!context) {
@@ -24,6 +26,8 @@ export class Plugin {
     this.context = context;
     this.name = config.name || this.constructor.name.toLowerCase();
     this.deps = config.deps || [];
+    this.lazyDeps = config.lazyDeps || [];
+    this.optionalDeps = config.optionalDeps || [];
     this.#state = null;
   }
 
@@ -262,6 +266,16 @@ export class Plugin {
    */
   getDependency(name) {
     return this.context.getDependency(name);
+  }
+
+  /**
+   * Whether another plugin is registered and available. Guard every use of a plugin listed in
+   * `optionalDeps` with it.
+   * @param {string} name - Plugin name
+   * @returns {boolean}
+   */
+  hasDependency(name) {
+    return this.context.hasDependency(name);
   }
 
   /**

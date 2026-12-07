@@ -111,10 +111,10 @@ class ExtractionPlugin extends Plugin {
   /**
    * Extension point handler for `ep.toolbar.contentItems`.
    * Called by ToolbarPlugin during start() to collect this plugin's toolbar contribution.
-   * @returns {Array<{element: HTMLElement, priority: number, position: string}>}
+   * @returns {Array<{element: HTMLElement, section: 'center', order: number, priority: number}>}
    */
   [ep.toolbar.contentItems]() {
-    return [{ element: this.#ui, priority: 7, position: 'center' }]
+    return [{ element: this.#ui, section: 'center', order: 93, priority: 7 }]
   }
 
   get #client()    { return this.getDependency('client') }

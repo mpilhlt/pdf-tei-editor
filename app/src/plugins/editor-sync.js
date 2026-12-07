@@ -36,6 +36,7 @@
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { RangeWithNode } from '../modules/xmleditor.js'
  * @import { StatusToggleButton } from '../modules/panels/widgets/status-toggle-button.js'
+ * @import { PdfViewerStatusbarContribution } from './pdfviewer.js'
  * @import { PDFJSViewer } from '../modules/pdfviewer.js'
  * @import { NavXmlEditor } from '../modules/navigatable-xmleditor.js'
  * @import PdfViewerPlugin from './pdfviewer.js'
@@ -131,7 +132,7 @@ class EditorSyncPlugin extends Plugin {
    * Extension point handler for `ep.pdfViewer.statusbarItems`.
    * Called by PdfViewerPlugin.start() to collect the widgets of the PDF viewer's statusbar.
    * Delegates to {@link EditorSyncPlugin#getStatusbarItems}.
-   * @returns {Array<{element: HTMLElement, position: 'left', priority: number}>}
+   * @returns {PdfViewerStatusbarContribution[]}
    */
   [ep.pdfViewer.statusbarItems]() {
     return this.getStatusbarItems()
@@ -139,7 +140,7 @@ class EditorSyncPlugin extends Plugin {
 
   /**
    * Creates the "Locate in PDF" toggle button, restoring its last state.
-   * @returns {Array<{element: HTMLElement, position: 'left', priority: number}>}
+   * @returns {PdfViewerStatusbarContribution[]}
    */
   getStatusbarItems() {
     const widget = /** @type {StatusToggleButton} */ (PanelUtils.createToggleButton({
@@ -151,7 +152,7 @@ class EditorSyncPlugin extends Plugin {
     }))
     widget.addEventListener('widget-change', (evt) => this.#onToggleChange(/** @type {CustomEvent} */ (evt)))
     this.#toggle = widget
-    return [{ element: widget, position: 'left', priority: 10 }]
+    return [{ element: widget, section: 'left', order: 10, priority: 10 }]
   }
 
   /**

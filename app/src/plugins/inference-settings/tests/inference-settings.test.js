@@ -90,7 +90,7 @@ describe('InferenceSettingsPlugin construction', () => {
   it('has the expected name and dependencies', () => {
     const plugin = makePlugin();
     assert.strictEqual(plugin.name, 'inference-settings');
-    assert.deepStrictEqual(plugin.deps, ['client', 'tools', 'api-keys', 'dialog']);
+    assert.deepStrictEqual(plugin.deps, ['client', 'api-keys', 'dialog']);
   });
 });
 
@@ -586,11 +586,11 @@ describe('InferenceSettingsPlugin default-model menu item label', () => {
       models: [{ id: 'gemma-3', label: 'Gemma 3', capabilities: ['chat'], status: null }]
     }];
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: (items) => { addedItems = items; } };
       if (name === 'client') return { apiClient: { llmProviders: async () => providers } };
       throw new Error(`unexpected dependency: ${name}`);
     };
     await plugin.start();
+    addedItems = plugin.getToolsMenuItems().map(c => c.element);
     await flushMicrotasks();
     assert.strictEqual(addedItems[0].childNodes[0].textContent, 'Default Model');
   });
@@ -603,11 +603,11 @@ describe('InferenceSettingsPlugin default-model menu item label', () => {
       models: [{ id: 'gemma-3', label: 'Gemma 3', capabilities: ['chat'], status: null }]
     }];
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: (items) => { addedItems = items; } };
       if (name === 'client') return { apiClient: { llmProviders: async () => providers } };
       throw new Error(`unexpected dependency: ${name}`);
     };
     await plugin.start();
+    addedItems = plugin.getToolsMenuItems().map(c => c.element);
     await flushMicrotasks();
     const submenu = addedItems[0].querySelector('sl-menu');
     const modelItem = submenu.querySelector('sl-menu-item');
@@ -624,11 +624,11 @@ describe('InferenceSettingsPlugin default-model menu item label', () => {
       models: [{ id: 'gemma-3', label: 'Gemma 3', capabilities: ['chat'], status: null }]
     }];
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: (items) => { addedItems = items; } };
       if (name === 'client') return { apiClient: { llmProviders: async () => providers } };
       throw new Error(`unexpected dependency: ${name}`);
     };
     await plugin.start();
+    addedItems = plugin.getToolsMenuItems().map(c => c.element);
     await flushMicrotasks();
     plugin.setSessionModel('kisski', 'gemma-3');
     assert.strictEqual(addedItems[0].childNodes[0].textContent, 'KISSKI/Gemma 3');
@@ -829,12 +829,13 @@ describe('InferenceSettingsPlugin.start', () => {
       models: [{ id: 'gemma-3', label: 'Gemma 3', capabilities: ['chat'], status: null }]
     }];
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: (items, category) => { addedItems = items; addedCategory = category; } };
       if (name === 'client') return { apiClient: { llmProviders: async () => providers } };
       throw new Error(`unexpected dependency: ${name}`);
     };
 
     await plugin.start();
+    addedItems = plugin.getToolsMenuItems().map(c => c.element);
+    addedCategory = plugin.getToolsMenuItems()[0].section;
     // start() no longer awaits its own fetch (fire-and-forget - see the
     // module doc-comment on startup-blocking), so explicitly let it settle
     // before asserting on its result.
@@ -859,12 +860,12 @@ describe('InferenceSettingsPlugin.start', () => {
       models: [{ id: 'gemma-3', label: 'Gemma 3', capabilities: ['chat'], status: null }]
     }];
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: (items) => { addedItems = items; } };
       if (name === 'client') return { apiClient: { llmProviders: async () => providers } };
       throw new Error(`unexpected dependency: ${name}`);
     };
 
     await plugin.start();
+    addedItems = plugin.getToolsMenuItems().map(c => c.element);
     // See the comment in the previous test - wait for the fire-and-forget
     // refresh to complete so the submenu actually has a model item built.
     await flushMicrotasks();
@@ -882,7 +883,6 @@ describe('InferenceSettingsPlugin.start', () => {
     let resolveFetch;
     const pending = new Promise((resolve) => { resolveFetch = resolve; });
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: (items) => { addedItems = items; } };
       if (name === 'client') return { apiClient: { llmProviders: () => pending } };
       throw new Error(`unexpected dependency: ${name}`);
     };
@@ -890,6 +890,7 @@ describe('InferenceSettingsPlugin.start', () => {
     // start() must resolve even though the mocked fetch never settles
     // within this call - it fires the refresh but does not await it.
     await plugin.start();
+    addedItems = plugin.getToolsMenuItems().map(c => c.element);
 
     assert.strictEqual(addedItems.length, 1);
     assert.strictEqual(plugin._providers.length, 0); // fetch still pending
@@ -909,7 +910,6 @@ describe('InferenceSettingsPlugin.start', () => {
       models: [{ id: 'gemma-3', label: 'Gemma 3', capabilities: ['chat'], status: null }]
     }];
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: (items) => { addedItems = items; } };
       if (name === 'client') {
         return { apiClient: { llmProviders: async () => { callCount++; return providers; } } };
       }
@@ -917,6 +917,7 @@ describe('InferenceSettingsPlugin.start', () => {
     };
 
     await plugin.start();
+    addedItems = plugin.getToolsMenuItems().map(c => c.element);
     await flushMicrotasks(); // let the start()-triggered fetch settle
     assert.strictEqual(callCount, 1);
 
@@ -930,12 +931,12 @@ describe('InferenceSettingsPlugin.start', () => {
     const plugin = makePlugin();
     let addedItems;
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: (items) => { addedItems = items; } };
       if (name === 'client') return { apiClient: { llmProviders: async () => [] } };
       throw new Error(`unexpected dependency: ${name}`);
     };
 
     await plugin.start();
+    addedItems = plugin.getToolsMenuItems().map(c => c.element);
     await flushMicrotasks();
 
     assert.strictEqual(addedItems[0].style.display, 'none');
@@ -949,12 +950,12 @@ describe('InferenceSettingsPlugin.start', () => {
       models: [{ id: 'gemma-3', label: 'Gemma 3', capabilities: ['chat'], status: null }]
     }];
     plugin.getDependency = (name) => {
-      if (name === 'tools') return { addMenuItems: (items) => { addedItems = items; } };
       if (name === 'client') return { apiClient: { llmProviders: async () => providers } };
       throw new Error(`unexpected dependency: ${name}`);
     };
 
     await plugin.start();
+    addedItems = plugin.getToolsMenuItems().map(c => c.element);
     await flushMicrotasks();
 
     assert.strictEqual(addedItems[0].style.display, '');

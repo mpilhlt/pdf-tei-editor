@@ -118,18 +118,55 @@ const extensionPoints = {
     /** Execute a backend plugin by ID. Function signature: (pluginId, endpointName, params) => void */
     execute: 'backend-plugins.execute'
   },
+  help: {
+    /**
+     * Contribute topics to the help menu (the radial menu of the help icon).
+     * Called once by HelpPlugin.start(), after all plugins are installed.
+     * Function signature: () => Array<{label: string, icon: string, callback: () => void, order?: number}>
+     * Topics are sorted by ascending `order` (default 0), then label. Topics that come and go at
+     * runtime use HelpPlugin#registerTopic/unregisterTopic. In-repo orders: 10 user manual (info),
+     * 20 annotation guide.
+     */
+    topics: "help.topics",
+  },
+  tools: {
+    /**
+     * Contribute items to the task menus of the toolbar (AI tools, Tools, Reports, Admin).
+     * Called once by ToolsPlugin.start(), after all plugins are installed and possibly before the
+     * contributor's own start(), so the handler returns elements created in install() or creates
+     * them itself. Entries that change at runtime use ToolsPlugin#addMenuItems/removeMenuItems.
+     * Function signature: () => Array<{element: HTMLElement, section: string, order?: number, menu?: 'ai'|'tools'|'reports'|'admin', label?: string}>
+     * The section key decides the menu (see SECTIONS in app/src/plugins/tools.js); items are
+     * sorted by ascending `order`, then `name`. In-repo orders: inference 0 default model;
+     * ocr 10 find errors, 20 correct without review; document-rules 10 edit, 20 refresh;
+     * text-layer 10 text corrections; admin-access 10 access & projects; admin-system 10
+     * configuration, 20 plugins, 30 jobs; admin-data 10 garbage collection; endpoints of backend
+     * plugins 100 (added at runtime with ToolsPlugin#addMenuItems).
+     */
+    menuItems: "tools.menuItems",
+  },
   toolbar: {
     /**
      * Contribute static items to the main toolbar.
      * Called by ToolbarPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, priority?: number, position?: 'left'|'center'|'right'}>
+     * Function signature: () => Array<{element: HTMLElement, section?: 'left'|'center'|'right', order?: number, priority?: number}>
+     * Sorted by section (default 'center'), then ascending `order`, then element name
+     * (app/src/modules/contributions.js). `priority` only decides what is hidden first on overflow.
+     * In-repo orders: left 90 file drawer, 90.5 dashboard, 91 search; center 86-89 file selects,
+     * 90 compare-with, 92 document actions, 93 extraction; right 0 tools, 1 admin.
+     * Deprecated: `position` (use `section`) and `priority` as order; such contributions are sorted
+     * as before, with order `100 - priority` in the left and center sections.
      */
     contentItems: "toolbar.contentItems",
     /**
      * Contribute static items to the main toolbar dropdown menu.
      * Called by ToolbarPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, after?: string}>
-     * `after` is the `name` of a menu item to insert the element after (appended if not found).
+     * Function signature: () => Array<{element: HTMLElement, section?: 'user'|'account'|'session', order?: number}>
+     * Sorted by section, then ascending `order`, then element name (app/src/modules/contributions.js),
+     * with a divider between sections. In-repo orders: user 0 name, 10 messages, 20 bookmarks;
+     * account 0 profile, 10 API keys, 20 access tokens, 30 inference usage; session 0 logout.
+     * Deprecated: `after` (the `name` of an item to insert the element after); such items, and
+     * items without a section, are placed after the others.
      */
     menuItems: "toolbar.menuItems",
   },
@@ -137,8 +174,12 @@ const extensionPoints = {
     /**
      * Contribute items to the XML editor right-click context menu.
      * Called by XmlEditorPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, prepend?: boolean, row?: boolean, onBeforeShow?: (ctx: {readOnly: boolean, pos: number}) => void}>
-     * `row: true` adds the element as a row above the "History" row (see XmlEditorContextMenu.prependRow)
+     * Function signature: () => Array<{element: HTMLElement, section?: 'top'|'rows'|'bottom', order?: number, onBeforeShow?: (ctx: {readOnly: boolean, pos: number}) => void}>
+     * Sections: `top` above the editor's own items, `rows` above the "History" row (see
+     * XmlEditorContextMenu.prependRow), `bottom` (default) after the editor's own items. Within a
+     * section, items are sorted by ascending `order`, then element name, independent of the plugin
+     * order. Deprecated: `prepend: true` (= `section: 'top'`), `row: true` (= `section: 'rows'`).
+     * In-repo orders: top 10 bookmark, 20 add comment, 21 its divider; rows 10 unit review.
      */
     contextMenuItems: "xmlEditor.contextMenuItems",
   },
@@ -161,8 +202,10 @@ const extensionPoints = {
     /**
      * Contribute widgets to the statusbar (footer) of the PDF viewer.
      * Called by PdfViewerPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, position?: 'left'|'center'|'right', priority?: number}>
-     * `priority` (default 0) also decides the order within the position: higher comes first.
+     * Function signature: () => Array<{element: HTMLElement, section?: 'left'|'center'|'right', order?: number, priority?: number}>
+     * Within a section, widgets are sorted by ascending `order` (default 0), independent of the
+     * plugin order; `priority` (default 0) decides which widgets stay visible when space is short.
+     * `position` is a deprecated alias of `section`. In-repo orders: left 10 "Locate in PDF" (editor-sync).
      */
     statusbarItems: "pdfViewer.statusbarItems",
     /**

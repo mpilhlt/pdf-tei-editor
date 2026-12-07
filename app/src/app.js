@@ -12,7 +12,6 @@
 // plugins
 import plugins from './plugins.js'
 import { logLevel } from './plugins/logger.js'
-import { LoggerPlugin } from './plugin-registry.js'
 import initialState from './state.js'
 
 // core application orchestration classes
@@ -25,6 +24,7 @@ import { configureTestLog, testLog } from './modules/test-log.js'
 import { loadExtensionsFromServer } from './modules/frontend-extension-registry.js'
 import { FrontendExtensionPlugin } from './modules/frontend-extension-plugin.js'
 import { registerModules } from './module-registry.js'
+import { seededShuffle } from './modules/seeded-shuffle.js'
 
 //
 // Application bootstrapping
@@ -41,13 +41,17 @@ const stateManager = new StateManager();
 // Create application instance
 const app = new Application(pluginManager, stateManager)
 
-// Register plugins
-app.registerPlugins(plugins)
+// Register plugins. Test aid (#1113): `#shufflePlugins=<seed>` in the URL registers them in a
+// shuffled order, to check that nothing depends on the order of the registry
+// (tests/e2e/tests/plugin-order.spec.js). The dependency order is kept.
+const shuffleSeed = new URLSearchParams(window.location.hash.slice(1)).get('shufflePlugins')
+if (shuffleSeed) console.warn(`Registering the plugins in a shuffled order (seed "${shuffleSeed}")`)
+app.registerPlugins(shuffleSeed ? seededShuffle(plugins, shuffleSeed) : plugins)
 
-// Resolve plugin singletons after registration
-const client = pluginManager.getDependency('client')
-const config = pluginManager.getDependency('config')
-const services = pluginManager.getDependency('services')
+// Resolve the core plugins after registration (Application.coreDeps)
+const client = app.getCoreDependency('client')
+const config = app.getCoreDependency('config')
+const services = app.getCoreDependency('services')
 
 // Register utility modules so extensions (and other plugins) can access them via getDependency()
 registerModules(pluginManager)
@@ -56,10 +60,10 @@ registerModules(pluginManager)
 window.FrontendExtensionPlugin = FrontendExtensionPlugin
 
 // Load and register frontend extensions from backend plugins
-await loadExtensionsFromServer(pluginManager, app.getPluginContext())
+await loadExtensionsFromServer(pluginManager, app.getPluginContext(), { shuffleSeed })
 
 // Create logger and set log level
-const logger = LoggerPlugin.getInstance()
+const logger = app.getCoreDependency('logger')
 logger.setLogLevel(logLevel.DEBUG)
 
 // Compose initial application state from various sources
@@ -88,6 +92,12 @@ Object.assign(state, sessionState)
 // Configure test logger based on application mode (read from publicConfig)
 const applicationMode = serverState.publicConfig?.['application.mode']
 configureTestLog(applicationMode)
+
+// Plugins whose hard dependencies are missing are not loaded; in testing mode this is an error
+app.reportMissingDependencies({
+  strict: applicationMode === 'testing',
+  onError: report => testLog('PLUGIN_DEPENDENCY_MISSING', report)
+})
 
 // URL hash params override properties (read from publicConfig)
 const allowSetFromUrl = serverState.publicConfig?.['state.allowSetFromUrl'] || []

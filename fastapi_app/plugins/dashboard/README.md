@@ -26,7 +26,7 @@ async ['dashboard.contributions']() {
     element: myElement,         // HTMLElement; scrolls if it overflows the box
     cols: 1,                    // 1 or 2 columns
     rows: 2,                    // grid rows
-    priority: 10,               // higher priorities are placed first
+    order: 60,                  // ascending; boxes with the same order are sorted by id
     action: {                   // optional link at the right end of the title bar
       label: 'See all',
       onClick: () => showAll()
@@ -35,7 +35,7 @@ async ['dashboard.contributions']() {
 }
 ```
 
-Boxes are placed in priority order into the shorter column. Before a two-column box, and at the end, the columns are levelled so that no cell stays empty: a later one-column box that exactly fits the gap is moved forward, otherwise the last box of the shorter column is stretched. Priority is therefore a strong hint, not a strict order (see `packDashboard` in [extensions/dashboard.js](extensions/dashboard.js)).
+Boxes are placed by ascending `order` into the shorter column; the result does not depend on the order of the plugins. In-repo orders: 0 recently edited, 40 waiting for review. `priority` (higher first) is deprecated and taken as order `100 - priority`. Before a two-column box, and at the end, the columns are levelled so that no cell stays empty: a later one-column box that exactly fits the gap is moved forward, otherwise the last box of the shorter column is stretched. The order is therefore a strong hint, not a strict one (see `packDashboard` in [extensions/dashboard.js](extensions/dashboard.js)).
 
 The dashboard extension also offers helpers to contributing extensions via `getDependency('dashboard')`:
 

@@ -33,6 +33,7 @@
  * @import { JobRun } from '../modules/job-client.js'
  * @import { JobResumeContribution } from './jobs.js'
  * @import { SlMenuItem } from '../ui.js'
+ * @import { ToolsMenuContribution } from './tools.js'
  * @import { Finding } from '../modules/llm-findings.js'
  * @import { OcrCorrectionsRecord } from '../modules/tei-utils.js'
  * @import { MergeViewHideEventData } from '../modules/xmleditor.js'
@@ -139,10 +140,44 @@ function escapeHtml(text) {
 class OcrReviewPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'ocr-review', deps: ['client', 'tools', 'xmleditor', 'logger', 'dialog', 'jobs', 'inference-settings', 'text-corrections'] })
+    super(context, { name: 'ocr-review', deps: ['client', 'xmleditor', 'logger', 'dialog', 'jobs', 'inference-settings', 'text-corrections'] })
   }
 
-  static extensionPoints = [ep.jobs.resume];
+  static extensionPoints = [ep.jobs.resume, ep.tools.menuItems];
+
+  /**
+   * Extension point handler for `ep.tools.menuItems`.
+   * Called by ToolsPlugin.start(), after all plugins are installed, to collect the "Find OCR errors" entry of the AI tools menu (OCR section).
+   * Delegates to {@link OcrReviewPlugin#getToolsMenuItems}.
+   * @returns {ToolsMenuContribution[]}
+   */
+  [ep.tools.menuItems]() {
+    return this.getToolsMenuItems()
+  }
+
+  /**
+   * The entries of this plugin in the task menus of the toolbar: the "Find OCR errors" entry of the AI tools menu (OCR section).
+   * @returns {ToolsMenuContribution[]}
+   */
+  getToolsMenuItems() {
+    return [{ element: this.#createMenuItem(), section: 'ocr', order: 10 }]
+  }
+
+  /**
+   * Create the menu item, once.
+   * @returns {SlMenuItem}
+   */
+  #createMenuItem() {
+    if (this.#menuItem) return this.#menuItem
+    const item = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'))
+    item.textContent = 'Find OCR errors'
+    item.disabled = true
+    item.addEventListener('click', () => {
+      this.run({ wholeDocument: true }).catch(error => this.#fail(error))
+    })
+    this.#menuItem = item
+    return item
+  }
 
   /**
    * Extension point handler for `ep.jobs.resume`.
@@ -227,14 +262,7 @@ class OcrReviewPlugin extends Plugin {
   #writing = false
 
   async start() {
-    const item = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'))
-    item.textContent = 'Find OCR errors'
-    item.disabled = true
-    item.addEventListener('click', () => {
-      this.run({ wholeDocument: true }).catch(error => this.#fail(error))
-    })
-    this.#menuItem = item
-    this.getDependency('tools').addMenuItems([item], 'ocr')
+    this.#createMenuItem()
 
     const xmlEditor = this.getDependency('xmleditor')
     this.#display = new FindingsDisplay({

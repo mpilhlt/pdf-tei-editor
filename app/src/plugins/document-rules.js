@@ -22,6 +22,7 @@
  */
 
 /**
+ * @import { ToolsMenuContribution } from './tools.js'
  * @import { PluginContext } from '../modules/plugin-context.js'
  * @import { ApplicationState } from '../state.js'
  * @import { UserData } from './authentication.js'
@@ -36,6 +37,7 @@
  */
 
 import { Plugin } from '../modules/plugin-base.js'
+import ep from '../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../modules/ui-system.js'
 import { notify } from '../modules/sl-utils.js'
 
@@ -195,13 +197,37 @@ function pluralizeOverrides(count) {
 class DocumentRulesPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'document-rules', deps: ['client', 'tools', 'xmleditor', 'dialog', 'services', 'logger', 'inference-settings', 'api-keys'] })
+    super(context, { name: 'document-rules', deps: ['client', 'xmleditor', 'dialog', 'services', 'logger', 'inference-settings', 'api-keys'], optionalDeps: ['tools'] })
   }
 
   get #client() { return this.getDependency('client') }
   get #xmlEditor() { return this.getDependency('xmleditor') }
   get #logger() { return this.getDependency('logger') }
   get #inferenceSettings() { return this.getDependency('inference-settings') }
+
+  static extensionPoints = [ep.tools.menuItems];
+
+  /**
+   * Extension point handler for `ep.tools.menuItems`.
+   * Called by ToolsPlugin.start(), after all plugins are installed, to collect the "Edit document rules" and "Refresh document rules" entries of the Tools menu (Document rules section).
+   * Delegates to {@link DocumentRulesPlugin#getToolsMenuItems}.
+   * @returns {ToolsMenuContribution[]}
+   */
+  [ep.tools.menuItems]() {
+    return this.getToolsMenuItems()
+  }
+
+  /**
+   * The entries of this plugin in the task menus of the toolbar: the "Edit document rules" and "Refresh document rules" entries of the Tools menu (Document rules section).
+   * @returns {ToolsMenuContribution[]}
+   */
+  getToolsMenuItems() {
+    const [edit, refresh] = this.#createMenuItems()
+    return [
+      { element: edit, section: 'document-rules', order: 10 },
+      { element: refresh, section: 'document-rules', order: 20 },
+    ]
+  }
 
   /** @type {SlMenuItem & documentRulesEditMenuItemPart} */
   _editMenuItem = null
@@ -546,13 +572,7 @@ class DocumentRulesPlugin extends Plugin {
   async start() {
     this.#logger.debug('Starting plugin "document-rules"')
 
-    this._editMenuItem = this.createUi(createSingleFromTemplate('document-rules-menu-item'))
-    this._refreshMenuItem = createSingleFromTemplate('document-rules-refresh-menu-item')
-
-    this._editMenuItem.addEventListener('mouseenter', () => this._refreshResources())
-    this._refreshMenuItem.addEventListener('click', () => this._onRefreshDocumentRules())
-
-    this.getDependency('tools').addMenuItems([this._editMenuItem, this._refreshMenuItem], 'document-rules')
+    this.#createMenuItems()
 
     // _editMenuItem starts hidden regardless of role - #doRefreshResources()
     // (triggered by the _refreshResources() call below) is the only place
@@ -561,6 +581,20 @@ class DocumentRulesPlugin extends Plugin {
     this._refreshMenuItem.style.display = userHasRole(this.state.user, REFRESH_ROLES) ? '' : 'none'
     this._refreshMenuItem.disabled = !this.state.xml
     this._refreshResources()
+  }
+
+  /**
+   * Create the "Edit document rules" and "Refresh document rules" menu items, once.
+   * @returns {[SlMenuItem & documentRulesEditMenuItemPart, HTMLElement]}
+   */
+  #createMenuItems() {
+    if (!this._editMenuItem) {
+      this._editMenuItem = this.createUi(createSingleFromTemplate('document-rules-menu-item'))
+      this._refreshMenuItem = createSingleFromTemplate('document-rules-refresh-menu-item')
+      this._editMenuItem.addEventListener('mouseenter', () => this._refreshResources())
+      this._refreshMenuItem.addEventListener('click', () => this._onRefreshDocumentRules())
+    }
+    return [this._editMenuItem, this._refreshMenuItem]
   }
 
   /** Rebuild resource discovery when the open document changes. */
@@ -591,6 +625,8 @@ class DocumentRulesPlugin extends Plugin {
    * @param {UserData|null} newUser
    */
   onUserChange(newUser) {
+    // a login during the start of another plugin (StartPlugin) can come before this plugin's start()
+    this.#createMenuItems()
     this._refreshMenuItem.style.display = userHasRole(newUser, REFRESH_ROLES) ? '' : 'none'
     this._refreshResources()
   }
@@ -797,6 +833,7 @@ class DocumentRulesPlugin extends Plugin {
    * @returns {Promise<void>}
    */
   async _onOverridesWidgetClick() {
+    if (!this.hasDependency('tools')) return
     try {
       await this.getDependency('tools').openMenuItem(this._editMenuItem)
     } catch (error) {
@@ -828,7 +865,7 @@ class DocumentRulesPlugin extends Plugin {
     }
     const hasOverrides = this._selections.some(s => s.selected)
     if (hasOverrides) {
-      if (!this._overridesWidget.isConnected) this.#xmlEditor.addHeaderbarWidget(this._overridesWidget, 'right', 3)
+      if (!this._overridesWidget.isConnected) this.#xmlEditor.addHeaderbarWidget(this._overridesWidget, 'right', 3, 20)
     } else if (this._overridesWidget.isConnected) {
       this.#xmlEditor.removeHeaderbarWidget(this._overridesWidget.id)
     }

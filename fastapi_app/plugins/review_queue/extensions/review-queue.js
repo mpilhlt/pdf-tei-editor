@@ -74,7 +74,7 @@ export default class ReviewQueueExtension extends FrontendExtensionPlugin {
       element,
       cols: 1,
       rows: Math.min(MAX_ROWS, Math.max(1, Math.ceil(documents.length / 4))),
-      priority: 60
+      order: 40
     }];
   }
 }

@@ -200,11 +200,11 @@ class BookmarksPlugin extends Plugin {
   // ── Public API ──────────────────────────────────────────────────────
 
   /**
-   * The "Bookmarks" entry of the user menu.
-   * @returns {Array<{element: HTMLElement, after: string}>}
+   * The "Bookmarks" entry of the user menu, below "Messages".
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   getMenuItems() {
-    return [{ element: this.#menuItem, after: 'messagesMenuItem' }]
+    return [{ element: this.#menuItem, section: 'user', order: 20 }]
   }
 
   /**
@@ -226,7 +226,7 @@ class BookmarksPlugin extends Plugin {
       item.hidden = !visible
       if (visible) item.disabled = this.#bookmarkableAt(pos) === null
     }
-    return [{ element: item, prepend: true, onBeforeShow }]
+    return [{ element: item, section: 'top', order: 10, onBeforeShow }]
   }
 
   /**
