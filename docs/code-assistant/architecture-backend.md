@@ -38,8 +38,7 @@ For frontend architecture, see [architecture-frontend.md](./architecture-fronten
 | `data_restore.py` | Staging and applying backup restores (`data/.restore/`, applied at worker start under a file lock) |
 | `worker_recycle.py` | Replacing the uvicorn workers via SIGHUP (`PTE_WORKER_RECYCLE`, set by `bin/start-prod`) |
 | `request_cancellation.py` | `CancelledRequestMiddleware`: ends requests that uvicorn cancels at shutdown/reload with a 503 and a one-line log instead of an "Exception in ASGI application" traceback. Routes need no own `CancelledError` handling |
-| `gc_registry.py` | Garbage-collection task registry (`register_gc_task`, `run_gc`, `GcContext`, `GcResult`); `POST /api/v1/files/garbage_collect` runs every registered task. A component that keeps data which can go stale registers a task at startup instead of changing the router |
-| `gc_tasks.py` | `register_core_gc_tasks()`, called in the lifespan: file tasks, message index, schema and annotation-rules caches, tmp dir |
+| `gc_registry.py` | Garbage-collection task registry (`register_gc_task`, `run_gc`, `GcContext`, `GcResult`); `POST /api/v1/files/garbage_collect` runs every registered task. A core component that keeps data which can go stale registers its task with a module-level call in its own module (e.g. `register_message_gc_task()` at the end of `lib/messages/service.py`), so it is registered as soon as the module is imported; there is no central list. The module must be imported when the app starts (a test in `test_gc_registry.py` checks the core task ids). The registry itself registers the tmp-dir task; plugins register theirs in `initialize()` |
 | `gc_hooks.py` | Deprecated `register_gc_handler` shim for plugins (wraps the handler into a `plugin:<id>` task) |
 | `migration_runner.py` | Migration execution |
 | `migrations/` | Migration system (`base.py`, `manager.py`, `utils.py`, `versions/`) |

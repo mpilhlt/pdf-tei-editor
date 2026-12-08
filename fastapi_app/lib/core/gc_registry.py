@@ -2,7 +2,8 @@
 Registry of garbage-collection tasks.
 
 Each component that keeps data which can go stale (file records and storage, caches, the message
-index, plugin data) registers a cleanup task at startup. ``POST /api/v1/files/garbage_collect``
+index, plugin data) registers a cleanup task: core components with a module-level call when their
+module is imported, plugins in ``initialize()``. ``POST /api/v1/files/garbage_collect``
 builds a :class:`GcContext` and calls :func:`run_gc`, which runs the tasks by ``order`` (tasks with
 the same order in registration order) and returns one :class:`GcTaskRun` per task.
 
@@ -245,3 +246,13 @@ def register_directory_gc_task(
         order: Position in the run
     """
     register_gc_task(task_id, label, lambda ctx: clear_directory_result(directory(), ctx.dry_run), order=order)
+
+
+def _tmp_dir() -> Path:
+    from fastapi_app.config import get_settings
+
+    return get_settings().tmp_dir
+
+
+# The tmp dir belongs to no single component; the registry empties it last.
+register_directory_gc_task("tmp", "Temporary files", _tmp_dir, order=900)

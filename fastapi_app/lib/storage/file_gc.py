@@ -176,3 +176,6 @@ def register_file_gc_tasks() -> None:
                      supports_dry_run=False)
     register_gc_task("inbox-assignment", "Files moved to the inbox", assign_inbox, order=410, supports_dry_run=False)
     register_gc_task("orphaned-xml", "Orphaned XML files", purge_orphaned_xml, order=500)
+
+
+register_file_gc_tasks()

@@ -117,6 +117,20 @@ class TestRegistry(RegistryTestCase):
         self.assertEqual(list_gc_tasks(), [])
 
 
+class TestCoreTasksRegistered(unittest.TestCase):
+    def test_app_import_registers_core_tasks(self) -> None:
+        """Core components register their tasks when imported; the app must import each of them."""
+        import fastapi_app.main  # noqa: F401
+
+        ids = {t.id for t in list_gc_tasks()}
+        expected = {
+            "deleted-files", "superseded-pdfs", "orphaned-storage-files", "duplicate-entries", "tei-collections",
+            "inbox-assignment", "orphaned-xml", "message-index", "bookmarks", "user-preferences", "access-tokens",
+            "schema-cache", "annotation-rules-cache", "tmp",
+        }
+        self.assertEqual(expected - ids, set())
+
+
 class TestClearDirectory(unittest.TestCase):
     def test_counts_entries_and_bytes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
