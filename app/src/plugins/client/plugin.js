@@ -803,6 +803,72 @@ async function executeBackendPlugin(pluginId, endpoint, params) {
   throw new ApiError(`Plugin execution failed: ${response.error || 'Unknown error'}`);
 }
 
+/**
+ * Returns the URL at which the backend serves the content of a file. Use it only for consumers that
+ * load a document from a URL themselves, such as the PDF viewer (PDF.js loads PDFs in range requests)
+ * or the XML editor; otherwise use {@link getFileContent}.
+ * @param {string} documentId - stable_id or full hash of the file
+ * @returns {string} The URL of the file content
+ */
+function getFileUrl(documentId) {
+  return `${api_base_url}/files/${encodeURIComponent(documentId)}`;
+}
+
+/**
+ * Fetches the text content of a file (e.g. a TEI document), bypassing the HTTP cache.
+ * @param {string} documentId - stable_id or full hash of the file
+ * @returns {Promise<string>} The file content
+ * @throws {ApiError} If the server refuses the request or the file does not exist
+ */
+async function getFileContent(documentId) {
+  const response = await fetch(getFileUrl(documentId), {
+    cache: 'no-store',
+    headers: { 'X-Session-ID': sessionId || '' }
+  });
+  lastHttpStatus = response.status;
+  if (!response.ok) {
+    throw new ApiError(`Cannot load file ${documentId}: HTTP ${response.status}`, response.status);
+  }
+  return response.text();
+}
+
+/**
+ * Returns the URL of the server-sent event stream of a session, for an `EventSource`, which
+ * cannot send the session id as a header.
+ * @param {string} sessionId
+ * @returns {string} The URL of the event stream
+ */
+function getEventStreamUrl(sessionId) {
+  return `${api_base_url}/sse/subscribe?sessionId=${encodeURIComponent(sessionId)}`;
+}
+
+/**
+ * Downloads the zip archive of an export. For the statistics of the export (without download),
+ * use `apiClient.export()`.
+ * @param {Object} params - Query parameters of `apiClient.export()`, without `download`
+ * @returns {Promise<Blob>} The zip archive
+ * @throws {ApiError} If the server refuses the export
+ */
+async function downloadExport(params) {
+  const query = new URLSearchParams({ download: 'true' });
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== null && value !== undefined) query.append(key, String(value));
+  }
+  const response = await fetch(`${api_base_url}/export?${query}`, {
+    headers: { 'X-Session-ID': sessionId || '' }
+  });
+  lastHttpStatus = response.status;
+  if (!response.ok) {
+    let message = `Download failed: ${response.statusText}`;
+    try {
+      const errorData = await response.json();
+      if (errorData.detail) message = errorData.detail;
+    } catch { /* not JSON */ }
+    throw new ApiError(message, response.status);
+  }
+  return response.blob();
+}
+
 const api = {
   get lastHttpStatus() { return lastHttpStatus; },
   ApiError,
@@ -838,5 +904,9 @@ const api = {
   logout,
   status,
   getBackendPlugins,
-  executeBackendPlugin
+  executeBackendPlugin,
+  getFileUrl,
+  getFileContent,
+  getEventStreamUrl,
+  downloadExport
 };

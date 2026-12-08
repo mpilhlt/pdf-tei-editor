@@ -35,7 +35,7 @@ class SsePlugin extends Plugin {
 
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'sse', deps: ['logger'], lazyDeps: ['config'] })
+    super(context, { name: 'sse', deps: ['logger', 'client'], lazyDeps: ['config'] })
   }
 
   async install(state) {
@@ -83,7 +83,7 @@ class SsePlugin extends Plugin {
 
   /** @param {string} sessionId */
   #establishConnection(sessionId) {
-    const url = `/api/v1/sse/subscribe?sessionId=${sessionId}`
+    const url = this.getDependency('client').getEventStreamUrl(sessionId)
     this.#eventSource = new EventSource(url)
     this.#cachedSessionId = sessionId
 

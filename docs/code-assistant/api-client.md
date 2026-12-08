@@ -123,6 +123,25 @@ await apiClient.validate({ xml_string: '<TEI>...</TEI>' });
 await apiClient.validateAutocompleteData({ xml_string: '<TEI>...</TEI>', invalidate_cache: false });
 ```
 
+## URLs, Raw Content and Downloads
+
+The client is the only place where REST routes are written out. Plugins never build `/api/v1/...` URLs or call `fetch()` on them. `callApi` parses every response as JSON, so routes that return files, binary data or event streams have helpers in the `client` plugin (`app/src/plugins/client/plugin.js`):
+
+| Helper | Use |
+| --- | --- |
+| `getFileUrl(stableId)` | URL of a file's content, for consumers that load from a URL themselves: the PDF viewer (PDF.js uses range requests), the XML editor, `<a download>` links |
+| `getFileContent(stableId)` | Text content of a file, bypassing the HTTP cache |
+| `downloadExport(params)` | Zip archive of `GET /export` as a `Blob`; `apiClient.export(params)` returns the statistics |
+| `getEventStreamUrl(sessionId)` | URL for `EventSource` (which cannot send headers) |
+
+```javascript
+const client = this.getDependency('client');
+await pdfViewer.load(client.getFileUrl(stableId));
+const xml = await client.getFileContent(stableId);
+```
+
+When a route has no method yet, add it: a JSON route to `api-client-v1.js`, a URL, raw-content or binary helper to the `client` plugin.
+
 ## Excluded Endpoints (Manual Implementation Required)
 
 ### File Uploads
@@ -133,14 +152,16 @@ Upload endpoints use `multipart/form-data` and are handled by `uploadFile()` in 
 
 - `POST /api/v1/files/upload`
 
+`POST /api/v1/import` (zip archive) is `apiClient.import(file, params)`: `callApi` sends `FormData` bodies as they are.
+
 ### Server-Sent Events
 
 SSE endpoints use `text/event-stream` and require EventSource:
 
-The `sse` plugin (`app/src/plugins/sse/plugin.js`) opens the stream; EventSource cannot send headers, so the session id goes into the query string:
+The `sse` plugin (`app/src/plugins/sse/plugin.js`) opens the stream; EventSource cannot send headers, so the session id goes into the query string of the URL that `getEventStreamUrl()` returns:
 
 ```javascript
-const eventSource = new EventSource(`/api/v1/sse/subscribe?sessionId=${sessionId}`);
+const eventSource = new EventSource(client.getEventStreamUrl(sessionId));
 eventSource.addEventListener('syncProgress', (event) => {
   // Handle SSE message
 });

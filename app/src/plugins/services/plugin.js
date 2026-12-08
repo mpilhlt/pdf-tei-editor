@@ -251,7 +251,7 @@ class ServicesPlugin extends Plugin {
   async showPdf(pdf) {
     const page = this.#pdfViewer.pdfViewer?.currentPageNumber ?? 1
     this.#shownPdf = pdf
-    await this.#pdfViewer.load(`/api/v1/files/${pdf}`)
+    await this.#pdfViewer.load(this.#client.getFileUrl(pdf))
     testLog('PDF_SHOWN', { pdf })
     await this.#pdfViewer.pagesLoadedPromise
     if (this.#pdfViewer.pdfDoc && page > 1 && page <= this.#pdfViewer.pdfDoc.numPages) {
@@ -290,8 +290,7 @@ class ServicesPlugin extends Plugin {
       }
       if (pdf || (viewerPdf && viewerPdf !== this.#shownPdf)) {
         this.#logger.info("Loading PDF: " + viewerPdf)
-        // Convert document identifier to static file URL
-        const pdfUrl = `/api/v1/files/${viewerPdf}` // TODO unhardcode this!
+        const pdfUrl = this.#client.getFileUrl(viewerPdf)
         this.#shownPdf = viewerPdf
         promises.push(this.#pdfViewer.load(pdfUrl))
         testLog('PDF_SHOWN', { pdf: viewerPdf })
@@ -366,8 +365,7 @@ class ServicesPlugin extends Plugin {
           xpath: null
         })
         this.#logger.info(`Loading XML: ${xml} (read-only: ${file_is_locked})`)
-        // Convert document identifier to static file URL
-        const xmlUrl = `/api/v1/files/${xml}`
+        const xmlUrl = this.#client.getFileUrl(xml)
         promises.push(this.#xmlEditor.loadXml(xmlUrl))
       }
 
