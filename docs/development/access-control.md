@@ -241,10 +241,10 @@ files_data = DocumentAccessFilter.filter_files_by_access(files_data, current_use
 
 #### File Save Endpoint
 
-The `/api/v1/files/save` endpoint ([files_save.py](../../fastapi_app/routers/files_save.py), `_validate_collection_access()`) validates collection access before saving:
+The `/api/v1/files/save` endpoint ([files_save.py](../../fastapi_app/routers/files_save.py)) validates collection access with `validate_collection_access()` from [tei_versions.py](../../fastapi_app/lib/services/tei_versions.py) before saving:
 
 ```python
-def _validate_collection_access(user, doc_collections, db_dir, logger_inst):
+def validate_collection_access(user: dict[str, Any], doc_collections: list[str], db_dir: Path, logger_inst: logging.Logger) -> list[str]:
     """Validate user has access to document's collections."""
     # Documents must have at least one collection
     if not doc_collections:
