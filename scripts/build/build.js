@@ -20,7 +20,7 @@
  *   - importmap: Generate generated/importmap.json
  *   - highlight: Bundle highlight.js to generated/highlight.js; the build also copies it to dist/
  *   - css: Write generated/styles.css (the stylesheet pieces in cascade layers); the build also writes dist/app.css
- *   - icons: Compile the app icons to dist/assets/icons/
+ *   - icons: Copy the Shoelace icon set to dist/assets/icons/ (scripts/build/copy-icons.js)
  *   - templates: Bundle templates to dist/templates.json
  *   - version: Generate dist/version.js from package.json
  *   - vendor: Copy third-party files (PDF.js, Shoelace theme, highlight and markdown CSS) to dist/third-party/
@@ -88,7 +88,7 @@ const buildSteps = {
   boundaries: () => runCommand('node scripts/build/check-plugin-boundaries.js --quiet', 'Checking plugin boundaries'),
   modules: () => runCommand('node scripts/build/generate-modules.js', 'Generating module registry'),
   importmap: () => runCommand('node scripts/build/generate-importmap.js', 'Updating the importmap'),
-  icons: () => runCommand('uv run python scripts/build/compile-sl-icons.py', 'Compiling the app icons'),
+  icons: () => runCommand('node scripts/build/copy-icons.js', 'Copying the icons'),
   templates: () => runCommand('node scripts/build/bundle-templates.js', 'Bundling templates'),
   version: () => runCommand('node scripts/build/generate-version.js', 'Generating version file'),
   vendor: () => runCommand('node scripts/build/copy-vendor.js', 'Copying third-party files'),

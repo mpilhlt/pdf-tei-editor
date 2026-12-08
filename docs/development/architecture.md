@@ -379,7 +379,7 @@ npm run build
 5. `importmap` (*generate*): importmap for development mode
 6. `highlight` (*generate*): highlight.js bundle, copied to `app/dist/` by the build
 7. `css` (*generate*): `app/src/generated/styles.css`, the stylesheets in cascade layers; the build also writes `app/dist/app.css` (see [Plugin Isolation - Stylesheets](plugin-isolation.md#stylesheets))
-8. `icons`: the Shoelace icons that the code uses, to `app/dist/assets/icons/`
+8. `icons`: the complete Shoelace icon set to `app/dist/assets/icons/` (`scripts/build/copy-icons.js`)
 9. `templates`: `app/dist/templates.json`
 10. `version`: `app/dist/version.js`
 11. `vendor`: third-party files from `node_modules` to `app/dist/third-party/` (PDF.js, Shoelace light theme, highlight.js and GitHub Markdown CSS)
@@ -422,7 +422,7 @@ const dialog = createSingleFromTemplate('my-dialog', document.body, { title: 'Sa
 **Shoelace**:
 
 - In development mode, components, icons and the theme are loaded from `/node_modules/`
-- In production, the icon analyzer (`scripts/build/compile-sl-icons.py`) copies only the icons used in templates and code to `app/dist/assets/icons/`; the theme is copied to `app/dist/third-party/light.css`
+- In production, the `icons` step copies all Shoelace icons to `app/dist/assets/icons/`, because backend plugins, frontend extensions and plugins installed at runtime name icons the build cannot know; the browser fetches only the icons it displays; the theme is copied to `app/dist/third-party/light.css`
 
 **PDF.js**:
 

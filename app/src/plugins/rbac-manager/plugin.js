@@ -40,16 +40,6 @@ const ENTITY_CHANGE_ENDPOINTS = {
 await registerTemplate('rbac-manager-dialog', new URL('./rbac-manager-dialog.html', import.meta.url))
 await registerTemplate('rbac-manager-menu-item', new URL('./rbac-manager-menu-item.html', import.meta.url))
 
-// Icons used in rbac-manager templates (needed for build system to include them)
-// <sl-icon name="person"></sl-icon>
-// <sl-icon name="people"></sl-icon>
-// <sl-icon name="shield"></sl-icon>
-// <sl-icon name="shield-lock"></sl-icon>
-// <sl-icon name="plus"></sl-icon>
-// <sl-icon name="check"></sl-icon>
-// <sl-icon name="trash"></sl-icon>
-// <sl-icon name="pencil"></sl-icon>
-
 class RbacManagerPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {

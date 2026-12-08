@@ -33,17 +33,6 @@ await registerTemplate('plugin-admin-confirm-dialog', new URL('./plugin-admin-co
 await registerTemplate('plugin-admin-menu-item', new URL('./plugin-admin-menu-item.html', import.meta.url))
 await registerTemplate('plugin-admin-update-alert', new URL('./plugin-admin-update-alert.html', import.meta.url))
 
-// Icons used in plugin-admin templates (needed for build system to include them)
-// <sl-icon name="plug"></sl-icon>
-// <sl-icon name="search"></sl-icon>
-// <sl-icon name="exclamation-triangle"></sl-icon>
-// <sl-icon name="book"></sl-icon>
-// <sl-icon name="arrow-repeat"></sl-icon>
-// <sl-icon name="arrow-clockwise"></sl-icon>
-// <sl-icon name="trash"></sl-icon>
-// <sl-icon name="download"></sl-icon>
-// <sl-icon name="arrow-up-circle"></sl-icon>
-
 /** @type {Record<string, string>} */
 const STATUS_LABELS = { active: 'Active', disabled: 'Disabled', inactive: 'Inactive', unavailable: 'Unavailable', incompatible: 'Incompatible', failed: 'Failed' }
 /** @type {Record<string, string>} */

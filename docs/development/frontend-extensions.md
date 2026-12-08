@@ -298,7 +298,7 @@ Rules:
 - **No inline code**: templates containing `<script`, an `on*=` attribute or a `javascript:` URL are rejected, since they would execute when inserted. Attach event handlers in the extension.
 - **Stylesheets**: rejected if they contain `@import`, `expression(`, `javascript:` or a `url()` with an external scheme (`data:`, relative and `/api/` URLs are allowed). Selectors are not scoped; select by the plugin's own names or classes.
 - **Parameters**: `${param}` placeholders are replaced from the `params` argument, as for app templates.
-- **Icons**: `<sl-icon name="...">` names in templates are bundled by `scripts/build/compile-sl-icons.py`, which scans the plugin directories known at build time (`fastapi_app/plugins`, installed and `FASTAPI_PLUGIN_PATHS` plugins). Plugins outside these (e.g. the test fixtures in `tests/fixtures/plugins`) must use icons the app already bundles; a missing icon is a 404, which fails the E2E console-error check.
+- **Icons**: the production build ships the complete Shoelace icon set, so any icon name can be used, also in plugins installed at runtime. A name that is not in the set is a 404, which fails the E2E console-error check.
 - Templates and stylesheets are delivered to every client while the plugin is active, like extension code, so they must not contain anything sensitive.
 - A rejected or unreadable file is left out with a server log warning and a `// Skipped ...` comment in the bundle; the extension then fails with a "not registered" error naming the template id.
 

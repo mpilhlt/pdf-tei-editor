@@ -24,15 +24,6 @@ import { createValueEditor, createMaskedValueEditor, applyReadOnlyStyle, validat
 await registerTemplate('config-editor-dialog', new URL('./config-editor-dialog.html', import.meta.url))
 await registerTemplate('config-editor-menu-item', new URL('./config-editor-menu-item.html', import.meta.url))
 
-// Icons used in config-editor templates (needed for build system to include them)
-// <sl-icon name="gear"></sl-icon>
-// <sl-icon name="search"></sl-icon>
-// <sl-icon name="check-circle"></sl-icon>
-// <sl-icon name="arrow-counterclockwise"></sl-icon>
-// <sl-icon name="pencil"></sl-icon>
-// <sl-icon name="eraser"></sl-icon>
-// <sl-icon name="trash"></sl-icon>
-
 // Only plugin settings can be deleted (enforced by the backend as well): plugins register their keys
 // again with the default value on startup, core settings have no such fallback.
 const DELETABLE_KEY_PREFIX = 'plugin.'
