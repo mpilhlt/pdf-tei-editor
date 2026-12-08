@@ -2,7 +2,7 @@
  * Authentication workflow end-to-end tests
  *
  * @testCovers app/src/plugins/authentication/plugin.js
- * @testCovers server/api/auth.py
+ * @testCovers fastapi_app/routers/auth.py
  *
  */
 

@@ -25,7 +25,7 @@ const ALLOWED_ERROR_PATTERNS = [
   'offsetParent is not set.*cannot scroll', // UI scrolling errors in browser automation
   'Failed to load resource.*404.*NOT FOUND', // Resource access control errors
   'ApiError.*Hash.*not found in lookup table', // Test data availability issues
-  'Error loading XML.*Resource at /api/files/.* does not exist', // File loading during migration (Phase 9c)
+  'Error loading XML.*Resource at /api/v1/files/.* does not exist', // File loading during migration (Phase 9c)
   'Missing PDF file.*Unexpected server response \\(404\\).*retrieving PDF.*api/files' // PDF.js file loading during migration (Phase 9c)
 ];
 

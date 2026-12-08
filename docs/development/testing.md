@@ -320,7 +320,7 @@ See the [Testing Guide](../code-assistant/testing-guide.md#isolated-component-ha
 ```javascript
 /**
  * @testCovers app/src/plugins/authentication/plugin.js
- * @testCovers fastapi_app/api/auth.py
+ * @testCovers fastapi_app/routers/auth.py
  */
 /** @import { namedElementsTree } from '../../../app/src/ui.js' */
 import { test, expect } from '../fixtures/debug-on-failure.js';
@@ -454,7 +454,7 @@ npm run test:changed -- $(git diff --name-only origin/devel...HEAD)
 npm run test:container
 
 # Test specific files
-npm run test:container -- app/src/plugins/authentication/plugin.js fastapi_app/api/auth.py
+npm run test:container -- app/src/plugins/authentication/plugin.js fastapi_app/routers/auth.py
 
 # Dry run (show which tests would run)
 node tests/smart-test-runner.js app/src/ui.js --dry-run
@@ -472,7 +472,7 @@ Add `@testCovers` comments to link tests to source files:
 ```javascript
 /**
  * @testCovers app/src/plugins/authentication/plugin.js
- * @testCovers fastapi_app/api/auth.py
+ * @testCovers fastapi_app/routers/auth.py
  * @testCovers app/src/modules/api-client-v1.js
  */
 test('authentication workflow', async ({ page }) => {

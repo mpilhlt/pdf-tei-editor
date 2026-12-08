@@ -934,7 +934,7 @@ Arguments:
 Examples:
   node tests/smart-test-runner.js
   node tests/smart-test-runner.js --all
-  node tests/smart-test-runner.js app/src/ui.js server/api/auth.py
+  node tests/smart-test-runner.js app/src/ui.js fastapi_app/routers/auth.py
   node tests/smart-test-runner.js app/src/ui.js --dry-run --debug
   node tests/smart-test-runner.js --names-only  # Output only test file names
   node tests/smart-test-runner.js --tap

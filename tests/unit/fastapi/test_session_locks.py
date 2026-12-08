@@ -6,7 +6,7 @@ release the lock anymore, and the user who held it gets "being edited by another
 
 @testCovers fastapi_app/lib/core/locking.py
 @testCovers fastapi_app/lib/core/sessions.py
-@testCovers fastapi_app/api/auth.py
+@testCovers fastapi_app/routers/auth.py
 """
 
 import gc
@@ -20,7 +20,7 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from fastapi_app.api import auth
+from fastapi_app.routers import auth
 from fastapi_app.lib.core.db_utils import close_all_connections, get_connection
 from fastapi_app.lib.core.locking import acquire_lock, check_lock, get_locked_file_ids, release_session_locks, take_over_lock
 from fastapi_app.lib.core.sessions import SessionManager
@@ -133,8 +133,8 @@ class TestLogoutReleasesLocks(SessionLocksTestCase):
         super().setUp()
         settings = SimpleNamespace(db_dir=self.db_dir)
         self.patchers = [
-            patch("fastapi_app.api.auth.get_settings", return_value=settings),
-            patch("fastapi_app.api.auth.get_session_manager", return_value=self.session_mgr),
+            patch("fastapi_app.routers.auth.get_settings", return_value=settings),
+            patch("fastapi_app.routers.auth.get_session_manager", return_value=self.session_mgr),
         ]
         for patcher in self.patchers:
             patcher.start()

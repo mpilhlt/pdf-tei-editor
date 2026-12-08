@@ -2,7 +2,7 @@
 Tests for password hashing and the password login.
 
 @testCovers fastapi_app/lib/utils/password_hash.py
-@testCovers fastapi_app/api/auth.py
+@testCovers fastapi_app/routers/auth.py
 """
 
 import gc
@@ -18,7 +18,7 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from fastapi_app.api import auth as auth_api
+from fastapi_app.routers import auth as auth_api
 from fastapi_app.config import get_settings
 from fastapi_app.lib.core.db_utils import close_all_connections
 from fastapi_app.lib.core.login_rate_limit import login_rate_limiter

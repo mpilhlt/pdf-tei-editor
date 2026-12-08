@@ -35,7 +35,7 @@ The complete OpenAPI 3.0 schema is available at:
 
 ### REST Endpoint Categories
 
-Core routers are in `fastapi_app/routers/` (plus `fastapi_app/api/auth.py` and `fastapi_app/api/config.py`) and are mounted under `/api/v1` in `fastapi_app/main.py`. Backend plugins add routes under `/api/plugins/<plugin id>/`; synchronization (e.g. WebDAV) is provided by plugins, not by core routes. The list below is an overview; the OpenAPI schema is complete.
+Core routers are in `fastapi_app/routers/` and are mounted under `/api/v1` in `fastapi_app/main.py`. Backend plugins add routes under `/api/plugins/<plugin id>/`; synchronization (e.g. WebDAV) is provided by plugins, not by core routes. The list below is an overview; the OpenAPI schema is complete.
 
 **Authentication**
 
@@ -223,7 +223,7 @@ npm run docs:backend:json
 
 **API Routes**
 
-- `fastapi_app/api/auth.py`, `fastapi_app/api/config.py` - Authentication and configuration endpoints
+- `fastapi_app/routers/auth.py`, `config.py` - Authentication and configuration endpoints
 - `fastapi_app/routers/collections.py`, `projects.py` - Collection and project management
 - `fastapi_app/routers/files_*.py` - File operations (list, serve, save, upload, locks, ...)
 - `fastapi_app/routers/extraction.py`, `ocr.py` - TEI extraction, text recognition

@@ -130,7 +130,7 @@ async def set_custom(key: str, value: str):
     return {"result": message}
 ```
 
-#### `fastapi_app/api/config.py`
+#### `fastapi_app/routers/config.py`
 
 REST API endpoints for configuration access:
 

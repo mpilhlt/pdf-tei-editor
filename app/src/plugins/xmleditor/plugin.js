@@ -1046,7 +1046,7 @@ class XmlEditorPlugin extends Plugin {
     if (stableId !== this.state?.xml || this.#xmlEditor.isDirty()) return;
     let xml;
     try {
-      const response = await fetch(`/api/files/${stableId}`, { cache: 'no-store' });
+      const response = await fetch(`/api/v1/files/${stableId}`, { cache: 'no-store' });
       if (!response.ok) return;
       xml = await response.text();
     } catch (error) {

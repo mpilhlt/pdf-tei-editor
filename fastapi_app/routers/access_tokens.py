@@ -7,7 +7,7 @@ Implements:
 - DELETE /api/v1/auth/tokens/{token_id} - Revoke a token
 - GET /api/v1/auth/tokens/eligible-users - Users the current user may create tokens for
 
-The exchange of a token for a session is ``POST /api/v1/auth/token-login`` in ``api/auth.py``.
+The exchange of a token for a session is ``POST /api/v1/auth/token-login`` in ``routers/auth.py``.
 Permissions are defined in ``lib/permissions/access_token_permissions.py``.
 """
 

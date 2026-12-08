@@ -1,7 +1,7 @@
 """
 File serving API router for FastAPI.
 
-Implements GET /api/files/{document_id} - Serve file content by hash.
+Implements GET /api/v1/files/{document_id} - Serve file content by hash.
 
 Key features:
 - Accept stable_id or full hash

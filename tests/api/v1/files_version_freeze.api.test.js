@@ -83,7 +83,7 @@ describe('Version freeze API tests', () => {
     state.goldId = response.file_id;
     await releaseLock(reviewerSession.sessionId, state.goldId);
 
-    const xml = await authenticatedApiCall(reviewerSession.sessionId, `/api/files/${state.goldId}`, 'GET', null, BASE_URL);
+    const xml = await authenticatedApiCall(reviewerSession.sessionId, `/api/v1/files/${state.goldId}`, 'GET', null, BASE_URL);
     assert.match(xml, /<change xml:id="h-[0-9a-f]{16}" when="2026-10-01T10:00:00Z"/);
   });
 
@@ -102,8 +102,8 @@ describe('Version freeze API tests', () => {
     assert.strictEqual(copy.is_frozen, false);
 
     // the copy gets the source's hash back for the inherited change, and a new one for its own
-    const xml = await authenticatedApiCall(annotatorSession.sessionId, `/api/files/${state.copyId}`, 'GET', null, BASE_URL);
-    const goldXml = await authenticatedApiCall(reviewerSession.sessionId, `/api/files/${state.goldId}`, 'GET', null, BASE_URL);
+    const xml = await authenticatedApiCall(annotatorSession.sessionId, `/api/v1/files/${state.copyId}`, 'GET', null, BASE_URL);
+    const goldXml = await authenticatedApiCall(reviewerSession.sessionId, `/api/v1/files/${state.goldId}`, 'GET', null, BASE_URL);
     const goldHash = /<change xml:id="(h-[0-9a-f]{16})"/.exec(goldXml)?.[1];
     const hashes = [...xml.matchAll(/<change xml:id="(h-[0-9a-f]{16})"/g)].map(m => m[1]);
     assert.strictEqual(hashes.length, 2);
