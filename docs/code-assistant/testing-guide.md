@@ -29,7 +29,7 @@ app/src/plugins/<name>/tests/   # Frontend plugin tests (*.test.js, e2e/*.spec.j
 fastapi_app/plugins/<name>/tests/  # Backend plugin tests, see below
 ```
 
-`npm run check:test-names` fails on test files whose names break the scheme, e.g. a plain `*.test.js` in a `tests/api/` directory or a `foo_test.js` that no runner picks up; `tests/unit/js/test-names.test.js` runs the check in CI. External plugin directories (`--plugin-tests`) may still use the old names during the transition: a plain `*.test.js` below `tests/api/` counts as an API test (with a warning) and below `tests/integration/` as a manual test.
+`npm run check:test-names` fails on test files whose names break the scheme, e.g. a plain `*.test.js` in a `tests/api/` directory or a `foo_test.js` that no runner picks up; `tests/unit/js/test-names.test.js` runs the check in CI. Pass `--plugin-tests <dir>` to check an external plugin directory too.
 
 **Shared helpers without relative paths.** Tests outside `tests/` import shared helpers and fixtures through the Node subpath imports declared in `package.json`, which Node and Playwright resolve:
 

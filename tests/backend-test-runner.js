@@ -72,10 +72,9 @@ const cliOptions = program.opts();
 
 
 /**
- * Discover API test files (`*.api.test.js`) below the test directory. Plain `*.test.js` files
- * below a `tests/api/` directory are accepted with a warning while external plugins still use
- * the old names (see tests/lib/test-discovery.js). Manual integration tests
- * (`*.integration.test.js`) are only run when a test directory is given explicitly.
+ * Discover API test files (`*.api.test.js`) below the test directory. Manual integration tests
+ * (`*.integration.test.js`) are only run when a test directory is given explicitly. Files whose
+ * names break the naming scheme (see tests/lib/test-discovery.js) are reported.
  *
  * @param {string} testDir - Test directory, relative to the project root
  * @param {boolean} includeIntegration - Also run `*.integration.test.js` files
