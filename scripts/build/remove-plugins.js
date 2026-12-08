@@ -6,7 +6,7 @@
  * .github/workflows/pr-tests.yml and the nightly per-plugin job of .github/workflows/isolation-nightly.yml,
  * in a scratch copy or a CI image. NEVER run it in a working checkout you want to keep.
  *
- * A plugin is removable if no plugin, backend plugin extension or `Application.coreDeps` names it
+ * A plugin is removable if no plugin, backend plugin extension or `coreDeps` (app/src/app.js) names it
  * in `deps` or `lazyDeps` (`removable` of plugin-deps.json, scripts/build/lib/plugin-deps.js). The
  * extensions of installed and FASTAPI_PLUGIN_PATHS backend plugins count too, so plugins that they
  * depend on are kept. Removing all removable plugins at once covers every single removal, since the

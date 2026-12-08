@@ -39,7 +39,7 @@ export const DEP_KINDS = /** @type {const} */ (['deps', 'lazyDeps', 'optionalDep
 
 /**
  * @typedef {Object} PluginDeps
- * @property {string[]} core - The core plugins (`Application.coreDeps`)
+ * @property {string[]} core - The core plugins (`coreDeps` in `app/src/app.js`)
  * @property {string[]} modules - Names of the modules registered with `@registerModule`
  * @property {Record<string, DependencyDeclaration>} plugins - Frontend plugins by name
  * @property {Record<string, DependencyDeclaration>} extensions - Backend plugin extensions by name
@@ -139,26 +139,27 @@ export function extractDeclaration(source, file) {
 }
 
 /**
- * The names in `Application.coreDeps`.
+ * The core plugins: the names in `const coreDeps = [...]` in `app/src/app.js`, which passes them
+ * to the `Application`.
  * @param {string} [root=projectRoot]
  * @returns {string[]}
  * @throws {Error} If the list is not found or not a literal
  */
 export function readCoreDeps(root = projectRoot) {
-  const file = path.join(root, 'app', 'src', 'modules', 'application.js');
+  const file = path.join(root, 'app', 'src', 'app.js');
   const ast = parseModule(readFileSync(file, 'utf-8'));
   /** @type {string[]|null} */
   let core = null;
   walk.full(ast, node => {
-    if (core || node.type !== 'PropertyDefinition') return;
-    const definition = /** @type {acorn.PropertyDefinition} */ (node);
-    if (!definition.static || definition.key.type !== 'Identifier' || definition.key.name !== 'coreDeps') return;
-    let value = definition.value;
+    if (core || node.type !== 'VariableDeclarator') return;
+    const declarator = /** @type {acorn.VariableDeclarator} */ (node);
+    if (declarator.id.type !== 'Identifier' || declarator.id.name !== 'coreDeps') return;
+    let value = declarator.init;
     // Object.freeze([...])
-    if (value?.type === 'CallExpression') value = value.arguments[0];
+    if (value?.type === 'CallExpression') value = /** @type {acorn.Expression} */ (value.arguments[0]);
     core = literalStrings(value ?? undefined);
   });
-  if (!core) throw new Error('app/src/modules/application.js: `static coreDeps` must be a literal array of strings');
+  if (!core) throw new Error('app/src/app.js: `const coreDeps` must be a literal array of strings');
   return core;
 }
 

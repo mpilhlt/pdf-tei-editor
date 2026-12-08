@@ -1,6 +1,6 @@
 /**
  * Unit tests for the dependency kinds of the plugin manager (deps, lazyDeps, optionalDeps),
- * unavailable plugins and Application.coreDeps.
+ * unavailable plugins and the core plugins (coreDeps).
  *
  * @testCovers app/src/modules/plugin-manager.js
  * @testCovers app/src/modules/plugin-base.js
@@ -113,20 +113,22 @@ describe('Application core dependencies and missing-dependency reports', () => {
    * @returns {Application}
    */
   function makeApp(plugins) {
-    const app = new Application(new PluginManager(), new StateManager());
+    const app = new Application(new PluginManager(), new StateManager(), { coreDeps: CORE_DEPS });
     app.registerPlugins(plugins);
     return app;
   }
-  const core = Application.coreDeps.map(name => ({ name }));
+  const CORE_DEPS = ['logger', 'client', 'config', 'services'];
+  const core = CORE_DEPS.map(name => ({ name }));
 
-  it('declares the core plugins', () => {
-    assert.deepStrictEqual([...Application.coreDeps], ['logger', 'client', 'config', 'services']);
+  it('takes the core plugins from the options', () => {
+    assert.deepStrictEqual([...makeApp([]).coreDeps], CORE_DEPS);
+    assert.deepStrictEqual([...new Application(new PluginManager(), new StateManager()).coreDeps], []);
   });
 
   it('getCoreDependency returns core plugins and rejects other names', () => {
     const app = makeApp([...core, { name: 'other' }]);
     assert.strictEqual(app.getCoreDependency('client').name, 'client');
-    assert.throws(() => app.getCoreDependency('other'), /not listed in Application.coreDeps/);
+    assert.throws(() => app.getCoreDependency('other'), /not listed in the core plugins/);
   });
 
   it('a missing core plugin is an error', () => {

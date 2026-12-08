@@ -1,5 +1,5 @@
 /**
- * The XML editor keeps a loaded document (#893).
+ * The XML editor keeps a loaded document (#893) and the line wrapping preference across a reload.
  *
  * While `services.load()` runs, `state.xml` is null: it is only set after the editor has loaded the
  * document. State changes of other plugins in that window (e.g. the xpath navigation selecting the
@@ -7,7 +7,7 @@
  *
  * @testCovers app/src/plugins/xmleditor/plugin.js
  * @testCovers app/src/plugins/services/plugin.js
- * @testCovers app/src/plugins/start.js
+ * @testCovers app/src/app.js
  */
 
 import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
@@ -85,6 +85,36 @@ test.describe('XML editor keeps a loaded document', () => {
       expect(after.xml).toBe(xml);
       expect(after.length).toBeGreaterThan(0);
     } finally {
+      stopErrorMonitoring();
+      await releaseAllLocks(page);
+      await performLogout(page);
+    }
+  });
+
+  test('the reloaded page keeps the line wrapping preference', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+    const wrapping = () => page.evaluate(() => {
+      const xmlEditor = /** @type {any} */ (window).app.getDependency('xmleditor');
+      return xmlEditor.getView().contentDOM.classList.contains('cm-lineWrapping');
+    });
+
+    try {
+      await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+      await page.evaluate(() => localStorage.setItem('ui.xmleditor.lineWrapping', 'false'));
+
+      consoleLogs.length = 0;
+      await page.reload({ waitUntil: 'commit' });
+      await waitForTestMessage(consoleLogs, 'APP_START_COMPLETED', 30000);
+      await page.waitForFunction(() => document.body.dataset.appReady === 'true');
+      // startup used to turn wrapping on after the document was loaded, overriding the preference
+      await expect.poll(wrapping).toBe(false);
+      await page.waitForTimeout(500);
+      expect(await wrapping()).toBe(false);
+    } finally {
+      await page.evaluate(() => localStorage.removeItem('ui.xmleditor.lineWrapping')).catch(() => {});
       stopErrorMonitoring();
       await releaseAllLocks(page);
       await performLogout(page);

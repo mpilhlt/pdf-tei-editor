@@ -29,7 +29,7 @@ function write(rel, content) {
 /** @param {string} config */
 const pluginSource = config => `class X extends Plugin {\n  constructor(context) {\n    super(context, ${config})\n  }\n}\nexport default X\n`;
 
-write('app/src/modules/application.js', "export class Application {\n  static coreDeps = Object.freeze(['logger']);\n}\n");
+write('app/src/app.js', "const coreDeps = ['logger'];\n");
 write('app/src/plugins/logger/plugin.js', pluginSource("{ name: 'logger' }"));
 write('app/src/plugins/tools/plugin.js', pluginSource("{ name: 'tools', deps: ['logger'] }"));
 write('app/src/plugins/help/plugin.js', pluginSource("{ name: 'help', optionalDeps: ['tools'] }"));

@@ -12,11 +12,11 @@ const extensionPoints = {
   install: "install",
 
   /**
-   * Startup lifecycle. `Application.start()` runs the phases `start`, `authenticated`,
-   * `documentsLoaded` and `ready` one after the other. Each phase is invoked on all plugins in
-   * dependency order, sequentially: a handler that throws is logged and skipped, and the phase
-   * goes on with the next plugin. Between `start` and `authenticated`, the core awaits the login
-   * gate (`authentication.loginGate`); only a failure of the login gate aborts the startup.
+   * Startup lifecycle. `app.js` passes the phases to `Application.start()`, which runs them one
+   * after the other: `start`, `authenticated`, `documentsLoaded` and `ready`. Each phase is
+   * invoked on all plugins in dependency order, sequentially: a handler that throws is logged and
+   * skipped, and the phase goes on with the next plugin. Between `start` and `authenticated`, the
+   * login gate (`authentication.loginGate`) is awaited; only its failure aborts the startup.
    * No plugin needs to run last: a step that depends on another plugin's step goes into a later
    * phase, or declares a dependency on that plugin.
    */

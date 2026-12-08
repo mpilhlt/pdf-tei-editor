@@ -51,11 +51,10 @@ const FIXTURE = {
   'app/src/plugins/withtests.js': pluginSource('withtests'),
   'app/src/plugins/withtests/tests/withtests.test.js': '// test\n',
   'app/src/modules/plugin-base.js': 'export class Plugin {}\n',
-  'app/src/modules/application.js': 'export class Application {\n  static coreDeps = [];\n}\n',
+  'app/src/app.js': 'const coreDeps = [];\n',
   'app/src/modules/tool.js': '/** @registerModule */\nexport default {};\n',
   'app/src/templates/flat-dialog.html': '<sl-dialog name="flatDialog"><sl-button name="ok"></sl-button></sl-dialog>',
   'app/src/generated/plugin-registry.js': "registerTemplate('generated', 'nothing.html');\n",
-  'app/src/app.js': '',
   'app/src/plugins.js': '',
 };
 
