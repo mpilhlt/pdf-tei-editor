@@ -9,13 +9,51 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert';
 import { execSync } from 'child_process';
-import { writeFileSync, readFileSync, existsSync, unlinkSync } from 'fs';
-import { join, basename } from 'path';
+import { writeFileSync, readFileSync, existsSync, unlinkSync, mkdtempSync, mkdirSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join, basename, dirname } from 'path';
 import SmartTestRunner from '../../smart-test-runner.js';
 import { classifyTestFile } from '../../lib/test-discovery.js';
-import { collectPluginDeps } from '../../../scripts/build/lib/plugin-deps.js';
 
 const projectRoot = process.cwd();
+
+/** @type {string|null} */
+let fixtureDir = null;
+
+/**
+ * A minimal project tree for the dependency analysis, independent of the real plugins and of
+ * generated files: app.js -> client -> modules/api.js; files and the backend extension
+ * demo-ext depend on editor.
+ * @returns {string} Absolute path of the fixture root
+ */
+function fixtureRoot() {
+  if (fixtureDir) return fixtureDir;
+  const root = mkdtempSync(join(tmpdir(), 'smart-runner-'));
+  /** @param {string} name @param {string[]} [deps] @param {string} [imports] */
+  const plugin = (name, deps = [], imports = '') =>
+    `${imports}export default class P extends Plugin {\n  constructor(context) {\n    super(context, { name: '${name}', deps: ${JSON.stringify(deps)} });\n  }\n}\n`;
+  /** @type {Record<string, string>} */
+  const files = {
+    'package.json': '{ "type": "module" }\n',
+    'app/src/modules/application.js': "export class Application {\n  static coreDeps = ['logger'];\n}\n",
+    'app/src/modules/api.js': 'export const api = {};\n',
+    'app/src/modules/utils.js': 'export const utils = {};\n',
+    'app/src/app.js': "import './plugins/client/plugin.js';\n",
+    'app/src/plugins/logger/plugin.js': plugin('logger'),
+    'app/src/plugins/client/plugin.js': plugin('client', ['logger'], "import '../../modules/api.js';\n"),
+    'app/src/plugins/editor/plugin.js': plugin('editor'),
+    'app/src/plugins/files/plugin.js': plugin('files', ['editor']),
+    'fastapi_app/plugins/demo/extensions/demo.js': plugin('demo-ext', ['editor']),
+  };
+  for (const [file, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), content);
+  }
+  fixtureDir = root;
+  return root;
+}
+
+after(() => { if (fixtureDir) rmSync(fixtureDir, { recursive: true, force: true }); });
 
 // Never create/checkout/delete git branches here - use a throwaway clone or
 // worktree if a test needs one. This suite never mutates the real repo.
@@ -504,35 +542,20 @@ class TestExample(unittest.TestCase):
   });
 
   test('should match tests via transitive dependencies', async () => {
-    const runner = new SmartTestRunner();
-
-    // Build reverse dependency graph
+    const runner = new SmartTestRunner({ root: fixtureRoot() });
     const reverseDeps = await runner.buildReverseDependencyGraph();
+    assert(reverseDeps.has('app/src/modules/api.js'), 'Reverse deps should include api.js');
+    const affected = runner.getTransitivelyAffectedFiles('app/src/modules/api.js', reverseDeps);
+    assert(affected.has('app/src/plugins/client/plugin.js'), 'Should include the direct importer');
+    assert(affected.has('app/src/app.js'), 'Should include the transitive importer');
+    assert(!affected.has('app/src/plugins/editor/plugin.js'), 'Should not include unrelated files');
+  });
 
-    // Check that api-client-v1.js has reverse dependencies
-    const apiClientFile = 'app/src/modules/api-client-v1.js';
-    assert(reverseDeps.has(apiClientFile), 'Reverse deps should include api-client-v1.js');
-
-    // Get files that transitively depend on api-client-v1.js
-    const affected = runner.getTransitivelyAffectedFiles(apiClientFile, reverseDeps);
-
-    // Should include files that import it
-    assert(affected.has('app/src/plugins/client/plugin.js'), 'Should include direct importer client.js');
-
-    // Should include files that transitively depend on it
-    assert(affected.has('app/src/app.js'), 'Should include transitive dependency app.js');
-
-    console.log(`Files transitively affected by ${apiClientFile}:`, Array.from(affected).sort());
-
-    // Now test that changing api-client-v1.js triggers tests that cover app.js
-    const customChangedFiles = [apiClientFile];
-    const { tests: testsToRun } = await runner.getTestsToRun({ changedFiles: customChangedFiles });
-
-    // E2E test has @testCovers app/src/*, which should match all affected files
-    const hasE2ETest = testsToRun.e2e.some(test => test.includes('app-loading'));
-    assert(hasE2ETest, 'Should select E2E test that covers app/src/* via transitive dependencies');
-
-    console.log('Tests selected for api-client-v1.js change:', testsToRun);
+  test('should select tests that cover app/src/* for a module change', async () => {
+    const runner = new SmartTestRunner();
+    const { tests: testsToRun } = await runner.getTestsToRun({ changedFiles: ['app/src/modules/api-client-v1.js'] });
+    // the app-loading E2E spec has @testCovers app/src/*
+    assert(testsToRun.e2e.some(test => test.includes('app-loading')), 'Should select the app-loading E2E spec');
   });
 
   test('should not ignore the hand-maintained API client by default', async () => {
@@ -922,34 +945,26 @@ class TestExample(unittest.TestCase):
 });
 
 describe('Dependent plugins', () => {
+  const runner = new SmartTestRunner({ root: fixtureRoot() });
+
   test('a changed plugin adds the plugins that depend on it', () => {
-    const runner = new SmartTestRunner();
-    const result = runner.addDependentPlugins(['app/src/plugins/xmleditor/plugin.js']);
-    assert.ok(result.includes('app/src/plugins/xmleditor/plugin.js'));
-    // filedata lists xmleditor in deps
-    assert.ok(result.includes('app/src/plugins/filedata/plugin.js'), result.join(', '));
+    const result = runner.addDependentPlugins(['app/src/plugins/editor/plugin.js']);
+    assert.ok(result.includes('app/src/plugins/editor/plugin.js'));
+    assert.ok(result.includes('app/src/plugins/files/plugin.js'), result.join(', '));
+    assert.ok(!result.includes('app/src/plugins/client/plugin.js'), result.join(', '));
   });
 
-  // An extension that depends on a frontend plugin; none in the CI shards without backend plugins
-  const pluginDeps = collectPluginDeps();
-  const extension = Object.values(pluginDeps.extensions).find(e => e.deps.some(dep => dep in pluginDeps.plugins));
-  test('a changed plugin adds the extensions that depend on it', { skip: !extension && 'no extension depends on a plugin' }, () => {
-    const { file, deps } = /** @type {NonNullable<typeof extension>} */ (extension);
-    const dependency = /** @type {string} */ (deps.find(dep => dep in pluginDeps.plugins));
-    const runner = new SmartTestRunner();
-    const result = runner.addDependentPlugins([pluginDeps.plugins[dependency].file]);
-    assert.ok(result.includes(file), result.join(', '));
+  test('a changed plugin adds the extensions that depend on it', () => {
+    const result = runner.addDependentPlugins(['app/src/plugins/editor/plugin.js']);
+    assert.ok(result.includes('fastapi_app/plugins/demo/extensions/demo.js'), result.join(', '));
   });
 
   test('a file in a plugin directory counts as a change of the plugin', () => {
-    const runner = new SmartTestRunner();
-    const result = runner.addDependentPlugins(['app/src/plugins/xmleditor/tests/some.test.js']);
-    // filedata lists xmleditor in deps
-    assert.ok(result.includes('app/src/plugins/filedata/plugin.js'), result.join(', '));
+    const result = runner.addDependentPlugins(['app/src/plugins/editor/tests/some.test.js']);
+    assert.ok(result.includes('app/src/plugins/files/plugin.js'), result.join(', '));
   });
 
   test('other files are kept as they are', () => {
-    const runner = new SmartTestRunner();
     assert.deepStrictEqual(runner.addDependentPlugins(['app/src/modules/utils.js', 'README.md']), ['app/src/modules/utils.js', 'README.md']);
   });
 });

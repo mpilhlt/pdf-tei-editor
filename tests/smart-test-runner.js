@@ -43,6 +43,7 @@ const MAX_PYTHON_JOBS = 4;
  * @typedef {Object} SmartTestRunnerOptions
  * @property {string[]} [pluginTestDirs=[]] - Additional plugin test directories (like `--plugin-tests` of the runners)
  * @property {(string|RegExp)[]} [ignoreChanges=[]] - Files or patterns to ignore from change detection (e.g., auto-generated files)
+ * @property {string} [root] - Project root whose sources and plugin declarations are analyzed (default: this checkout; tests pass a fixture tree)
  */
 
 /**
@@ -61,6 +62,8 @@ class SmartTestRunner {
       pluginTestDirs: options.pluginTestDirs || [],
       ignoreChanges: options.ignoreChanges || []
     };
+    /** Project root of the analyzed sources */
+    this.root = options.root ?? projectRoot;
     /** @type {ImportGraph | null} */
     this.importGraphCache = null;
     /** @type {Map<string, Set<string>>} Changed file -> files affected by the change */
@@ -85,7 +88,7 @@ class SmartTestRunner {
     if (!this.importGraphCache) {
       const dirs = ['app/src', 'tests', 'fastapi_app/plugins', ...this.options.pluginTestDirs];
       debugLog('Building import graph for:', dirs);
-      this.importGraphCache = await buildImportGraph(dirs);
+      this.importGraphCache = await buildImportGraph(dirs, { root: this.root });
       debugLog(`Built import graph with ${this.importGraphCache.imports.size} files`);
     }
     return this.importGraphCache;
@@ -131,7 +134,7 @@ class SmartTestRunner {
   addDependentPlugins(changedFiles) {
     let pluginDeps;
     try {
-      pluginDeps = collectPluginDeps({ extraDirs: this.options.pluginTestDirs });
+      pluginDeps = collectPluginDeps({ root: this.root, extraDirs: this.options.pluginTestDirs });
     } catch (error) {
       logger.warn(`Cannot read the plugin dependencies: ${error instanceof Error ? error.message : String(error)}`);
       return changedFiles;
@@ -263,7 +266,7 @@ class SmartTestRunner {
    */
   async importDependenciesOf(testFile) {
     const graph = await this.getImportGraph();
-    const imports = graph.imports.get(testFile) ?? await importsOfFile(join(projectRoot, testFile));
+    const imports = graph.imports.get(testFile) ?? await importsOfFile(join(this.root, testFile), this.root);
     return [testFile, ...imports];
   }
 
@@ -278,7 +281,7 @@ class SmartTestRunner {
     const alwaysRunTests = [];
 
     for (const testFile of testFiles) {
-      const fullPath = join(projectRoot, testFile);
+      const fullPath = join(this.root, testFile);
       if (!existsSync(fullPath)) continue;
 
       try {
@@ -322,7 +325,7 @@ class SmartTestRunner {
     const alwaysRunTests = [];
 
     for (const testFile of testFiles) {
-      const fullPath = join(projectRoot, testFile);
+      const fullPath = join(this.root, testFile);
       if (!existsSync(fullPath)) continue;
 
       try {
@@ -379,7 +382,7 @@ class SmartTestRunner {
 
     for (const testFile of testFiles) {
       try {
-        const testPath = join(projectRoot, testFile);
+        const testPath = join(this.root, testFile);
         const parseResult = this.parseTestAnnotations(testPath);
 
         const { dependencies: explicitDeps, alwaysRun, envVars } = parseResult;
