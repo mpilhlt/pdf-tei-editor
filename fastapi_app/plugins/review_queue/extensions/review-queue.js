@@ -63,7 +63,7 @@ export default class ReviewQueueExtension extends FrontendExtensionPlugin {
         status: showStatus ? doc.status : null,
         time: doc.updated_at,
         testId: `review-queue-item-${doc.stable_id}`,
-        onClick: () => dashboard.openDocument(doc.stable_id, doc.pdf_stable_id, doc.collections[0] || null)
+        onClick: () => dashboard.openDocument(doc.stable_id, doc.pdf_stable_id)
       }))
     }]);
 

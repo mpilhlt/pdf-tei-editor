@@ -354,7 +354,8 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
    * that list documents.
    * @param {string} xml - Stable id of the TEI file
    * @param {string|null} [pdf] - Stable id of the PDF file, if any
-   * @param {string|null} [collection] - Collection to select in the file selection
+   * @param {string|null} [collection] - Collection to select in the file selection. Omit it to keep the
+   *   current collection if it contains the document (`services.load()` switches otherwise)
    * @returns {Promise<void>}
    */
   async openDocument(xml, pdf = null, collection = null) {
