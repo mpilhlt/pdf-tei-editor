@@ -151,7 +151,7 @@ export class BackendPluginsPlugin extends Plugin {
    */
   async discoverPlugins() {
     try {
-      this.plugins = await this.#client.getBackendPlugins();
+      this.plugins = (await this.#client.apiClient.plugins()).plugins;
     } catch (error) {
       console.error('Failed to discover backend plugins:', error);
       this.plugins = [];
@@ -335,7 +335,11 @@ export class BackendPluginsPlugin extends Plugin {
     ui.spinner.show(endpoint?.label ? `${endpoint.label}, please wait...` : 'Please wait...');
     try {
       // Execute the specified endpoint with provided params
-      const result = await this.#client.executeBackendPlugin(plugin.id, endpointName, params);
+      const response = await this.#client.apiClient.pluginsExecute(plugin.id, { endpoint: endpointName, params });
+      if (!response.success) {
+        throw new Error(`Plugin execution failed: ${response.error || 'Unknown error'}`);
+      }
+      const result = response.result;
       // Display the result according to content
       this.displayResult(plugin, result);
 

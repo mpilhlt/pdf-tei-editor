@@ -116,7 +116,7 @@ class ServicesPlugin extends Plugin {
 
         try {
           // Try to acquire the lock (first client wins)
-          await this.#client.acquireLock(releasedStableId)
+          await this.#client.apiClient.filesAcquireLock({ file_id: releasedStableId })
           this.#logger.info(`Successfully acquired lock for ${releasedStableId}`)
 
           notify('You can now edit this document', 'success', 'unlock')
@@ -149,7 +149,7 @@ class ServicesPlugin extends Plugin {
     testLog('LOCK_TAKE_OVER_ASKED', { stableId: xml, confirmed })
     if (!confirmed) return false
     try {
-      await this.#client.acquireLock(xml, { takeOver: true })
+      await this.#client.apiClient.filesAcquireLock({ file_id: xml, take_over: true })
       this.#logger.info(`Took over the lock for file ${xml}`)
       return true
     } catch (error) {
@@ -232,7 +232,7 @@ class ServicesPlugin extends Plugin {
   async shutdown() {
     if (this.state?.xml && !this.state?.editorReadOnly) {
       try {
-        await this.#client.releaseLock(this.state.xml)
+        await this.#client.apiClient.filesReleaseLock({ file_id: this.state.xml })
         this.#logger.debug(`Released lock for file ${this.state.xml} during shutdown`)
       } catch (error) {
         // Don't throw during shutdown - just log the error
@@ -307,7 +307,7 @@ class ServicesPlugin extends Plugin {
 
           // Release previous lock if we're switching files
           if (isNewFile && currentState.xml && !currentState.editorReadOnly) {
-            await this.#client.releaseLock(currentState.xml)
+            await this.#client.apiClient.filesReleaseLock({ file_id: currentState.xml })
           }
 
           // Check access control before attempting to acquire lock
@@ -317,7 +317,7 @@ class ServicesPlugin extends Plugin {
             file_is_locked = true
           } else {
             try {
-              await this.#client.acquireLock(xml)
+              await this.#client.apiClient.filesAcquireLock({ file_id: xml })
               this.#logger.debug(`Acquired lock for file ${xml}`)
             } catch (error) {
               if (error instanceof this.#client.LockedError && error.detail?.holder === 'own_session') {
@@ -388,7 +388,7 @@ class ServicesPlugin extends Plugin {
         // A newer load started meanwhile: the editor shows its document (see XMLEditor.loadXml)
         this.#logger.debug(`Load of ${xml} was superseded by a newer load`)
         if (!file_is_locked && this.#latestXml !== xml) {
-          await this.#client.releaseLock(xml).catch(/** @param {unknown} error */ error => {
+          await this.#client.apiClient.filesReleaseLock({ file_id: xml }).catch(/** @param {unknown} error */ error => {
             this.#logger.warn(`Could not release the lock of ${xml}: ${String(error)}`)
           })
         }
@@ -474,7 +474,7 @@ class ServicesPlugin extends Plugin {
     }
     await this.dispatchStateChange(changes)
     if (xml && !editorReadOnly) {
-      await this.#client.releaseLock(xml).catch(/** @param {unknown} error */ error => {
+      await this.#client.apiClient.filesReleaseLock({ file_id: xml }).catch(/** @param {unknown} error */ error => {
         this.#logger.warn(`Could not release the lock of ${xml}: ${String(error)}`)
       })
     }
@@ -522,7 +522,7 @@ class ServicesPlugin extends Plugin {
         }
         try {
           const invalidateCache = this.state?.hasInternet
-          const autocompleteData = await this.#client.getAutocompleteData(xmlContent, invalidateCache)
+          const autocompleteData = (await this.#client.apiClient.validateAutocompleteData({ xml_string: xmlContent, invalidate_cache: invalidateCache })).data
 
           // Resolve deduplicated references
           const resolvedData = resolveDeduplicated(autocompleteData)
@@ -584,7 +584,7 @@ class ServicesPlugin extends Plugin {
       // the prefix is dropped from the filename
       let variantName = variant
       try {
-        const extractors = await this.#client.getExtractorList()
+        const extractors = await this.#client.apiClient.extractList()
         const extractor = extractors.find(e => variant.startsWith(`${e.id}.`))
         if (extractor) variantName = variant.slice(extractor.id.length + 1)
       } catch (error) {
@@ -607,7 +607,7 @@ class ServicesPlugin extends Plugin {
     const uploadResult = await this.#client.uploadFile(undefined, { accept: '.xml' })
     const tempFilename = /** @type {any} */ (uploadResult).filename
     // @ts-ignore
-    const { path } = await this.#client.createVersionFromUpload(tempFilename, state.xml)
+    const { path } = await this.#client.apiClient.filesCreateVersionFromUpload({ temp_filename: tempFilename, file_id: state.xml })
     await this.#fileSelection.reload()
     await this.load({ xml: path })
     notify("Document was uploaded. You are now editing the new version.")

@@ -487,7 +487,7 @@ class UnitReviewPlugin extends Plugin {
       this.#logger.debug('[unit-review] config not available: ' + String(e))
     }
     try {
-      const extractors = this.getDependency('extraction').extractorInfo() ?? await /** @type {any} */ (this.getDependency('client')).getExtractorList()
+      const extractors = this.getDependency('extraction').extractorInfo() ?? await this.getDependency('client').apiClient.extractList()
       /** @type {Record<string, string>} */
       const paths = {}
       /** @type {Record<string, ZoneLabel[]>} */

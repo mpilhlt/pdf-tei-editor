@@ -162,7 +162,7 @@ class AnnotationGuidePlugin extends Plugin {
     if (this.#annotationGuides.length === 0) {
       let extractors = this.#extraction.extractorInfo()
       if (!extractors) {
-        extractors = await this.#client.getExtractorList()
+        extractors = await this.#client.apiClient.extractList()
       }
       if (extractors) {
         this.#annotationGuides = extractors.flatMap(e => e.annotationGuides || [])

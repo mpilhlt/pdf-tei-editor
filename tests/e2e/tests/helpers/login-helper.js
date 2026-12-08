@@ -158,13 +158,13 @@ export async function releaseAllLocks(page) {
             return { success: false, reason: 'No client object found' };
           }
 
-          const response = await client.getAllLockedFileIds();
+          const response = await client.apiClient.filesLocks();
 
           // The API returns {locked_files: [...]} not a plain array
           const lockedFileIds = response?.locked_files || [];
 
           for (const fileId of lockedFileIds) {
-            await client.releaseLock(fileId);
+            await client.apiClient.filesReleaseLock({ file_id: fileId });
           }
           return { success: true, count: lockedFileIds.length };
         } catch (error) {

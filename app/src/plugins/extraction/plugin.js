@@ -250,7 +250,7 @@ class ExtractionPlugin extends Plugin {
       let fileId
       let extractorName
       try {
-        const extractorList = await this.#client.getExtractorList()
+        const extractorList = await this.#client.apiClient.extractList()
         const selectedExtractor = extractorList.find(e => e.id === options.extractor)
         const needsXmlContent = selectedExtractor && selectedExtractor.input.includes('xml')
         extractorName = selectedExtractor?.name ?? options.extractor
@@ -273,8 +273,14 @@ class ExtractionPlugin extends Plugin {
         }
 
         const sourceId = fileId
+        const { extractor, ...extractorOptions } = options
         job = await this.getDependency('api-keys').withKeyPrompt(
-          () => this.#client.extractJob(sourceId, options, ocrRequest),
+          () => this.#client.apiClient.extractJob({
+            file_id: sourceId,
+            extractor,
+            options: extractorOptions,
+            ...(ocrRequest ? { ocr: ocrRequest } : {})
+          }),
           // the blocker would cover the key dialog
           { before: () => ui.spinner.hide(), after: () => ui.spinner.show(spinnerMessage) }
         )
@@ -483,7 +489,7 @@ class ExtractionPlugin extends Plugin {
     let availableExtractors = []
     try {
       if (!this.#extractors?.length) {
-        this.#extractors = await this.#client.getExtractorList()
+        this.#extractors = await this.#client.apiClient.extractList()
       }
 
       availableExtractors = this.#extractors.filter(extractor => {

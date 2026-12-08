@@ -1176,10 +1176,7 @@ class FileSelectionDrawerPlugin extends Plugin {
     newCollectionButton.loading = true;
 
     try {
-      const result = await (/** @type {any} */ (this.#client)).createCollection(
-        newCollectionId,
-        newCollectionName || newCollectionId
-      );
+      const result = await (/** @type {any} */ (this.#client)).apiClient.createCollections({ id: newCollectionId, name: newCollectionName || newCollectionId, description: '' });
 
       if (result) {
         this.#logger.info(`Collection '${newCollectionId}' created successfully`);
@@ -1239,9 +1236,9 @@ class FileSelectionDrawerPlugin extends Plugin {
         for (const collectionId of targetCollections) {
           try {
             if (action === 'move') {
-              await this.#client.moveFiles(pdfId, collectionId);
+              await this.#client.apiClient.filesMove({ pdf_id: pdfId, destination_collection: collectionId });
             } else {
-              await this.#client.copyFiles(pdfId, collectionId);
+              await this.#client.apiClient.filesCopy({ pdf_id: pdfId, destination_collection: collectionId });
             }
             successCount++;
           } catch (error) {

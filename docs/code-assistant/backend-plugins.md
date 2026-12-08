@@ -633,17 +633,15 @@ Each endpoint appears as an entry in one of the toolbar's task menus, next to th
 Any other category becomes a section of its own at the end of the Tools menu. Give admin-only endpoints one of the `admin-*` categories, so that they appear in the Admin menu. Frontend calls:
 
 ```javascript
-const client = this.getDependency('client');
+const { apiClient } = this.getDependency('client');
 
 // List plugins (role-filtered)
-const plugins = await client.getBackendPlugins();
+const { plugins } = await apiClient.plugins();
 
 // Execute plugin
-const result = await client.executeBackendPlugin(
-  'my-plugin',
-  'execute',
-  { param: 'value' }
-);
+const response = await apiClient.pluginsExecute('my-plugin', { endpoint: 'execute', params: { param: 'value' } });
+if (!response.success) throw new Error(response.error);
+const result = response.result;
 ```
 
 ### Multi-Endpoint Menu Support

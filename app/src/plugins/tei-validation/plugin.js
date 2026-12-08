@@ -232,7 +232,7 @@ class TeiValidationPlugin extends Plugin {
         this.#logger.debug(`Requesting validation for document version ${this.#validatedVersion}...`);
         this.context.invokePluginEndpoint(ep.validation.inProgress, [this.#validationPromise]);
         try {
-          validationErrors = await this.#client.validateXml(xml);
+          validationErrors = (await this.#client.apiClient.validate({ xml_string: xml })).errors || [];
         } catch (error) {
           this.#logger.warn(`Validation request failed: ${error.message}`);
           return resolve([]);

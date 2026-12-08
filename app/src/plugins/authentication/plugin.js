@@ -80,7 +80,7 @@ class AuthenticationPlugin extends Plugin {
    */
   async refreshUserIf(username) {
     if (this.state.user?.username !== username) return;
-    const authData = await this.#client.status();
+    const authData = await this.#client.apiClient.authStatus();
     await this.dispatchStateChange({ user: authData });
   }
 
@@ -154,7 +154,7 @@ class AuthenticationPlugin extends Plugin {
     // release lock - this really should be in xmleditor plugin but the shutdown endpoint will be called only after this
     if (this.state?.xml) {
       try {
-        await this.#client.releaseLock(this.state?.xml)
+        await this.#client.apiClient.filesReleaseLock({ file_id: this.state?.xml })
       } catch (_e) {
         // Ignore network errors during page unload
       }
@@ -174,7 +174,7 @@ class AuthenticationPlugin extends Plugin {
     /** @type {AuthenticationData} */
     let authData;
     try {
-      authData = await this.#client.status();
+      authData = await this.#client.apiClient.authStatus();
     } catch (error) {
       // Not authenticated, proceed to show login dialog
        authData = await this.showLoginDialog();
@@ -251,7 +251,7 @@ class AuthenticationPlugin extends Plugin {
   async logout() {
     setAppReady(false);
     try {
-      await this.#client.logout();
+      await this.#client.apiClient.authLogout();
       this.#logger.info('User logged out successfully');
       await this.scheduleStateChange({
         user: null,
@@ -302,7 +302,7 @@ class AuthenticationPlugin extends Plugin {
         const password = this.#ui.password.value;
         this.#ui.message.textContent = '';
         try {
-          const authData = await this.#client.login(username, password);
+          const authData = await this.#client.apiClient.authLogin({ username, password });
           this.#logger.info(`Login successful for user: ${authData.username}`);
           this.#ui.hide();
           this.#ui.username.value = "";

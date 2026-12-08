@@ -48,7 +48,7 @@ class MoveFilesPlugin extends Plugin {
       const newCollectionName = prompt("Enter collection display name (optional, leave blank to use ID):")
       if (newCollectionName === null) return
       try {
-        await this.#client.createCollection(newCollectionId, newCollectionName || newCollectionId)
+        await this.#client.apiClient.createCollections({ id: newCollectionId, name: newCollectionName || newCollectionId, description: '' })
         this.#appendCollectionCheckbox(newCollectionId, newCollectionName || newCollectionId, true)
         notify(`Collection '${newCollectionName || newCollectionId}' created`, 'success', 'check-circle')
       } catch (error) {

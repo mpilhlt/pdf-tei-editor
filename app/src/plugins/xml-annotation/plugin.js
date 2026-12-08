@@ -519,7 +519,7 @@ class XmlAnnotationPlugin extends Plugin {
     const variant = state.variant
     let extractors = this.#extraction.extractorInfo()
     if (!extractors) {
-      extractors = await this.getDependency('client').getExtractorList()
+      extractors = await this.getDependency('client').apiClient.extractList()
     }
     /** @type {AnnotationTagDef[]} */
     const newDefs = []

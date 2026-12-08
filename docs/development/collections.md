@@ -124,7 +124,7 @@ Both operations update the PDF file's `doc_collections` field in the database.
 
 **Plugin**: `app/src/plugins/filedata/plugin.js`
 
-Collections are loaded with the file data and projects via `client.getCollections()` and stored in state alongside fileData.
+Collections are loaded with the file data and projects via `apiClient.listCollections()` and stored in state alongside fileData.
 
 **Validation**: Warns if documents reference non-existent collections (doesn't block).
 
