@@ -93,8 +93,7 @@ RUN uv sync --frozen $(extras="$(echo "$PTE_PLUGIN_EXTRAS" | tr ',' ' ')"; \
 COPY . .
 
 # Run the build and cleanup in one layer
-RUN node scripts/build/build.js --steps=clean,plugins,boundaries,modules,highlight,css,templates,version,vendor,bundle \
-    && uv run python scripts/build/compile-sl-icons.py \
+RUN node scripts/build/build.js --steps=clean,plugins,boundaries,modules,highlight,css,icons,templates,version,vendor,bundle \
     && uv run python scripts/build/generate-sandbox-client-script.py \
     # Remove dev dependencies immediately after build
     && npm prune --omit=dev \

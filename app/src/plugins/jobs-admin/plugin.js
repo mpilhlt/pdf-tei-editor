@@ -26,11 +26,6 @@ import { formatJobProgress } from '../../modules/job-client.js'
 await registerTemplate('jobs-admin-dialog', new URL('./jobs-admin-dialog.html', import.meta.url))
 await registerTemplate('jobs-admin-menu-item', new URL('./jobs-admin-menu-item.html', import.meta.url))
 
-// Icons used in jobs-admin templates (needed for build system to include them)
-// <sl-icon name="list-task"></sl-icon>
-// <sl-icon name="x-circle"></sl-icon>
-// <sl-icon name="trash"></sl-icon>
-
 const REFRESH_MS = 5000
 const UNFINISHED = ['queued', 'active', 'interrupted']
 

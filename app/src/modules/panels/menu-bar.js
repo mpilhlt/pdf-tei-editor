@@ -121,7 +121,7 @@ class MenuBar extends BasePanel {
     trigger.slot = 'trigger';
     trigger.size = 'small';
     trigger.variant = 'text';
-    trigger.innerHTML = '<sl-icon name="list"></sl-icon>'; // <sl-icon name="list"></sl-icon>
+    trigger.innerHTML = '<sl-icon name="list"></sl-icon>';
     trigger.setAttribute('title', 'More menus');
 
     const menu = document.createElement('sl-menu');

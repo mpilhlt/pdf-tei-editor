@@ -90,7 +90,6 @@ class DialogPlugin extends Plugin {
   confirm(message, title = 'Confirm', variant = 'question') {
     return new Promise((resolve) => {
       this.#ui.setAttribute('label', title);
-      // literal names, so that scripts/build/compile-sl-icons.py bundles both icons
       this.#ui.icon.innerHTML = variant === 'warning'
         ? '<sl-icon name="exclamation-triangle" style="color: var(--sl-color-warning-500);"></sl-icon>'
         : '<sl-icon name="question-circle" style="color: var(--sl-color-warning-500);"></sl-icon>';

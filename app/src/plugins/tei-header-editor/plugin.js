@@ -174,8 +174,6 @@ class TeiHeaderEditorPlugin extends Plugin {
     }
 
     const sourceBtn = document.createElement('sl-icon-button')
-    // Must be an icon already compiled into app/dist/assets/icons (see scripts/build/compile-sl-icons.py,
-    // which does not detect sl-icon-button names set from JS); "arrow-right" is used in info-drawer.html
     sourceBtn.setAttribute('name', 'arrow-right')
     sourceBtn.setAttribute('label', 'Show source')
     sourceBtn.title = 'Show source'

@@ -67,16 +67,6 @@ When using new Shoelace components, ensure they are properly imported and export
 
 Example: if using `sl-tree-item`, import `SlTreeItem` from `@shoelace-style/shoelace/dist/components/tree-item/tree-item.js` and add it to the export list.
 
-### Shoelace Icon Resources
-
-When using Shoelace icons programmatically (via `icon` attribute or StatusText widget) where the literal `<sl-icon name="icon-name"></sl-icon>` is not present in the codebase, add a comment with the HTML literal to ensure the build system includes the icon resource:
-
-```javascript
-// <sl-icon name="icon-name"></sl-icon>
-```
-
-This is not needed when the icon tag already exists verbatim in templates or HTML.
-
 ### Shoelace Show/Hide Events Bubble
 
 `sl-show`, `sl-after-show`, `sl-hide` and `sl-after-hide` bubble. A listener on a select, dropdown or dialog also receives these events from nested components such as an `sl-tooltip` in an option. Check `event.target` in such listeners, or stop the propagation at the nested component (see `createInfoTooltip()` in `app/src/modules/variant-options.js`).

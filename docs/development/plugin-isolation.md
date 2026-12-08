@@ -82,8 +82,6 @@ The CI image has all backend plugins installed, so the plugins that their extens
 
 A core E2E spec that tests a removable plugin's feature declares it: `@requiresPlugins file-selection-drawer` skips the whole file when the plugin is missing. When only one test of a core spec needs the plugin, that test skips itself: `test.skip(!(await page.evaluate(() => window.app.hasDependency('user-account'))), ...)`. When a check only incidentally touches a removable plugin, guard it with `hasDependency()` instead of skipping the test.
 
-Assets found by scanning the sources have the same problem as code: `scripts/build/compile-sl-icons.py` bundles only the icons named literally in the remaining files, so code that builds an icon name at runtime has to name every icon it can use as a literal.
-
 ## Plugin folders
 
 Every frontend plugin is a folder, `app/src/plugins/<name>/`, with the entry point `plugin.js`, its templates (registered as `new URL('./x.html', import.meta.url)`) with their `*.types.js`, and its tests in `tests/`. The flat layout `app/src/plugins/<name>.js` is still accepted by the build.
