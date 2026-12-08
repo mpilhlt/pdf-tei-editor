@@ -126,7 +126,7 @@ Written by the steps of `scripts/build/build.js` (from `app/src/generated/build-
 | `app/dist/highlight.js` | `highlight` |
 | `app/dist/manual.js` | `bundle` |
 | `app/dist/templates.json` | `templates` |
-| `app/dist/vendor/` | `vendor` |
+| `app/dist/third-party/` | `vendor` |
 | `app/dist/version.js` | `version` |
 | `app/src/generated/highlight.js` | `highlight` |
 | `app/src/generated/importmap.json` | `importmap` |
