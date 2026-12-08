@@ -25,6 +25,7 @@ from ..lib.models.models_files import (
     GarbageCollectTotals,
 )
 from ..lib.repository.file_repository import FileRepository
+from ..lib.storage import file_gc  # noqa: F401  (registers the file repository and storage tasks on import)
 from ..lib.storage.file_storage import FileStorage
 from ..lib.utils.logging_utils import get_logger
 

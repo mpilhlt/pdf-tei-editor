@@ -510,3 +510,16 @@ def extract_annotation_rule_refs(xml_string: str) -> list[AnnotationRuleRef]:
             entry["n"] = n
         results.append(entry)
     return results
+
+
+def register_annotation_rules_cache_gc_task() -> None:
+    """Register the task that empties the annotation-rules cache: fully reproducible, and entries for a SHA-pinned URL never expire on their own (see url_cache.py)."""
+    from fastapi_app.config import get_settings
+    from fastapi_app.lib.core.gc_registry import register_directory_gc_task
+
+    register_directory_gc_task(
+        "annotation-rules-cache", "Annotation-rules cache", lambda: get_settings().annotation_rules_cache_dir, order=810
+    )
+
+
+register_annotation_rules_cache_gc_task()

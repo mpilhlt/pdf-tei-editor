@@ -620,3 +620,12 @@ def validate(
     return errors
 
 
+def register_schema_cache_gc_task() -> None:
+    """Register the task that empties the schema cache (downloaded schemas are re-fetched on demand)."""
+    from fastapi_app.config import get_settings
+    from fastapi_app.lib.core.gc_registry import register_directory_gc_task
+
+    register_directory_gc_task("schema-cache", "Schema cache", lambda: get_settings().schema_cache_dir, order=800)
+
+
+register_schema_cache_gc_task()
