@@ -22,8 +22,8 @@ Every state update creates a completely new state object. The previous state is 
 // WRONG - Mutating state directly
 state.user = newUser;
 
-// CORRECT - Creating new state
-const newState = await app.updateState({ user: newUser });
+// CORRECT - Creating new state (in a Plugin class)
+await this.dispatchStateChange({ user: newUser });
 ```
 
 **Benefits:**
@@ -43,14 +43,16 @@ Each state maintains a link to its previous state using a WeakMap. This provides
 - **Debugging support** - Can trace state evolution
 
 ```javascript
-// Access previous state
-const previousState = state.previousState;
+// Access previous state (in a Plugin class)
+const previousState = this.context.getPreviousState(this.state);
 
 // Check if property changed
-if (state.user !== previousState?.user) {
+if (this.hasStateChanged('user')) {
   // User changed
 }
 ```
+
+The `previousState` property of `ApplicationState` is not set by the StateManager (it stays `null`); use `getPreviousState()`.
 
 ### Change Detection
 
@@ -155,31 +157,15 @@ const previousPdf = stateManager.getPreviousStateValue(state, 'pdf');
 
 ### Application Orchestrator
 
-The `Application` class ([app/src/app.js](../../app/src/app.js)) coordinates state updates with plugin notifications:
+The `Application` class ([app/src/modules/application.js](../../app/src/modules/application.js)) coordinates state updates with plugin notifications. `updateState(changes)`:
 
-```javascript
-export class Application {
+1. Waits if another notification cycle is running (`Application.stateUpdateWaitTimeout`)
+2. Applies the changes with `StateManager.applyStateChanges()`; without changes, it notifies only the legacy `state.update` handlers
+3. Invokes `state.update` (legacy), `updateInternalState` (silent sync of Plugin instances) and `onStateUpdate(changedKeys, newState)`
+4. Invokes the per-key handlers for each changed key: `state.<key>(newValue, prevValue, state)` of object plugins and `onStateUpdate.<key>(newValue, prevValue)`, i.e. the `on<Key>Change` methods of Plugin classes
+5. Stores the new state, then flushes the changes queued with `scheduleStateChange()`
 
-  async updateState(changes) {
-    // 1. Apply changes immutably
-    const { newState, changedKeys } = this.stateManager.applyStateChanges(
-      this.currentState,
-      changes
-    );
-
-    // 2. Update current state reference
-    this.currentState = newState;
-
-    // 3. Notify plugins silently (update internal state)
-    await this.pluginManager.invoke('updateInternalState', newState);
-
-    // 4. Notify plugins reactively (trigger UI updates)
-    await this.pluginManager.invoke('onStateUpdate', [changedKeys, newState]);
-
-    return newState;
-  }
-}
-```
+Plugin classes call it through `this.dispatchStateChange(changes)`.
 
 ### State Definition
 
@@ -192,9 +178,8 @@ The ApplicationState type is defined in [app/src/state.js](../../app/src/state.j
  * @property {string|null} pdf - Document identifier for PDF file
  * @property {string|null} xml - Document identifier for XML file
  * @property {string|null} diff - XML file for diff comparison
- * @property {string|null} xpath - Current XPath selection
+ * @property {string|null} xpath - Current node of the navigation
  * @property {string|null} variant - Variant filter for file display
- * @property {boolean} webdavEnabled - Whether WebDAV backend available
  * @property {boolean} editorReadOnly - Whether XML editor is read-only
  * @property {boolean} offline - Whether backend disconnected
  * @property {UserData|null} user - Currently logged-in user
@@ -203,18 +188,20 @@ The ApplicationState type is defined in [app/src/state.js](../../app/src/state.j
  * @property {CollectionInfo[]|null} collections - Accessible collections
  * @property {boolean} hasInternet - Whether backend has internet
  * @property {Record<string, any>} ext - Plugin-specific state extensions
- * @property {ApplicationState|null} previousState - Link to previous state
+ * ...
  */
 ```
+
+See `state.js` for the complete list.
 
 ## State Update Flow
 
 ### Complete Update Lifecycle
 
-```
+```text
 1. User Action (button click, etc.)
          ↓
-2. Event Handler calls dispatchStateChange() or updateState()
+2. Event Handler calls dispatchStateChange()
          ↓
 3. Application.updateState(changes)
          ↓
@@ -223,17 +210,16 @@ The ApplicationState type is defined in [app/src/state.js](../../app/src/state.j
    - Tracks changed keys
    - Links to previous state via WeakMap
          ↓
-5. Application updates currentState reference
-         ↓
-6. PluginManager.invoke('updateInternalState', newState)
+5. PluginManager.invoke('updateInternalState', newState)
    - Plugin class instances update internal state
    - Silent update, no reactions
          ↓
-7. PluginManager.invoke('onStateUpdate', [changedKeys, newState])
-   - Plugins receive change notifications
+6. PluginManager.invoke('onStateUpdate', [changedKeys, newState])
+   and the per-key handlers on<Key>Change(newValue, prevValue)
    - Plugins update UI reactively
          ↓
-8. UI Updated
+7. Application updates its current state reference,
+   then flushes changes queued with scheduleStateChange()
 ```
 
 ### Update Patterns
@@ -263,33 +249,11 @@ class MyPlugin extends Plugin {
 }
 ```
 
-**Legacy Plugin Object Updates:**
-
-```javascript
-import { updateState } from '../app.js';
-
-let currentState;
-
-async function onStateUpdate(changedKeys, state) {
-  currentState = state;
-  if (changedKeys.includes('user')) {
-    updateUserUI();
-  }
-}
-
-async function handleAction() {
-  // Use currentState (not installation-time state!)
-  await updateState({
-    collection: currentState.user.defaultCollection
-  });
-}
-```
-
 ## Critical Rules
 
 ### 1. Endpoints Are Observers, Not Mutators
 
-Plugin functions that receive state (like `onStateUpdate`, `install`, `start`) are **observers**. They react to state but never modify it:
+State handlers (`onStateUpdate`, `on<Key>Change`) are **observers**. They react to state but never dispatch changes themselves:
 
 ```javascript
 // WRONG - Updating state inside observer
@@ -305,7 +269,7 @@ async onStateUpdate(changedKeys) {
 }
 ```
 
-**Why?** Updating state inside a state observer creates infinite loops.
+**Why?** State propagation is locked during a notification cycle: a dispatch from a handler waits for the cycle it is part of to end, so it hangs until `Application.stateUpdateWaitTimeout` and then throws. If async work started in a handler produces a result that must go into the state, use `await this.scheduleStateChange({ ... })`, which is applied after the current cycle.
 
 ### 2. State Updates Only in Event Handlers
 
@@ -333,7 +297,7 @@ async onStateUpdate(changedKeys) {
 
 ### 3. Never Mutate State Directly
 
-Always use `dispatchStateChange()` or `updateState()`:
+Always use `dispatchStateChange()`:
 
 ```javascript
 // WRONG
@@ -357,23 +321,6 @@ class MyPlugin extends Plugin {
     // Always current - automatically updated
     const currentUser = this.state.user;
   }
-}
-```
-
-**Plugin Objects** - Must manually track current state:
-
-```javascript
-let currentState;  // Closured variable
-
-async function onStateUpdate(changedKeys, state) {
-  currentState = state;  // Update reference
-}
-
-async function handleClick() {
-  // Use currentState, NOT the state from install()
-  await updateState({
-    collection: currentState.user.defaultCollection
-  });
 }
 ```
 
@@ -426,13 +373,10 @@ await this.dispatchStateChange({
 });
 ```
 
-Or use the StateManager's helper:
+Or use the plugin context's helper, which merges into the existing `ext`:
 
 ```javascript
-const { newState } = stateManager.applyExtensionChanges(
-  currentState,
-  { 'my-plugin': { data: 'value' } }
-);
+await this.context.updateStateExt({ 'my-plugin': { data: 'value' } });
 ```
 
 ## State Persistence
@@ -442,16 +386,13 @@ const { newState } = stateManager.applyExtensionChanges(
 The StateManager supports automatic persistence to sessionStorage:
 
 ```javascript
-// Enable persistence
-stateManager.preserveState(true, ['user', 'collection', 'pdf', 'xml']);
+// app.js: persist the keys of the `state.persistedVars` config, and the session ID
+stateManager.preserveState(true, [...persistedStateVars, 'sessionId'])
 
 // State automatically saved on updates
 
-// Restore on reload
-const savedState = stateManager.getStateFromSessionStorage();
-if (savedState) {
-  await app.updateState(savedState);
-}
+// On reload, app.js composes the initial state from the saved state
+let sessionState = stateManager.getStateFromSessionStorage();
 ```
 
 **Use Cases:**
@@ -490,7 +431,7 @@ stateHistory.set(newState, currentState);
 
 ### State Lifecycle
 
-```
+```text
 State Created
     ↓
 Referenced by currentState in Application
@@ -546,7 +487,7 @@ async onStateUpdate(changedKeys, state) {
 // Check if ext.my-plugin changed
 async onStateUpdate(changedKeys) {
   if (changedKeys.includes('ext')) {
-    const previousExt = this.state.previousState?.ext?.[this.name];
+    const previousExt = this.context.getPreviousState(this.state)?.ext?.[this.name];
     const currentExt = this.state.ext?.[this.name];
 
     if (previousExt !== currentExt) {
@@ -564,10 +505,8 @@ if (this.hasStateChanged('user', 'collection')) {
   // Either user or collection changed
 }
 
-// In plugin objects
-import { hasStateChanged } from '../app.js';
-
-if (hasStateChanged(state, 'user', 'collection')) {
+// With an explicit state object
+if (this.context.hasStateChanged(state, 'user', 'collection')) {
   // Either user or collection changed
 }
 ```
@@ -581,12 +520,11 @@ if (hasStateChanged(state, 'user', 'collection')) {
 console.log('Current:', this.state);
 
 // Previous state
-console.log('Previous:', this.state.previousState);
+const previous = this.context.getPreviousState(this.state);
+console.log('Previous:', previous);
 
 // Compare values
-console.log('User changed:',
-  this.state.user !== this.state.previousState?.user
-);
+console.log('User changed:', this.state.user !== previous?.user);
 ```
 
 ### Logging State Changes
@@ -613,7 +551,7 @@ let depth = 0;
 
 while (currentState && depth < 5) {
   console.log(`State ${depth}:`, currentState);
-  currentState = currentState.previousState;
+  currentState = this.context.getPreviousState(currentState);
   depth++;
 }
 ```
@@ -686,7 +624,8 @@ async onStateUpdate(changedKeys) {
 ### Unit Testing State Changes
 
 ```javascript
-import { StateManager } from '../modules/state-manager.js';
+// tests/unit/js/state-manager.test.js
+import StateManager from '../../../app/src/modules/state-manager.js';
 
 test('state update creates new object', () => {
   const manager = new StateManager();
@@ -720,24 +659,24 @@ test('plugin reacts to state changes', async () => {
 
 ### State Management
 
-1. **Always use immutable updates** via `dispatchStateChange()` or `updateState()`
-2. **Never update state in observers** like `onStateUpdate` or `install`
+1. **Always use immutable updates** via `dispatchStateChange()`
+2. **Never dispatch state changes in observers** like `onStateUpdate` or `on<Key>Change`; use `scheduleStateChange()` for results of async work
 3. **Batch related changes** into single update for performance
 4. **Use ext for plugin state** to avoid naming conflicts
 5. **Check changedKeys** before doing expensive work
 
 ### Plugin Development
 
-1. **Plugin classes** - Prefer for new plugins, automatic state management
-2. **Current state access** - Use `this.state` in classes, closured variable in objects
+1. **Plugin classes** - Use for all plugins, automatic state management
+2. **Current state access** - Use `this.state`
 3. **Change detection** - Use `changedKeys.includes()` for reactive updates
 4. **Event handlers** - Only place to trigger state updates
-5. **State comparison** - Use `previousState` for comparing values
+5. **State comparison** - Use `hasStateChanged()` or `getPreviousState()` for comparing values
 
 ### Debugging
 
 1. **Log changed keys** to understand update patterns
-2. **Inspect previousState** to compare values
+2. **Inspect the previous state** (`getPreviousState()`) to compare values
 3. **Check state history** to trace evolution
 4. **Verify immutability** - states should never mutate
 5. **Monitor update frequency** to identify performance issues

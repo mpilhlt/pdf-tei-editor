@@ -135,7 +135,7 @@ async with run_request_job(job_id, principal) as job:  # principal: Depends(curr
 - Normal exit finishes the job `done` with the result; `RequestJobCancelled` finishes it `cancelled` and is re-raised; any other exception finishes it `error` with `{"message", "status"}` (the exception's `status_code`, else 500) and is re-raised.
 - `check_cancelled()` is sync and thread-safe; `report_threadsafe(**fields)` writes on the event loop without waiting.
 - Backstop: `cancel_unclaimed_client_jobs()` (`fastapi_app/lib/jobs/hooks.py`, run in the loop of `job_lock_refresher` every 30 s) cancels every job with driver `client` that is still `queued` more than `UNCLAIMED_CLIENT_JOB_MAX_AGE` (300 s) after its creation. Without it, a job whose client vanished before claiming it (browser closed, failed cancel) would stay `queued` forever, since only finished jobs expire, and show a widget on every login. Server jobs and claimed client jobs are not touched. A job whose cancel fails is logged and skipped; the others are still cancelled.
-- A client that cannot pass the request (e.g. a validation error before the route runs) leaves the job `queued` without a lease, and it does not expire by itself: the client must cancel it (`jobs.cancel`, which finishes a queued job at once and leaves a finished one as it is). `text-corrections.js` does so for every failed request. It also calls `jobs.wait(id).catch(() => {})`, since the `jobs` plugin notifies the error of a job that this tab does not wait for, and the caller already reports the error of the route.
+- A client that cannot pass the request (e.g. a validation error before the route runs) leaves the job `queued` without a lease, and it does not expire by itself: the client must cancel it (`jobs.cancel`, which finishes a queued job at once and leaves a finished one as it is). The `text-corrections` plugin (`app/src/plugins/text-corrections/plugin.js`) does so for every failed request. It also calls `jobs.wait(id).catch(() => {})`, since the `jobs` plugin notifies the error of a job that this tab does not wait for, and the caller already reports the error of the route.
 - `thread_callbacks(report, check_cancelled)` returns `(progress_callback(current, total, label), cancellation_check() -> bool)` for code with such callbacks (e.g. `update_tei_metadata`). It also works with `ctx.report_threadsafe` / `ctx.check_cancelled` of a server job.
 
 ## Event Delivery to the Browser
@@ -169,9 +169,9 @@ A browser tab receives job events through the editor's SSE stream (`/api/v1/sse/
 
 ```javascript
 /**
- * @import { JobResumeContribution } from './jobs.js'
+ * @import { JobResumeContribution } from '../jobs/plugin.js'
  */
-import ep from '../extension-points.js'
+import ep from '../../extension-points.js'
 
 class MyPlugin extends Plugin {
   static extensionPoints = [ep.jobs.resume];

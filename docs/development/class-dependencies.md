@@ -17,14 +17,17 @@ FastAPI's `Depends()` creates injectable dependencies that are resolved automati
 
 ```python
 from fastapi import APIRouter, Depends
+from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
+from fastapi_app.lib.repository.file_repository import FileRepository
+from fastapi_app.lib.storage.file_storage import FileStorage
 
 router = APIRouter()
 
 @router.get("/files")
 async def list_files(
-    db=Depends(get_db),                    # Injected automatically
-    file_storage=Depends(get_file_storage) # Injected automatically
+    db: DatabaseManager = Depends(get_db),                    # Injected automatically
+    file_storage: FileStorage = Depends(get_file_storage),    # Injected automatically
 ):
     """db and file_storage are provided by FastAPI's DI system."""
     file_repo = FileRepository(db)
@@ -56,11 +59,12 @@ from fastapi_app.lib.core.database import DatabaseManager
 
 @router.get("/example")
 async def example(db: DatabaseManager = Depends(get_db)):
-    # Use db to execute SQL queries
-    result = db.execute("SELECT * FROM files")
+    # Prefer FileRepository methods; raw SQL only where no API method exists
+    rows = db.execute_query("SELECT stable_id FROM files WHERE deleted = 0")
 ```
 
 **Used for:**
+
 - Direct database queries
 - Creating FileRepository instances
 - Transaction management
@@ -81,6 +85,7 @@ async def list_files(file_repo: FileRepository = Depends(get_file_repository)):
 ```
 
 **Used for:**
+
 - File metadata queries
 - Collection management
 - File versioning operations
@@ -106,6 +111,7 @@ async def read_file(
 ```
 
 **Used for:**
+
 - Reading file content from disk
 - Writing files to content-addressable storage
 - File reference counting and cleanup
@@ -130,6 +136,7 @@ async def protected_route(
 ```
 
 **Used for:**
+
 - Session validation in custom auth logic
 - Session lifecycle management
 - Testing authentication flows
@@ -147,11 +154,12 @@ from fastapi_app.lib.utils.auth import AuthManager
 async def login(
     auth_manager: AuthManager = Depends(get_auth_manager)
 ):
-    # Authenticate user
-    user = auth_manager.authenticate(username, password_hash)
+    # Check username and password; returns the user dict or None
+    user = auth_manager.verify_password(username, password)
 ```
 
 **Used for:**
+
 - User authentication
 - Password validation
 - User lookup by session ID
@@ -275,6 +283,7 @@ async def delete_user(
 **Returns:** User dict (same as `require_authenticated_user`).
 
 **Raises:**
+
 - `HTTPException(401)` if not authenticated
 - `HTTPException(403)` if authenticated but not admin
 
@@ -282,7 +291,7 @@ async def delete_user(
 
 **Use when:** Endpoint requires admin privileges (user management, system config, etc.).
 
-### SSE and Sync Dependencies
+### SSE Dependencies
 
 #### `get_sse_service() -> SSEService`
 
@@ -290,100 +299,80 @@ Returns singleton SSEService instance for server-sent events.
 
 ```python
 from fastapi import Depends
-from fastapi_app.lib.core.dependencies import get_sse_service
+from fastapi_app.lib.core.dependencies import get_sse_service, require_session_id
 from fastapi_app.lib.sse.sse_service import SSEService
 
-@router.post("/broadcast")
-async def broadcast(
-    sse_service: SSEService = Depends(get_sse_service)
+@router.post("/notify")
+async def notify(
+    session_id: str = Depends(require_session_id),
+    sse_service: SSEService = Depends(get_sse_service),
 ):
-    # Broadcast event to all connected clients
-    await sse_service.broadcast("event_type", {"data": "value"})
+    # Send an event to the caller's SSE stream (client id = session id)
+    sse_service.send_message(session_id, "myEvent", '{"data": "value"}')
 ```
 
 **Used for:**
-- Broadcasting events to all clients
+
 - Session-specific event delivery
+- Broadcasting with `broadcast_to_all_sessions()` / `broadcast_to_other_sessions()` from `fastapi_app.lib.sse.sse_utils`
 - Real-time notifications
 
-#### `get_sync_service(...) -> Optional[SyncService]`
+### Event Bus
 
-Returns SyncService instance with dependencies (returns None if WebDAV not configured).
-
-```python
-from fastapi import Depends
-from typing import Optional
-from fastapi_app.lib.core.dependencies import get_sync_service
-from fastapi_app.lib.services.sync_service import SyncService
-
-@router.post("/sync")
-async def sync_files(
-    sync_service: Optional[SyncService] = Depends(get_sync_service)
-):
-    if not sync_service:
-        raise HTTPException(503, "WebDAV not configured")
-
-    # Perform sync operation
-    result = await sync_service.sync_collection(collection_id)
-```
-
-**Returns:** `SyncService` instance or `None` if WebDAV not configured.
-
-**Dependencies:** Automatically injects `FileRepository`, `FileStorage`, and `SSEService`.
-
-**Use when:** Implementing WebDAV synchronization features.
-
-#### `get_event_bus() -> EventBus`
-
-Returns singleton EventBus instance for decoupled component communication.
+`get_event_bus()` (`fastapi_app/lib/sse/event_bus.py`) returns the singleton EventBus for decoupled component communication. It is not defined in `dependencies.py`; call it directly or wrap it in `Depends()`.
 
 ```python
 from fastapi import Depends
-from fastapi_app.lib.core.dependencies import get_event_bus
-from fastapi_app.lib.sse.event_bus import EventBus
+from fastapi_app.lib.sse.event_bus import EventBus, get_event_bus
 
-@router.post("/files/{file_id}")
+@router.post("/files/{stable_id}/something")
 async def update_file(
-    file_id: str,
+    stable_id: str,
     event_bus: EventBus = Depends(get_event_bus)
 ):
     # Update file...
 
     # Notify other components about the change
-    await event_bus.emit("file.updated", file_id=file_id, variant="tei")
+    await event_bus.emit("file.lock_changed", stable_id=stable_id)
 ```
 
 **Used for:**
+
 - Loose coupling between plugins and application components
 - Event-driven architecture patterns
 - Broadcasting state changes without direct dependencies
 
 **Key Features:**
+
 - Async-native (handlers are async functions)
 - Error isolation (exceptions in one handler don't affect others)
 - Concurrent handler execution
 - Singleton instance shared across application
 
 **Common Events:**
-- `file.updated` - File content or metadata changed
-- `file.deleted` - File removed
+
+- `file.deleted` - File removed (`stable_id`)
+- `file.lock_changed` - A lock was acquired or released (`stable_id`)
 - `document.save` - Emitted before a TEI file is saved (payload includes the XML content; `file_id` is `None` for new versions)
 - `document.saved` - Emitted after a TEI file was saved (`stable_id`, `doc_id`, `username`)
-- `collection.modified` - Collection membership changed
 - `user.renamed`, `project.renamed`, `collection.renamed` - An id was renamed (`old_id`, `new_id`); plugins replace the id in their own stores
-- `plugin.initialized` - Plugin finished initialization
 
 **Handler Registration:**
 
 Plugins typically register handlers during initialization:
 
 ```python
-class MyPlugin(PluginBase):
-    async def initialize(self):
-        bus = get_event_bus()
-        bus.on("file.updated", self._handle_file_update)
+from fastapi_app.plugin_api import Plugin, PluginContext
+from fastapi_app.lib.sse.event_bus import get_event_bus
 
-    async def _handle_file_update(self, file_id: str, variant: str, **kwargs):
+class MyPlugin(Plugin):
+    async def initialize(self, context: PluginContext) -> None:
+        get_event_bus().on("file.deleted", self._handle_file_deleted)
+
+    async def cleanup(self) -> None:
+        get_event_bus().off("file.deleted", self._handle_file_deleted)
+
+    async def _handle_file_deleted(self, stable_id: str, **kwargs: object) -> None:
         # Handle the event
         pass
 ```
@@ -397,18 +386,10 @@ Dependencies can depend on other dependencies. FastAPI resolves the entire depen
 def get_file_repository(db: DatabaseManager = Depends(get_db)) -> FileRepository:
     return FileRepository(db)
 
-# get_sync_service depends on get_file_repository (which depends on get_db)
-def get_sync_service(
-    file_repo: FileRepository = Depends(get_file_repository),
-    file_storage: FileStorage = Depends(get_file_storage),
-    sse_service: SSEService = Depends(get_sse_service)
-) -> SyncService:
-    return SyncService(file_repo, file_storage, sse_service)
-
 # Your route only needs to declare the top-level dependency
-@router.post("/sync")
-async def sync_files(sync_service: SyncService = Depends(get_sync_service)):
-    # All nested dependencies (db, file_repo, etc.) are resolved automatically
+@router.get("/files")
+async def list_files(file_repo: FileRepository = Depends(get_file_repository)):
+    # The nested dependency (get_db) is resolved automatically
 ```
 
 FastAPI caches dependency results per request, so `get_db()` is called once even if multiple dependencies need it.
@@ -443,7 +424,7 @@ response = client.get("/files")
 **Key Points:**
 
 - Override in `setUp()` to apply to all tests
-- Mock return values: `mock_db.execute.return_value = [...]`
+- Mock return values: `mock_db.execute_query.return_value = [...]`
 - Individual tests can modify mock behavior
 - Always use dependency injection (not direct calls) to enable mocking
 
@@ -509,7 +490,7 @@ async def get_file(
     file_metadata = file_repo.get_file_by_stable_id(file_id)
 
     # Read content
-    content = file_storage.read_file(file_metadata.file_id, file_metadata.file_type)
+    content = file_storage.read_file(file_metadata.id, file_metadata.file_type)
 
     return {"content": content.decode('utf-8')}
 ```
@@ -543,7 +524,7 @@ async def admin_task(
 
 ## Anti-Patterns
 
-### ❌ Direct Function Calls (Wrong)
+### Direct Function Calls (Wrong)
 
 ```python
 # BAD - Cannot be mocked in tests, fails if database doesn't exist
@@ -555,18 +536,19 @@ async def list_files():
 ```
 
 **Problems:**
+
 - Tests cannot override these dependencies
 - Fails in CI if database doesn't exist
 - Not following FastAPI patterns
 
-### ✅ Dependency Injection (Correct)
+### Dependency Injection (Correct)
 
 ```python
 # GOOD - Can be mocked in tests, follows FastAPI patterns
 @router.get("/files")
 async def list_files(
-    db=Depends(get_db),
-    file_storage=Depends(get_file_storage)
+    db: DatabaseManager = Depends(get_db),
+    file_storage: FileStorage = Depends(get_file_storage),
 ):
     # ...
 ```

@@ -27,7 +27,7 @@ The PDF-TEI Editor uses a **plugin-based architecture** with:
 ### Key Technologies
 
 | Layer | Technology | Purpose |
-|-------|------------|---------|
+| --- | --- | --- |
 | **Backend** | FastAPI | RESTful API, authentication, file management |
 | **Database** | SQLite | File metadata, user sessions, locks |
 | **Frontend** | ES6 Modules | Plugin system, state management |
@@ -45,45 +45,19 @@ The backend is built with FastAPI and follows a modular router-based architectur
 
 ### Directory Structure
 
-```
+```text
 fastapi_app/
-├── main.py                 # FastAPI app, router registration, lifespan
-├── config.py               # Settings via pydantic-settings
-├── api/                    # Legacy compat routes (minimal)
-│   ├── auth.py            # Auth shim
-│   └── config.py          # Config shim
-├── routers/                # Versioned API routes (/api/v1/*)
-│   ├── files_*.py         # File operations (list, save, delete, move, copy)
-│   ├── files_locks.py     # File locking system
-│   ├── files_heartbeat.py # Lock heartbeat
-│   ├── validation.py      # XML/TEI validation
-│   ├── extraction.py      # AI extractor integration
-│   ├── sync.py            # WebDAV synchronization
-│   ├── sse.py             # Server-sent events
-│   ├── schema.py          # Schema upload/management
-│   ├── collections.py     # Collection CRUD
-│   ├── users.py           # User management
-│   ├── groups.py          # Group management
-│   └── roles.py           # Role management
-├── lib/                    # Business logic and utilities
-│   ├── auth.py            # Authentication logic
-│   ├── access_control.py  # RBAC implementation
-│   ├── database.py        # SQLite DatabaseManager
-│   ├── file_repository.py # File metadata operations
-│   ├── file_storage.py    # Physical file storage
-│   ├── locking.py         # File locking system
-│   ├── dependencies.py    # FastAPI dependencies (auth, etc.)
-│   ├── config_utils.py    # Config management
-│   ├── collection_utils.py # Collection operations
-│   ├── user_utils.py      # User operations
-│   ├── group_utils.py     # Group operations
-│   ├── doi_utils.py       # DOI resolution
-│   └── models*.py         # Pydantic models
-└── extractors/             # AI extraction plugins
-    ├── base.py            # Base extractor interface
-    ├── grobid.py          # GROBID extractor
-    └── ...                # Other extractors
+├── main.py         # FastAPI app, router and plugin registration, lifespan
+├── config.py       # Settings via pydantic-settings
+├── plugin_api.py   # API for backend plugins
+├── api/            # /api/v1/auth and /api/v1/config routers
+├── routers/        # The other /api/v1/* routers (files_*.py, users.py, extraction.py, ...)
+├── lib/            # Business logic by domain: core/, models/, repository/, storage/,
+│                   # permissions/, extraction/, llm/, jobs/, sse/, sync/, plugins/, ...
+└── plugins/        # Backend plugins
 ```
+
+See [Backend Architecture](../code-assistant/architecture-backend.md) for the modules of `lib/`.
 
 ### Application Lifecycle
 
@@ -109,17 +83,11 @@ async def lifespan(app: FastAPI):
 
 Routes are organized by versioning and functionality:
 
-**Versioned Routes** (`/api/v1/*`):
+All routes are mounted below `/api/v1` (`api_v1` router in `main.py`):
 
-- All new endpoints use versioned routes
 - Type-safe with Pydantic models
 - Auto-generated OpenAPI documentation
-- Client generated from OpenAPI schema
-
-**Legacy Compat Routes** (`/api/*`):
-
-- Minimal shims for backward compatibility
-- Redirect to versioned routes where possible
+- The frontend client `app/src/modules/api-client-v1.js` is hand-maintained and mirrors the routers
 
 ### Database Architecture
 
@@ -132,18 +100,19 @@ The application uses SQLite for structured data:
 - Document metadata (title, author, DOI)
 - File relationships (PDFs and their TEI variants)
 
-**locks.db**:
+**locks.db** (`fastapi_app/lib/core/locking.py`):
 
 - File locks (document_id, locked_by, locked_at)
 - Heartbeat tracking for lock staleness detection
 
 **data/db/\*.json**:
 
-- User accounts (username, passwd_hash, roles)
-- Groups (name, members)
-- Roles (name, permissions)
-- Collections (name, description)
-- Application config (key-value pairs)
+- User accounts (`users.json`: username, password hash, roles)
+- Groups (`groups.json`), roles (`roles.json`), projects (`projects.json`)
+- Collections (`collections.json`)
+- Application config (`config.json`, key-value pairs)
+
+Defaults are copied from `config/` on startup.
 
 See [database.md](./database.md) for schema details.
 
@@ -151,9 +120,9 @@ See [database.md](./database.md) for schema details.
 
 **Authentication**:
 
-- Session-based (session IDs stored in sessions.json)
-- Passwords hashed with SHA-256
-- Sessions transmitted via `X-Session-Id` header
+- Session-based (sessions stored in `data/db/sessions.db`, `fastapi_app/lib/core/sessions.py`)
+- Passwords stored as salted scrypt hashes (`fastapi_app/lib/utils/password_hash.py`)
+- Session ID transmitted via the `X-Session-Id` header (query parameter `sessionId` for SSE)
 
 **Authorization** (RBAC):
 
@@ -169,13 +138,15 @@ See [access-control.md](./access-control.md) for RBAC implementation details.
 
 **Physical Storage**:
 
-```
+```text
 data/files/
-├── <hash[:2]>/
-│   └── <hash>.pdf         # PDF files by content hash
-│   └── <hash>.tei         # TEI files by content hash
-│   └── <hash>.rng         # RelaxNG schemas by content hash
+└── <hash[:2]>/
+    ├── <hash>.pdf         # PDF files by content hash
+    ├── <hash>.tei.xml     # TEI files by content hash
+    └── ...
 ```
+
+See `fastapi_app/lib/storage/file_storage.py`.
 
 **Metadata Storage**:
 
@@ -186,70 +157,75 @@ data/files/
 
 **File Repository**:
 
-- `file_repository.py` provides high-level file operations
+- `lib/repository/file_repository.py` provides high-level file operations
 - Handles metadata updates, collection management, versioning
 - Ensures referential integrity between metadata and storage
 
 ## Frontend Architecture
 
-The frontend uses a plugin-based architecture with ES6 modules.
+The frontend uses a plugin-based architecture with ES6 modules. The generated [Frontend Layout](frontend-layout.md) reference lists the directories, every plugin with its dependents and the build step that writes each generated file; [Frontend Architecture (quick reference)](../code-assistant/architecture-frontend.md) summarizes the rules.
 
 ### Directory Structure
 
-```
-app/src/
-├── app.js                  # Application bootstrap, plugin registration
-├── endpoints.js            # Plugin endpoint definitions
-├── state.js                # State object typedef
-├── ui.js                   # UI element management, template system
-├── modules/                # Library code (plugin-independent)
-│   ├── plugin-base.js     # Plugin base class
-│   ├── plugin-manager.js  # Plugin registration and lifecycle
-│   ├── state-manager.js   # Immutable state management
-│   ├── api-client-v1.js   # Generated FastAPI client
-│   ├── file-data-utils.js # File metadata utilities
-│   └── ...                # Other utilities
-├── plugins/                # Plugin implementations
-│   ├── authentication.js  # Login/logout, session management
-│   ├── filedata.js        # File metadata, collection selector
-│   ├── pdf-viewer.js      # PDF.js integration
-│   ├── xml-editor.js      # CodeMirror TEI editor
-│   ├── validation.js      # Schema validation
-│   ├── extraction.js      # AI extractor UI
-│   ├── sync.js            # WebDAV sync
-│   └── ...                # Other plugins
-└── templates/              # HTML templates for UI components
-    ├── dialog.html
-    ├── toolbar.html
-    └── ...
+```text
+app/
+├── public/                 # Committed static files served at `/`: index.html, bootstrap.js, css/, favicons
+├── dist/                   # Production build (`npm run build`), gitignored, served over app/public/
+└── src/
+    ├── app.js              # Application bootstrap
+    ├── extension-points.js # Extension point definitions (endpoints.js is a deprecated re-export)
+    ├── state.js            # ApplicationState typedef and initial state
+    ├── ui.js               # The global `ui` tree, typing only the core containers
+    ├── css/                # Stylesheets of UI shared by several plugins
+    ├── generated/          # Written by `npm run generate`, gitignored
+    ├── modules/            # Library code, never imports plugins
+    │   ├── application.js  # Application class: plugin registration, state, startup lifecycle
+    │   ├── plugin-base.js  # Plugin base class
+    │   ├── plugin-manager.js
+    │   ├── state-manager.js
+    │   ├── api-client-v1.js # Hand-maintained client of the /api/v1 endpoints
+    │   └── ...
+    ├── plugins/            # One folder per plugin
+    │   ├── xmleditor/
+    │   │   ├── plugin.js   # Entry point
+    │   │   ├── *.html      # Templates, with generated *.types.js
+    │   │   ├── *.js        # Modules private to the plugin
+    │   │   ├── *.css       # Plugin stylesheets
+    │   │   └── tests/      # Unit tests; E2E tests in tests/e2e/
+    │   └── ...
+    └── templates/          # Templates shared by several plugins or used by modules
 ```
 
 ### Application Bootstrap
 
-The application initializes in `app.js`:
+`app/public/bootstrap.js` loads the app stylesheet, highlight.js and, in development mode, the import map, then the entry module (`app/src/app.js` or the bundle `app/dist/app.js`). `app.js` then:
 
-1. **Import plugins**: All plugin classes/objects
-2. **Create Application**: Instantiate Application class
-3. **Register plugins**: Pass plugin list to PluginManager
-4. **Install plugins**: Call `install()` on each plugin (respecting dependencies)
-5. **Start application**: Call `start()` on all plugins
-6. **Export API**: Export singleton instances for cross-plugin communication
+1. **Registers plugins**: creates `PluginManager`, `StateManager` and `Application`, and registers the generated plugin list (`app/src/generated/plugins.js`) with `app.registerPlugins()`
+2. **Registers modules and extensions**: `@registerModule` modules (`generated/module-registry.js`) and the frontend extensions of backend plugins (`loadExtensionsFromServer()`)
+3. **Composes the initial state** from the server state (`client.state()`), `sessionStorage` and the URL hash (keys allowed by the `state.allowSetFromUrl` config)
+4. **Reports missing dependencies**: plugins whose `deps` or `lazyDeps` are missing are not loaded; in the `testing` application mode this is an error
+5. **Installs plugins**: `app.installPlugins(state)` calls `install()` on each plugin in dependency order
+6. **Runs the startup lifecycle**: `app.start(startupPhases)` invokes the phases that `app.js` defines, `start`, the login gate (`authentication.loginGate`), `authenticated`, `documentsLoaded({ restored })` and `ready`, on all plugins (see `app/src/extension-points.js`), then marks the app ready
+
+Plugins reach each other through `getDependency()`, state and extension points, not through exported instances (see [Plugin Communication](../code-assistant/plugin-communication.md)).
 
 ### Module vs Plugin Distinction
 
 **Modules** (`app/src/modules/`):
 
-- Pure library code
-- No direct dependency on plugins
-- Reusable across different plugins
-- Use dependency injection if plugin interaction needed
+- Library code with a self-contained API
+- Never import plugins at runtime
+- Use dependency injection if plugin interaction is needed
 
-**Plugins** (`app/src/plugins/`):
+**Plugins** (`app/src/plugins/<name>/`):
 
 - Implement specific features
-- Can depend on other plugins (via `deps` array)
-- Have access to Application context
+- Declare their dependencies on other plugins (`deps`, `lazyDeps`, `optionalDeps`)
+- Have access to the plugin context
 - React to state changes
+- Keep modules that only they use in their folder
+
+The rules that keep plugins removable are in [Plugin Isolation](plugin-isolation.md).
 
 ## Plugin System
 
@@ -292,54 +268,45 @@ For comprehensive state management details, see [state-management.md](./state-ma
 1. **Immutability**: State never mutated in place; new objects created
 2. **Single Source of Truth**: Application holds canonical state
 3. **Reactive Updates**: Plugins notified of state changes
-4. **Change Detection**: Efficient comparison of changed properties
-5. **State History**: Last 10 states retained for debugging
+4. **Change Detection**: Only the changed keys are passed to the handlers
+5. **State History**: Each state is linked to its predecessor in a `WeakMap` (`getPreviousState()`)
 
 ### State Object Structure
 
-See `app/src/state.js` for complete typedef:
+`app/src/state.js` defines the `ApplicationState` typedef. Document properties hold identifiers, not content:
 
 ```javascript
 {
-  user: null | { username, roles, ... },
+  sessionId: string | null,
+  user: UserData | null,
+  pdf: string | null,         // ID of the PDF in the viewer
+  xml: string | null,         // ID of the XML file in the editor
+  diff: string | null,        // ID of the XML file compared with
+  xpath: string | null,
+  variant: string | null,
   collection: string | null,
-  pdf: {
-    url: string | null,
-    page: number,
-    numPages: number,
-    ...
-  },
-  xml: {
-    content: string | null,
-    dirty: boolean,
-    valid: boolean,
-    ...
-  },
-  filedata: {
-    documentId: string | null,
-    files: FileMetadata[],
-    collections: Collection[],
-    ...
-  },
+  fileData: FileListItem[] | null,
+  collections: CollectionInfo[] | null,
+  editorReadOnly: boolean,
+  // ... see state.js
   ext: {
-    // Plugin-specific state stored here
+    // Plugin-specific state
     [pluginName]: { ... }
-  },
-  previousState: State | null
+  }
 }
 ```
 
 ### State Update Flow
 
 1. **Event occurs** (user click, API response, etc.)
-2. **Plugin dispatches change**: `this.dispatchStateChange({ key: newValue })`
-3. **StateManager creates new state**: Merges changes into new object
-4. **Application notifies plugins**: Calls `onStateUpdate(changedKeys, newState)` on all plugins
+2. **Plugin dispatches change**: `await this.dispatchStateChange({ key: newValue })`
+3. **StateManager creates new state**: Merges changes into a new object
+4. **Application notifies plugins**: Calls `onStateUpdate(changedKeys, newState)` and the per-key handlers `on<Key>Change(newValue, prevValue)`
 5. **Plugins react**: Update UI, trigger side effects
 
 **Critical Rules**:
 
-- Never mutate state in `onStateUpdate` (creates infinite loops)
+- Never dispatch state changes in `onStateUpdate` or `on<Key>Change`; for results of async work started there, use `await this.scheduleStateChange({ ... })`
 - Only dispatch state changes from event handlers or async operations
 - Use `this.state` (read-only) to access current state in Plugin classes
 
@@ -347,22 +314,18 @@ See `app/src/state.js` for complete typedef:
 
 ### File Loading Workflow
 
-1. **User selects PDF** from filedata dropdown
-2. **filedata plugin** calls API to get file metadata
-3. **State updated** with `documentId` and file list
-4. **pdf-viewer plugin** reacts to state change, loads PDF
-5. **xml-editor plugin** reacts, loads TEI content if available
-6. **Other plugins** react (validation, extraction UI, etc.)
+1. **filedata plugin** loads the file list into `state.fileData`
+2. **User selects a document** in the file selection (`file-selection` or `file-selection-drawer` plugin)
+3. **services plugin** (`load()`) loads the files and updates `state.pdf` and `state.xml` with their IDs
+4. **pdfviewer plugin** shows the PDF, **xmleditor plugin** the TEI document
+5. **Other plugins** react (validation, extraction UI, etc.)
 
 ### File Saving Workflow
 
-1. **User clicks Save** in xml-editor
-2. **xml-editor** validates content (client-side)
-3. **API call** to `/api/v1/files/save` with TEI content
-4. **Backend** saves file, updates metadata database
-5. **Response** includes new file_hash
-6. **State updated** with saved content, dirty flag cleared
-7. **filedata plugin** reacts, refreshes file list
+1. **A plugin calls** `filedata.saveXml()` (e.g. on editor changes, or the save-revision action of `document-actions`)
+2. **API call** to `/api/v1/files/save` with the TEI content (`client.saveXml()`)
+3. **Backend** saves the file and updates the metadata database
+4. **Response** contains the status and the stable ID of the saved file
 
 ### Authentication Flow
 
@@ -384,11 +347,11 @@ The application supports both development and production modes.
 
 **Behavior**:
 
-- **importmap** loads source files directly from `app/src/`
-- No build step required
+- **importmap** (`app/src/generated/importmap.json`) loads source files directly from `app/src/`
+- Needs only the generated files of `npm run generate` (run by `npm install` and `npm run start:dev`); rerun it after adding or removing a plugin, a `@registerModule` module, a CSS file or an npm dependency
 - Fast iteration: edit→refresh
 - Templates loaded dynamically via fetch
-- Full source maps for debugging
+- Stylesheet: `app/src/generated/styles.css`, which `@import`s the sources
 
 **Entry point**: `app/src/app.js`
 
@@ -416,11 +379,15 @@ npm run build
 4. `modules` (*generate*): module registry
 5. `importmap` (*generate*): importmap for development mode
 6. `highlight` (*generate*): highlight.js bundle, copied to `app/dist/` by the build
-7. `icons`: the Shoelace icons that the code uses, to `app/dist/assets/icons/`
-8. `templates`: `app/dist/templates.json`
-9. `version`: `app/dist/version.js`
-10. `vendor`: third-party files from `node_modules` to `app/dist/vendor/` (PDF.js, Shoelace light theme, highlight.js and GitHub Markdown CSS)
-11. `bundle`: Rollup bundles `app/dist/app.js`, `manual.js` and `guide.js`
+7. `css` (*generate*): `app/src/generated/styles.css`, the stylesheets in cascade layers; the build also writes `app/dist/app.css` (see [Plugin Isolation - Stylesheets](plugin-isolation.md#stylesheets))
+8. `icons`: the Shoelace icons that the code uses, to `app/dist/assets/icons/`
+9. `templates`: `app/dist/templates.json`
+10. `version`: `app/dist/version.js`
+11. `vendor`: third-party files from `node_modules` to `app/dist/vendor/` (PDF.js, Shoelace light theme, highlight.js and GitHub Markdown CSS)
+12. `bundle`: Rollup bundles `app/dist/app.js`, `manual.js` and `guide.js`
+13. `layout`: writes [Frontend Layout](frontend-layout.md)
+
+`--steps=a,b` runs only the given steps, `--skip=a,b` skips steps.
 
 ### Template System
 
@@ -440,12 +407,16 @@ Templates are HTML files in the folder of the plugin that registers them (`app/s
 **Usage**:
 
 ```javascript
-// Register at module level
-await registerTemplate('dialog', 'dialog.html');
+import { registerTemplate, createSingleFromTemplate } from '../../ui.js';
 
-// Create element synchronously
-const dialog = createSingleFromTemplate('dialog', parent, { title: 'Save' });
+// Register at module level, in the plugin folder
+await registerTemplate('my-dialog', new URL('./my-dialog.html', import.meta.url));
+
+// Create element synchronously, e.g. in install()
+const dialog = createSingleFromTemplate('my-dialog', document.body, { title: 'Save' });
 ```
+
+`npm run build:ui-types` writes the `*.types.js` next to each template.
 
 ### Asset Management
 
@@ -465,6 +436,8 @@ const dialog = createSingleFromTemplate('dialog', parent, { title: 'Save' });
 
 - [Plugin System Overview](./plugin-system.md) - Frontend and backend plugin comparison
 - [Frontend Plugin System](./plugin-system-frontend.md) - Frontend plugin architecture
+- [Plugin Isolation](./plugin-isolation.md) - Dependency kinds, isolation contract, stylesheets
+- [Frontend Layout](./frontend-layout.md) - Generated directory and plugin reference
 - [Backend Plugin System](./plugin-system-backend.md) - Backend plugin architecture
 - [LLM Provider Registry](./llm-registry.md) - Pluggable LLM inference providers, model filter, access control
 - [State Management](./state-management.md) - State patterns and best practices

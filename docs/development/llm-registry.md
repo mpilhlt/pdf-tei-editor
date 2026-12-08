@@ -40,8 +40,10 @@ The bundled providers always register, with or without a configured key. Provide
 Subclass `LLMProvider` and implement `list_models()` and `chat_completion()`:
 
 ```python
+from fastapi_app.lib.llm.base import LLMModel, LLMProvider
+
 class MyProvider(LLMProvider):
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str) -> None:
         self.id = "my-provider"
         self.label = "My Provider"   # shown as "<label>/<model label>" in the UI
 
@@ -49,7 +51,7 @@ class MyProvider(LLMProvider):
         return [{"id": "m1", "label": "Model 1", "capabilities": frozenset({"chat"}),
                  "status": None, "free": False}]
 
-    async def chat_completion(self, model_id, system_prompt, user_prompt, temperature=0.2) -> str: ...
+    async def chat_completion(self, model_id: str, system_prompt: str, user_prompt: str, temperature: float = 0.2) -> str: ...
 ```
 
 - `LLMModel.free`: `True` if using the model costs the operator nothing. Non-free models are restricted (see [Access control](#access-control)).
@@ -131,7 +133,7 @@ The last rate-limit headers are kept per provider and model for shared keys, sin
 
 ## Frontend
 
-`inference-settings.js` adds an AI tools menu entry (section `inference`, labelled "Model") listing every provider's models. The entry label shows the selected `<provider>/<model>` (else "Default Model"), and a toast confirms each selection. Admins set the installation default, after confirming "Set <provider>/<model> as default model for all users?"; any user can pick a per-session model (kept in `sessionStorage`, takes precedence over the default). Non-admins only see free models, the default, and all models of providers they stored their own key for (the server omits the rest); providers without visible models are left out of the menu. No requests are made without a session. Other plugins read the effective choice via the plugin's `getDefaultModel()`.
+The `inference-settings` plugin (`app/src/plugins/inference-settings/plugin.js`) adds an AI tools menu entry (section `inference`, labelled "Model") listing every provider's models. The entry label shows the selected `<provider>/<model>` (else "Default Model"), and a toast confirms each selection. Admins set the installation default, after confirming "Set <provider>/<model> as default model for all users?"; any user can pick a per-session model (kept in `sessionStorage`, takes precedence over the default). Non-admins only see free models, the default, and all models of providers they stored their own key for (the server omits the rest); providers without visible models are left out of the menu. No requests are made without a session. Other plugins read the effective choice via the plugin's `getDefaultModel()`.
 
 ## Design documents
 

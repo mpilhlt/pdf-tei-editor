@@ -22,7 +22,7 @@ Then visit: **<http://localhost:8000>**
 ### Prerequisites
 
 - **Python 3.13** with the [uv](https://docs.astral.sh/uv/) package manager
-- **Node.js 24+** with npm
+- **Node.js 26+** with npm (`engines` in `package.json`)
 - **Git** for version control
 
 ### System Packages
@@ -65,7 +65,8 @@ cp env-templates/development.env .env
 # (see "Plugins" below; plain `uv sync` installs the editor without plugins)
 uv sync --extra default
 
-# Install Node.js dependencies
+# Install Node.js dependencies; also writes app/src/generated/ (`prepare`) and
+# builds the production bundle in app/dist/ (`postinstall`)
 npm install
 ```
 
@@ -96,7 +97,7 @@ The server listens on <http://localhost:8000> (`HOST` and `PORT` in `.env` chang
 npm run build
 ```
 
-The build bundles the frontend for production mode (the URL without `?dev`). The Docker image runs it while it is built.
+The build bundles the frontend for production mode (the URL without `?dev`) into `app/dist/`. `npm install` runs it once; after frontend changes, run it again to update the bundle. The Docker image runs it while it is built. See [Plugin Isolation](plugin-isolation.md) and the generated [Frontend Layout](frontend-layout.md) for the build steps.
 
 ### Next Steps for Development
 
@@ -106,7 +107,6 @@ The build bundles the frontend for production mode (the URL without `?dev`). The
 ## Production and Container Deployment
 
 For production deployments, containerized deployments, and comprehensive deployment options, see the [**→ Deployment Guide**](deployment.md).
-
 
 ## Security Considerations
 
@@ -121,9 +121,9 @@ File uploads are validated using the libmagic package to prevent malicious conte
 ### Development vs Production
 
 - **Development mode**: Access to source files and node_modules for debugging
-- **Production mode**: Set `FASTAPI_APPLICATION_MODE=production` in `.env` (as in `env-templates/production.env`) or `"application.mode": "production"` in `data/db/config.json` to disable development file access
+- **Production mode**: Set `FASTAPI_APPLICATION_MODE=production` in `.env` (commented out in `env-templates/production.env`) or `"application.mode": "production"` in `data/db/config.json` to disable development file access
 
-For comprehensive security considerations in deployment scenarios, see the [**→ Deployment Guide**](deployment.md#security-considerations).
+For comprehensive security considerations in deployment scenarios, see the [**→ Securing the Server**](securing-server.md) and the [Docker deployment security checklist](../user-manual/docker-deployment.md#security).
 
 ## Installation Options Summary
 

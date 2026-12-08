@@ -19,7 +19,7 @@ When the application is deployed behind an nginx reverse proxy, file content cha
 
 ## Solution
 
-Add a specific location block for `/api/` that disables nginx caching for all API endpoints and ensures Cache-Control headers are passed through.
+Add a specific location block for `/api/` that disables nginx caching for all API endpoints and ensures Cache-Control headers are passed through. The nginx configuration that `scripts/deploy/container.js deploy` generates (`setupNginx()`) already contains this block; add it by hand only to configurations written otherwise.
 
 ### Configuration
 
@@ -100,7 +100,7 @@ location /api/ {
 
 ### Reference Configuration
 
-See [nginx-dev.conf](../../nginx-dev.conf) for a complete example configuration.
+See [nginx-dev.conf](nginx-dev.conf) for a complete example configuration.
 
 ## Testing
 
@@ -108,35 +108,19 @@ To verify cache headers are working correctly:
 
 ```bash
 # Check headers from your server
-curl -I https://pdf-tei-editor-dev.panya.de/api/files/{stable_id}
+curl -I https://<your-server>/api/v1/files/{stable_id}
 ```
 
 Expected headers:
 
-```
+```text
 Cache-Control: no-cache, no-store, must-revalidate
 Pragma: no-cache
 Expires: 0
 ```
 
-## Alternative: Disable Caching Globally
-
-If you want to disable caching for all API endpoints:
-
-```nginx
-location /api/ {
-    proxy_pass http://127.0.0.1:8010;
-    # ... (same proxy settings as above)
-    proxy_cache off;
-    proxy_buffering off;
-    # ... (same cache headers as above)
-}
-```
-
-This is simpler but may impact performance for endpoints that could benefit from caching.
-
 ## See Also
 
-- [Issue #114](https://github.com/user/repo/issues/114) - File content not persisting after save
+- [Issue #114](https://github.com/mpilhlt/pdf-tei-editor/issues/114) - File content not persisting after save
 - [fastapi_app/routers/files_serve.py](../../fastapi_app/routers/files_serve.py) - Backend cache headers
 - [tests/api/v1/files_serve_caching.api.test.js](../../tests/api/v1/files_serve_caching.api.test.js) - Caching behavior test

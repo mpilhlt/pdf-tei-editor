@@ -116,7 +116,8 @@ workflow):
    `generate-cases.js` walks the project's own TEI output (e.g. every
    `<biblStruct>`) to produce one case per real query the algorithm will
    actually see in production, each as its own small JSON file (small
-   per-case diffs, one file per human review decision).
+   per-case diffs, one file per human review decision). `prepare.js` runs
+   steps 2 and 3 for every document in the manifest.
 4. **Run the algorithm against fixtures.** `run-cases.js` calls the same
    matcher function the browser calls, over the committed fixtures, and
    writes a static HTML report.
@@ -126,7 +127,8 @@ workflow):
    small local (zero external dependency) app: render each proposed match
    as a crop of the page image with the bbox overlaid, and accept/reject
    with a keystroke. Accepting freezes `expected: {page, bbox}` into the
-   case file as the pinned gold answer.
+   case file as the pinned gold answer; `confirm.js --accept/--reject` does
+   the same from the command line.
 6. **Pin gold cases in a real regression suite** (a `node:test` file, not
    the HTML report) that runs via the same command as the rest of the unit
    suite (`npm run test:unit:js`), so future changes can't silently regress

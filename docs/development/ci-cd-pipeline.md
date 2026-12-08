@@ -220,7 +220,7 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 
 - **Changed file analysis**: Uses `git diff` to identify modified files, or takes them as arguments
 - **Test mapping**: maps files to the tests that cover them
-- **Always-run tests**: Some tests (marked with `alwaysRun: true`) run for any change
+- **Always-run tests**: tests annotated with `@testCovers *` run for any change
 - **Dependency changes**: a change to `pyproject.toml` or `uv.lock` selects all tests, since it can break any part of the app but matches no import
 
 ## Key Configuration
@@ -234,10 +234,11 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 ### Timeouts
 
 - Build, unit/API and E2E shard jobs: 30 minutes maximum each
+- `isolation`: 45 minutes
 
 ### Caching
 
-- Docker layer caching (GitHub Actions cache, scopes `buildkit-ci` and `buildkit-ci-core`, see Tests Workflow above)
+- Docker layer caching (GitHub Actions cache, scopes `buildkit-ci`, `buildkit-ci-core` and `buildkit-ci-isolation`, see Tests Workflow above)
 
 ### Secrets Required
 
@@ -254,7 +255,7 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 1. **Read this document** to understand current pipeline structure
 2. **Test locally** using the npm scripts that mirror CI behavior:
    - `npm run test:changed` - Runs the tests for changed files
-   - `npm run test:container` - Mirrors tag/E2E test logic
+   - `npm run test:container` - Builds the `ci` image and runs the smart test runner in it (`-- --all` for all tests)
 3. **Consider impact** on release and deployment workflows
 
 ### Common Modifications
@@ -288,13 +289,9 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 **Local validation:**
 
 ```bash
-# Validate workflow syntax
-npm install -g @action/workflow-parser
-workflow-parser .github/workflows/*.yml
-
-# Test smart test runner
-npm run test:changed -- app/src/app.js
-npm run test:changed -- tests/e2e/upload.spec.js
+# Check which tests the smart test runner selects
+npm run test:changed -- --names-only app/src/app.js
+npm run test:changed -- --names-only tests/e2e/tests/auth-workflow.spec.js
 ```
 
 **Safe deployment:**
@@ -318,7 +315,8 @@ npm run test:changed -- tests/e2e/upload.spec.js
 
 ### semantic-release push to main rejected
 
-- `github-actions[bot]` needs a branch-protection / ruleset bypass on `main`.
+- The `release-bot` deploy key (secret `RELEASE_DEPLOY_KEY`) must have write
+  access and be on the bypass list of the `main` ruleset.
   See [semantic-release-setup.md](semantic-release-setup.md).
 
 ### Back-merge PR has conflicts
@@ -337,7 +335,6 @@ npm run test:changed -- tests/e2e/upload.spec.js
 
 - Verify PR targets `main` or `devel` branch
 - Check GitHub Actions logs for trigger events
-- Review smart-test-runner.js file patterns
 
 ### Smart test runner issues
 

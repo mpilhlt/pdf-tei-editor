@@ -15,7 +15,7 @@ Backend plugins can register JavaScript "frontend extensions" that integrate wit
 ### Key Components
 
 | Component | Location | Purpose |
-|-----------|----------|---------|
+| --- | --- | --- |
 | `FrontendExtensionRegistry` | `fastapi_app/lib/plugins/frontend_extension_registry.py` | Backend registry for extension files |
 | `frontend-extension-registry.js` | `app/src/modules/` | Frontend registry, global registration fn, extension loader |
 | `frontend-extension-plugin.js` | `app/src/modules/` | `FrontendExtensionPlugin` base class |
@@ -34,7 +34,8 @@ Extensions are ES module files with a single default-exported class that extends
 
 export default class MyExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'my-extension', deps: ['dialog', 'tools'] });
+    // every plugin or module reached through getDependency() is declared (deps, lazyDeps or optionalDeps)
+    super(context, { name: 'my-extension', deps: ['dialog', 'ui'] });
   }
 
   /**
@@ -74,9 +75,19 @@ export default class MyExtension extends FrontendExtensionPlugin {
   }
 
   /**
-   * Custom endpoint — invocable via pluginManager.invoke('my-extension.doAction', args).
+   * Custom endpoint: the path in `static extensionPoints` maps to the computed method of the same name
    */
   static extensionPoints = ['my-extension.doAction'];
+
+  /**
+   * Extension point handler for `my-extension.doAction`.
+   * Invoked via `invokePluginEndpoint('my-extension.doAction', [args])`.
+   * Delegates to {@link MyExtension#doAction}.
+   * @param {object} args
+   * @returns {Promise<{result: string}>}
+   */
+  ['my-extension.doAction'](...args) { return this.doAction(...args) }
+
   async doAction(args) {
     return { result: 'data' };
   }
@@ -92,7 +103,7 @@ The class name can be anything; the plugin name is set in the `super()` call. Th
 Extensions inherit all `Plugin` methods plus two authenticated HTTP helpers and access to the backend plugin's [HTML templates](#html-templates-and-stylesheets):
 
 | Method | Description |
-|--------|-------------|
+| --- | --- |
 | `this.callPluginApi(url, method, params)` | Call a backend plugin route with session auth. Returns parsed JSON. |
 | `this.fetchText(url)` | Fetch text from a URL with session auth. Returns string. |
 | `this.createFromTemplate(name, parentNode?, params?)` | Create the nodes of one of the plugin's templates. Returns `ChildNode[]`. |
@@ -105,14 +116,17 @@ All other application APIs are accessed via `this.getDependency(name)`:
 
 ### Utility Modules (via `getDependency`)
 
-These modules are pre-registered by `module-registry.js` and are always available:
+These modules are pre-registered by `module-registry.js` and are always available. Like plugins, they must be listed in the extension's `deps`:
 
 | Name | Module | Common exports |
-|------|--------|---------------|
+| --- | --- | --- |
 | `'ui'` | `app/src/ui.js` | The UI element tree (`ui.toolbar`, `ui.pdfViewer`, etc.) |
 | `'sl-utils'` | `app/src/modules/sl-utils.js` | `notify(msg, variant, icon)` and other Shoelace utilities |
 | `'tei-utils'` | `app/src/modules/tei-utils.js` | `encodeXmlEntities(xml, opts)` and other TEI helpers |
 | `'ui-system'` | `app/src/modules/ui-system.js` | `createFromTemplate`, `createSingleFromTemplate`, `addTemplateHtml`, `registerTemplate`, `updateUi` |
+| `'acl-utils'` | `app/src/modules/acl-utils.js` | `userHasRole(user, role)`, `userIsAdmin(user)` and other role checks |
+| `'session-storage'` | `app/src/modules/session-storage.js` | `SessionStorage` |
+| `'llm-findings'` | `app/src/modules/llm-findings.js` | `FindingsDisplay`, `FindingsCache`: LLM review findings as editor diagnostics |
 | `'lint-utils'` | `app/src/modules/lint-utils.js` | `applyMergedDiagnostics`, `inlineCode` (see [Contributing editor diagnostics](#contributing-editor-diagnostics)) |
 | `'xsl-applicability'` | `app/src/modules/xsl-applicability.js` | `stylesheetAppliesTo(rule, xmlDoc)`, `variantMatches(variants, variant)` |
 
@@ -121,7 +135,7 @@ To expose an additional module, add a `@registerModule` tag to its file header a
 ### Plugin APIs (via `getDependency`)
 
 | Name | Common API |
-|------|-----------|
+| --- | --- |
 | `'dialog'` | `info`, `error`, `success`, `confirm`, `prompt` |
 | `'services'` | `load(files)` |
 | `'file-selection'` | `reload(options)` |
@@ -130,7 +144,7 @@ To expose an additional module, add a `@registerModule` tag to its file header a
 | `'config'` | `get(key, default)` |
 | `'xsl-viewer'` | `register(options)` |
 | `'tools'` | `addMenuItems(items, section, {order})` / `removeMenuItems(items)`: add and remove entries of the toolbar's task menus at runtime. For entries that exist from the start, implement the `tools.menuItems` extension point instead (`static extensionPoints = ['tools.menuItems']` and `['tools.menuItems']() { return [{ element, section: 'annotation', order: 10 }] }`), which does not need `tools` as a dependency. The section key decides the menu (`SECTIONS` in `app/src/plugins/tools/plugin.js`, e.g. `inference`, `annotation`, `grobid`, `document`, `admin-system`) |
-| `'xmleditor'` | `getXmlTree()`, `showMergeView(xml)`, etc. |
+| `'xmleditor'` | `getXmlTree()`, `getView()`, `addUpdateListener(fn)`, `showMergeView(xml)`, etc. |
 | `'unit-review'` | `getVariant()`, `getUnitPath()`, `findUnitElements(xmlDoc, unitPath)`, `getUnits()`, `setMarks(reviewer, marks)` |
 
 To compare the open document with another stored version, invoke the `mergeView.show` extension point instead of calling a plugin, so that the extension keeps working when the merge-view plugin is deactivated: `await this.context.invokePluginEndpoint('mergeView.show', [stableId], { throws: true })`, and `'mergeView.hide'` to end the comparison. To show a merge view with generated XML (e.g. a proposed change), call `getDependency('xmleditor').showMergeView(xml)`.
@@ -138,33 +152,40 @@ To compare the open document with another stored version, invoke the `mergeView.
 ### Standard Plugin API (inherited)
 
 | Member | Description |
-|--------|-------------|
+| --- | --- |
 | `this.state` | Current `ApplicationState` (read-only) |
 | `this.dispatchStateChange(changes)` | Dispatch state changes |
+| `this.scheduleStateChange(changes)` | Dispatch state changes after the current notification cycle |
 | `this.getDependency(name)` | Get another plugin's public API |
+| `this.hasDependency(name)` | Whether a plugin is present; guards uses of `optionalDeps` |
+| `this.uiStorage` | UI preferences (see [UI Storage](../code-assistant/ui-storage.md)) |
 | `on<Key>Change(newVal, prevVal)` | Per-key state handler (auto-discovered) |
 | `static extensionPoints = [...]` | Declare custom extension points |
 
 ## Examples
 
 **Call a backend plugin API:**
+
 ```javascript
 const data = await this.callPluginApi('/api/plugins/my-plugin/info', 'GET');
 const result = await this.callPluginApi('/api/plugins/my-plugin/process', 'POST', { id: this.state.xml });
 ```
 
 **Show notifications:**
+
 ```javascript
 this.getDependency('sl-utils').notify('File saved', 'success', 'check-circle');
 this.getDependency('sl-utils').notify('Warning', 'warning', 'exclamation-triangle');
 ```
 
 **Show a dialog:**
+
 ```javascript
 const confirmed = await this.getDependency('dialog').confirm('Are you sure?');
 ```
 
 **Access the UI tree:**
+
 ```javascript
 const ui = this.getDependency('ui');
 ui.toolbar.add(myButton, 0, -1);
@@ -172,6 +193,7 @@ ui.pdfViewer.statusbar.add(widget, 'right', 3);
 ```
 
 **Register an XSL stylesheet:**
+
 ```javascript
 this.getDependency('xsl-viewer').register({
   label: 'Reference list',
@@ -184,6 +206,7 @@ this.getDependency('xsl-viewer').register({
 The toolbar menu lists only the stylesheets that apply to the open document, and the button is disabled when none does. A stylesheet applies when the document's root element is in `xmlns` and its optional `appliesTo` test passes. `appliesTo` is either an XPath expression, evaluated against the document with the prefixes `tei` and `xml` bound and converted to a boolean, or a function `(xmlDoc) => boolean` for tests XPath cannot express. Without `appliesTo`, the stylesheet is offered for every document in the namespace. Prefer a test on the elements the stylesheet transforms over a test on the document's variant, so that it works for every document type containing them.
 
 **React to state with per-key handler:**
+
 ```javascript
 async onXpathChange(newXpath) {
   this._button.disabled = !newXpath;
@@ -191,11 +214,14 @@ async onXpathChange(newXpath) {
 ```
 
 **Expose a custom endpoint:**
+
 ```javascript
 static extensionPoints = ['my-extension.process'];
 
+['my-extension.process'](...args) { return this.process(...args) }
+
 async process(args) {
-  // invoked via pluginManager.invoke('my-extension.process', args)
+  // invoked via invokePluginEndpoint('my-extension.process', [args])
 }
 ```
 
@@ -298,6 +324,7 @@ The backend transforms ES module extension files to self-registering IIFEs. The 
 4. Wraps in IIFE and appends `window.registerFrontendExtension(ClassName, "plugin_id")`
 
 Example output:
+
 ```javascript
 // Frontend extension from plugin: my_plugin (my-extension.js)
 (function() {
@@ -401,7 +428,7 @@ A source registered with `registerSyncSource()` reports where the TEI text diffe
 Old function-based extension format (removed):
 
 | Old (sandbox pattern) | New (class pattern) |
-|-----------------------|---------------------|
+| --- | --- |
 | `export const name = "x"` | `super(context, { name: 'x', deps: [...] })` |
 | `export async function install(state, sandbox)` | `async install(state) { await super.install(state); ... }` |
 | `export async function start(sandbox)` | `async start() { ... }` |
@@ -421,4 +448,4 @@ Old function-based extension format (removed):
 | `sandbox.api.X()` | `this.getDependency('client').apiClient.X()` |
 | `sandbox.config.get(...)` | `this.getDependency('config').get(...)` |
 | `sandbox.registerXslStylesheet(opts)` | `this.getDependency('xsl-viewer').register(opts)` |
-| `export function X(args, sandbox)` | Class method + `static extensionPoints = ['name.X']` |
+| `export function X(args, sandbox)` | `static extensionPoints = ['name.X']` + computed method `['name.X'](...args)` delegating to a class method |

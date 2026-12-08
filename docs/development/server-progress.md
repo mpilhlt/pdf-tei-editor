@@ -2,6 +2,8 @@
 
 This document describes how to implement progress bars for long-running server processes using SSE (Server-Sent Events).
 
+**Deprecated for new code**: long-running work runs as a [job](../code-assistant/jobs.md); the `jobs` plugin shows the progress widget. `ProgressBar` and the `progress*` SSE events remain for plugins outside this repository.
+
 ## Overview
 
 The progress system allows backend processes to display progress indicators in the frontend. It supports:
@@ -14,10 +16,10 @@ The progress system allows backend processes to display progress indicators in t
 
 ## Architecture
 
-```
+```text
 Backend                          Frontend
 ┌─────────────────┐              ┌─────────────────┐
-│  ProgressBar    │──SSE Events──│  progress.js    │
+│  ProgressBar    │──SSE Events──│  progress       │
 │  (sse_utils.py) │              │  plugin         │
 └─────────────────┘              └─────────────────┘
         │                                │
@@ -38,13 +40,14 @@ Backend                          Frontend
 
 ```python
 from fastapi import Depends
-from fastapi_app.lib.core.dependencies import get_sse_service
+from fastapi_app.lib.core.dependencies import get_sse_service, require_session_id
+from fastapi_app.lib.sse.sse_service import SSEService
 from fastapi_app.lib.sse.sse_utils import ProgressBar
 
 @router.post("/process")
 async def process_files(
-    session_id: str,
-    sse_service = Depends(get_sse_service)
+    session_id: str = Depends(require_session_id),
+    sse_service: SSEService = Depends(get_sse_service),
 ):
     # Create progress bar instance
     progress = ProgressBar(sse_service, session_id)
@@ -103,11 +106,11 @@ async def cancel_operation(progress_id: str):
 
 @router.post("/long-operation")
 async def long_operation(
-    session_id: str,
-    sse_service = Depends(get_sse_service)
+    session_id: str = Depends(require_session_id),
+    sse_service: SSEService = Depends(get_sse_service),
 ):
     progress = ProgressBar(sse_service, session_id)
-    cancel_url = f"/api/my-plugin/cancel/{progress.progress_id}"
+    cancel_url = f"/api/plugins/my-plugin/cancel/{progress.progress_id}"
     token = CancellationToken(progress.progress_id)
 
     progress.show(
@@ -322,7 +325,7 @@ async def process_collection(
 ):
     # Set up progress with cancellation
     progress = ProgressBar(sse_service, session_id)
-    cancel_url = f"/api/my-plugin/cancel/{progress.progress_id}"
+    cancel_url = f"/api/plugins/my-plugin/cancel/{progress.progress_id}"
     token = CancellationToken(progress.progress_id)
 
     progress.show(

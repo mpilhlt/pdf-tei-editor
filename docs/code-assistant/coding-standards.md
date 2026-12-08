@@ -19,8 +19,8 @@ When creating or modifying JavaScript functions, you MUST:
 
 ```javascript
 /**
- * @import { UserData } from './authentication.js'
- * @import { LookupItem } from '../modules/file-data-utils.js'
+ * @import { UserData } from '../../modules/user-data.js'
+ * @import { LookupItem } from '../../modules/file-data-utils.js'
  */
 
 /**
@@ -46,6 +46,7 @@ function getFileData(hash) {
 ```
 
 **AVOID these patterns:**
+
 - `@param {Object}` - Too generic, use specific interface types
 - `@param {object}` - Same issue, specify the actual structure
 - Missing `@returns` on functions - Always specify return types
@@ -85,6 +86,7 @@ This is not needed when the icon tag already exists verbatim in templates or HTM
 When adding temporary debug statements for interactive testing, use `console.log("DEBUG ...")` instead of `logger.debug()`. Always prefix the message with "DEBUG" to make them easily searchable and removable.
 
 Example:
+
 ```javascript
 console.log("DEBUG Collection in options:", options.collection);
 ```
@@ -97,7 +99,7 @@ The UI name resolution system allows lookup of DOM elements by a chain of nested
 
 Each time a new element with a name is added to the DOM, `updateUi()` must be called again.
 
-In code, this hierarchy must be manually added by JSDoc/TypeScript `@typedef` definitions to get autocompletion. TypeScript errors can indicate missing definitions - add them when needed.
+In code, the hierarchy is typed by JSDoc `@typedef` definitions: `npm run build:ui-types` generates a `*.types.js` next to each template. The global `ui` tree (`app/src/ui.js`) types only the core containers; a plugin types its own UI parts from its templates' `*.types.js` and keeps a reference to them, e.g. `this.#ui = this.createUi(element)` (see [Plugin Isolation - Plugin-local UI parts](../development/plugin-isolation.md#plugin-local-ui-parts)). TypeScript errors can indicate missing definitions - add them when needed.
 
 ## JSDoc/TypeScript Best Practices
 
@@ -108,7 +110,7 @@ To avoid TypeScript errors, follow these best practices:
 - In `catch` blocks, use `String(error)` instead of `error.message` when the error message should be used in console messages, to avoid type checking overhead
 - Use specific types instead of generic `object` or `Object`
 - Always document return types, even for `void` functions
-- Import types from their source modules using `@import`
+- Import types from their source modules using `@import` blocks, never with inline `import()` in type annotations
 
 ## General Code Conventions
 

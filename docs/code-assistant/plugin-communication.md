@@ -3,7 +3,7 @@
 Three mechanisms are available. Choose based on the relationship between producer and consumer.
 
 | Mechanism | Use when |
-|-----------|----------|
+| --- | --- |
 | `dispatchStateChange` | Broadcasting domain state to unknown or multiple consumers. The producer doesn't target a specific plugin. |
 | Extension points (`static extensionPoints`) | A host plugin needs structured contributions from many plugins. Contributions are additive and defined at install/start time. |
 | `getDependency()` API | The interaction targets one specific plugin, or a synchronous return value is required. |
@@ -86,8 +86,9 @@ export default {
 ```
 
 ```javascript
-// Contributing plugin
-import ep from '../extension-points.js'
+// Contributing plugin (app/src/plugins/my-plugin/plugin.js)
+import ep from '../../extension-points.js'
+/** @import { PanelContribution } from '../../modules/panels/base-panel.js' */
 
 class MyPlugin extends Plugin {
   static extensionPoints = [ep.toolbar.contentItems];
@@ -143,7 +144,7 @@ Backend plugins can add boxes to the login dashboard by implementing `dashboard.
 
 The base class auto-mounts these without any declaration:
 
-- **Lifecycle methods**: `install`, `ready`, `start`, `shutdown`, `onStateUpdate` — just define the method.
+- **Lifecycle methods**: `install`, `start`, `authenticated`, `documentsLoaded`, `ready`, `shutdown`, `updateInternalState`, `onStateUpdate` — just define the method.
 - **Per-key state handlers**: `on<Key>Change` — follow the naming convention, e.g. `onXmlChange`, `onUserChange`.
 
 All other extension points require `static extensionPoints` with a corresponding computed handler method.
@@ -155,17 +156,15 @@ All other extension points require `static extensionPoints` with a corresponding
 Use when the interaction is intentionally directed at one specific plugin, or when a synchronous return value is required (state and extension points are both asynchronous/broadcast).
 
 ```javascript
-class DocumentActionsPlugin extends Plugin {
+class MyPlugin extends Plugin {
   // Private getters — resolved lazily at call time, not at construction time.
   // This avoids initialization-order issues and circular dependency problems.
   get #logger()    { return this.getDependency('logger') }
-  get #xmlEditor() { return this.getDependency('xmleditor') }
-  get #client()    { return this.getDependency('client') }
+  get #filedata()  { return this.getDependency('filedata') }
 
-  async saveRevision() {
+  async save() {
     this.#logger.debug('saving...')
-    const xmlDoc = this.#xmlEditor.getXmlTree()
-    await this.#client.saveXml(xmlDoc)
+    await this.#filedata.saveXml(this.state.xml)
   }
 }
 ```
@@ -179,18 +178,20 @@ Every plugin reached through `getDependency()` is declared in one of three lists
 | `optionalDeps` | after the dependency, if present | no | used only if the plugin exists; guard every use with `this.hasDependency(name)` |
 
 ```javascript
-super(context, { name: 'document-actions', deps: ['logger'], lazyDeps: ['xmleditor', 'client'], optionalDeps: ['bookmarks'] })
+super(context, { name: 'my-plugin', deps: ['logger'], lazyDeps: ['filedata'], optionalDeps: ['bookmarks'] })
 ```
 
 A plugin whose `deps` or `lazyDeps` name a plugin that does not exist is not loaded, and neither are the plugins that depend on it. In the `testing` application mode this is reported as a console error and as the `PLUGIN_DEPENDENCY_MISSING` test log event, which fails E2E tests; otherwise it is a warning. The plugins that `app.js` uses by name are listed in its `coreDeps` (`logger`, `client`, `config`, `services`), passed to the `Application` and reached through `app.getCoreDependency(name)`.
 
 **Check for circular deps**: before adding an entry to `deps` or `optionalDeps`, verify the full chain does not lead back to the current plugin. If it does, declare the dependency in `lazyDeps`, which does not affect the order.
 
+See [Plugin Isolation](../development/plugin-isolation.md) for the isolation contract that the `boundaries` build step enforces.
+
 ---
 
 ## Decision guide
 
-```
+```text
 Need to affect another plugin's widget?
   → No direct ui.otherPlugin.* access allowed.
   → To add a widget to another plugin's UI, contribute it via an extension point of that plugin

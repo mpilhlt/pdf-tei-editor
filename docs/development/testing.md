@@ -17,19 +17,18 @@ This document provides comprehensive information about the testing infrastructur
 
 The project uses a multi-tiered testing approach:
 
-- **Unit Tests**: JavaScript (Node.js test runner) and Python (pytest) for isolated component testing
+- **Unit Tests**: JavaScript (Node.js test runner) and Python (`unittest`) for isolated component testing
 - **API Integration Tests**: Node.js-based tests against local or containerized FastAPI backend
-- **End-to-End Tests**: Playwright browser tests against containerized application
+- **End-to-End Tests**: Playwright browser tests against a local or containerized application
 - **Smart Test Selection**: Dependency-aware test execution based on `@testCovers` annotations
 
 ### Test Directory Structure
 
-```
+```text
 tests/
 ├── unit/                        # Unit tests
 │   ├── js/                      # JavaScript unit tests (*.test.js)
-│   ├── fastapi/                 # FastAPI unit tests (test_*.py)
-│   └── flask/                   # Legacy Flask unit tests (test_*.py)
+│   └── fastapi/                 # FastAPI unit tests (test_*.py)
 ├── api/                         # API integration tests
 │   ├── v1/                      # API v1 tests (*.api.test.js)
 │   ├── helpers/                 # Shared test utilities
@@ -42,7 +41,7 @@ tests/
 │   ├── test-discovery.js        # Finds tests by name suffix in all test locations
 │   ├── import-graph.js          # Import graph for the smart test runner
 │   ├── local-server-manager.js  # Local server management
-│   ├── container-server-manager.js  # Container management
+│   ├── plugin-tests.js          # Staging of backend plugin API/E2E tests
 │   └── ...                      # Other test utilities
 ├── backend-test-runner.js       # API test runner (local/container)
 ├── e2e-runner.js               # E2E test runner (local/container)
@@ -98,20 +97,28 @@ npm run test:e2e -- --grep "authentication"
 Local test runners (`test:api`, `test:e2e`) support:
 
 ```bash
-# Filter tests by pattern
+# Filter tests by pattern (API: file path, E2E: test name)
 --grep <pattern>               # Run matching tests
 --grep-invert <pattern>        # Exclude matching tests
 
-# Database management
---clean-db                     # Wipe database (default for local)
+# Database and fixtures
+--clean-db                     # Wipe database before tests (default for local)
 --keep-db                      # Preserve database between runs
+--fixture <name>               # Fixture preset (default: standard)
+
+# Environment
+--env-file <path>              # Load environment variables from a file
+--env <VAR[=value]>            # Set an environment variable (repeatable)
+--plugin-tests <dir>           # Also run the plugin tests below this directory (repeatable)
 
 # Browser selection (E2E only)
---browser <name>               # Use specific browser (chromium, firefox, webkit)
+--browser <name>               # Use specific browser(s), comma-separated (chromium, firefox, webkit)
 
 # Other options
---verbose                      # Show detailed output
+--verbose                      # Show server output during tests
 --no-cleanup                   # Keep server running after tests
+
+Run `node tests/backend-test-runner.js --help` or `node tests/e2e-runner.js --help` for all options.
 ```
 
 Container test runner (`test:container`) options:
@@ -139,34 +146,34 @@ Example:
 ```javascript
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { PluginManager } from '../../app/src/modules/plugin-manager.js';
+import { PluginManager } from '../../../app/src/modules/plugin-manager.js';
 
 test('plugin manager registration', () => {
   const manager = new PluginManager();
   const plugin = { name: 'test-plugin', install: () => {} };
 
   manager.register(plugin);
-  assert.strictEqual(manager.plugins.length, 1);
+  assert.ok(manager.getPlugin('test-plugin'));
 });
 ```
 
 ### Python Unit Tests
 
-**Location**: `tests/unit/fastapi/` (FastAPI) and `tests/unit/flask/` (legacy)
-**Runner**: pytest
+**Location**: `tests/unit/fastapi/`, `fastapi_app/plugins/<name>/tests/`
+**Runner**: `tests/unit-test-runner.py` (wrapper around `unittest`)
 **Command**: `npm run test:unit:fastapi`
 
 Example:
 
 ```python
-import pytest
+import unittest
 from fastapi_app.lib.utils.password_hash import verify_password, hash_password
 
-def test_password_hashing():
-    password = "test123"
-    hashed = hash_password(password)
-    assert verify_password(password, hashed)
-    assert not verify_password("wrong", hashed)
+class TestPasswordHash(unittest.TestCase):
+    def test_password_hashing(self):
+        hashed = hash_password("test123")
+        self.assertTrue(verify_password("test123", hashed))
+        self.assertFalse(verify_password("wrong", hashed))
 ```
 
 ## API Integration Tests
@@ -251,13 +258,13 @@ const defaultSession = await createTestSession(BASE_URL);
 
 ### Lock Cleanup
 
-Always clean up locks in test teardown:
+Always clean up locks in test teardown. `clearAllLocks()` deletes all rows from the test server's `tests/api/runtime/db/locks.db`:
 
 ```javascript
 import { clearAllLocks } from '../helpers/test-cleanup.js';
 
-test('Cleanup: release locks', async () => {
-  await clearAllLocks(BASE_URL);
+test('Cleanup: release locks', () => {
+  clearAllLocks();
 });
 ```
 
@@ -289,11 +296,11 @@ E2E tests use Playwright to test the full application stack in a browser.
 ### Key Features
 
 - **Full Browser Testing**: Chromium, Firefox, WebKit support
-- **Containerized Environment**: Isolated test instances
+- **Containerized Environment**: `--container` or `npm run test:container`
 - **UI Navigation System**: Type-safe access via `window.ui`
 - **Test Logging**: Structured state verification via `testLog()`
 - **Headed Mode**: Visual debugging with `--headed`
-- **Step-through Debugging**: Playwright debugger with `--debug`
+- **Step-through Debugging**: Playwright debugger with `--debugger`
 - **Isolated Harness Tests**: Component-level cross-browser tests without login or application state (see below)
 
 ### Isolated Component Harness Tests
@@ -303,7 +310,7 @@ Some specs test individual components in isolation using a standalone HTML harne
 Use when the component has browser-engine-specific behavior or when you need to reproduce an editor bug without full-application overhead.
 
 | Harness HTML | Spec | Tests |
-|---|---|---|
+| --- | --- | --- |
 | `tests/e2e/harness/xmleditor-harness.html` | `app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js` | `xmlTagSync` CodeMirror extension |
 
 See the [Testing Guide](../code-assistant/testing-guide.md#isolated-component-harness-tests) for instructions on running and extending harness tests.
@@ -313,26 +320,23 @@ See the [Testing Guide](../code-assistant/testing-guide.md#isolated-component-ha
 ```javascript
 /**
  * @testCovers app/src/plugins/authentication/plugin.js
- * @testCovers fastapi_app/routers/auth.py
+ * @testCovers fastapi_app/api/auth.py
  */
-/** @import { namedElementsTree } from '../../app/src/ui.js' */
+/** @import { namedElementsTree } from '../../../app/src/ui.js' */
 import { test, expect } from '../fixtures/debug-on-failure.js';
-import { performLogin, performLogout } from './helpers/login-helper.js';
+import { performLogin } from './helpers/login-helper.js';
+import { setupTestConsoleCapture, waitForTestMessage } from './helpers/test-logging.js';
 
 test.describe('Authentication Workflow', () => {
   test('should login successfully', async ({ page }) => {
     await page.goto('http://localhost:8000');
 
+    const consoleLogs = setupTestConsoleCapture(page);
     await performLogin(page, 'testuser', 'testpass');
 
-    // Verify login using UI navigation
-    const username = await page.evaluate(() => {
-      /** @type {namedElementsTree} */
-      const ui = /** @type {any} */(window).ui;
-      return ui.toolbar.userMenu.textContent;
-    });
-
-    expect(username).toContain('testuser');
+    // Verify login via testLog() instead of DOM queries
+    const log = await waitForTestMessage(consoleLogs, 'USER_AUTHENTICATED');
+    expect(log.value.username).toBe('testuser');
   });
 });
 ```
@@ -362,12 +366,12 @@ await page.evaluate(() => {
 
 ```javascript
 /**
- * @import { api as Client } from '../../../app/src/plugins/client/plugin.js'
+ * @import ClientPlugin from '../../../app/src/plugins/client/plugin.js'
  */
 
 // Inside page.evaluate():
 const result = await page.evaluate(async () => {
-  /** @type {Client} */
+  /** @type {ClientPlugin} */
   const client = /** @type {any} */(window).client;
 
   // Use the typed API client
@@ -380,9 +384,10 @@ const result = await page.evaluate(async () => {
 ```
 
 **Why:**
+
 - The `client.apiClient` provides typed methods for all API endpoints
 - Handles authentication headers automatically
-- See `app/src/modules/api-client-v1.js` for all available API methods (auto-generated from OpenAPI schema)
+- See `app/src/modules/api-client-v1.js` for all available API methods (hand-maintained, mirrors the FastAPI routers)
 
 ### Test Logging System
 
@@ -394,15 +399,11 @@ import { setupTestConsoleCapture, waitForTestMessage } from './helpers/test-logg
 // Set up console capture
 const consoleLogs = setupTestConsoleCapture(page);
 
-// Perform action...
-await page.evaluate(() => {
-  window.client.saveXml(/* ... */);
-});
+// Perform action, e.g. load a document...
 
-// Wait for and verify state change
-const saveLog = await waitForTestMessage(consoleLogs, 'FILE_SAVED');
-expect(saveLog.value.file_id).toBeTruthy();
-expect(saveLog.value.status).toBe('saved');
+// Wait for and verify the state change that the application reports with testLog()
+const log = await waitForTestMessage(consoleLogs, 'PDF_SHOWN');
+expect(log.value.pdf).toBeTruthy();
 ```
 
 ### Running E2E Tests
@@ -434,24 +435,30 @@ The smart test runner automatically selects tests based on file dependencies, dr
 
 ### How It Works
 
-1. Scans test files for `@testCovers` annotations
-2. Compares changed files against test dependencies
-3. Runs only affected tests plus wildcard tests
+1. Scans test files for `@testCovers` annotations and builds the import graph of the JavaScript sources (`tests/lib/import-graph.js`)
+2. Selects a test when a changed file is the test itself, a file named by one of its `@testCovers` annotations, or a file it imports directly or indirectly
+3. Also runs the tests annotated with `@testCovers *`; a change to `pyproject.toml` or `uv.lock` selects all tests
+
+See the [testing guide](../code-assistant/testing-guide.md#smart-test-runner-behavior) for details.
 
 ### Usage
 
 ```bash
-# Run tests for changed files (git diff) - local server
+# Run tests for uncommitted changes (git diff) - local server
 npm run test:changed
+
+# Run tests for the branch's changes against devel
+npm run test:changed -- $(git diff --name-only origin/devel...HEAD)
 
 # Run tests for changed files - in container (CI environment)
 npm run test:container
 
 # Test specific files
-npm run test:container -- app/src/plugins/auth.js fastapi_app/routers/auth.py
+npm run test:container -- app/src/plugins/authentication/plugin.js fastapi_app/api/auth.py
 
 # Dry run (show which tests would run)
-node tests/smart-test-runner.js --changed-files app/src/ui.js --dry-run
+node tests/smart-test-runner.js app/src/ui.js --dry-run
+node tests/smart-test-runner.js app/src/ui.js --names-only
 
 # Run all tests
 npm test  # Local
@@ -465,26 +472,28 @@ Add `@testCovers` comments to link tests to source files:
 ```javascript
 /**
  * @testCovers app/src/plugins/authentication/plugin.js
- * @testCovers fastapi_app/routers/auth.py
- * @testCovers app/src/modules/api-client.js
+ * @testCovers fastapi_app/api/auth.py
+ * @testCovers app/src/modules/api-client-v1.js
  */
 test('authentication workflow', async ({ page }) => {
   // Test code...
 });
 
 /**
- * @testCovers app/src/*
+ * @testCovers app/src/
  */
 test('frontend smoke test', async ({ page }) => {
-  // Runs when any frontend file changes
+  // Runs when any file below app/src/ changes
 });
 ```
 
 Supported patterns:
 
 - Exact: `app/src/ui.js`
-- Wildcard: `app/src/*` (all files in directory)
-- Recursive: `app/src/**/*.js` (all JS files recursively)
+- Directory (trailing `/`): `app/src/modules/`
+- Prefix (trailing `-`): `app/src/modules/pdf-text-`
+- Pattern with `*` (any characters, including `/`): `app/src/plugins/*/plugin.js`
+- `*` alone: the test runs for every change
 
 ## Writing New Tests
 
@@ -493,7 +502,7 @@ Supported patterns:
 1. **Add `@testCovers` annotations** for smart test selection
 2. **Clean up after tests** - Release locks, delete test files
 3. **Use helper functions** - Don't duplicate authentication/setup code
-4. **Sequential vs Parallel** - Use `describe.serial()` for dependent tests
+4. **Sequential vs Parallel** - The tests of a file run in order (node:test, and Playwright with one worker); a spec file must not depend on another one having run
 5. **Meaningful assertions** - Test behavior, not implementation details
 
 ### Testing PDF Viewer Code
@@ -513,7 +522,8 @@ pipeline pattern used by `tests/pdf-match/`.
 ### Naming Conventions
 
 - Unit tests: `feature.test.js` or `test_feature.py`
-- API tests: `resource_action.test.js` (e.g., `files_save.test.js`)
+- API tests: `resource_action.api.test.js` (e.g., `files_save.api.test.js`), in a `tests/api/` directory
+- Manual integration tests: `feature.integration.test.js`
 - E2E tests: `workflow-description.spec.js` (e.g., `auth-workflow.spec.js`)
 
 ### Example Test Structure
@@ -552,8 +562,8 @@ npm run test:api -- --verbose --grep "save"
 # Keep database for inspection
 npm run test:api -- --keep-db --no-cleanup
 
-# Check specific endpoint
-curl -X POST http://localhost:8000/api/files/save \
+# Check specific endpoint (the runner prints the server's port)
+curl -X POST http://localhost:8000/api/v1/files/save \
   -H "Content-Type: application/json" \
   -d '{"file_id":"test","xml_string":"<TEI/>"}'
 ```
@@ -607,7 +617,7 @@ This is particularly useful for debugging failures where you need to understand 
 
 **Test Timeouts**:
 
-- Increase timeout: `--timeout 180` (seconds)
+- Increase timeout: `--timeout <seconds>` (default 180)
 - Check server startup logs
 
 ### Debug Logging
@@ -619,244 +629,21 @@ Enable verbose output:
 npm run test:api -- --verbose
 
 # E2E tests with debug messages
-E2E_DEBUG=true npm run test:e2e
+npm run test:e2e -- --debug-messages
 ```
 
 ## Continuous Integration
 
-### Pre-push Hooks
+There is no pre-push hook; the only git hook (`.husky/commit-msg`) checks the Conventional Commit format. Every PR into `main` or `devel` runs the whole unit, API and E2E suites, with and without plugins, and an isolation job without the removable frontend plugins (`.github/workflows/pr-tests.yml`). See [CI/CD Pipeline](ci-cd-pipeline.md) for the jobs.
 
-Smart test runner automatically runs on `git push`:
-
-```bash
-# Runs affected tests only (local server)
-git push
-```
-
-### GitHub CI Testing Workflow
-
-The PR testing workflow (`.github/workflows/pr-tests.yml`) uses an optimized three-path strategy to minimize CI time while ensuring comprehensive test coverage.
-
-#### Workflow Overview
-
-```
-1. Analyze changed files
-2. Determine which tests need to run (--names-only)
-3. Choose execution strategy:
-   ├─ No tests → Skip (30 seconds)
-   ├─ Unit/API only → Native execution (2-5 minutes)
-   └─ E2E included → Container execution (10-15 minutes)
-```
-
-#### Execution Paths
-
-**Path 1: No Tests Needed** (~30 seconds)
-
-Triggers when: Changed files don't affect any tested code (documentation, configs, etc.)
-
-```yaml
-Steps:
-1. Checkout code
-2. Install Node.js
-3. Run smart test runner with --names-only
-4. Detect: No test files in output
-5. Skip all test execution
-6. Comment PR: "✅ No tests needed!"
-```
-
-Example scenarios:
-
-- Documentation updates (README.md, docs/)
-- Configuration changes (.env.example, .gitignore)
-- Non-tested utility scripts
-
-**Path 2: Native Execution** (~2-5 minutes)
-
-Triggers when: Only unit/API tests detected (no E2E tests)
-
-```yaml
-Steps:
-1. Checkout code
-2. Install Node.js, Python, uv
-3. Run smart test runner with --names-only
-4. Detect: Only tests/unit/ or tests/api/ in output
-5. Install dependencies (npm ci, uv sync)
-6. Run tests natively: npm run test:changed
-7. Comment PR: "✅ All tests passed! (native execution)"
-```
-
-Example scenarios:
-
-- Backend-only changes (fastapi_app/routers/files.py)
-- JavaScript module changes (app/src/modules/state-manager.js)
-- Python utility updates (fastapi_app/lib/utils/auth.py)
-
-**Path 3: Container Execution** (~10-15 minutes)
-
-Triggers when: E2E tests detected in output
-
-```yaml
-Steps:
-1. Checkout code
-2. Install Node.js, Python, uv
-3. Run smart test runner with --names-only
-4. Detect: tests/e2e/ in output
-5. Build Docker container (with caching)
-6. Run all tests in container: docker run pdf-tei-editor:ci
-7. Comment PR: "✅ All tests passed! (containerized)"
-```
-
-Example scenarios:
-
-- Frontend UI changes (app/src/plugins/xmleditor/plugin.js)
-- Full-stack features affecting UI
-- Changes explicitly annotated with E2E test coverage
-
-#### Test Detection Logic
-
-The workflow uses the smart test runner's `--names-only` option:
+Before pushing, run only the tests selected for the branch's changes:
 
 ```bash
-# Get list of test files (one per line)
-TEST_FILES=$(npm run test:changed -- --names-only <changed-files>)
-
-# Check if E2E tests are present
-if echo "$TEST_FILES" | grep -q "tests/e2e/"; then
-  # Use container execution (Playwright browsers needed)
-  needs_e2e=true
-else
-  # Use native execution (faster)
-  needs_e2e=false
-fi
+npm run test:changed -- --names-only $(git diff --name-only origin/devel...HEAD)  # check the selection
+npm run test:changed -- $(git diff --name-only origin/devel...HEAD)
 ```
 
-#### Performance Comparison
-
-| PR Type | Changed Files | Tests Detected | Execution | Old Time | New Time | Saved |
-|---------|---------------|----------------|-----------|----------|----------|-------|
-| Docs | README.md | None | Skip | ~10 min | ~30 sec | ~9.5 min |
-| Backend | files.py | Unit + API | Native | ~10 min | ~3 min | ~7 min |
-| Frontend module | state-manager.js | Unit only | Native | ~10 min | ~2 min | ~8 min |
-| UI component | xmleditor.js | Unit + E2E | Container | ~10 min | ~10 min | 0 min |
-
-**Average time savings: 5-8 minutes per PR** (for 70% of PRs that don't need E2E tests)
-
-#### Native vs Container Execution
-
-**Native Execution** (Unit/API tests):
-
-```bash
-# Setup
-npm ci                    # Install Node dependencies
-uv sync                   # Create Python virtual environment
-
-# Execution
-npm run test:changed      # Runs smart test runner
-├─ JS unit tests: node tests/unit-test-runner.js
-├─ Python unit tests: uv run python tests/unit-test-runner.py
-└─ API tests: node tests/backend-test-runner.js (local FastAPI server)
-```
-
-**Container Execution** (E2E tests):
-
-```bash
-# Build
-docker build --target ci  # Build test container image
-
-# Execution
-docker run pdf-tei-editor:ci <changed-files>
-├─ All tests run inside container
-├─ Playwright browsers pre-installed
-└─ Isolated test environment
-```
-
-#### Local Equivalent
-
-Replicate the CI workflow locally:
-
-```bash
-# Check which tests would run (like CI does)
-npm run test:changed -- --names-only
-
-# Run tests natively (like CI Path 2)
-npm run test:changed
-
-# Run tests in container (like CI Path 3)
-npm run test:container
-
-# Force all tests in container
-npm run test:container -- --all
-```
-
-#### Debugging CI Failures
-
-**If tests pass locally but fail in CI:**
-
-1. **Check environment differences:**
-
-   ```bash
-   # CI uses clean install
-   npm ci  # vs npm install
-
-   # CI uses specific Node/Python versions
-   node -v  # Should match workflow (20.x)
-   python -v  # Should match workflow (3.11)
-   ```
-
-2. **Run in container locally:**
-
-   ```bash
-   # Exact same environment as CI
-   npm run test:container
-
-   # Force rebuild (ignore cache)
-   npm run test:container -- --no-cache
-   ```
-
-3. **Check test isolation:**
-
-   ```bash
-   # CI always starts with clean state
-   # Verify tests clean up properly
-   npm run test:changed -- --keep-db  # Check for leaks
-   ```
-
-**If container build fails:**
-
-1. **Check Dockerfile changes:**
-
-   ```bash
-   # Test build locally
-   docker build --target ci -t pdf-tei-editor:ci .
-   ```
-
-2. **Check dependency versions:**
-
-   ```bash
-   # Verify package.json and pyproject.toml
-   npm ci
-   uv sync
-   ```
-
-#### CI Architecture
-
-**Design Principles:**
-
-- **Smart test selection**: Only run affected tests
-- **Fail fast**: Stop on first failure
-- **Progressive optimization**: Fast path for common cases
-- **Container when needed**: E2E tests require browsers
-- **Real-time feedback**: Stream output, immediate PR comments
-- **Caching strategy**: Docker layer cache, npm/pip caching
-
-**Technical Details:**
-
-- Node.js 24.x for JavaScript execution
-- Python 3.11 for FastAPI backend
-- uv for Python dependency management
-- Docker Buildx for efficient builds
-- GitHub Actions caching for Docker layers
-- Concurrent test execution where possible
+To reproduce a CI failure in the CI image, run `npm run test:container -- <files>` (`--all` for all tests, `--no-cache` to rebuild all layers).
 
 ## Test Fixtures
 
@@ -874,16 +661,15 @@ Fixtures are automatically loaded by `backend-test-runner.js`.
 Located in `tests/e2e/fixtures/`:
 
 - **minimal**: Basic setup for quick tests
-- **standard**: Complete environment with sample files
+- **standard**: Complete environment with sample files (see the [testing guide](../code-assistant/testing-guide.md#e2e-fixture-documents))
 
 Fixtures include:
 
-- Config files (`config/`)
+- Config files (`config/`, including the test users)
 - Sample PDF/TEI files (`files/`)
-- User credentials
 
 ## Additional Resources
 
 - **Test Infrastructure**: See `tests/lib/` for server management utilities
-- **Helper Functions**: Check `tests/*/helpers/` for shared test utilities
+- **Helper Functions**: Check `tests/api/helpers/` and `tests/e2e/tests/helpers/` for shared test utilities
 - **Example Tests**: Review existing tests in each category for patterns

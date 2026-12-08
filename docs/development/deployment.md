@@ -32,13 +32,14 @@ The script:
 
 1. Parses environment file using `dotenv`
 2. Splits variables into deployment options (`DEPLOY_*`) and container environment variables
-3. Converts `DEPLOY_*` variables to command-line options:
+3. Converts `DEPLOY_*` variables to command-line options (name lowercased, `_` to `-`):
    - `DEPLOY_FQDN=example.org` → `--fqdn example.org`
    - `DEPLOY_DATA_DIR=/path` → `--data-dir /path`
    - `DEPLOY_SHARED_DIR=/path` → `--shared-dir /path`
-   - `DEPLOY_REBUILD=true` → `--rebuild`
-   - `DEPLOY_REBUILD=(''|0|false|off)` → (omitted)
-4. Detects localhost deployments (`localhost` or `127.0.0.1`) and adds `--no-nginx --no-ssl`
+   - `DEPLOY_PULL=(1|true|on)` → `--pull`
+   - `DEPLOY_REBUILD=(1|true|on)` → `--rebuild`
+   - `DEPLOY_<X>=(''|0|false|off)` → (omitted)
+4. Adds `--no-nginx --no-ssl` when `DEPLOY_FQDN` is missing or is `localhost` or `127.0.0.1`
 5. Passes all non-`DEPLOY_*` variables to container via `--env VAR_NAME`
 6. Executes `scripts/deploy/container.js deploy` with constructed arguments
 
@@ -89,7 +90,7 @@ node scripts/deploy/container.js deploy \
 
 ### Implementation Details
 
-The deploy command ([scripts/deploy/container.js](../../scripts/deploy/container.js:1245-1476)):
+The deploy command in [scripts/deploy/container.js](../../scripts/deploy/container.js):
 
 1. **Platform check** - Ensures Linux for nginx/SSL features
 2. **FQDN validation** - Requires `--fqdn` parameter
@@ -104,7 +105,7 @@ The deploy command ([scripts/deploy/container.js](../../scripts/deploy/container
 
 ### Key Functions
 
-**`startContainer(config)`** ([scripts/deploy/container.js](../../scripts/deploy/container.js:545-611))
+**`startContainer(config)`** in [scripts/deploy/container.js](../../scripts/deploy/container.js)
 
 Creates and starts a container with specified configuration:
 
@@ -136,7 +137,7 @@ podman run -d \
   pdf-tei-editor:latest
 ```
 
-**`setupNginx(fqdn, port)`** ([scripts/deploy/container.js](../../scripts/deploy/container.js:1042-1144))
+**`setupNginx(fqdn, port)`** in [scripts/deploy/container.js](../../scripts/deploy/container.js)
 
 Generates nginx configuration with:
 
@@ -148,7 +149,7 @@ Generates nginx configuration with:
 
 Writes to `/etc/nginx/sites-available/pdf-tei-editor-{fqdn}` and symlinks to `sites-enabled`.
 
-**`setupSSL(fqdn, email)`** ([scripts/deploy/container.js](../../scripts/deploy/container.js:1200-1225))
+**`setupSSL(fqdn, email)`** in [scripts/deploy/container.js](../../scripts/deploy/container.js)
 
 Requests SSL certificate:
 
@@ -165,9 +166,9 @@ Includes DNS resolution check before attempting certificate request.
 ### Deploy Command Options
 
 | Option | Type | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--fqdn <fqdn>` | Required | Fully qualified domain name |
-| `--name <name>` | Optional | Container name (default: `pdf-tei-editor-{fqdn}`) |
+| `--name <name>` | Optional | Accepted, but currently ignored: the container is always named `pdf-tei-editor-{fqdn}` (see [Container Naming](#container-naming)) |
 | `--tag <tag>` | Optional | Image tag (default: `latest`) |
 | `--port <port>` | Optional | Host port (default: `8001`) |
 | `--type <type>` | Optional | `production` or `demo` (default: `production`) |
@@ -178,6 +179,7 @@ Includes DNS resolution check before attempting certificate request.
 | `--no-ssl` | Flag | Skip SSL certificate setup |
 | `--email <email>` | Optional | Email for SSL certificate (default: `admin@<fqdn>`) |
 | `--rebuild` | Flag | Rebuild image before deploying |
+| `--pull` | Flag | Pull the image from the registry before deploying |
 | `--no-cache` | Flag | Force rebuild all layers (use with `--rebuild`) |
 | `--yes` | Flag | Skip confirmation prompt |
 
@@ -281,14 +283,14 @@ podman inspect pdf-tei-editor-editor-company-com
 
 ## Git Checkout Deployment (systemd)
 
-Instead of a container, an instance can run directly from a git checkout as a systemd service. `bin/start-dev` runs `npm run generate` on every start to create the plugin and module registries, the importmap and the highlight.js bundle, which are not under version control. A systemd unit does not load nvm or the user's shell profile, so node and npm must be on the `PATH` set in the unit. If npm is missing, `bin/start-dev` falls back to the files generated earlier by `npm run build` and prints a warning; if these files do not exist either, it exits with an error.
+Instead of a container, an instance can run directly from a git checkout as a systemd service. `bin/start-dev` runs `npm run generate` on every start to write the files in `app/src/generated/` (plugin and module registries, importmap, highlight.js bundle, stylesheet), which are not under version control. A systemd unit does not load nvm or the user's shell profile, so node and npm must be on the `PATH` set in the unit. If npm is missing, `bin/start-dev` falls back to the files generated earlier by `npm run build` and prints a warning; if these files do not exist either, it exits with an error.
 
 ### Install the Service
 
 Run as the user that owns the checkout (not with `sudo`), with the node version to use active:
 
 ```bash
-nvm use 24                                          # if node is installed with nvm
+nvm use 26                                          # if node is installed with nvm
 scripts/deploy/install-systemd-service.sh --dry-run # show the unit file
 scripts/deploy/install-systemd-service.sh           # write /etc/systemd/system/pdf-tei-editor.service
 sudo systemctl restart pdf-tei-editor
@@ -324,19 +326,10 @@ npm run deploy env-templates/deploy.demo.localhost.env
 
 ### Production Release
 
+Release images are built and pushed to Docker Hub by the release workflow (see [CI/CD Pipeline](ci-cd-pipeline.md)). To deploy a release:
+
 ```bash
-# 1. Build production image
-npm run container:build -- --tag v1.2.0
-
-# 2. Tag for registry
-podman tag pdf-tei-editor:v1.2.0 cboulanger/pdf-tei-editor:v1.2.0
-podman tag pdf-tei-editor:v1.2.0 cboulanger/pdf-tei-editor:latest
-
-# 3. Push to Docker Hub
-npm run container:push -- --tag v1.2.0
-
-# 4. Deploy to production
-# Edit .env.deploy.production: DEPLOY_TAG=v1.2.0
+# Edit .env.deploy.production: DEPLOY_TAG=1.2.0, DEPLOY_PULL=true
 sudo npm run deploy .env.deploy.production
 ```
 
@@ -344,14 +337,12 @@ sudo npm run deploy .env.deploy.production
 
 ### Environment Variable Processing
 
-**In `scripts/deploy/deploy.js`:**
+**In `scripts/deploy/container.js`:**
 
 The `processEnvParameters()` function handles two formats:
 
 - `--env FOO` → Transfers `FOO` from host environment to container
 - `--env FOO=bar` → Sets `FOO=bar` in container
-
-**In `scripts/deploy/container.js`:**
 
 The `startContainer()` function processes three environment variable sources:
 
@@ -384,7 +375,7 @@ When `--data-dir` is specified, the directory is mounted as `/app/data` and cont
 │   ├── users.json
 │   ├── roles.json
 │   └── config.json
-└── versions/       # File version history
+└── ...             # Other data directories, e.g. shared/ (SHARED_DATA_DIR default)
 ```
 
 The environment variable `DATA_ROOT=/app/data` is automatically set when a data directory is mounted.
@@ -398,7 +389,7 @@ The generated nginx config includes:
 3. **General proxy** - Standard reverse proxy for all other paths
 4. **Security headers** - X-Forwarded-* headers for backend
 5. **Upload limits** - 200MB max body size
-6. **Timeouts** - 300s read/connect/send timeouts
+6. **Timeouts** - 900s read/send and 300s connect timeouts in general, 300s read timeout for `/sse/`
 
 See [nginx-cache-control.md](./nginx-cache-control.md) for caching implementation details.
 

@@ -39,7 +39,7 @@ Auto-reload is **enabled by default** on Unix-based systems. The server uses uvi
 
 - File changes are detected via native file system events
 - Server restarts automatically when Python files change
-- Output is logged to `log/fastapi-server.log` and displayed in the terminal
+- Output is logged to `log/server.log` and displayed in the terminal
 
 To disable auto-reload on Unix:
 
@@ -94,13 +94,13 @@ The development server includes platform-specific implementations for managing s
 
 ### Finding Processes on Ports
 
-**Windows** ([fastapi_app/lib/utils/server_startup.py:53-65](../fastapi_app/lib/utils/server_startup.py#L53-L65)):
+**Windows** (`get_pid_on_port()` in [server_startup.py](../../fastapi_app/lib/utils/server_startup.py)):
 ```bash
 netstat -ano
 ```
 Parses output to find PIDs listening on specific ports.
 
-**Unix/Linux/macOS** ([fastapi_app/lib/utils/server_startup.py:67-75](../fastapi_app/lib/utils/server_startup.py#L67-L75)):
+**Unix/Linux/macOS** (`get_pid_on_port()` in [server_startup.py](../../fastapi_app/lib/utils/server_startup.py)):
 ```bash
 lsof -ti :8000
 ```
@@ -108,19 +108,19 @@ Directly returns the PID using the port.
 
 ### Killing Processes
 
-**Windows** ([fastapi_app/lib/utils/server_startup.py:95-97](../fastapi_app/lib/utils/server_startup.py#L95-L97)):
+**Windows** (`kill_server_on_port()` in [server_startup.py](../../fastapi_app/lib/utils/server_startup.py)):
 ```bash
 taskkill /F /PID <pid>
 ```
 
-**Unix/Linux/macOS** ([fastapi_app/lib/utils/server_startup.py:99-100](../fastapi_app/lib/utils/server_startup.py#L99-L100)):
+**Unix/Linux/macOS** (`kill_server_on_port()` in [server_startup.py](../../fastapi_app/lib/utils/server_startup.py)):
 ```bash
 kill <pid>
 ```
 
 ## Server Startup Process
 
-The development server startup process ([bin/start-dev](../bin/start-dev)):
+The development server startup process ([bin/start-dev](../../bin/start-dev)):
 
 1. **Load environment variables** from `.env` if present
 2. **Check for `--restart` flag** and remove from arguments
@@ -128,12 +128,13 @@ The development server startup process ([bin/start-dev](../bin/start-dev)):
 4. **Check if port is in use**:
    - If already running and no `--restart`: Show "already running" message and exit
    - If already running with `--restart`: Kill the existing process
-5. **Set up logging** directory and file
-6. **Determine auto-reload setting** based on platform:
+5. **Run `npm run generate`** to write the files in `app/src/generated/` needed to load the frontend from source (without npm on the `PATH`, the existing files are used)
+6. **Set up logging**: create the log directory (`LOG_DIR`, default `log/`), shorten `app.log` to its last 1000 lines
+7. **Determine auto-reload setting** based on platform:
    - Windows: Disabled by default
    - Unix/Mac: Enabled by default
-7. **Build uvicorn command** with appropriate flags
-8. **Start uvicorn** with output streaming to both console and log file
+8. **Build uvicorn command** with appropriate flags
+9. **Start uvicorn** with output streaming to both console and log file
 
 ## Uvicorn Configuration
 
@@ -146,6 +147,7 @@ cmd = [
     '--host', host,
     '--port', str(port),
     '--log-level', 'info',
+    '--log-config', log_config,  # fastapi_app/log_config.json
     '--timeout-graceful-shutdown', '1',  # Force reload after 1 second if connections don't close
     '--reload-delay', '0.25'  # Debounce rapid file changes
 ]
@@ -155,9 +157,11 @@ if not disable_reload:
     cmd.insert(3, '--reload')
 ```
 
+With auto-reload, the script also excludes the project's dot-directories (`.git`, `.venv`, `.claude`, ...) and the plugin site directory of the plugin manager from watching, and adds `--reload-dir` entries for plugins outside the project (`FASTAPI_PLUGIN_PATHS`, editable installs of a plugin checkout).
+
 ## Logging
 
-Server output is logged to `log/fastapi-server.log` on all platforms. The script uses `subprocess.Popen` to capture stdout/stderr and stream it to both:
+Server output is logged to `server.log` in the log directory (`LOG_DIR`, default `log/`) on all platforms; the file is emptied on every start. The application log (`app.log`) is written by the Python logging handler and shortened to its last 1000 lines on every start. The script uses `subprocess.Popen` to capture stdout/stderr and stream it to both:
 - The console (for real-time monitoring)
 - The log file (for historical reference)
 
@@ -199,7 +203,7 @@ npm run start:dev -- --restart
 
 **On Unix/Mac**:
 - Check that watchfiles is installed: `uv pip list | grep watchfiles`
-- Check the log file for errors: `cat log/fastapi-server.log`
+- Check the log file for errors: `cat log/server.log`
 - Try disabling and re-enabling: `DISABLE_RELOAD=true npm run start:dev`
 
 ## Development Workflow

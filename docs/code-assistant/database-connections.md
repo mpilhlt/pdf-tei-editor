@@ -58,13 +58,13 @@ The core class for database interaction. It implements:
 
 ### 4. Busy Timeout
 
-All connections set `PRAGMA busy_timeout = 30000` (30 seconds) to wait for locks instead of failing immediately with "database is locked" errors.
+Connections wait for locks instead of failing immediately with "database is locked" errors: `DatabaseManager` opens its connections with `sqlite3.connect(..., timeout=60.0)`; the helpers in `sqlite_utils.py` and the locks database in `locking.py` set `PRAGMA busy_timeout = 30000` (30 seconds).
 
 ## Connection Lifecycle
 
-1.  **Acquisition**: `get_connection()` attempts to retrieve a connection from the pool. If empty, it creates a new `sqlite3.Connection` with `timeout=60.0` and `isolation_level=None`.
-2.  **Usage**: The connection is yielded to the caller.
-3.  **Release**:
+1. **Acquisition**: `get_connection()` attempts to retrieve a connection from the pool. If empty, it creates a new `sqlite3.Connection` with `timeout=60.0` and `isolation_level=None`.
+2. **Usage**: The connection is yielded to the caller.
+3. **Release**:
     - `conn.rollback()` is called to ensure no uncommitted state leaks to the next user.
     - The connection is put back into the pool.
 
@@ -82,4 +82,4 @@ Never delete or replace a database file or its `-wal`/`-shm` files while a serve
 - **Use `transaction()` for writes**: Ensure atomicity for INSERT/UPDATE/DELETE operations.
 - **Pass `DatabaseManager` instances**: When classes need database access (e.g., `StorageReferenceManager`), pass the initialized manager instance, not the file path, to utilize the pool.
 - **Choose the right journal mode**: Use WAL for high-concurrency databases, DELETE for simple low-write databases.
-- **Always set busy_timeout**: Use `conn.execute("PRAGMA busy_timeout = 30000")` to prevent immediate failures on lock contention.
+- **Always set a busy timeout** on connections opened outside `DatabaseManager`: `conn.execute("PRAGMA busy_timeout = 30000")` or the `timeout` argument of `sqlite3.connect()`.
