@@ -262,8 +262,9 @@ app.add_middleware(PluginWindowAuthMiddleware)
 app.add_middleware(CancelledRequestMiddleware)
 
 # Import API routers
-from .api import auth, config
 from .routers import (
+    auth,
+    config,
     access_tokens,
     plugins,
     plugins_admin,
@@ -312,7 +313,6 @@ from .lib.jobs.routes import include_job_routes
 set_job_manager(create_job_manager())
 
 # Versioned API router (v1)
-# Note: No unversioned compatibility routes - frontend uses client shim (app/src/plugins/client/plugin.js)
 api_v1 = APIRouter(prefix="/api/v1", tags=["v1"])
 api_v1.include_router(auth.router)
 api_v1.include_router(access_tokens.router)  # Personal access tokens (/auth/tokens)
@@ -374,13 +374,6 @@ plugin_manager = PluginManager.get_instance()
 plugin_manager.discover_plugins()
 plugin_manager.register_plugin_routes(app)
 logger.info("Plugin routes registered")
-
-# Backwards compatibility: Mount files_serve at /api/files for legacy frontend code
-# This is mounted AFTER plugin routes to ensure /api/plugins/* routes take precedence
-# over the catch-all /{document_id} route
-api_compat = APIRouter(prefix="/api")
-api_compat.include_router(files_serve.router)
-app.include_router(api_compat)
 
 # Static file serving
 # These must be mounted AFTER API routes to avoid conflicts

@@ -50,8 +50,7 @@ fastapi_app/
 ├── main.py         # FastAPI app, router and plugin registration, lifespan
 ├── config.py       # Settings via pydantic-settings
 ├── plugin_api.py   # API for backend plugins
-├── api/            # /api/v1/auth and /api/v1/config routers
-├── routers/        # The other /api/v1/* routers (files_*.py, users.py, extraction.py, ...)
+├── routers/        # The /api/v1/* routers (auth.py, config.py, files_*.py, users.py, ...)
 ├── lib/            # Business logic by domain: core/, models/, repository/, storage/,
 │                   # permissions/, extraction/, llm/, jobs/, sse/, sync/, plugins/, ...
 └── plugins/        # Backend plugins

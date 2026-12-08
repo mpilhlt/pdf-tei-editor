@@ -1,7 +1,7 @@
 /**
  * Configuration API tests
  *
- * @testCovers fastapi_app/api/config.py
+ * @testCovers fastapi_app/routers/config.py
  *
  */
 import { test, describe } from 'node:test';

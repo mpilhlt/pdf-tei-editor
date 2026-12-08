@@ -105,7 +105,7 @@ describe('File Serve Caching Issue Tests', () => {
   });
 
   test('Step 2: Fetch file content (simulates initial load)', async () => {
-    const response = await fetch(`${BASE_URL}/api/files/${testState.stableId}`, {
+    const response = await fetch(`${BASE_URL}/api/v1/files/${testState.stableId}`, {
       headers: {
         'X-Session-ID': reviewerSession.sessionId
       }
@@ -154,7 +154,7 @@ describe('File Serve Caching Issue Tests', () => {
   test('Step 4: Fetch file again (simulates navigation back)', async () => {
     // This simulates what happens when the user navigates away and back
     // Without proper cache control, the browser would serve cached content
-    const response = await fetch(`${BASE_URL}/api/files/${testState.stableId}`, {
+    const response = await fetch(`${BASE_URL}/api/v1/files/${testState.stableId}`, {
       headers: {
         'X-Session-ID': reviewerSession.sessionId
       }
@@ -191,7 +191,7 @@ describe('File Serve Caching Issue Tests', () => {
   });
 
   test('Step 5: Verify cache headers prevent stale content', async () => {
-    const response = await fetch(`${BASE_URL}/api/files/${testState.stableId}`, {
+    const response = await fetch(`${BASE_URL}/api/v1/files/${testState.stableId}`, {
       headers: {
         'X-Session-ID': reviewerSession.sessionId
       }

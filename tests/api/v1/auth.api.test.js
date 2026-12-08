@@ -1,7 +1,7 @@
 /**
  * Authentication API tests
  *
- * @testCovers fastapi_app/api/auth.py
+ * @testCovers fastapi_app/routers/auth.py
  * 
  */
 import { test, describe } from 'node:test';

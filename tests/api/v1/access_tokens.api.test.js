@@ -2,7 +2,7 @@
  * Personal access tokens API tests
  *
  * @testCovers fastapi_app/routers/access_tokens.py
- * @testCovers fastapi_app/api/auth.py
+ * @testCovers fastapi_app/routers/auth.py
  * @testCovers fastapi_app/lib/core/access_tokens.py
  * @testCovers fastapi_app/lib/permissions/access_token_permissions.py
  */

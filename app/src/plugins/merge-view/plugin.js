@@ -106,7 +106,7 @@ class MergeViewPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'merge-view',
-      deps: ['xmleditor', 'logger']
+      deps: ['xmleditor', 'logger', 'client']
     })
   }
 
@@ -254,7 +254,7 @@ class MergeViewPlugin extends Plugin {
     this.#logger.info("Loading diff XML: " + diff)
     ui.spinner.show('Computing file differences, please wait...')
     try {
-      await this.#xmlEditor.showMergeView(`/api/files/${diff}`)
+      await this.#xmlEditor.showMergeView(this.getDependency('client').getFileUrl(diff))
       if (!this.state || this.state.diff !== diff) {
         await this.dispatchStateChange({ diff })
       }

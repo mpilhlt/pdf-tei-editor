@@ -2,7 +2,7 @@
  * Configuration editor end-to-end tests: clearing masked values and deleting plugin keys
  *
  * @testCovers app/src/plugins/config-editor/plugin.js
- * @testCovers fastapi_app/api/config.py
+ * @testCovers fastapi_app/routers/config.py
  */
 
 /**

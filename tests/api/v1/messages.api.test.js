@@ -129,7 +129,7 @@ describe('Messages API tests', () => {
     assert.match(response.comment_id, /^uc-[0-9a-z]{6}$/);
     state.replyId = response.comment_id;
 
-    const xml = await authenticatedApiCall(reviewer.sessionId, `/api/files/${state.fileId}`, 'GET', null, BASE_URL);
+    const xml = await authenticatedApiCall(reviewer.sessionId, `/api/v1/files/${state.fileId}`, 'GET', null, BASE_URL);
     assert.ok(xml.includes(`xml:id="${state.replyId}" motivation="replying" target="#uc-msg001" resp="#annotator"`));
     assert.ok(xml.includes('The year is 2019.'));
 
@@ -145,7 +145,7 @@ describe('Messages API tests', () => {
       file_id: state.fileId, xml_string: createTei(docId, 'Edited Messages Test'), new_version: false
     }, BASE_URL);
     await authenticatedApiCall(reviewer.sessionId, '/files/release_lock', 'POST', { file_id: response.file_id }, BASE_URL);
-    const xml = await authenticatedApiCall(reviewer.sessionId, `/api/files/${state.fileId}`, 'GET', null, BASE_URL);
+    const xml = await authenticatedApiCall(reviewer.sessionId, `/api/v1/files/${state.fileId}`, 'GET', null, BASE_URL);
     assert.ok(xml.includes('Edited Messages Test'));
     assert.ok(xml.includes(`xml:id="${state.replyId}"`), 'reply kept');
   });
@@ -159,7 +159,7 @@ describe('Messages API tests', () => {
   });
 
   test('an annotator saves only their own comments into a file they cannot edit', async () => {
-    const stored = await authenticatedApiCall(annotator.sessionId, `/api/files/${state.fileId}`, 'GET', null, BASE_URL);
+    const stored = await authenticatedApiCall(annotator.sessionId, `/api/v1/files/${state.fileId}`, 'GET', null, BASE_URL);
     const comment = `<annotation xml:id="uc-ann001" motivation="commenting" target="#xpath(/TEI/text/body/listBibl/bibl[2])" resp="#annotator">
         <revisionDesc>
           <change when="2026-10-24T11:00:00Z" who="#annotator"/>
@@ -179,7 +179,7 @@ describe('Messages API tests', () => {
       .replace(/<\/listAnnotation>/, review);
     const response = await authenticatedApiCall(annotator.sessionId, `/files/${state.fileId}/standoff`, 'PUT', { xml_string: editorText }, BASE_URL);
     assert.strictEqual(response.status, 'saved');
-    const xml = await authenticatedApiCall(reviewer.sessionId, `/api/files/${state.fileId}`, 'GET', null, BASE_URL);
+    const xml = await authenticatedApiCall(reviewer.sessionId, `/api/v1/files/${state.fileId}`, 'GET', null, BASE_URL);
     assert.ok(xml.includes('xml:id="uc-ann001"'), 'own comment saved');
     assert.ok(!xml.includes('Tampered'), 'text unchanged');
     assert.ok(!xml.includes('ur-annotator2'), 'annotators set no review marks');
@@ -252,7 +252,7 @@ describe('Messages API tests', () => {
     assert.strictEqual(message.read, false);
     assert.ok(list.items.every(m => m.key.startsWith('d:')), 'kind filter');
 
-    const xml = await authenticatedApiCall(reviewer.sessionId, `/api/files/${state.fileId}`, 'GET', null, BASE_URL);
+    const xml = await authenticatedApiCall(reviewer.sessionId, `/api/v1/files/${state.fileId}`, 'GET', null, BASE_URL);
     assert.ok(!xml.includes('Please check the dates'), 'not stored in the document');
 
     const admin = await login('admin', 'admin', BASE_URL);
@@ -303,7 +303,7 @@ describe('Messages API tests', () => {
     await authenticatedApiCall(admin.sessionId, '/messages/rebuild', 'POST', {}, BASE_URL);
     const rebuilt = await authenticatedApiCall(annotator.sessionId, '/messages', 'GET', null, BASE_URL);
     assert.ok(!rebuilt.items.some(m => m.key === commentKey || m.key === direct.key), 'still deleted after a rebuild');
-    const xml = await authenticatedApiCall(annotator.sessionId, `/api/files/${state.fileId}`, 'GET', null, BASE_URL);
+    const xml = await authenticatedApiCall(annotator.sessionId, `/api/v1/files/${state.fileId}`, 'GET', null, BASE_URL);
     assert.ok(xml.includes('please check the year'), 'the comment stays in the document');
   });
 

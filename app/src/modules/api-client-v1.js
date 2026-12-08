@@ -258,6 +258,21 @@
  */
 
 /**
+ * @typedef {Object} CollectionDeleteResponse
+ * @property {boolean} success - Whether deletion was successful
+ * @property {string} collection_id - ID of the deleted collection
+ * @property {number} files_updated - Number of files updated (collection removed)
+ * @property {number} files_deleted - Number of files marked as deleted
+ */
+
+/**
+ * @typedef {Object} ImportResponse
+ * @property {number} files_imported - Number of imported files
+ * @property {number} files_skipped - Number of skipped files
+ * @property {Array<any>=} errors - Errors of files that could not be imported
+ */
+
+/**
  * @typedef {Object} ConfigMetadataResponse
  * @property {string} key
  * @property {string=} type
@@ -2207,6 +2222,18 @@ export class ApiClientV1 {
   }
 
   /**
+   * Delete a collection and clean up file metadata: the collection is removed from the
+   * collections of its files, and files without other collections are marked as deleted.
+   *
+   * @param {string} collection_id
+   * @returns {Promise<CollectionDeleteResponse>}
+   */
+  async collectionsDelete(collection_id) {
+    const endpoint = `/collections/${encodeURIComponent(collection_id)}`
+    return this.callApi(endpoint, 'DELETE');
+  }
+
+  /**
    * List all users.
    * Requires authentication.
    * Returns:
@@ -3664,6 +3691,27 @@ export class ApiClientV1 {
   async export(params) {
     const endpoint = `/export`
     return this.callApi(endpoint, 'GET', params);
+  }
+
+  /**
+   * Import files from an uploaded zip archive.
+   *
+   * @param {File|Blob} file - Zip archive containing the files to import
+   * @param {Object=} params - Query parameters
+   * @param {(string | null)=} params.collection - Collection name for all imported files
+   * @param {boolean=} params.recursive_collections - Use subdirectory names as collection names
+   * @returns {Promise<ImportResponse>}
+   */
+  async import(file, params = {}) {
+    const query = new URLSearchParams()
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== null && value !== undefined) query.append(key, String(value))
+    }
+    const queryString = query.toString()
+    const endpoint = `/import${queryString ? '?' + queryString : ''}`
+    const formData = new FormData()
+    formData.append('file', file)
+    return this.callApi(endpoint, 'POST', formData);
   }
 
   /**

@@ -64,7 +64,7 @@ describe('Adding people to a file', () => {
     }, BASE_URL);
     assert.strictEqual(reviewerAdded.status, 'added');
 
-    const xml = await authenticatedApiCall(reviewer.sessionId, `/api/files/${state.fileId}`, 'GET', null, BASE_URL);
+    const xml = await authenticatedApiCall(reviewer.sessionId, `/api/v1/files/${state.fileId}`, 'GET', null, BASE_URL);
     assert.strictEqual(xml, reviewerAdded.xml_string);
     assert.match(xml, /<persName xml:id="annotator">Test Annotator<\/persName>\s*<resp>Annotator<\/resp>\s*<resp>Commenter<\/resp>/);
     assert.ok(xml.includes('<p>Text</p>'), 'text unchanged');

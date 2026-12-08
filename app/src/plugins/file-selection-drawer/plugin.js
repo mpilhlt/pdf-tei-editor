@@ -1009,23 +1009,21 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     const collections = Array.from(this.#selectedCollections).join(',');
 
-    const params = new URLSearchParams({
-      sessionId: state.sessionId,
-      collections: collections
-    });
+    /** @type {{collections: string, variants?: string, include_versions?: boolean, tei_only?: boolean, additional_formats?: string}} */
+    const params = { collections };
 
     const variantSelect = this.#drawerUi.variantSelect;
     const selectedVariant = /** @type {string} */ (variantSelect.value);
     if (selectedVariant && selectedVariant !== '') {
-      params.append('variants', selectedVariant);
+      params.variants = selectedVariant;
     }
 
-    if (includeVersions) params.append('include_versions', 'true');
-    if (teiOnly) params.append('tei_only', 'true');
+    if (includeVersions) params.include_versions = true;
+    if (teiOnly) params.tei_only = true;
 
     const checkedFormats = this.#getCheckedExportFormats();
     if (checkedFormats.length > 0) {
-      params.append('additional_formats', JSON.stringify(checkedFormats));
+      params.additional_formats = JSON.stringify(checkedFormats);
       this.#logger.debug(`Additional export formats: ${checkedFormats.map(f => f.id).join(', ')}`);
     }
 
@@ -1036,39 +1034,14 @@ class FileSelectionDrawerPlugin extends Plugin {
     exportButton.loading = true;
 
     try {
-      const statsUrl = `/api/v1/export?${params.toString()}`;
-      const statsResponse = await fetch(statsUrl);
-
-      if (!statsResponse.ok) {
-        let errorMessage = `Export failed: ${statsResponse.statusText}`;
-        try {
-          const errorData = await statsResponse.json();
-          if (errorData.detail) errorMessage = errorData.detail;
-        } catch { /* ignore */ }
-        throw new Error(errorMessage);
-      }
-
-      const stats = await statsResponse.json();
+      const stats = await this.#client.apiClient.export(params);
 
       if (!stats.files_exported || stats.files_exported <= 0) {
         notify("No files to export. The selected collections may be empty or contain no matching files.", "warning", "exclamation-triangle");
         return;
       }
 
-      params.append('download', 'true');
-      const downloadUrl = `/api/v1/export?${params.toString()}`;
-      const downloadResponse = await fetch(downloadUrl);
-
-      if (!downloadResponse.ok) {
-        let errorMessage = `Download failed: ${downloadResponse.statusText}`;
-        try {
-          const errorData = await downloadResponse.json();
-          if (errorData.detail) errorMessage = errorData.detail;
-        } catch { /* ignore */ }
-        throw new Error(errorMessage);
-      }
-
-      const blob = await downloadResponse.blob();
+      const blob = await this.#client.downloadExport(params);
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = blobUrl;
@@ -1114,21 +1087,7 @@ class FileSelectionDrawerPlugin extends Plugin {
     importButton.loading = true;
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const url = `/api/v1/import?sessionId=${encodeURIComponent(state.sessionId)}&recursive_collections=true`;
-      const response = await fetch(url, {
-        method: 'POST',
-        body: formData
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || `Import failed: ${response.statusText}`);
-      }
-
-      const stats = await response.json();
+      const stats = await this.#client.apiClient.import(file, { recursive_collections: true });
 
       this.#logger.info(
         `Import completed: ${stats.files_imported} imported, ` +
@@ -1359,20 +1318,7 @@ class FileSelectionDrawerPlugin extends Plugin {
 
       for (const collectionId of collectionIds) {
         try {
-          const url = `/api/v1/collections/${encodeURIComponent(collectionId)}`;
-          const response = await fetch(url, {
-            method: 'DELETE',
-            headers: {
-              'X-Session-ID': state.sessionId
-            }
-          });
-
-          if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.detail || `Delete failed: ${response.statusText}`);
-          }
-
-          const result = await response.json();
+          const result = await this.#client.apiClient.collectionsDelete(collectionId);
           totalFilesUpdated += result.files_updated;
           totalFilesDeleted += result.files_deleted;
 
