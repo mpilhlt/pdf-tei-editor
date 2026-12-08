@@ -2,7 +2,7 @@
 
 /**
  * The `vendor` build step: copy the third-party files that the production build loads from
- * node_modules to app/dist/vendor/. In development mode (`?dev`), the same files are loaded from
+ * node_modules to app/dist/third-party/. In development mode (`?dev`), the same files are loaded from
  * /node_modules/: the stylesheets through app/src/generated/styles.css (scripts/build/generate-css.js).
  */
 
@@ -11,10 +11,10 @@ import path from 'path';
 import { distDir, projectRoot } from './lib/paths.js';
 
 const nodeModules = path.join(projectRoot, 'node_modules');
-const targetDir = path.join(distDir, 'vendor');
+const targetDir = path.join(distDir, 'third-party');
 
 /**
- * Single files: path below app/dist/vendor/ → path below node_modules/
+ * Single files: path below app/dist/third-party/ → path below node_modules/
  * @type {Record<string, string>}
  */
 export const VENDOR_FILES = {
@@ -23,7 +23,7 @@ export const VENDOR_FILES = {
   'github-markdown.css': 'github-markdown-css/github-markdown.css',
 };
 
-/** The parts of pdfjs-dist that the PDF viewer loads (see app/src/modules/pdfviewer.js), copied to vendor/pdfjs/ */
+/** The parts of pdfjs-dist that the PDF viewer loads (see app/src/modules/pdfviewer.js), copied to third-party/pdfjs/ */
 export const PDFJS_FILES = [
   'build/pdf.mjs',
   'build/pdf.mjs.map',

@@ -20,7 +20,7 @@
  *   - app/src/generated/styles.css: `@import` rules in layer order, loaded by bootstrap.js in
  *     development mode, so CSS edits show after a reload
  *   - app/dist/app.css (with `--dist`): the same pieces inlined, each wrapped in its layer; the
- *     vendor-layer files stay `@import`s (app/dist/vendor/ is copied by the `vendor` step)
+ *     vendor-layer files stay `@import`s (app/dist/third-party/ is copied by the `vendor` step)
  *
  * Usage: node scripts/build/generate-css.js [--dist]
  */
@@ -46,11 +46,11 @@ export const LAYERS = ['base', 'vendor', 'components', 'plugins', 'extensions'];
  */
 export const VENDOR_STYLESHEETS = [
   ...['github-markdown.css', 'highlight-light.css', 'light.css']
-    .map(file => ({ dev: `/node_modules/${VENDOR_FILES[file]}`, dist: `vendor/${file}` })),
+    .map(file => ({ dev: `/node_modules/${VENDOR_FILES[file]}`, dist: `third-party/${file}` })),
   // before pdf_viewer.css, in the same layer, so that a tie goes to PDF.js, as when bootstrap.js
   // injected pdf_viewer.css last; a later layer would override PDF.js regardless of specificity
   { dev: '/css/pdfjs-viewer.css', dist: 'css/pdfjs-viewer.css' },
-  { dev: '/node_modules/pdfjs-dist/web/pdf_viewer.css', dist: 'vendor/pdfjs/web/pdf_viewer.css' },
+  { dev: '/node_modules/pdfjs-dist/web/pdf_viewer.css', dist: 'third-party/pdfjs/web/pdf_viewer.css' },
 ];
 
 /**

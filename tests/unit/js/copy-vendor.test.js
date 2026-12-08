@@ -16,12 +16,12 @@ import { projectRoot, publicDir } from '../../../scripts/build/lib/paths.js';
 describe('vendor files', () => {
   test('the vendor layer of the stylesheet uses files that the vendor step copies', () => {
     for (const { dev, dist } of VENDOR_STYLESHEETS) {
-      if (dist.startsWith('vendor/pdfjs/')) {
-        const file = dist.slice('vendor/pdfjs/'.length);
+      if (dist.startsWith('third-party/pdfjs/')) {
+        const file = dist.slice('third-party/pdfjs/'.length);
         assert.ok(PDFJS_FILES.includes(file), dist);
         assert.strictEqual(dev, `/node_modules/pdfjs-dist/${file}`);
-      } else if (dist.startsWith('vendor/')) {
-        assert.strictEqual(dev, `/node_modules/${VENDOR_FILES[dist.slice('vendor/'.length)]}`, dist);
+      } else if (dist.startsWith('third-party/')) {
+        assert.strictEqual(dev, `/node_modules/${VENDOR_FILES[dist.slice('third-party/'.length)]}`, dist);
       } else {
         // a file of app/public, served at the same path in both modes
         assert.strictEqual(dev, `/${dist}`);

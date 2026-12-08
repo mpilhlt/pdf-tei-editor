@@ -15,7 +15,7 @@ test.describe('Application Loading', () => {
   // bootstrap.js chooses the URLs of sources, generated and third-party files by mode; the app
   // stylesheet imports the third-party CSS into the `vendor` cascade layer (scripts/build/generate-css.js)
   for (const [mode, url, appStylesheet, vendorPrefix] of [
-    ['production', '/', '/app.css', '/vendor/'],
+    ['production', '/', '/app.css', '/third-party/'],
     ['development', '/?dev', '/src/generated/styles.css', '/node_modules/'],
   ]) {
     test(`loads all scripts and stylesheets in ${mode} mode`, async ({ page }) => {

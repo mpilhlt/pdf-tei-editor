@@ -23,7 +23,7 @@
  *   - icons: Compile the app icons to dist/assets/icons/
  *   - templates: Bundle templates to dist/templates.json
  *   - version: Generate dist/version.js from package.json
- *   - vendor: Copy third-party files (PDF.js, Shoelace theme, highlight and markdown CSS) to dist/vendor/
+ *   - vendor: Copy third-party files (PDF.js, Shoelace theme, highlight and markdown CSS) to dist/third-party/
  *   - bundle: Bundle the application to dist/ with Rollup
  *   - layout: Write docs/development/frontend-layout.md from the build manifest, plugin-deps.json and the
  *     source tree (scripts/build/generate-layout-doc.js; `--check` in CI fails if it is out of date)

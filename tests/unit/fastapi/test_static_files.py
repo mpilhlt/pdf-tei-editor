@@ -37,12 +37,12 @@ class TestLayeredStaticFiles(unittest.TestCase):
         self.assertEqual(client.get("/missing.txt").status_code, 404)
 
     def test_dist_is_served_over_public(self) -> None:
-        (self.dist / "vendor").mkdir(parents=True)
+        (self.dist / "third-party").mkdir(parents=True)
         (self.dist / "shared.txt").write_text("dist")
-        (self.dist / "vendor" / "light.css").write_text("css")
+        (self.dist / "third-party" / "light.css").write_text("css")
         client = self.client()
         self.assertEqual(client.get("/shared.txt").text, "dist")
-        self.assertEqual(client.get("/vendor/light.css").text, "css")
+        self.assertEqual(client.get("/third-party/light.css").text, "css")
         self.assertEqual(client.get("/").text, "index")
 
     def test_paths_cannot_escape_the_directories(self) -> None:

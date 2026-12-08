@@ -85,7 +85,7 @@ map $request_method $block_method {
 }
 ```
 
-> **Note:** Do not block `DELETE` (the API uses it, e.g. to delete bookmarks, collections and access tokens) or paths below `/vendor/` (the production frontend loads PDF.js and other third-party files from there), as generic scanner block lists often do.
+> **Note:** Do not block `DELETE` (the API uses it, e.g. to delete bookmarks, collections and access tokens) as generic scanner block lists often do. The production frontend loads PDF.js and other third-party files from `/third-party/`, not `/vendor/`, because such lists commonly block `/vendor/` (PHP Composer directories); do not block `/third-party/` either.
 
 **2. `/etc/nginx/snippets/block-scanners-rule.conf`**
 

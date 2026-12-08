@@ -382,7 +382,7 @@ npm run build
 8. `icons`: the Shoelace icons that the code uses, to `app/dist/assets/icons/`
 9. `templates`: `app/dist/templates.json`
 10. `version`: `app/dist/version.js`
-11. `vendor`: third-party files from `node_modules` to `app/dist/vendor/` (PDF.js, Shoelace light theme, highlight.js and GitHub Markdown CSS)
+11. `vendor`: third-party files from `node_modules` to `app/dist/third-party/` (PDF.js, Shoelace light theme, highlight.js and GitHub Markdown CSS)
 12. `bundle`: Rollup bundles `app/dist/app.js`, `manual.js` and `guide.js`
 13. `layout`: writes [Frontend Layout](frontend-layout.md)
 
@@ -422,14 +422,14 @@ const dialog = createSingleFromTemplate('my-dialog', document.body, { title: 'Sa
 **Shoelace**:
 
 - In development mode, components, icons and the theme are loaded from `/node_modules/`
-- In production, the icon analyzer (`scripts/build/compile-sl-icons.py`) copies only the icons used in templates and code to `app/dist/assets/icons/`; the theme is copied to `app/dist/vendor/light.css`
+- In production, the icon analyzer (`scripts/build/compile-sl-icons.py`) copies only the icons used in templates and code to `app/dist/assets/icons/`; the theme is copied to `app/dist/third-party/light.css`
 
 **PDF.js**:
 
-- Loaded from `/node_modules/pdfjs-dist/` in development mode and from `/vendor/pdfjs/` in production (`app/src/modules/pdfviewer.js`)
-- The `vendor` step copies the library, worker, viewer and the assets the worker loads to `app/dist/vendor/pdfjs/`
+- Loaded from `/node_modules/pdfjs-dist/` in development mode and from `/third-party/pdfjs/` in production (`app/src/modules/pdfviewer.js`)
+- The `vendor` step copies the library, worker, viewer and the assets the worker loads to `app/dist/third-party/pdfjs/`
 
-**Other third-party CSS**: the app stylesheet (`generated/styles.css` or `dist/app.css`) imports it into the `vendor` cascade layer, from `/node_modules/...` or `/vendor/...`.
+**Other third-party CSS**: the app stylesheet (`generated/styles.css` or `dist/app.css`) imports it into the `vendor` cascade layer, from `/node_modules/...` or `/third-party/...`.
 
 ## Related Documentation
 

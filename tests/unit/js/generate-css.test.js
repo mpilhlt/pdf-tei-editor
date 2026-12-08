@@ -49,7 +49,7 @@ describe('generate-css', () => {
 
   test('the bundle wraps the pieces in their layers and keeps the vendor imports first', () => {
     const bundle = renderBundle(sheets, rel => readFileSync(join(root, rel), 'utf-8'));
-    assert.match(bundle, /^\/\*.*\*\/\n@layer base, vendor, components, plugins, extensions;\n@import url\("vendor\/github-markdown\.css"\) layer\(vendor\);/);
+    assert.match(bundle, /^\/\*.*\*\/\n@layer base, vendor, components, plugins, extensions;\n@import url\("third-party\/github-markdown\.css"\) layer\(vendor\);/);
     assert.match(bundle, /@layer plugins \{\n\.alpha \{ color: blue; \}\n\}/);
     assert.match(bundle, /\(unlayered override\) \*\/\n\.cm-alpha \{ color: green; \}/);
     assert.doesNotMatch(bundle, /\.never/);
