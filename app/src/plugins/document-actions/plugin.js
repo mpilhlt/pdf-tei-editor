@@ -170,7 +170,7 @@ class DocumentActionsPlugin extends Plugin {
       if (!confirm(msg)) return
 
       await this.#hideMergeView()
-      await this.#client.deleteFiles(/** @type {string[]} */ (filePathsToDelete))
+      await this.#client.apiClient.filesDelete({ files: /** @type {string[]} */ (filePathsToDelete) })
       try {
         await this.dispatchStateChange({ xml: null })
         await this.getDependency('file-selection').reload()
@@ -280,7 +280,7 @@ class DocumentActionsPlugin extends Plugin {
 
     await this.#hideMergeView()
     try {
-      await this.#client.deleteFiles(filePathsToDelete)
+      await this.#client.apiClient.filesDelete({ files: filePathsToDelete })
     } catch (err) {
       notify(err.message || 'Failed to delete files.', 'danger', 'exclamation-octagon')
       await this.getDependency('file-selection').reload()
@@ -351,7 +351,7 @@ class DocumentActionsPlugin extends Plugin {
     this.#logger.debug("Deleting files:" + filePathsToDelete.join(", "))
 
     try {
-      await this.#client.deleteFiles(/** @type {string[]} */ (filePathsToDelete))
+      await this.#client.apiClient.filesDelete({ files: /** @type {string[]} */ (filePathsToDelete) })
       notify(`${filePathsToDelete.length} files have been deleted.`)
       this.context.invokePluginEndpoint(ep.sync.syncFiles, state)
         .then(summary => summary && console.debug(summary))

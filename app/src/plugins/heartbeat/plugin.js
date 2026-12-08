@@ -89,7 +89,7 @@ class HeartbeatPlugin extends Plugin {
           return
         }
         logger.debug(`Sending heartbeat to server${this.#isConnectionLost ? ' (connectivity probe)' : ''} for ${filePath}`)
-        await client.sendHeartbeat(filePath)
+        await client.apiClient.filesHeartbeat({ file_id: filePath })
 
         if (this.#isConnectionLost) {
           this.#isConnectionLost = false

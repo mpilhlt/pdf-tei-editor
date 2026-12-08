@@ -67,7 +67,7 @@ class ConfigPlugin extends Plugin {
     this.getDependency('logger').debug(`Updating configuration data for project: ${project}`);
     const count = ++this._loadCount;
     const loading = (async () => {
-      const data = await this.getDependency('client').getConfigData(project);
+      const data = await this.getDependency('client').apiClient.configList(project ? { project } : {});
       if (count === this._loadCount) this._configMap = data || {};
     })();
     this._loading = loading;
@@ -136,7 +136,7 @@ class ConfigPlugin extends Plugin {
   async set(key, value) {
     // Verify key exists first
     await this.get(key);
-    await this.getDependency('client').setConfigValue(key, value);
+    await this.getDependency('client').apiClient.configSet({ key, value });
   }
 }
 

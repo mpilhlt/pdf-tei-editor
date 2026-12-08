@@ -201,7 +201,7 @@ app/
 
 1. **Registers plugins**: creates `PluginManager`, `StateManager` and `Application`, and registers the generated plugin list (`app/src/generated/plugins.js`) with `app.registerPlugins()`
 2. **Registers modules and extensions**: `@registerModule` modules (`generated/module-registry.js`) and the frontend extensions of backend plugins (`loadExtensionsFromServer()`)
-3. **Composes the initial state** from the server state (`client.state()`), `sessionStorage` and the URL hash (keys allowed by the `state.allowSetFromUrl` config)
+3. **Composes the initial state** from the server state (`apiClient.configState()`), `sessionStorage` and the URL hash (keys allowed by the `state.allowSetFromUrl` config)
 4. **Reports missing dependencies**: plugins whose `deps` or `lazyDeps` are missing are not loaded; in the `testing` application mode this is an error
 5. **Installs plugins**: `app.installPlugins(state)` calls `install()` on each plugin in dependency order
 6. **Runs the startup lifecycle**: `app.start(startupPhases)` invokes the phases that `app.js` defines, `start`, the login gate (`authentication.loginGate`), `authenticated`, `documentsLoaded({ restored })` and `ready`, on all plugins (see `app/src/extension-points.js`), then marks the app ready
@@ -322,7 +322,7 @@ For comprehensive state management details, see [state-management.md](./state-ma
 ### File Saving Workflow
 
 1. **A plugin calls** `filedata.saveXml()` (e.g. on editor changes, or the save-revision action of `document-actions`)
-2. **API call** to `/api/v1/files/save` with the TEI content (`client.saveXml()`)
+2. **API call** to `/api/v1/files/save` with the TEI content (`apiClient.filesSave()`)
 3. **Backend** saves the file and updates the metadata database
 4. **Response** contains the status and the stable ID of the saved file
 

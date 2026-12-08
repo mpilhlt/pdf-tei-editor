@@ -173,7 +173,7 @@ test.describe('Taking over the editing of a document', () => {
 
       // the other session closes the document
       await page.evaluate(async (stableId) => {
-        await /** @type {any} */ (window).client.releaseLock(stableId);
+        await /** @type {any} */ (window).client.apiClient.filesReleaseLock({ file_id: stableId });
       }, stableId);
 
       await waitForEditable(pageB, stableId, false);

@@ -45,10 +45,13 @@ function makePlugin(state) {
   /** @type {Array<() => void>} */
   const pending = [];
   const client = {
-    getConfigData: (/** @type {string|null} */ project) => {
-      requests.push(project);
-      return new Promise(resolve => pending.push(() =>
-        resolve({ ...GLOBAL, ...(project ? OVERRIDES[project] : {}) })));
+    apiClient: {
+      configList: (/** @type {{project?: string}} */ params) => {
+        const project = params.project ?? null;
+        requests.push(project);
+        return new Promise(resolve => pending.push(() =>
+          resolve({ ...GLOBAL, ...(project ? OVERRIDES[project] : {}) })));
+      }
     }
   };
   const logger = { debug() {}, info() {}, warn() {}, error() {} };

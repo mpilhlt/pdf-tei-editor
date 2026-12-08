@@ -194,8 +194,8 @@ The config plugin provides client-side access to configuration:
 - **Internal State**:
   - Maintains a local `_configMap` object cached from server
   - Automatically loads config on first `get()` call if not already loaded
-  - Uses `client.getConfigData(project)` to fetch from `/api/v1/config/list`
-  - Uses `client.setConfigValue(key, value)` to update via `/api/v1/config/set`
+  - Uses `apiClient.configList({ project })` to fetch from `/api/v1/config/list`
+  - Uses `apiClient.configSet({ key, value })` to update via `/api/v1/config/set`
 
 ### Configuration Flow
 

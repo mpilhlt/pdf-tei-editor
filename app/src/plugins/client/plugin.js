@@ -1,5 +1,10 @@
 /**
- * Plugin providing a link to server-side methods
+ * Client of the FastAPI backend: the only place in the frontend where REST routes are written out.
+ *
+ * `getDependency('client')` returns {@link api}: `apiClient` has one typed method per `/api/v1`
+ * route (`app/src/modules/api-client-v1.js`); the helpers here cover what `callApi` cannot,
+ * because it parses every response as JSON: file URLs and content, export downloads, the event
+ * stream URL and file uploads. See docs/code-assistant/api-client.md.
  */
 
 /**
@@ -10,8 +15,7 @@
 /**
  * @import { ApplicationState } from '../../state.js'
  * @import { PluginContext } from '../../modules/plugin-context.js'
- * @import { AuthenticationData } from '../../modules/user-data.js'
- * @import { LockedDetail, OcrRequest, Job } from '../../modules/api-client-v1.js'
+ * @import { LockedDetail } from '../../modules/api-client-v1.js'
  */
 
 import Plugin from '../../modules/plugin-base.js';
@@ -104,10 +108,8 @@ const upload_route = api_base_url + '/files/upload'
 const apiClient = new ApiClientV1(callApi);
 
 /**
- * A client for the FastAPI backend, providing 1:1 methods
- * for each of the API routes via its `getApi()` method, wich returns
- * methods generated from the OpenAPI data exposed by the FastAPI server.
- * TODO: remove handwritten methods and update consuming plugin's code to use generated methods 
+ * Keeps the session id of API requests in step with the application state; `getApi()` returns
+ * the {@link api} object.
  */
 class ClientPlugin extends Plugin {
   /** @param {PluginContext} context */
@@ -327,326 +329,11 @@ async function callApi(endpoint, method = 'GET', body = null, retryAttempts = 3,
 
 
 /**
- * Logs in a user
- * @param {string} username
- * @param {string} password - Plain text password (protected in transit by HTTPS)
- * @returns {Promise<AuthenticationData>}
- */
-async function login(username, password) {
-  return await apiClient.authLogin({ username, password });
-}
-
-/**
- * Logs out the current user
- * @returns {Promise<any>}
- */
-async function logout() {
-  return await apiClient.authLogout();
-}
-
-
-/**
- * Checks the authentication status of the current user
- * @returns {Promise<AuthenticationData>}
- */
-async function status() {
-  return await apiClient.authStatus();
-}
-
-
-/**
- * Gets a list of pdf/tei files from the server, including their relative paths
- *
- * @import { DocumentItem } from '../../modules/file-data-utils.js'
- * @param {string|null} variant - Optional variant filter to apply
- * @param {boolean} refresh - Whether to force refresh of server cache
- * @returns {Promise<DocumentItem[]>} - A promise that resolves to an array of document items
- */
-async function getFileList(variant = null, refresh = false) {
-  // Build query params object
-  const params = {};
-  if (variant !== null) params.variant = variant;
-  if (refresh) params.refresh = refresh;
-
-  // Use generated client with query params (callApi handles GET query string conversion)
-  return await apiClient.filesList(params);
-}
-
-/**
  * @typedef {object} ValidationError
  * @property {number} line
  * @property {number} column
  * @property {string} message
  */
-
-/**
- * Lints a TEI XML string against the FastAPI validation endpoint.
- *
- * @param {string} xmlString - The TEI XML string to validate.
- * @returns {Promise<ValidationError[]>} - A promise that resolves to an array of XML validation error messages,
- */
-async function validateXml(xmlString) {
-  const response = await apiClient.validate({ xml_string: xmlString });
-  return response.errors || [];
-}
-
-/**
- * Gets autocomplete data for the XML schema associated with the given XML string.
- *
- * @param {string} xmlString - The XML string containing schema information.
- * @param {boolean} [invalidateCache] - Whether to use cached data (false, default) or reload any required data (true)
- * @returns {Promise<Record<string, any>>} - A promise that resolves to the autocomplete data object,
- *   which may be in a deduplicated format requiring resolution with resolveDeduplicated().
- */
-async function getAutocompleteData(xmlString, invalidateCache ) {
-  const response = await apiClient.validateAutocompleteData({ xml_string: xmlString, invalidate_cache: invalidateCache });
-  return response.data;
-}
-
-/**
- * Saves the XML string to a file on the server, optionally as a new version
- * @param {string} xmlString
- * @param {string} fileId
- * @param {Boolean?} saveAsNewVersion Optional flag to save the file content as a new version
- * @returns {Promise<Object>}
- */
-async function saveXml(xmlString, fileId, saveAsNewVersion) {
-  return await apiClient.filesSave({
-    xml_string: xmlString,
-    file_id: fileId,
-    new_version: saveAsNewVersion
-  });
-}
-
-/**
- * Gets a list of available extraction engines
- * @returns {Promise<any[]>} Array of extractor information objects
- */
-async function getExtractorList() {
-  return await apiClient.extractList();
-}
-
-/**
- * Extract content from a source document using specified extractor
- * @param {string} file_id The file ID/hash of the source document to extract from
- * @param {any} options The options for the extraction, including extractor type and specific options
- * @returns {Promise<Object>}
- */
-async function extract(file_id, options) {
-  const extractor = options.extractor;
-  if (!extractor) {
-    throw new Error("No extractor given");
-  }
-  const extractionOptions = { ...options };
-  delete extractionOptions.extractor; // Remove extractor from options
-
-  return await apiClient.extract({
-    file_id: file_id,
-    extractor: extractor,
-    options: extractionOptions
-  });
-}
-
-/**
- * Submit an extraction job (type `extract`), with text recognition of the PDF as its first step if
- * `ocr` is given. Wait for the job with the `jobs` plugin; its result is an `ExtractJobResult`.
- * @param {string} file_id The stable_id of the source document to extract from
- * @param {any} options The options for the extraction, including the extractor
- * @param {OcrRequest|null} [ocr] Text recognition to apply to the PDF before the extraction
- * @returns {Promise<Job>}
- */
-async function extractJob(file_id, options, ocr = null) {
-  const extractor = options.extractor;
-  if (!extractor) {
-    throw new Error("No extractor given");
-  }
-  const extractionOptions = { ...options };
-  delete extractionOptions.extractor;
-  return await apiClient.extractJob({
-    file_id: file_id,
-    extractor: extractor,
-    options: extractionOptions,
-    ...(ocr ? { ocr } : {})
-  });
-}
-
-
-/**
- * Deletes all extraction document versions with the given file IDs
- * @param {string[]} fileIds
- * @returns {Promise<Object>} The result object
- */
-async function deleteFiles(fileIds) {
-  if (!Array.isArray(fileIds)) {
-    throw new Error("File IDs must be an array");
-  }
-  return await apiClient.filesDelete({ files: fileIds });
-}
-
-/**
- * Creates a new version of a file from an uploaded file.
- * @param {string} tempFilename
- * @param {string} fileId
- * @returns {Promise<Object>}
- */
-async function createVersionFromUpload(tempFilename, fileId) {
-  return await apiClient.filesCreateVersionFromUpload({
-    temp_filename: tempFilename,
-    file_id: fileId
-  });
-}
-
-/**
- * Retrieves the server application state
- * @returns {Promise<ApplicationState>}
- */
-async function state() {
-  return await apiClient.configState();
-}
-
-
-/**
- * Moves the given PDF (and all its associated TEI files) to a new collection
- * @param {string} pdf - PDF file stable_id
- * @param {string} destinationCollection - Destination collection ID
- * @returns {Promise<{new_pdf_id: string}>}
- */
-async function moveFiles(pdf, destinationCollection) {
-  return await apiClient.filesMove({
-    pdf_id: pdf,
-    destination_collection: destinationCollection
-  });
-}
-
-/**
- * Copies the given PDF (and all its associated TEI files) to an additional collection
- * @param {string} pdf - PDF file stable_id
- * @param {string} destinationCollection - Destination collection ID
- * @returns {Promise<{new_pdf_id: string}>}
- */
-async function copyFiles(pdf, destinationCollection) {
-  return await apiClient.filesCopy({
-    pdf_id: pdf,
-    destination_collection: destinationCollection
-  });
-}
-
-/**
- * Gets the list of collections accessible to the current user
- * @returns {Promise<Array<{id: string, name: string, description: string}>>}
- */
-async function getCollections() {
-  return await apiClient.listCollections();
-}
-
-/**
- * Returns all projects accessible to the current user.
- * @returns {Promise<import('../../state.js').ProjectInfo[]>}
- */
-async function listProjects() {
-  return await apiClient.listProjects();
-}
-
-/**
- * Creates a new collection
- * @param {string} id - Collection ID (only letters, numbers, hyphens, underscores)
- * @param {string} [name] - Display name (defaults to id if not provided)
- * @param {string} [description] - Collection description
- * @returns {Promise<{success: boolean, message: string, collection: {id: string, name: string, description: string}}>}
- */
-async function createCollection(id, name, description = "") {
-  return await apiClient.createCollections({
-    id,
-    name: name || id,
-    description
-  });
-}
-
-/**
- * Returns all server-side configuration values for this application,
- * optionally filtered by project-specific overrides.
- * @param {string|null} [project] - Project ID to apply overrides for
- * @returns {Promise<Object>}
- */
-async function getConfigData(project) {
-  return await apiClient.configList(project ? { project } : {});
-}
-
-/**
- * Sets a configuration value on the server.
- * @param {string} key
- * @param {any} value
- */
-async function setConfigValue(key, value) {
-  if (typeof key !== "string" || key.length === 0) {
-    throw new Error("Key must be a non-empty string");
-  }
-
-  // The server is expected to return { result: "OK" } on success
-  return await apiClient.configSet({ key, value });
-}
-
-/**
- * Sends a heartbeat to the server to keep the file lock alive.
- * @param {string} fileId The file ID to send the heartbeat for
- * @returns {Promise<{status:string, cache_status:{dirty:boolean, last_modified:number|null, last_checked:number|null}}>} The response from the server
- * @throws {Error} If the file ID is not provided or if the heartbeat fails
- */
-async function sendHeartbeat(fileId) {
-  if (!fileId) {
-    throw new Error("File ID is required for heartbeat");
-  }
-  return await apiClient.filesHeartbeat({ file_id: fileId });
-}
-
-/**
- * Checks if a file is locked by another user.
- * @param {string} fileId The file ID to check the lock for
- * @returns {Promise<{is_locked: boolean}>} The response from the server indicating if the file is locked
- * @throws {Error} If the file ID is not provided or if the lock check fails
- */
-async function checkLock(fileId) {
-  if (!fileId) {
-    throw new Error("File ID is required to check lock");
-  }
-  return await apiClient.filesCheckLock({ file_id: fileId });
-}
-
-/**
- * Acquires a lock on a file
- * @param {string} fileId
- * @param {{takeOver?: boolean}} [options] - `takeOver`: take the lock over if another session of
- *   the same user holds it
- * @returns {Promise<Object>}
- */
-async function acquireLock(fileId, { takeOver = false } = {}) {
-  if (!fileId) {
-    throw new Error("File ID is required to acquire lock");
-  }
-  return await apiClient.filesAcquireLock(takeOver ? { file_id: fileId, take_over: true } : { file_id: fileId });
-}
-
-/**
- * Releases a lock on a file
- * @param {string} fileId
- * @returns {Promise<Object>}
- */
-async function releaseLock(fileId) {
-  if (!fileId) {
-    throw new Error("File ID is required to release lock");
-  }
-  return await apiClient.filesReleaseLock({ file_id: fileId });
-}
-
-
-/**
- * Retrieves an object mapping all currently locked files to the session ID that locked them.
- * @returns {Promise<{[key:string]:Number}>} An object mapping locked file paths to session IDs
- */
-async function getAllLockedFileIds() {
-  return await apiClient.filesLocks();
-}
-
 
 /**
  * Uploads a file selected by the user to a specified URL using `fetch()`.
@@ -770,7 +457,7 @@ export async function uploadFile(uploadUrl = upload_route, options = {}) {
  */
 
 /**
- * Get list of available backend plugins
+ * A backend plugin, as listed by `apiClient.plugins()`
  * @typedef {Object} BackendPlugin
  * @property {string} id - Plugin identifier
  * @property {string} name - Plugin display name
@@ -778,30 +465,7 @@ export async function uploadFile(uploadUrl = upload_route, options = {}) {
  * @property {string} category - Plugin category
  * @property {string} version - Plugin version
  * @property {BackendPluginEndpoint[]} [endpoints] - Optional menu endpoint definitions
- *
- * @param {string|null} [category] - Optional category filter
- * @returns {Promise<BackendPlugin[]>} - List of available plugins
  */
-async function getBackendPlugins(category = null) {
-  const params = category ? { category } : {};
-  const response = await apiClient.plugins(params);
-  return response.plugins;
-}
-
-/**
- * Execute a backend plugin endpoint
- * @param {string} pluginId - Plugin identifier
- * @param {string} endpoint - Endpoint name to execute
- * @param {object} params - Parameters to pass to endpoint
- * @returns {Promise<any>} - Plugin execution result
- */
-async function executeBackendPlugin(pluginId, endpoint, params) {
-  const response = await apiClient.pluginsExecute(pluginId, { endpoint, params });
-  if (response.success) {
-    return response.result;
-  }
-  throw new ApiError(`Plugin execution failed: ${response.error || 'Unknown error'}`);
-}
 
 /**
  * Returns the URL at which the backend serves the content of a file. Use it only for consumers that
@@ -877,34 +541,7 @@ const api = {
   ServerError,
   get apiClient() { return apiClient; },
   callApi,
-  getFileList,
-  validateXml,
-  getAutocompleteData,
-  saveXml,
-  extract,
-  extractJob,
-  getExtractorList,
-  deleteFiles,
-  createVersionFromUpload,
   uploadFile,
-  getConfigData,
-  setConfigValue,
-  moveFiles,
-  copyFiles,
-  getCollections,
-  listProjects,
-  createCollection,
-  state,
-  sendHeartbeat,
-  checkLock,
-  acquireLock,
-  releaseLock,
-  getAllLockedFileIds,
-  login,
-  logout,
-  status,
-  getBackendPlugins,
-  executeBackendPlugin,
   getFileUrl,
   getFileContent,
   getEventStreamUrl,

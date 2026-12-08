@@ -363,7 +363,7 @@ class FileSelectionPlugin extends Plugin {
    * @returns {Promise<ExtractorInfo[]>}
    */
   async #getExtractors() {
-    this.#extractorList ??= this.#client.getExtractorList()
+    this.#extractorList ??= this.#client.apiClient.extractList()
     try {
       return await this.#extractorList
     } catch (error) {

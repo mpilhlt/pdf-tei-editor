@@ -77,7 +77,7 @@ test.describe('File Drawer Export and Import', () => {
         const content = tei ? await client.getFileContent(tei.id) : null;
 
         const collectionId = `e2e_delete_${Date.now()}`;
-        await client.createCollection(collectionId);
+        await client.apiClient.createCollections({ id: collectionId, name: collectionId, description: '' });
         const deleted = await client.apiClient.collectionsDelete(collectionId);
 
         let missingStatus = null;

@@ -186,7 +186,7 @@ When you add new FastAPI endpoints:
 1. **Define router endpoint** in `fastapi_app/routers/*.py`
 2. **Add Pydantic models** for request/response validation
 3. **Add the matching method** to `api-client-v1.js` by hand, in the same change: JSDoc typedefs for any new request/response models, path/query/body handling matching an existing method's pattern (see [Common Patterns](#common-patterns)), and skip it entirely for upload/SSE endpoints (see [Excluded Endpoints](#excluded-endpoints-manual-implementation-required))
-4. **Add a wrapper in the `client` plugin** (`app/src/plugins/client/plugin.js`) only if callers need one
+4. **Call it as `apiClient.<method>()`**: the `client` plugin has no wrappers of JSON routes. It only has helpers for what `callApi` cannot do (URLs, raw or binary responses, uploads), see [URLs, Raw Content and Downloads](#urls-raw-content-and-downloads)
 
 ## Common Patterns
 
@@ -304,13 +304,13 @@ await fetch(`${baseUrl}/api/v1/files/list`, {
 - **Update the client in the same change as the router**: add/edit the matching method by hand when you touch `fastapi_app/routers/*.py`
 - **Use typed parameters**: Let IDE autocomplete guide you
 - **Handle errors at transport layer**: Let `callApi` manage retries
-- **Add JSDoc to wrappers**: Type annotations in wrapper functions
 - **Support standard env vars in CLI scripts**: Use API_TOKEN and API_BASE_URL (via `bin/lib/api-auth.js`); never add username/password login
 
 ### Don't
 
 - **Don't bypass the client**: Use `apiClient.<method>()` instead of raw `callApi` for any fixed `/api/v1/...` route — raw `callApi` is only for uploads, SSE, and server-supplied dynamic URLs (see [Excluded Endpoints](#excluded-endpoints-manual-implementation-required))
 - **Don't hand-write uploads/SSE as client methods**: keep those manual implementations
+- **Don't add wrappers of JSON routes to the `client` plugin**: callers shape the request and pick fields of the response themselves (e.g. `(await apiClient.validate({ xml_string })).errors`)
 
 ## Troubleshooting
 

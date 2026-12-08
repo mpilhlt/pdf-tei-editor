@@ -326,7 +326,7 @@ class XpathNavigationPlugin extends Plugin {
         try {
           const [{ variants }, extractors] = await Promise.all([
             this.#client.apiClient.navigationXpathList(),
-            this.#client.getExtractorList()
+            this.#client.apiClient.extractList()
           ])
           this.#entriesByVariant = variants
           this.#knownVariants = new Set(extractors.flatMap(extractor => extractor.variants ?? []))

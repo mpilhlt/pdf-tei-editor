@@ -76,7 +76,7 @@ const logger = app.getCoreDependency('logger')
 logger.setLogLevel(logLevel.DEBUG)
 
 // Compose initial application state from various sources
-let serverState = await client.state()
+let serverState = await client.apiClient.configState()
 
 // Pre-seed config from the public (pre-auth) config returned by /config/state.
 // This allows config.get() to work before authentication for all non-sensitive keys.

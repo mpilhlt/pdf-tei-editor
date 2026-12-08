@@ -447,7 +447,7 @@ class FiledataPlugin extends Plugin {
   async #loadFileData(refresh) {
     this.#logger.debug("Reloading file data" + (refresh ? " with cache refresh" : ""));
     // Get file list response - API returns {files: [...]} structure
-    const response = await this.#client.getFileList(null, refresh);
+    const response = await this.#client.apiClient.filesList({ refresh });
   
     /** @type {DocumentItem[]} */
     let data = response?.files || [];
@@ -468,7 +468,7 @@ class FiledataPlugin extends Plugin {
     // Load collections from server
     let collections = [];
     try {
-      collections = await this.#client.getCollections();
+      collections = await this.#client.apiClient.listCollections();
       this.#logger.debug(`Loaded ${collections.length} collections from server`);
 
       // Validate that all document collections exist in the collections list
@@ -491,7 +491,7 @@ class FiledataPlugin extends Plugin {
     // Load projects from server
     let projects = [];
     try {
-      projects = await this.#client.listProjects();
+      projects = await this.#client.apiClient.listProjects();
       this.#logger.debug(`Loaded ${projects.length} projects from server`);
     } catch (error) {
       this.#logger.error(`Failed to load projects: ${error}`);
@@ -555,7 +555,7 @@ class FiledataPlugin extends Plugin {
         const response = await this.#client.apiClient.filesSaveStandOff(fileHash, { xml_string: xmlContent });
         return { file_id: response.stable_id, status: response.status };
       }
-      const result = await this.#client.saveXml(xmlContent, fileHash, saveAsNewVersion);
+      const result = await this.#client.apiClient.filesSave({ xml_string: xmlContent, file_id: fileHash, new_version: saveAsNewVersion });
       return /** @type {{file_id: string, status: string}} */ (result);
     } finally {
       // clear status message after 1 second
