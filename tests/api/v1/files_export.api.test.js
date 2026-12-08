@@ -61,25 +61,45 @@ describe('File Export API', () => {
     console.log(`Exported ${zipEntries.length} files`);
   });
 
-  test.skip('GET /api/v1/export - should filter by collection', async () => {
-    // TEMPORARILY DISABLED: Test isolation issue - passes when run alone, fails in full suite
-    // See dev/todo/re-enable-export-test.md for details
-    const response = await fetch(`${API_BASE}/export?sessionId=${sessionId}&collections=default&download=true`, {
-      method: 'GET'
-    });
+  test('GET /api/v1/export - should filter by collection', async () => {
+    // A collection of its own, so that other tests that move or delete fixture files cannot empty it
+    const headers = { 'X-Session-ID': sessionId, 'Content-Type': 'application/json' };
+    const collectionId = `export_filter_${Date.now()}`;
 
-    assert.strictEqual(response.status, 200, 'Should return 200 OK');
-
-    const buffer = await response.arrayBuffer();
-    const zip = new AdmZip(Buffer.from(buffer));
-    const zipEntries = zip.getEntries();
-    assert.ok(zipEntries.length > 0, 'Zip should contain files');
-
-    // All files should be under default directory when group_by=collection (default)
-    const collectionFiles = zipEntries.filter(entry =>
-      entry.entryName.startsWith('default/')
+    const listResponse = await fetch(`${API_BASE}/files/list`, { headers });
+    assert.strictEqual(listResponse.status, 200, 'Should list files');
+    const { files } = await listResponse.json();
+    // Only PDFs with a gold TEI file are exported
+    const doc = files.find(group =>
+      group.source?.file_type === 'pdf' && group.artifacts?.some(artifact => artifact.is_gold_standard)
     );
-    assert.ok(collectionFiles.length > 0, 'Should have files in default directory');
+    assert.ok(doc, 'Should find a document with a PDF and a gold TEI file');
+
+    const createResponse = await fetch(`${API_BASE}/collections`, {
+      method: 'POST', headers, body: JSON.stringify({ id: collectionId, name: collectionId })
+    });
+    assert.strictEqual(createResponse.status, 201, 'Should create the collection');
+
+    try {
+      const copyResponse = await fetch(`${API_BASE}/files/copy`, {
+        method: 'POST', headers, body: JSON.stringify({ pdf_id: doc.source.id, destination_collection: collectionId })
+      });
+      assert.strictEqual(copyResponse.status, 200, 'Should copy the document into the collection');
+
+      const response = await fetch(`${API_BASE}/export?collections=${collectionId}&download=true`, { headers });
+      assert.strictEqual(response.status, 200, 'Should return 200 OK');
+
+      const zip = new AdmZip(Buffer.from(await response.arrayBuffer()));
+      const entryNames = zip.getEntries().filter(entry => !entry.isDirectory).map(entry => entry.entryName);
+      assert.ok(entryNames.length > 0, 'Zip should contain files');
+      // group_by=collection (the default): only the files of the requested collection, under its directory
+      const outside = entryNames.filter(name => !name.startsWith(`${collectionId}/`));
+      assert.deepStrictEqual(outside, [], 'Should only contain files of the requested collection');
+      assert.ok(entryNames.some(name => name.endsWith('.pdf')), 'Should contain the PDF');
+    } finally {
+      // The document stays in its other collections
+      await fetch(`${API_BASE}/collections/${collectionId}`, { method: 'DELETE', headers });
+    }
   });
 
   test('GET /api/v1/export - should support group_by parameter', async () => {

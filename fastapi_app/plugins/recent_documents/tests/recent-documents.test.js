@@ -59,7 +59,7 @@ describe('RecentDocumentsExtension', () => {
     assert.strictEqual(groups[0].items[0].title, 'Doc');
     assert.strictEqual(groups[0].items[0].link, 'v1', 'falls back to the variant without a TEI label');
     groups[0].items[0].onClick();
-    assert.deepStrictEqual(opened, [['s1', 'p1pdf', 'c1']]);
+    assert.deepStrictEqual(opened, [['s1', 'p1pdf']], 'opens without a collection, so that the current one is kept if it contains the document');
   });
 
   it('asks for more rows for longer lists, up to four', () => {
