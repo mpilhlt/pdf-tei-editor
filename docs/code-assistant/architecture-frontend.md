@@ -62,7 +62,7 @@ The application uses a typed UI hierarchy system:
 
 - UI parts are defined in the plugin that uses/creates them, and are local to it: the plugin types them from the `*.types.js` of its templates and keeps references to them (e.g. the return value of `createSingleFromTemplate()` in a private field)
 - The global `ui` tree in `app/src/ui.js` types only the core containers (`toolbar`, the `pdfViewer` and `xmlEditor` panels with their bars, `spinner`). A container's typedef lists only its own widgets, not those that other plugins add
-- Navigating into another plugin's parts through the global `ui` tree is deprecated. A plugin that has to give access to part of its UI exposes a method or an extension point. The boundary check reports such accesses (rule 6 in [Plugin Isolation](../development/plugin-isolation.md))
+- A plugin does not navigate into another plugin's parts through the global `ui` tree unless it declares a dependency on that plugin. A plugin that has to give access to part of its UI exposes a method or an extension point. The boundary check fails on such accesses (rule 6 in [Plugin Isolation](../development/plugin-isolation.md))
 - Each part documents the named element hierarchy from its HTML templates
 - UI parts use the `UIPart<T, N>` generic type that combines DOM element type `T` with navigation properties type `N`
 

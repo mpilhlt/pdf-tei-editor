@@ -6,6 +6,8 @@
  * @testCovers app/src/modules/application.js
  */
 
+/** @import { StartupPhase } from '../../../app/src/modules/application.js' */
+
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { Application } from '../../../app/src/modules/application.js';
@@ -18,9 +20,6 @@ import Plugin from '../../../app/src/modules/plugin-base.js';
 global.window = {
   addEventListener: () => {}
 };
-// Application.start() marks the app as ready on <body> (setAppReady)
-// @ts-ignore
-global.document = { body: { dataset: {} } };
 
 describe('Application', () => {
   let application;
@@ -271,7 +270,7 @@ describe('Application', () => {
       };
       
       application.registerPlugins([pluginA, pluginB]);
-      await application.start();
+      await application.start([{ endpoint: 'start' }]);
       
       assert.deepStrictEqual(startOrder, ['b', 'a']);
     });
@@ -292,27 +291,33 @@ describe('Application', () => {
         ...extra
       });
 
-      beforeEach(() => {
-        // @ts-ignore
-        delete global.document.body.dataset.appReady;
-      });
+      /**
+       * Phases like those of app.js, recording the before/after hooks in `calls`
+       * @param {string[]} calls
+       * @returns {StartupPhase[]}
+       */
+      const phases = calls => [
+        { endpoint: 'start' },
+        { endpoint: 'authentication.loginGate', gate: true, after: user => calls.push(`after-gate:${user?.username}`) },
+        { endpoint: 'authenticated' },
+        { endpoint: 'documentsLoaded', args: state => [{ restored: Boolean(state?.pdf || state?.xml) }] },
+        { endpoint: 'ready', before: () => calls.push('before-ready') },
+      ];
 
-      it('runs the phases in order, with the login gate between start and authenticated', async () => {
+      it('runs the phases in order, with the gate between start and authenticated', async () => {
         const calls = [];
         const gate = recorder('auth', calls, {
           authentication: { loginGate: async () => { calls.push('gate'); return { username: 'u' }; } }
         });
         application.registerPlugins([recorder('b', calls, { deps: ['auth'] }), gate]);
         application.initializeState({ ...mockState, xml: 'doc1' }, { enableStatePreservation: false });
-        await application.start();
+        await application.start(phases(calls));
         assert.deepStrictEqual(calls, [
-          'auth:start', 'b:start', 'gate',
+          'auth:start', 'b:start', 'gate', 'after-gate:u',
           'auth:authenticated', 'b:authenticated',
           'auth:documentsLoaded:true', 'b:documentsLoaded:true',
-          'auth:ready', 'b:ready'
+          'before-ready', 'auth:ready', 'b:ready'
         ]);
-        // @ts-ignore
-        assert.strictEqual(global.document.body.dataset.appReady, 'true');
       });
 
       it('logs and skips a failing handler; the phase and the later phases go on', async () => {
@@ -322,7 +327,7 @@ describe('Application', () => {
         const originalError = console.error;
         console.error = () => {};
         try {
-          await application.start();
+          await application.start(phases(calls));
         } finally {
           console.error = originalError;
         }
@@ -340,13 +345,11 @@ describe('Application', () => {
         const originalError = console.error;
         console.error = () => {};
         try {
-          await assert.rejects(application.start(), /no login/);
+          await assert.rejects(application.start(phases(calls)), /no login/);
         } finally {
           console.error = originalError;
         }
         assert.deepStrictEqual(calls, ['auth:start']);
-        // @ts-ignore
-        assert.strictEqual(global.document.body.dataset.appReady, undefined);
       });
     });
 

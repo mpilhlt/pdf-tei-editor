@@ -30,7 +30,7 @@ A plugin whose `deps` or `lazyDeps` names a missing plugin is not loaded. In the
 4. **Tests** import no plugin statically. A test that needs another plugin's code imports it dynamically and declares it with `@requiresPlugins`. A plugin's own tests (`app/src/plugins/<name>/tests/`) may import it.
 5. **Dependencies are declared.** Every `getDependency('x')` of a plugin or extension has a matching entry in `deps`, `lazyDeps` or `optionalDeps`. Every use of an `optionalDeps` entry is guarded by `hasDependency('x')` in the same function (or, for a getter that only returns the dependency, somewhere in the file).
 6. **UI parts are plugin-local.** A plugin accesses only its own UI parts and the core containers of the global `ui` tree. Reaching into another plugin's parts, through `ui.<name>` or a DOM query for its named elements, needs a declared dependency on it.
-7. **Core dependencies are declared.** `app.js` and `Application` name plugins only through `Application.coreDeps` (`logger`, `client`, `config`, `services`). These plugins are not removable. The block between `// @test-start` and `// @test-end` in `app.js`, which exposes plugins to E2E tests, is exempt.
+7. **Core dependencies are declared.** `app.js` names plugins only through its `coreDeps` list (`logger`, `client`, `config`, `services`), which it passes to the `Application`; `Application` names no plugin. These plugins are not removable. The block between `// @test-start` and `// @test-end` in `app.js`, which exposes plugins to E2E tests, is exempt.
 
 ## Plugin-local UI parts
 
@@ -48,7 +48,7 @@ node scripts/build/check-plugin-boundaries.js --quiet  # violations only, as in 
 node scripts/build/check-plugin-boundaries.js --plugin-tests ../pte-plugins/plugins
 ```
 
-The check (`scripts/build/check-plugin-boundaries.js`) accepts both plugin layouts, `app/src/plugins/<name>.js` and `app/src/plugins/<name>/plugin.js`; every file in a plugin folder belongs to that plugin. It runs as the `boundaries` step of `npm run generate` and `npm run build`, after the `plugins` step, and therefore also in the Docker image build and in CI. It fails on violations of rules 1 to 5 and 7. Rule 6 is reported only: the check measures what is left. The full report also lists:
+The check (`scripts/build/check-plugin-boundaries.js`) accepts both plugin layouts, `app/src/plugins/<name>.js` and `app/src/plugins/<name>/plugin.js`; every file in a plugin folder belongs to that plugin. It runs as the `boundaries` step of `npm run generate` and `npm run build`, after the `plugins` step, and therefore also in the Docker image build and in CI. It fails on violations of any rule. The full report also lists:
 
 - the removable plugins,
 - the dependents of every other plugin,

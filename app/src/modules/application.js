@@ -1,5 +1,8 @@
 /**
  * Application class - clean wrapper around plugin endpoint invocation and bootstrapping
+ *
+ * Generic: it knows no plugin names and no application-specific startup phases. The bootstrapping
+ * code (`app.js`) passes the core plugins (`coreDeps`) and the startup phases ({@link StartupPhase}).
  * @import { ApplicationState } from '../state.js'
  * @import PluginManager from './plugin-manager.js'
  * @import StateManager from './state-manager.js'
@@ -9,17 +12,37 @@
 import { PluginContext } from './plugin-context.js';
 import { describeMissing } from './plugin-manager.js';
 import ep from '../extension-points.js';
-import { testLog, setAppReady } from './test-log.js';
+
+/**
+ * A phase of the startup lifecycle: an extension point invoked on all plugins, sequentially in
+ * dependency order.
+ * @typedef {object} StartupPhase
+ * @property {string} endpoint - Extension point of the phase
+ * @property {boolean} [gate=false] - Use the first handler's result, and abort the startup if a
+ *   handler throws (e.g. a login). Otherwise a handler that throws is logged and skipped.
+ * @property {(state: ApplicationState|null) => any[]} [args] - Arguments for the handlers, from the current state
+ * @property {(state: ApplicationState|null) => void} [before] - Called before the phase
+ * @property {(result: any, state: ApplicationState|null) => void} [after] - Called after the phase,
+ *   with the first handler's result for a gate, otherwise with the results of all handlers
+ */
+
+/**
+ * @typedef {object} ApplicationOptions
+ * @property {string[]} [coreDeps=[]] - The plugins that the bootstrapping code uses by name; they
+ *   cannot be removed, every other plugin is reached through dependency declarations
+ */
 
 /**
  * Application class that provides a clean API for plugin management and bootstrapping
  */
 export class Application {
   /**
-   * @param {PluginManager} pluginManager 
-   * @param {StateManager} stateManager 
+   * @param {PluginManager} pluginManager
+   * @param {StateManager} stateManager
+   * @param {ApplicationOptions} [options]
    */
-  constructor(pluginManager, stateManager) {
+  constructor(pluginManager, stateManager, { coreDeps = [] } = {}) {
+    this.#coreDeps = Object.freeze([...coreDeps]);
     this.#currentState = null;
     this.#pluginManager = pluginManager;
     this.#stateManager = stateManager;
@@ -31,12 +54,16 @@ export class Application {
     });
   }
 
+  /** @type {readonly string[]} */
+  #coreDeps;
+
   /**
-   * The plugins that the bootstrapping code (`app.js`) and the Application use by name. They
-   * cannot be removed; every other plugin is reached through dependency declarations.
-   * @type {readonly string[]}
+   * The core plugins, as passed to the constructor.
+   * @returns {readonly string[]}
    */
-  static coreDeps = Object.freeze(['logger', 'client', 'config', 'services']);
+  get coreDeps() {
+    return this.#coreDeps;
+  }
 
   /** 
    * simple flag for controlling debug messages
@@ -163,47 +190,30 @@ export class Application {
   }
 
   /**
-   * Run the startup lifecycle after installation (see `extension-points.js`):
-   *
-   * 1. `start`: own UI setup, no server data that needs a login
-   * 2. the login gate (`authentication.loginGate`); its failure aborts the startup
-   * 3. `authenticated`: `state.user` is set; loading data, restoring the documents
-   * 4. `documentsLoaded`, with `{ restored }`: the restored documents are loaded
-   * 5. `ready`: the startup is complete; then `setAppReady()`
-   *
-   * Each phase invokes the plugins sequentially in dependency order. A handler that throws is
-   * logged and skipped.
+   * Run the startup lifecycle after installation: the phases one after the other, each invoked
+   * on all plugins sequentially in dependency order. A handler that throws is logged and
+   * skipped, except in a gate phase, whose failure aborts the startup.
+   * @param {StartupPhase[]} phases - The phases, in order (see `app.js` and `extension-points.js`)
    * @returns {Promise<void>}
-   * @throws {Error} If the login gate fails
+   * @throws {Error} If a handler of a gate phase throws
    */
-  async start() {
-    const logger = this.#pluginManager.getDependency('logger');
-    testLog('APP_START_INITIATED', { timestamp: new Date().toISOString() });
-    await this.#runPhase(ep.start);
-
-    /** @type {{username: string, fullname?: string}|undefined} */
-    let user;
-    try {
-      user = await this.#pluginManager.invoke(ep.authentication.loginGate, [], { mode: 'sequential', result: 'first', throws: true });
-    } catch (error) {
-      console.error('Startup aborted, the login failed:', error);
-      throw error;
+  async start(phases) {
+    for (const { endpoint, gate = false, args, before, after } of phases) {
+      before?.(this.#currentState);
+      const handlerArgs = args ? args(this.#currentState) : [];
+      let result;
+      if (gate) {
+        try {
+          result = await this.#pluginManager.invoke(endpoint, handlerArgs, { mode: 'sequential', result: 'first', throws: true });
+        } catch (error) {
+          console.error(`Startup aborted, the '${endpoint}' phase failed:`, error);
+          throw error;
+        }
+      } else {
+        result = await this.#runPhase(endpoint, ...handlerArgs);
+      }
+      after?.(result, this.#currentState);
     }
-    if (user) {
-      logger?.info(`${user.fullname || user.username} has logged in.`);
-      testLog('USER_AUTHENTICATED', { username: user.username, fullname: user.fullname });
-    }
-
-    await this.#runPhase(ep.authenticated);
-    const state = this.#currentState;
-    await this.#runPhase(ep.documentsLoaded, { restored: Boolean(state?.pdf || state?.xml) });
-
-    logger?.info('Application ready.');
-    testLog('APP_START_COMPLETED', { pdf: this.#currentState?.pdf, xml: this.#currentState?.xml, diff: this.#currentState?.diff });
-    await this.#runPhase(ep.ready);
-
-    // E2E tests wait for this after a login (tests/e2e/tests/helpers/login-helper.js)
-    setAppReady(true);
   }
 
   /**
@@ -507,14 +517,14 @@ export class Application {
   }
 
   /**
-   * Get one of the core plugins listed in {@link Application.coreDeps}.
+   * Get one of the core plugins listed in {@link Application#coreDeps}.
    * @param {string} name - Plugin name
    * @returns {any} The plugin's public API
    * @throws {Error} If the name is not a core dependency or the plugin is not registered
    */
   getCoreDependency(name) {
-    if (!Application.coreDeps.includes(name)) {
-      throw new Error(`'${name}' is not listed in Application.coreDeps`);
+    if (!this.#coreDeps.includes(name)) {
+      throw new Error(`'${name}' is not listed in the core plugins (coreDeps)`);
     }
     const api = this.#pluginManager.getDependency(name);
     if (api === undefined) {
@@ -535,7 +545,7 @@ export class Application {
    * @throws {Error} If a core plugin is missing
    */
   reportMissingDependencies({ strict = false, onError } = {}) {
-    const missingCore = Application.coreDeps.filter(name => this.#pluginManager.getDependency(name) === undefined);
+    const missingCore = this.#coreDeps.filter(name => this.#pluginManager.getDependency(name) === undefined);
     if (missingCore.length) {
       throw new Error(`Core plugins are not registered: ${missingCore.join(', ')}`);
     }

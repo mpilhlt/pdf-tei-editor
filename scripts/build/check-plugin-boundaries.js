@@ -18,11 +18,8 @@
  *    registered module, or `ui`); a dependency in `optionalDeps` is guarded by `hasDependency('x')`.
  * 6. A plugin accesses only its own UI parts and the core containers: `ui.<name>` and DOM queries
  *    for named elements of another plugin need a declared dependency on it.
- * 7. `app.js` and `Application` name plugins only through `Application.coreDeps`.
- *
- * Rule 6 is reported but does not fail the check yet: the UI parts become plugin-local step by
- * step.
- *
+ * 7. `app.js` and `Application` name plugins only through `coreDeps` (declared in `app.js`).
+ * *
  * Also prints the removable plugins, the dependents of the others, and the modules that are
  * imported by a single plugin only.
  *
@@ -43,8 +40,12 @@ import { parseRequiredPlugins } from '../../tests/lib/test-discovery.js';
 import { parseTemplateRegistrations, resolveTemplatePath } from './bundle-templates.js';
 import { listSourceFiles } from './lib/plugin-files.js';
 
-/** Rules that are reported but do not fail the check yet */
-export const REPORT_ONLY_RULES = new Set([6]);
+/**
+ * Rules that are reported but do not fail the check: none since rule 6 has no violations left.
+ * A new rule can start here while its violations are fixed.
+ * @type {Set<number>}
+ */
+export const REPORT_ONLY_RULES = new Set();
 
 /** Top-level parts of the global `ui` tree that every plugin may use */
 export const CORE_CONTAINERS = new Set(['toolbar', 'pdfViewer', 'xmlEditor', 'spinner']);
@@ -398,7 +399,7 @@ export async function checkBoundaries({ extraDirs = [] } = {}) {
       const code = source.replace(/\/\/ @test-start[\s\S]*?\/\/ @test-end/g, m => m.replace(/[^\n]/g, ' '));
       for (const m of code.matchAll(/\bget(?:Core)?Dependency\(\s*['"]([\w-]+)['"]/g)) {
         if (!pluginDeps.core.includes(m[1]) && isPluginName(m[1])) {
-          violations.push({ rule: 7, file, line: lineAt(source, m.index ?? 0), message: `names plugin '${m[1]}', which is not in Application.coreDeps` });
+          violations.push({ rule: 7, file, line: lineAt(source, m.index ?? 0), message: `names plugin '${m[1]}', which is not in coreDeps (app/src/app.js)` });
         }
       }
     }

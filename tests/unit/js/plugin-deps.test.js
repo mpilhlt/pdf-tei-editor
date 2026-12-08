@@ -51,7 +51,7 @@ describe('extractDeclaration', () => {
 
 describe('collectPluginDeps', () => {
   test('collects plugins and extensions and computes dependents and removable plugins', () => {
-    write('app/src/modules/application.js', "export class Application {\n  static coreDeps = Object.freeze(['logger']);\n}\n");
+    write('app/src/app.js', "const coreDeps = Object.freeze(['logger']);\nnew Application(pm, sm, { coreDeps });\n");
     write('app/src/modules/tei-utils.js', '/** @registerModule */\nexport const x = 1\n');
     write('app/src/plugins/logger/plugin.js', pluginSource("{ name: 'logger' }"));
     write('app/src/plugins/xmleditor/plugin.js', pluginSource("{ name: 'xmleditor', deps: ['logger'], lazyDeps: ['filedata'] }"));

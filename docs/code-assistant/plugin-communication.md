@@ -182,7 +182,7 @@ Every plugin reached through `getDependency()` is declared in one of three lists
 super(context, { name: 'document-actions', deps: ['logger'], lazyDeps: ['xmleditor', 'client'], optionalDeps: ['bookmarks'] })
 ```
 
-A plugin whose `deps` or `lazyDeps` name a plugin that does not exist is not loaded, and neither are the plugins that depend on it. In the `testing` application mode this is reported as a console error and as the `PLUGIN_DEPENDENCY_MISSING` test log event, which fails E2E tests; otherwise it is a warning. The plugins that `app.js` uses by name are listed in `Application.coreDeps` (`logger`, `client`, `config`, `services`) and reached through `app.getCoreDependency(name)`.
+A plugin whose `deps` or `lazyDeps` name a plugin that does not exist is not loaded, and neither are the plugins that depend on it. In the `testing` application mode this is reported as a console error and as the `PLUGIN_DEPENDENCY_MISSING` test log event, which fails E2E tests; otherwise it is a warning. The plugins that `app.js` uses by name are listed in its `coreDeps` (`logger`, `client`, `config`, `services`), passed to the `Application` and reached through `app.getCoreDependency(name)`.
 
 **Check for circular deps**: before adding an entry to `deps` or `optionalDeps`, verify the full chain does not lead back to the current plugin. If it does, declare the dependency in `lazyDeps`, which does not affect the order.
 

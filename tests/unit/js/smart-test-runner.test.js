@@ -35,10 +35,9 @@ function fixtureRoot() {
   /** @type {Record<string, string>} */
   const files = {
     'package.json': '{ "type": "module" }\n',
-    'app/src/modules/application.js': "export class Application {\n  static coreDeps = ['logger'];\n}\n",
     'app/src/modules/api.js': 'export const api = {};\n',
     'app/src/modules/utils.js': 'export const utils = {};\n',
-    'app/src/app.js': "import './plugins/client/plugin.js';\n",
+    'app/src/app.js': "import './plugins/client/plugin.js';\nconst coreDeps = ['logger'];\n",
     'app/src/plugins/logger/plugin.js': plugin('logger'),
     'app/src/plugins/client/plugin.js': plugin('client', ['logger'], "import '../../modules/api.js';\n"),
     'app/src/plugins/editor/plugin.js': plugin('editor'),

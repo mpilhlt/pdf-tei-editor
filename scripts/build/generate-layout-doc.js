@@ -143,7 +143,7 @@ export function renderLayoutDoc({ root = projectRoot, manifest }) {
     '',
     '## Plugins',
     '',
-    `Core plugins are listed in \`Application.coreDeps\` (${deps.core.map(c => `\`${c}\``).join(', ')}). Entry points are \`app/src/plugins/<name>/plugin.js\`. A plugin is removable when no plugin, backend plugin extension or core names it in \`deps\` or \`lazyDeps\`: the app must build and its core tests pass without it (the \`isolation\` CI job deletes all of them). Extensions of backend plugins installed from other repositories are not counted here; in the CI image, plugins they depend on are kept.`,
+    `Core plugins are listed in \`coreDeps\` in \`app/src/app.js\` (${deps.core.map(c => `\`${c}\``).join(', ')}). Entry points are \`app/src/plugins/<name>/plugin.js\`. A plugin is removable when no plugin, backend plugin extension or core names it in \`deps\` or \`lazyDeps\`: the app must build and its core tests pass without it (the \`isolation\` CI job deletes all of them). Extensions of backend plugins installed from other repositories are not counted here; in the CI image, plugins they depend on are kept.`,
     '',
     '| Plugin | Kind | Dependents |',
     '| --- | --- | --- |',

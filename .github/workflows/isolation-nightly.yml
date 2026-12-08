@@ -1,0 +1,93 @@
+name: Isolation (nightly)
+
+# Removes each removable frontend plugin on its own and runs the build (with the boundary check)
+# and the JavaScript unit tests (#1113, docs/development/plugin-isolation.md). The isolation job of
+# pr-tests.yml removes all removable plugins at once; this catches cases where one plugin's presence
+# hides a fault in another. Tests devel. Scheduled workflows only run from the default branch, so
+# changes to this file take effect after the next devel -> main merge.
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+concurrency:
+  group: isolation-nightly
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    # The removable plugins, computed in the CI image with all backend plugins installed, so that
+    # plugins that their extensions depend on are not listed
+    name: List removable plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      plugins: ${{ steps.list.outputs.plugins }}
+    steps:
+      - name: Checkout devel
+        uses: actions/checkout@v7
+        with:
+          ref: devel
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build Docker image for tests
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ci
+          push: false
+          load: true
+          tags: pdf-tei-editor:ci
+          cache-from: |
+            type=gha,scope=buildkit-ci
+
+      - name: List removable plugins
+        id: list
+        run: |
+          plugins="$(docker run --rm --entrypoint node pdf-tei-editor:ci scripts/build/remove-plugins.js --list | jq -R . | jq -sc .)"
+          echo "$plugins"
+          echo "plugins=$plugins" >> "$GITHUB_OUTPUT"
+
+  remove-one:
+    name: Without ${{ matrix.plugin }}
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        plugin: ${{ fromJSON(needs.list.outputs.plugins) }}
+    steps:
+      - name: Checkout devel
+        uses: actions/checkout@v7
+        with:
+          ref: devel
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build Docker image without ${{ matrix.plugin }}
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ci
+          push: false
+          load: true
+          tags: pdf-tei-editor:ci-without
+          build-args: |
+            REMOVE_PLUGINS=${{ matrix.plugin }}
+          cache-from: |
+            type=gha,scope=buildkit-ci
+
+      - name: JavaScript unit tests
+        run: docker run --rm --entrypoint node pdf-tei-editor:ci-without tests/unit-test-runner.js
