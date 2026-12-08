@@ -4,7 +4,9 @@ Rules specific to frontend code in `app/`. The root [CLAUDE.md](../CLAUDE.md) ap
 
 ## Development
 
-- **DO NOT rebuild after frontend changes** - The importmap loads source files directly in development mode
+- **DO NOT rebuild after frontend changes** - The importmap loads source files directly in development mode (`?dev`). Run `npm run generate` only after adding or removing a plugin, a `@registerModule` module, a CSS file or an npm dependency
+- **Plugin folders** - Every plugin is a folder `app/src/plugins/<name>/` with `plugin.js`, its templates (`*.html` with generated `*.types.js`), private modules, CSS and tests (`tests/`, E2E in `tests/e2e/`). The plugin list is generated; there is nothing to register by hand. See [docs/development/plugin-isolation.md](../docs/development/plugin-isolation.md) and the generated [docs/development/frontend-layout.md](../docs/development/frontend-layout.md)
+- **No imports across plugins** - Plugins never import another plugin at runtime, and modules and core files never import plugins. The `boundaries` step of `npm run generate`/`npm run build` fails on violations
 
 ## File Identifiers
 
@@ -23,16 +25,20 @@ Rules specific to frontend code in `app/`. The root [CLAUDE.md](../CLAUDE.md) ap
 
 ## UI Navigation and Structure
 
-- **ALWAYS use UI navigation via the `ui` object** - Never use `querySelector()` or `querySelectorAll()` to access UI elements. Use the `ui` object hierarchy instead (e.g., `ui.toolbar.logoutButton` instead of `ui.toolbar.querySelector('[name="logoutButton"]')`). This ensures alignment with runtime UI structure and documentation
-- **UI element hierarchy** - Named elements inside other named elements create a hierarchy. Access nested elements via `ui.parent.child.grandchild`, not `ui.parent.grandchild`. Example: if a checkbox with `name="myCheckbox"` is inside a div with `name="myContainer"`, access it as `ui.parent.myContainer.myCheckbox`. When asked to refactor the UI (i.e., move a button from one location to another), **always** also update references to the UI hierarchy. For example, if during a refactoring, the UI element referenced by `ui.parent.myContainer.myCheckbox` is moved to `ui.parent.otherContainer`, its reference **must** be renamed to `ui.parent.otherContainer.myCheckbox` throughout the application.
-- **ALWAYS add UI typedefs for plugin UI elements** - When a plugin adds UI elements, MUST add a `@typedef` documenting the structure (see `app/src/plugins/toolbar/plugin.js` for pattern), import it in `app/src/ui.js`, and add the property to the parent typedef (e.g., `toolbarPart`). This enables autocomplete and eliminates need for defensive checks. During refactoring, **always** also update all of the affected typedefs.
-- **UI elements are always available after `updateUi()`** - After calling `updateUi()`, assume all UI elements are properly registered in the ui object. NEVER use defensive optional chaining (`ui.foo?.bar`), existence checks (`if (ui.foo)`), or nullish coalescing (`ui.foo ?? fallback`) when accessing UI elements defined in typedefs - if elements are missing, it indicates a logic error that needs fixing. The app should fail hard, not silently continue.
+- **ALWAYS use named-element navigation** - Never use `querySelector()` or `querySelectorAll()` to access named UI elements. A plugin keeps a reference to the parts it creates, made navigable with `this.createUi(element)` (e.g. `this.#ui = this.createUi(createSingleFromTemplate('my-dialog', document.body))`, then `this.#ui.closeBtn`). Use the global `ui` object only for the core containers (`ui.toolbar`, `ui.pdfViewer`, `ui.xmlEditor` with their bars, `ui.spinner`); never navigate into another plugin's parts
+- **UI element hierarchy** - Named elements inside other named elements create a hierarchy. Access nested elements via `ui.parent.child.grandchild`, not `ui.parent.grandchild`. Example: if a checkbox with `name="myCheckbox"` is inside a div with `name="myContainer"`, access it as `this.#ui.myContainer.myCheckbox`. When asked to refactor the UI (i.e., move a button from one location to another), **always** also update references to the UI hierarchy. For example, if during a refactoring, the element referenced by `this.#ui.myContainer.myCheckbox` is moved to `otherContainer`, its reference **must** be renamed to `this.#ui.otherContainer.myCheckbox` throughout the plugin.
+- **ALWAYS type plugin UI parts** - Templates get their typedefs from `npm run build:ui-types`, which writes a `<template>.types.js` next to each template (`--check` fails when one is out of date). The plugin imports the part type with an `@import` block and types its reference with it (e.g. `/** @type {SlDialog & myDialogPart} */ #ui = null`). Do not add plugin parts to `app/src/ui.js`, which types only the core containers. This enables autocomplete and eliminates need for defensive checks. During refactoring, regenerate the types and update the affected references.
+- **Typed UI elements are always available** - After `createUi()` (or `updateUi()` for the global tree), assume all typed elements exist. NEVER use defensive optional chaining (`this.#ui.foo?.bar`), existence checks (`if (this.#ui.foo)`), or nullish coalescing (`this.#ui.foo ?? fallback`) when accessing UI elements defined in typedefs - if elements are missing, it indicates a logic error that needs fixing. The app should fail hard, not silently continue.
 
 ## Shoelace Components
 
 - **Tooltip wrappers don't need names** - SlTooltip components are wrappers and don't need `name` attributes. Only the element inside (like a button) needs a name
 - **Programmatic checkbox changes don't fire events** - Setting `checkbox.checked` programmatically does NOT trigger `sl-change` events in Shoelace components. Must manually update state when programmatically changing checkbox states
-- **Shoelace dropdown z-index in toolbars** - When adding `sl-dropdown` to toolbars, the dropdown menu may appear behind other content due to z-index stacking contexts. Fix: (1) Add `sl-show`/`sl-hide` event listeners to toggle `dropdown-open` class on the parent `tool-bar` element, (2) CSS rule `tool-bar.dropdown-open { z-index: var(--sl-z-index-dropdown) !important; }` overrides the base `z-index: 0` rule.
+- **Shoelace dropdown z-index in toolbars** - When adding `sl-dropdown` to toolbars, the dropdown menu may appear behind other content due to z-index stacking contexts. Fix: (1) Add `sl-show`/`sl-hide` event listeners to toggle `dropdown-open` class on the parent `tool-bar` element, (2) CSS rule `tool-bar.dropdown-open { z-index: var(--sl-z-index-dropdown) !important; }` (`app/src/css/toolbar.css`) overrides the base `z-index: 0` rule.
+
+## Stylesheets
+
+- **CSS lives with the DOM it styles** - A plugin's CSS goes into `app/src/plugins/<name>/*.css`, CSS of UI shared by several plugins into `app/src/css/`. The `css` build step assembles them into cascade layers; do not rely on file order and do not use `@import`. See [Stylesheets](../docs/development/plugin-isolation.md#stylesheets)
 
 ## Utilities
 

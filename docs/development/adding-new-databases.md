@@ -89,7 +89,7 @@ def initialize_analytics_db(conn: sqlite3.Connection, logger=None, db_path=None)
 
 ### Step 2: Create Database Manager (Optional)
 
-If you want a database manager class (recommended for complex databases):
+If you want a database manager class (recommended for complex databases), e.g. in `fastapi_app/lib/core/analytics_db.py`:
 
 ```python
 """
@@ -164,7 +164,7 @@ class AnalyticsDB:
 
 ### Step 3: Initialize in Application Startup
 
-In `fastapi_app/main.py`, add initialization in the `lifespan` function:
+Core databases are created in `initialize_all_databases()` (`fastapi_app/lib/core/database_init.py`), which the `lifespan` function in `fastapi_app/main.py` calls before any request arrives; add the new database there. Alternatively, initialize it in the `lifespan` function directly:
 
 ```python
 @asynccontextmanager
@@ -173,7 +173,7 @@ async def lifespan(app: FastAPI):
     # ... existing initialization code ...
 
     # Initialize analytics database
-    from .lib.analytics_db import AnalyticsDB
+    from .lib.core.analytics_db import AnalyticsDB
     analytics_db_path = settings.db_dir / "analytics.db"
     try:
         analytics_db = AnalyticsDB(analytics_db_path, logger)
@@ -199,13 +199,13 @@ The `run_migrations_if_needed()` function:
 
 ## Migration System Integration
 
-Migrations are organized by target database in `fastapi_app/lib/migrations/versions/__init__.py`:
+Migrations are organized by target database in `fastapi_app/lib/core/migrations/versions/__init__.py`:
 
 - **Database-specific lists**: `LOCKS_MIGRATIONS`, `METADATA_MIGRATIONS`, etc.
 - **Global list**: `ALL_MIGRATIONS` (for tools that need the complete list)
 - Each database uses its specific migration list to avoid unnecessary checks
 
-When adding a new database, create a new migration list for it in `fastapi_app/lib/migrations/versions/__init__.py`:
+When adding a new database, create a new migration list for it in `fastapi_app/lib/core/migrations/versions/__init__.py`:
 
 ```python
 ANALYTICS_MIGRATIONS = [
@@ -254,7 +254,7 @@ def test_analytics_db_initialization():
     import tempfile
     import shutil
     from pathlib import Path
-    from fastapi_app.lib.repository.analytics_db import AnalyticsDB
+    from fastapi_app.lib.core.analytics_db import AnalyticsDB
     from fastapi_app.lib.core.migration_runner import reset_migration_cache
     import logging
 

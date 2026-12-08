@@ -49,9 +49,6 @@ map $request_uri $block_scanner {
     # PHPUnit RCE (CVE-2017-9841)
     ~*phpunit                       1;
 
-    # Composer vendor directory
-    ~*/vendor/                      1;
-
     # ThinkPHP RCE
     ~*invokefunction                1;
 
@@ -84,12 +81,11 @@ map $request_method $block_method {
     PROPFIND    1;
     TRACE       1;
     TRACK       1;
-    DELETE      1;
     CONNECT     1;
 }
 ```
 
-> **Note:** The `DELETE` method is blocked above. If the application uses DELETE requests from the browser, remove that line.
+> **Note:** Do not block `DELETE` (the API uses it, e.g. to delete bookmarks, collections and access tokens) or paths below `/vendor/` (the production frontend loads PDF.js and other third-party files from there), as generic scanner block lists often do.
 
 **2. `/etc/nginx/snippets/block-scanners-rule.conf`**
 

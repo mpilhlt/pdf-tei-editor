@@ -2,7 +2,7 @@
 
 A cross-component behaviour is a rule of the form "when *this* happens, and the application is in *that* state, do *something*", where the event, the state and the effect belong to different plugins. Example: when the user pages through the PDF, the "Locate in PDF" toggle is on and the node navigation steps through `<pb/>` elements, the `<pb/>` of the new page becomes the current node.
 
-Such rules need no framework of their own. They are built from the three mechanisms of the plugin system (see [Inter-Plugin Communication](../code-assistant/plugin-communication.md)): application state propagation, extension points and, for core plugins only, `getDependency()`. This page describes how to combine them so that the plugins involved stay decoupled and every rule can be found.
+Such rules need no framework of their own. They are built from the three mechanisms of the plugin system (see [Inter-Plugin Communication](../code-assistant/plugin-communication.md)): application state propagation, extension points and `getDependency()` for plugins that many others already depend on (each use declared in `deps`, `lazyDeps` or `optionalDeps`, see [Plugin Isolation](plugin-isolation.md)). This page describes how to combine them so that the plugins involved stay decoupled and every rule can be found.
 
 ## Anatomy of a behaviour
 
@@ -112,7 +112,7 @@ Nothing else is needed, because the other plugins react to the state change as u
 
 The opposite direction is the same mechanism without a state change: when the user steps through the `<pb/>` elements with ‹ › or the arrow keys, the selection changes, and `EditorSyncPlugin` shows the page of the selected `<pb/>`. The resulting `pdfViewer.pageChanged` is not user-initiated, so it does not change the current node again.
 
-No plugin gains a dependency: `EditorSyncPlugin` already depends on the core plugins `xmleditor` and `pdfviewer`.
+No plugin gains a dependency: `EditorSyncPlugin` already depends on `xmleditor` and `pdfviewer` (`deps`).
 
 ## Behaviours
 

@@ -6,7 +6,7 @@ This guide covers best practices for contributing to the PDF-TEI Editor project.
 
 Use conventional commit format for clear, structured commit history:
 
-```
+```text
 <type>: <description>
 
 [optional body]
@@ -22,6 +22,9 @@ Use conventional commit format for clear, structured commit history:
 - **refactor**: Code restructuring without behavior change
 - **test**: Adding or updating tests
 - **chore**: Maintenance tasks (dependencies, tooling, etc.)
+- **style**, **perf**, **build**, **ci**, **revert**: also accepted
+
+The `commit-msg` hook (`.husky/commit-msg.py`, installed by `npm install`) rejects other formats on the `devel` branch. Feature branch PRs into `devel` are squash-merged, so the PR title must follow the format as well.
 
 ### Guidelines
 
@@ -33,7 +36,7 @@ Use conventional commit format for clear, structured commit history:
 
 ### Examples
 
-```
+```text
 feat: add XML validation on save
 
 Validates TEI documents against schema before saving to prevent
@@ -42,25 +45,25 @@ corrupt data in the database.
 Closes #142
 ```
 
-```
+```text
 fix: correct viewport scaling on mobile devices
 ```
 
-```
+```text
 refactor(plugins): extract common state update logic
 ```
 
-```
+```text
 docs: update installation instructions for Python 3.13
 ```
 
-```
+```text
 test: add E2E test for document export
 ```
 
 ### Chore Commits
 
-Chore commits are filtered from release notes. Use for:
+Only `feat:`, `fix:`, `perf:` and breaking changes appear in the release notes. Use `chore:` for:
 
 - Dependency updates
 - Build configuration
@@ -68,7 +71,7 @@ Chore commits are filtered from release notes. Use for:
 - Code formatting
 - Minor cleanup
 
-```
+```text
 chore: update dependencies
 chore(deps): bump fastapi to 0.109.0
 chore: configure ESLint rule for imports
@@ -78,7 +81,7 @@ chore: configure ESLint rule for imports
 
 For breaking changes, add `BREAKING CHANGE:` in the footer:
 
-```
+```text
 feat: migrate to FastAPI backend
 
 BREAKING CHANGE: API endpoints now use /api/v1 prefix instead of /api.
@@ -89,7 +92,7 @@ Update client code to use new paths.
 
 ### Before Committing
 
-1. Run tests for changed files: `npm run test:changed`
+1. Run tests for changed files: `npm run test:changed` (uncommitted changes) or `npm run test:changed -- $(git diff --name-only origin/devel...HEAD)` (the whole branch)
 2. Ensure working directory is clean (no untracked debug files)
 3. Follow [Coding Standards](../code-assistant/coding-standards.md)
 
@@ -169,7 +172,7 @@ See [Coding Standards](../code-assistant/coding-standards.md) for complete requi
 2. Ensure commits follow conventional format
 3. Update relevant documentation
 4. Add tests for new features
-5. Run full test suite: `npm run test:all`
+5. Run the tests for the branch's changes (see [Running Tests](#running-tests)); CI runs all suites on the PR
 6. Push branch and create PR **targeting `devel`**
 7. Write clear PR description explaining changes
 
@@ -211,7 +214,7 @@ Closes #123
 # Quick check for changed files
 npm run test:changed
 
-# Full test suite
+# Full test suite (about 20 minutes; CI runs it on every PR)
 npm run test:all
 
 # Specific test types
@@ -250,7 +253,7 @@ There is no manual version bump and no release script.
 1. Ensure `devel` is green and the changes you want to ship are merged into it,
    each with a Conventional Commit message.
 2. Open a PR from `devel` to `main`.
-   - `pr-tests.yml` runs the full smart test suite.
+   - `pr-tests.yml` runs all test suites (see [CI/CD Pipeline](ci-cd-pipeline.md)).
    - A `release-preview` comment shows the version that merging will publish
      (from `semantic-release --dry-run`).
 3. When checks pass, **merge the PR as a merge commit — never squash.**
@@ -291,11 +294,13 @@ See [semantic-release-setup.md](semantic-release-setup.md).
 
 ### Documentation Structure
 
-```
+```text
 docs/
 ├── code-assistant/      # Concise guides for AI assistants
 ├── development/         # Developer documentation (you are here)
 ├── user-manual/         # End-user documentation
+├── api/                 # Generated API documentation (npm run docs:generate)
+├── history/             # Completed plans and historical documents
 └── images/              # Shared images
 ```
 
@@ -304,7 +309,7 @@ docs/
 - Keep code examples up to date
 - Link to related documentation
 - Use markdown formatting consistently
-- Include code references with line numbers: `file.js:42`
+- Refer to code by file path and function name; line numbers go stale
 
 ## Getting Help
 

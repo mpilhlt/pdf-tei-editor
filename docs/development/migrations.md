@@ -15,23 +15,26 @@ The migration system provides a robust, versioned approach to database schema ev
 
 ## Architecture
 
-The migration infrastructure is located in `fastapi_app/lib/migrations/`:
+The migration infrastructure is located in `fastapi_app/lib/core/migrations/`:
 
 ```text
-fastapi_app/lib/migrations/
+fastapi_app/lib/core/migrations/
 ├── __init__.py              # Public API exports
 ├── base.py                  # Migration base class
 ├── manager.py               # MigrationManager for running migrations
+├── utils.py                 # Helpers shared by migrations
+├── tests/                   # Manual migration tests (not run in CI)
 └── versions/                # Individual migration files
-    ├── __init__.py          # Registry of all migrations
-    └── m001_locks_file_id.py  # Example migration
+    ├── __init__.py          # Migration lists per database
+    ├── m001_locks_file_id.py  # Example migration
+    └── ...                  # m002 ... m015
 ```
 
 ## Creating a Migration
 
 ### 1. Create a Migration File
 
-Create a new file in `fastapi_app/lib/migrations/versions/` with the naming pattern `mXXX_description.py`:
+Create a new file in `fastapi_app/lib/core/migrations/versions/` with the naming pattern `mXXX_description.py`:
 
 ```python
 """
@@ -139,7 +142,7 @@ class MigrationXXX_Description(Migration):
 
 ### 2. Register the Migration
 
-Add your migration to `fastapi_app/lib/migrations/versions/__init__.py` in the appropriate database-specific list:
+Add your migration to `fastapi_app/lib/core/migrations/versions/__init__.py` in the appropriate database-specific list:
 
 ```python
 from .m001_locks_file_id import Migration001LocksFileId
@@ -161,11 +164,11 @@ ALL_MIGRATIONS = [
 ]
 ```
 
-**Important:** Add migrations to the database-specific list (`LOCKS_MIGRATIONS` or `METADATA_MIGRATIONS`) that matches their target database. This prevents unnecessary migration checks and log noise.
+**Important:** Add migrations to the database-specific list that matches their target database (`LOCKS_MIGRATIONS`, `METADATA_MIGRATIONS`, `SESSIONS_MIGRATIONS`, `ACCESS_TOKENS_MIGRATIONS`, `PERMISSIONS_MIGRATIONS`). This prevents unnecessary migration checks and log noise. Version numbers are global across all lists (e.g. 012 and 013 are sessions migrations).
 
 ### 3. Test the Migration
 
-Create comprehensive tests in `fastapi_app/lib/migrations/tests/`:
+Create comprehensive tests in `fastapi_app/lib/core/migrations/tests/`:
 
 **IMPORTANT:** Migration tests should NOT be part of the main test suite. They are for manual verification only and should be placed in the migration directory structure.
 
@@ -173,7 +176,7 @@ Create comprehensive tests in `fastapi_app/lib/migrations/tests/`:
 """
 Unit tests for migration XXX.
 
-@testCovers fastapi_app/lib/migrations/versions/mXXX_description.py
+@testCovers fastapi_app/lib/core/migrations/versions/mXXX_description.py
 """
 
 import logging
@@ -183,7 +186,7 @@ import tempfile
 from pathlib import Path
 
 from fastapi_app.lib.core.migrations import MigrationManager
-from fastapi_app.lib.migrations.versions.mXXX_description import MigrationXXX_Description
+from fastapi_app.lib.core.migrations.versions.mXXX_description import MigrationXXX_Description
 
 
 class TestMigrationXXX(unittest.TestCase):
@@ -230,16 +233,16 @@ class TestMigrationXXX(unittest.TestCase):
         self.assertEqual(applied2, 0)  # Not re-applied
 ```
 
-Save this file as `fastapi_app/lib/migrations/tests/test_migration_XXX.py`.
+Save this file as `fastapi_app/lib/core/migrations/tests/test_migration_XXX.py`.
 
 To run the migration tests manually:
 
 ```bash
 # Run specific migration test
-uv run python -m pytest fastapi_app/lib/migrations/tests/test_migration_XXX.py -v
+uv run python -m pytest fastapi_app/lib/core/migrations/tests/test_migration_XXX.py -v
 
 # Run all migration tests
-uv run python -m pytest fastapi_app/lib/migrations/tests/ -v
+uv run python -m pytest fastapi_app/lib/core/migrations/tests/ -v
 ```
 
 ## Running Migrations
@@ -255,11 +258,11 @@ If you're adding a new database, see [Adding New Databases](adding-new-databases
 Use the `bin/migrations/run-migration.py` script to run migrations manually:
 
 ```bash
-# Run all pending migrations
-uv run python bin/migrations/run-migration.py data/db/metadata.db
+# Run all pending migrations (default: data/db/metadata.db)
+uv run python bin/migrations/run-migration.py --db-path data/db/metadata.db
 
-# Show migration history
-uv run python bin/migrations/run-migration.py data/db/metadata.db --history
+# Show which migrations would run
+uv run python bin/migrations/run-migration.py --dry-run
 ```
 
 ### Manual Migration (Python)
@@ -269,7 +272,7 @@ For advanced use cases, you can run migrations programmatically using the centra
 ```python
 from pathlib import Path
 from fastapi_app.lib.core.migration_runner import run_migrations_if_needed
-from fastapi_app.lib.migrations.versions import METADATA_MIGRATIONS
+from fastapi_app.lib.core.migrations.versions import METADATA_MIGRATIONS
 import logging
 
 logger = logging.getLogger(__name__)
@@ -289,7 +292,7 @@ Or use the MigrationManager directly for more control:
 ```python
 from pathlib import Path
 from fastapi_app.lib.core.migrations import MigrationManager
-from fastapi_app.lib.migrations.versions import METADATA_MIGRATIONS
+from fastapi_app.lib.core.migrations.versions import METADATA_MIGRATIONS
 import logging
 
 logger = logging.getLogger(__name__)
@@ -330,7 +333,7 @@ for record in history:
 ### DON'T
 
 1. **Don't modify old migrations** - Once deployed, migrations are immutable
-2. **Don't skip version numbers** - Keep them sequential
+2. **Don't reuse version numbers** - They are global across all databases
 3. **Don't delete migrations** - They're part of the schema history
 4. **Don't assume order** - Don't rely on migrations running in a specific environment
 5. **Don't make breaking changes without migration** - Always provide upgrade path
@@ -339,7 +342,7 @@ for record in history:
 
 SQLite has some limitations compared to other databases:
 
-1. **No ALTER TABLE DROP COLUMN** - Must recreate table:
+1. **No ALTER TABLE DROP COLUMN** (SQLite before 3.35; the migrations here use `DROP COLUMN` in their downgrades) - Must recreate table:
 
    ```python
    # Create new table without column
@@ -369,7 +372,7 @@ SQLite has some limitations compared to other databases:
 
 The first migration (Migration 001) demonstrates a complete schema change:
 
-**File:** `fastapi_app/lib/migrations/versions/m001_locks_file_id.py`
+**File:** `fastapi_app/lib/core/migrations/versions/m001_locks_file_id.py`
 
 **What it does:**
 
@@ -441,7 +444,7 @@ with sqlite3.connect("data/db/locks.db") as conn:
 1. **Development:**
    - Create migration file
    - Write upgrade and downgrade methods
-   - Add to appropriate database-specific migration list (`LOCKS_MIGRATIONS` or `METADATA_MIGRATIONS`) AND `ALL_MIGRATIONS`
+   - Add to the appropriate database-specific migration list AND `ALL_MIGRATIONS`
    - Write tests
    - Test locally
 
@@ -468,7 +471,7 @@ This document describes **database schema migrations** - versioned changes to da
 
 **Data migrations** are different - they update file contents or data format without changing database schema. Data migrations:
 
-- Live in `bin/migrations/` directory (not `fastapi_app/lib/migrations/versions/`)
+- Live in `bin/migrations/` directory (not `fastapi_app/lib/core/migrations/versions/`)
 - Run manually via command line (not automatically on startup)
 - Update file contents in content-addressed storage
 - Don't use the `Migration` base class or `MigrationManager`
@@ -476,42 +479,12 @@ This document describes **database schema migrations** - versioned changes to da
 
 ### Available Data Migrations
 
-**TEI biblStruct Migration** (`bin/migrate-tei-biblstruct.py`)
-
-Retrofits existing TEI documents with structured `biblStruct` elements in `sourceDesc` for machine-parsable journal metadata.
-
-```bash
-# Test on limited dataset
-uv run python bin/migrate-tei-biblstruct.py --dry-run --limit 10
-
-# Run full migration
-uv run python bin/migrate-tei-biblstruct.py
-
-# Force overwrite existing biblStruct (regenerate from metadata)
-uv run python bin/migrate-tei-biblstruct.py --force
-
-# Verbose logging
-uv run python bin/migrate-tei-biblstruct.py -v
-```
-
-Features:
-
-- Idempotent - safe to run multiple times (skips already-migrated files)
-- Force mode (`--force`) - overwrites existing biblStruct elements with regenerated versions
-- Extracts metadata from existing teiHeader elements
-- Updates content-addressed storage with new file hashes
-- Preserves all file metadata (stable_id, label, collections)
-- Dry-run mode for testing
-- Detailed progress logging
-
-See implementation plan at `.claude/plans/generic-drifting-origami.md` for technical details.
+The scripts in `bin/migrations/` and their purpose are listed in `bin/migrations/README.md` (e.g. `migrate-tei-fileref-to-xml-id.py`, `fix-doc-ids.py`, `update-tei-metadata.py`, `encrypt-masked-config-values.py`).
 
 ## Future Enhancements
 
 Potential improvements to the migration system:
 
-- Support for multiple databases (metadata.db, locks.db, etc.)
-- Migration dry-run mode
 - Better conflict detection for concurrent migrations
 - Schema version tracking in application
 - Migration performance metrics

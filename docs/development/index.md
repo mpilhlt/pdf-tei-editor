@@ -26,10 +26,13 @@ New to the project? Start here:
 - **[Database](database.md)** - Database schema, repositories, Pydantic models
 - **[Access Control](access-control.md)** - RBAC system, collection-based permissions
 - **[Collections](collections.md)** - Collection management and document organization
+- **[Backend Plugin System](plugin-system-backend.md)**, **[Service Registry](service-registry.md)**, **[Class Dependencies](class-dependencies.md)** - Plugins, services and dependency injection
+- **[Migrations](migrations.md)** and **[Adding New Databases](adding-new-databases.md)** - Database schema changes
+- **[SSE](sse.md)**, **[Server Progress](server-progress.md)**, **[LLM Provider Registry](llm-registry.md)** - Server-sent events, progress bars, LLM providers
 
 ### Frontend (JavaScript/ES Modules)
 
-- **[Plugin System](plugin-system.md)** - Creating plugins, endpoint system, dependency management
+- **[Plugin System](plugin-system.md)** - Creating plugins, endpoint system, dependency management; details in [Frontend Plugin System](plugin-system-frontend.md), [Object-Based Plugin Pattern](plugin-system-object-based.md) and [Frontend Extensions](frontend-extensions.md)
 - **[State Management](state-management.md)** - Immutable state patterns, reactive updates
 - **[Cross-Component Behaviours](cross-component-behaviours.md)** - Rules that combine events, state and effects of several plugins
 - **[Plugin Isolation](plugin-isolation.md)** - Dependency kinds, the isolation contract, plugin-local UI parts, the boundary check and the isolation CI runs
@@ -43,6 +46,11 @@ New to the project? Start here:
 - **[Testing](testing.md)** - Testing infrastructure, API tests, E2E tests, debugging
 - **[Deployment](deployment.md)** - Production deployment, Docker, configuration
 - **[Validation](validation.md)** - XML/TEI schema validation, autocomplete system
+- **[Development Server](dev-server.md)** - `npm run start:dev`, auto-reload, logs
+- **[Docker](docker.md)** - Container images and development with containers
+- **[CI/CD Pipeline](ci-cd-pipeline.md)** - GitHub Actions workflows, release process
+- **[semantic-release Setup](semantic-release-setup.md)** - One-time repository setup for automated releases
+- **[Securing the Server](securing-server.md)** and **[Nginx Cache Control](nginx-cache-control.md)** - Production hardening and reverse proxy configuration
 - **[TEI Header Integrations](tei-header-integrations.md)** - Which teiHeader elements the app reads/writes, and where (fileDesc, encodingDesc, editorialDecl, revisionDesc)
 
 ## Documentation by Topic
@@ -50,7 +58,7 @@ New to the project? Start here:
 ### Getting Started
 
 | Document | What You'll Learn |
-|----------|-------------------|
+| --- | --- |
 | [Installation](installation.md) | How to set up your development environment |
 | [Branch Workflow](contributing.md#branch-workflow) | How to work with `devel` and feature branches |
 | [Architecture](architecture.md) | How the system is structured and organized |
@@ -59,7 +67,7 @@ New to the project? Start here:
 ### Building Features
 
 | Document | What You'll Learn |
-|----------|-------------------|
+| --- | --- |
 | [Plugin System](plugin-system.md) | How to create new frontend plugins |
 | [API Reference](api-reference.md) | Available backend endpoints and how to use them |
 | [Database](database.md) | How to work with file metadata and storage |
@@ -71,14 +79,14 @@ New to the project? Start here:
 ### Security & Access
 
 | Document | What You'll Learn |
-|----------|-------------------|
+| --- | --- |
 | [Access Control](access-control.md) | How RBAC and collection permissions work |
 | [Collections](collections.md) | How documents are organized and accessed |
 
 ### Quality & Deployment
 
 | Document | What You'll Learn |
-|----------|-------------------|
+| --- | --- |
 | [Testing](testing.md) | How to write and run tests |
 | [Testing PDF Viewer Code](testing-pdf-viewer.md) | How to test PDF Viewer / text-matching code with Node, no browser |
 | [Validation](validation.md) | How XML validation and autocomplete work |
@@ -115,7 +123,7 @@ See [Branch Workflow](contributing.md#branch-workflow) for detailed workflow and
 
 ### Debugging Issues
 
-1. Check [Testing Guide](testing.md#debugging) for debugging techniques
+1. Check [Testing Guide](testing.md#debugging-tests) for debugging techniques
 2. Review [State Management](state-management.md#debugging-state) for state-related issues
 3. Check [Architecture](architecture.md) for system flow understanding
 4. Use [API Reference](api-reference.md) to verify endpoint behavior
@@ -125,14 +133,14 @@ See [Branch Workflow](contributing.md#branch-workflow) for detailed workflow and
 1. Start with [Architecture Overview](architecture.md#data-flow)
 2. Review [State Management](state-management.md#state-update-flow)
 3. Check [Database](database.md#query-patterns) for data persistence
-4. See [Plugin System](plugin-system.md#plugin-loading) for plugin lifecycle
+4. See [Frontend Plugin System](plugin-system-frontend.md#plugin-registration-and-loading) for plugin lifecycle
 
 ### Working with Permissions
 
 1. Read [Access Control](access-control.md) for RBAC system
 2. Review [Collections](collections.md) for collection management
 3. Check [Database](database.md#metadata-inheritance) for metadata inheritance
-4. See [API Reference](api-reference.md#collections-api) for collection endpoints
+4. See [Collections](collections.md#api-endpoints) for collection endpoints
 
 ### Creating a Release
 
@@ -194,7 +202,7 @@ Users access documents through collection membership. See [Access Control](acces
 
 ### Backend
 
-- **Framework**: FastAPI 0.100+
+- **Framework**: FastAPI 0.119+
 - **Database**: SQLite 3.x with WAL mode
 - **Python**: 3.13+ managed via `uv`
 - **Validation**: lxml for XML/TEI schema validation
@@ -208,7 +216,7 @@ Users access documents through collection membership. See [Access Control](acces
 
 ### Development
 
-- **Testing**: Playwright (E2E), pytest (backend), Node.js native test runner (API)
+- **Testing**: Playwright (E2E), `unittest` (Python unit tests), Node.js native test runner (JS unit and API tests)
 - **Version Control**: Git with a Husky commit-msg hook (Conventional Commits)
 - **Package Management**: npm (frontend), uv (backend)
 
@@ -245,10 +253,12 @@ See [Contributing Guide](contributing.md) for complete best practices on:
 
 ## Documentation Structure
 
-```
+```text
 docs/
 ├── code-assistant/      # Concise guides for AI assistants
 ├── development/         # Comprehensive developer docs (you are here)
 ├── user-manual/         # End-user documentation
+├── api/                 # Generated API documentation (npm run docs:generate)
+├── history/             # Completed plans and historical documents
 └── images/              # Images for all documentation
 ```

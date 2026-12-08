@@ -4,9 +4,10 @@ The frontend plugin system is built on a primitive object-based pattern. A plugi
 
 This document describes the object-based pattern directly — useful when:
 
-- Reading or modifying existing object-based plugins
 - Understanding how the class-based system works internally
 - Writing a simple plugin that doesn't need the class infrastructure
+
+All plugins in the repository are classes. An object-based plugin receives no plugin context: it cannot dispatch state changes, access other plugins through `getDependency()` or invoke extension points. A plugin that needs any of these must be a class.
 
 For the class-based API, see [Frontend Plugin System](plugin-system-frontend.md).
 
@@ -20,13 +21,16 @@ const plugin = {
   name: 'my-plugin',          // Unique string identifier
 
   // Optional
-  deps: ['config', 'dialog'], // Names of plugins this one depends on (load order)
+  deps: ['config', 'dialog'], // Plugins this one depends on (load order), see also lazyDeps, optionalDeps
   api: { ... },               // Public API returned by getDependency('my-plugin')
 
   // Lifecycle methods
-  install,    // async (initialState) => void
-  start,      // async () => void
-  shutdown,   // async () => void
+  install,          // async (initialState) => void
+  start,            // async () => void, first startup phase
+  authenticated,    // async () => void
+  documentsLoaded,  // async ({ restored }) => void
+  ready,            // async () => void
+  shutdown,         // async () => void
 
   // State endpoint
   onStateUpdate,  // async (changedKeys, state) => void
@@ -42,24 +46,19 @@ All fields except `name` are optional.
 Called during application initialization, in dependency order. Use this to set up UI, register templates, and attach event listeners.
 
 ```javascript
+// at module level
+await registerTemplate('my-template', new URL('./my-template.html', import.meta.url));
+
 async function install(initialState) {
   currentState = initialState;
-  await registerTemplate('my-template', 'my-template.html');
   const el = createSingleFromTemplate('my-template');
   document.body.appendChild(el);
 }
 ```
 
-### `start()`
+### Startup phases
 
-Called after all plugins have been installed. Use for operations that require other plugins to be ready.
-
-```javascript
-async function start() {
-  const configApi = getDependency('config');
-  // configApi is available now
-}
-```
+`start`, `authenticated`, `documentsLoaded` and `ready` are the phases of the startup lifecycle, invoked after all plugins have been installed (see [Startup lifecycle](plugin-system-frontend.md#startup-lifecycle)).
 
 ### `shutdown()`
 
@@ -93,21 +92,14 @@ async function onStateUpdate(changedKeys, state) {
 }
 ```
 
-Use `currentState` in event handlers — never capture state at install time, as it will become stale:
-
-```javascript
-async function handleButtonClick() {
-  // currentState is always up to date
-  await updateState({ someKey: computeValue(currentState) });
-}
-```
+Use `currentState` in event handlers — never capture state at install time, as it will become stale.
 
 ## Extension Point Path Mapping
 
 Extension point paths map to nested properties on the plugin object. For example:
 
 | Path | Property accessed |
-|---|---|
+| --- | --- |
 | `onStateUpdate` | `plugin.onStateUpdate` |
 | `state.update` | `plugin.state.update` |
 | `custom.action` | `plugin.custom.action` |
@@ -152,44 +144,31 @@ export default plugin;
 ```
 
 ```javascript
-// In another plugin
-const myPluginApi = getDependency('my-plugin');
+// In a class-based plugin that declares 'my-plugin' in its dependencies
+const myPluginApi = this.getDependency('my-plugin');
 myPluginApi.open({ title: 'Hello' });
 ```
 
-If `api` is omitted, `getDependency()` returns `undefined` for that plugin.
+If `api` is omitted, `getDependency()` returns the descriptor itself.
 
-For class-based plugins, `getDependency()` returns whatever `getApi()` returns on the class instance.
-
-## State Updates
-
-Object-based plugins dispatch state changes using the exported `updateState` function from `app.js`:
-
-```javascript
-import { updateState } from '../app.js';
-
-async function handleSave() {
-  await updateState({ xml: { content: newContent, dirty: false } });
-}
-```
-
-Never call `updateState()` inside `onStateUpdate()` — this creates infinite loops.
+For class-based plugins, `getDependency()` returns what `getApi()` returns: the instance, unless the class overrides it (e.g. `xmleditor`).
 
 ## Complete Example
 
 ```javascript
-// app/src/plugins/my-plugin.js
+// app/src/plugins/my-plugin/plugin.js
 
-import { updateState } from '../app.js';
-import { registerTemplate, createSingleFromTemplate } from '../ui.js';
+import { registerTemplate, createSingleFromTemplate } from '../../ui.js';
+
+await registerTemplate('my-plugin', new URL('./my-plugin.html', import.meta.url));
 
 let currentState;
 let buttonEl;
+let clicks = 0;
 
 async function install(initialState) {
   currentState = initialState;
 
-  await registerTemplate('my-plugin', 'my-plugin.html');
   buttonEl = createSingleFromTemplate('my-plugin');
   document.body.appendChild(buttonEl);
 
@@ -197,7 +176,7 @@ async function install(initialState) {
 }
 
 async function start() {
-  // All plugins are installed — safe to use getDependency here
+  // All plugins are installed
 }
 
 async function shutdown() {
@@ -211,14 +190,12 @@ async function onStateUpdate(changedKeys, state) {
   }
 }
 
-async function handleClick() {
-  await updateState({
-    ext: { 'my-plugin': { lastClicked: Date.now() } }
-  });
+function handleClick() {
+  clicks++;
 }
 
 const api = {
-  handleClick
+  getClicks: () => clicks
 };
 
 const plugin = {
@@ -242,15 +219,14 @@ Registration is automatic: the build adds a plugin folder whose `plugin.js` expo
 Use the **class-based pattern** for new plugins. It provides:
 
 - Automatic `this.state` tracking
-- `this.dispatchStateChange()` instead of the global `updateState()`
-- `getDependency()` method on `this`
+- `this.dispatchStateChange()` to change the state
+- `this.getDependency()` and `this.hasDependency()`, extension points via `static extensionPoints`
 - Singleton access via `MyPlugin.getInstance()`
 - Auto-discovered `on<Key>Change()` handlers
 
 Use the **object-based pattern** when:
 
-- Modifying an existing object-based plugin where conversion is not warranted
-- Writing a very small plugin where the class overhead is unnecessary
+- Writing a very small plugin that only reacts to state and needs no other plugin
 - Working at the PluginManager level and needing to understand how endpoints resolve
 
 ## Related Documentation

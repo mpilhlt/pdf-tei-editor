@@ -105,8 +105,8 @@ db_dir = settings.db_dir        # Path property
 
 **Settings Properties**:
 
-- Environment variables: `HOST`, `PORT`, `DATA_ROOT`, `WEBDAV_ENABLED`, `LOG_LEVEL`, etc.
-- Path properties: `data_root`, `db_dir`, `upload_dir`, `config_dir`
+- Environment variables: `HOST`, `PORT`, `DATA_ROOT`, `LOG_LEVEL`, `LOG_DIR`, etc.
+- Path properties: `data_root`, `db_dir`, `upload_dir`, `config_dir`, `schema_cache_dir`, `log_dir`, `project_root_dir`, `app_root_dir`, `plugins_code_dir`, `plugins_data_dir`
 - Dynamic properties: `session_timeout` (checks environment, then config.json, then default)
 - The Settings class is cached via `@lru_cache`, so `get_settings()` returns the same instance
 
@@ -134,8 +134,10 @@ async def set_custom(key: str, value: str):
 
 REST API endpoints for configuration access:
 
-- **`GET /api/v1/config/list`**: Returns complete configuration object
+- **`GET /api/v1/config/list`**: Returns complete configuration object (masked values hidden); with `?project=<id>`, merged with the project's overrides
 - **`GET /api/v1/config/get/{key}`**: Returns specific configuration value by key
+- **`GET /api/v1/config/metadata/{key}`**: Returns the metadata entries of a key
+- **`GET /api/v1/config/state`**: Returns internet connectivity and the non-sensitive config values (`publicConfig`)
 - **`POST /api/v1/config/set`**: Sets a configuration value (requires the admin role)
   - Request body: `{"key": "config.key", "value": <json_value>}`
   - Validates user authentication via session
@@ -174,7 +176,7 @@ The config plugin provides client-side access to configuration:
 - **Usage Pattern**:
 
   ```javascript
-  import { api as config } from './plugins/config.js';
+  const config = this.getDependency('config');
 
   // Get a value (uses cached data)
   const mode = await config.get('application.mode');
@@ -190,9 +192,9 @@ The config plugin provides client-side access to configuration:
   ```
 
 - **Internal State**:
-  - Maintains a local `configMap` object cached from server
+  - Maintains a local `_configMap` object cached from server
   - Automatically loads config on first `get()` call if not already loaded
-  - Uses `client.getConfigData()` to fetch from `/api/v1/config/list`
+  - Uses `client.getConfigData(project)` to fetch from `/api/v1/config/list`
   - Uses `client.setConfigValue(key, value)` to update via `/api/v1/config/set`
 
 ### Configuration Flow
@@ -201,7 +203,7 @@ The config plugin provides client-side access to configuration:
    - Frontend calls `config.get()` for the first time
    - Plugin fetches complete config via `GET /api/v1/config/list`
    - Backend calls `config.load()` to read `data/db/config.json`
-   - Data is cached in `configMap` object
+   - Data is cached in `_configMap`
 
 2. **Reading Values**:
    - Frontend calls `config.get(key)` using cached data

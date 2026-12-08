@@ -100,7 +100,9 @@ unbind();
 // app/src/plugins/layout/plugin.js
 async install(initialState) {
   await super.install(initialState);
-  this.uiStorage.bind(ui.editors, 'position', {
+  // the split panel has no `name` attribute, so it is not in the `ui` tree
+  const editors = document.getElementById('editors');
+  this.uiStorage.bind(editors, 'position', {
     key: 'splitPosition',
     event: 'sl-reposition',
     default: 50,
@@ -108,7 +110,7 @@ async install(initialState) {
 }
 ```
 
-On load: reads `ui.layout.splitPosition` from localStorage and sets `ui.editors.position`. On every drag: writes the new position back. After page reload, the panel reopens at the saved position.
+On load: reads `ui.layout.splitPosition` from localStorage and sets the split panel's `position`. On every drag: writes the new position back. After page reload, the panel reopens at the saved position.
 
 ---
 
@@ -119,7 +121,7 @@ Keys are stored as `ui.<namespace>.<key>`:
 - `ui.layout.splitPosition`
 - `ui.xmleditor.lineWrapping`
 - `ui.xpath-navigation.xpath.variant1`
-- `ui.teitools.teiHeaderVisible`
+- `ui.tei-tools.teiHeaderVisible`
 
 The namespace comes from `this.name` on the plugin. Sub-keys (like `xpath.${variantId}`) use dot notation within the key string — UIStorage treats the whole thing as an opaque string.
 

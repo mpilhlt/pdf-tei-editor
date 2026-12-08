@@ -22,6 +22,8 @@ Frontend architecture including:
 - UI component system
 - Template registration
 
+[architecture.md](./architecture.md) is an older combined frontend/backend overview.
+
 ### [architecture-backend.md](./architecture-backend.md)
 
 Backend architecture including:
@@ -65,7 +67,23 @@ Plugin creation and state management:
 - Plugin registration
 - State management rules (immutable state)
 - Common patterns and anti-patterns
-- Legacy plugin object migration
+- Plugin objects (the object-based pattern)
+
+### [plugin-communication.md](./plugin-communication.md)
+
+Inter-plugin communication: state propagation, extension points, `getDependency()`.
+
+### [ui-storage.md](./ui-storage.md)
+
+Persisting UI preferences with `UIStorage` (localStorage wrapper, DOM binding, testing).
+
+### [backend-plugins.md](./backend-plugins.md)
+
+Backend plugins: installed (external) plugins, manifest, routes, service registry, dependencies, role-based access.
+
+### [jobs.md](./jobs.md)
+
+Long-running jobs on fastapi-jobqueue: job types, handlers, progress, cancel, file locks, job output files.
 
 ### [testing-guide.md](./testing-guide.md)
 
@@ -81,8 +99,8 @@ Testing practices and patterns:
 
 FastAPI client usage patterns:
 
-- Using the generated client
-- Client regeneration
+- Using the hand-maintained client (`app/src/modules/api-client-v1.js`)
+- Keeping it in sync with the FastAPI routers
 - Dependency injection pattern
 - Type safety with JSDoc
 - Manual implementation for uploads/SSE
@@ -119,7 +137,7 @@ When working on this codebase:
 ### Testing
 
 - Always add `@testCovers` annotations
-- Use existing helper functions from `tests/*/helpers/`
+- Use existing helper functions from `tests/api/helpers/`, `tests/e2e/tests/helpers/` and `tests/lib/` (imported through the `#api-helpers/*`, `#e2e-helpers/*` and `#test-helpers/*` aliases outside `tests/`)
 - API tests run locally (fast iteration)
 - E2E tests use local server by default
 - Clean up locks and resources in test cleanup

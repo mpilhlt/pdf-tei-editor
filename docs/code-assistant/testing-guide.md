@@ -51,7 +51,7 @@ The code under test is imported with a short relative path (`../plugin.js` from 
 
 **Which tests go where.** A test of one frontend plugin goes into `app/src/plugins/<name>/tests/` (unit) or `tests/e2e/` below it (Playwright), with helpers only its specs use in `tests/e2e/helpers/`. A test of plugin `A` together with plugins that `A` depends on belongs to `A`. Tests of modules and core code, and tests that need several plugins without a dependency between them, stay in `tests/` (the latter with `@requiresPlugins`). The boundary check (rule 4 in [plugin-isolation.md](../development/plugin-isolation.md#the-isolation-contract)) fails on a test outside a plugin folder that imports a plugin without `@requiresPlugins`.
 
-**`@requiresPlugins`.** A test that needs plugins it does not belong to lists them in a JSDoc comment (JS) or the module docstring (Python): `@requiresPlugins bookmarks, dashboard`. The runners skip the test, and report it as skipped, when one of the plugins does not exist (`app/src/plugins/<name>.js`, `app/src/plugins/<name>/plugin.js`, `fastapi_app/plugins/<name>/plugin.py` or a plugin in a `--plugin-tests` directory). The `isolation` CI job runs the core E2E specs without the removable frontend plugins, so a core spec that uses a removable plugin needs the annotation, or a `hasDependency()` guard or runtime skip for the single test that needs it (see [Verifying isolation](../development/plugin-isolation.md#verifying-isolation)).
+**`@requiresPlugins`.** A test that needs plugins it does not belong to lists them in a JSDoc comment (JS) or the module docstring (Python): `@requiresPlugins bookmarks, dashboard`. The runners skip the test, and report it as skipped, when one of the plugins does not exist (`app/src/plugins/<name>.js`, `app/src/plugins/<name>/plugin.js`, `fastapi_app/plugins/<name>/plugin.py` or a plugin in a `--plugin-tests` directory). The `isolation` CI job runs the core E2E specs without the removable frontend plugins, so a core spec that uses a removable plugin needs the annotation, or, for the single test that needs it, a call to `skipWithoutPlugins(page, ...names)` from `#e2e-helpers/plugin-helper.js` (see [Verifying isolation](../development/plugin-isolation.md#verifying-isolation)).
 
 ## Quick Commands
 
@@ -410,7 +410,7 @@ Use this approach when:
 **Available harnesses:**
 
 | Harness HTML | Spec | Tests |
-|---|---|---|
+| --- | --- | --- |
 | `tests/e2e/harness/xmleditor-harness.html` | `app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js` | `xmlTagSync` CodeMirror extension |
 
 **Running:**
@@ -430,7 +430,7 @@ node tests/e2e-runner.js app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-bro
 
 1. Create `tests/e2e/harness/<name>-harness.html` — use `xmleditor-harness.html` as the template (contains the importmap rebasing logic).
 2. Create `tests/e2e/harness/<name>-harness.js` — import the component under test, expose helpers on `window`, and emit `window.testLog('HARNESS_READY', {})` when ready.
-3. Create `tests/e2e/tests/<name>-cross-browser.spec.js` — call `setupTestConsoleCapture` + `waitForTestMessage(logs, 'HARNESS_READY')` before each test.
+3. Create `tests/e2e/tests/<name>-cross-browser.spec.js` (or, for a plugin component, `app/src/plugins/<name>/tests/e2e/`) — call `setupTestConsoleCapture` + `waitForTestMessage(logs, 'HARNESS_READY')` before each test.
 4. Add an npm script in `package.json` following the `test:e2e:xmleditor-browsers` pattern.
 
 #### Container Testing
@@ -644,7 +644,7 @@ Plugin tests that need the shared server setup go into two subdirectories, which
 
 ```text
 fastapi_app/plugins/my_plugin/tests/
-├── test_*.py               # Python unit tests (smart test runner)
+├── test_*.py               # Python unit tests, run by tests/unit-test-runner.py
 ├── *.test.js               # JS unit tests, run by tests/unit-test-runner.js
 ├── *.integration.test.js   # Manual tests, see below
 ├── api/*.api.test.js       # API tests, run by tests/backend-test-runner.js
@@ -659,7 +659,7 @@ Plugin integration tests verify backend plugin functionality by testing custom r
 
 #### Location and Structure
 
-```
+```text
 fastapi_app/plugins/
 └── my-plugin/
     ├── __init__.py
@@ -701,14 +701,14 @@ PLUGIN_MY_PLUGIN_OPTION=value
 - `DATA_ROOT`, `DB_DIR`, `LOG_DIR` - Tell the server to use test directories instead of production paths
 - Plugin config vars - Enable and configure the plugin for testing
 
-Without these paths, the server will try to use production directories (`fastapi_app/db`, etc.) which may not exist in the test environment.
+Without these paths, the server will try to use production directories (`data/files`, `data/db`, etc.) which may not exist in the test environment.
 
 #### Authentication in Plugin Tests
 
 Plugin routes often require authentication. The `login()` helper returns an **object** with `sessionId` and `user` properties:
 
 ```javascript
-import { login, authenticatedApiCall } from '../../../../tests/api/helpers/test-auth.js';
+import { login, authenticatedApiCall } from '#api-helpers/test-auth.js';
 
 // CORRECT - Destructure the session ID
 const { sessionId } = await login('admin', 'admin', BASE_URL);
@@ -742,8 +742,8 @@ Backend plugins typically expose custom routes (not just plugin endpoints). Test
 ```javascript
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
-import { login, authenticatedApiCall } from '../../../../tests/api/helpers/test-auth.js';
-import { logger } from '../../../../tests/api/helpers/test-logger.js';
+import { login, authenticatedApiCall } from '#api-helpers/test-auth.js';
+import { logger } from '#api-helpers/test-logger.js';
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 
@@ -933,7 +933,7 @@ The page break fixtures are generated by `tests/e2e/fixtures/make-pagebreak-fixt
 ### E2E Test Template
 
 ```javascript
-/** @import { namedElementsTree } from '../../app/src/ui.js' */
+/** @import { namedElementsTree } from '../../../app/src/ui.js' */
 import { test, expect } from '../fixtures/debug-on-failure.js';
 
 test('should do something', async ({ page }) => {
@@ -958,11 +958,11 @@ test('should do something', async ({ page }) => {
 
 ```javascript
 /**
- * @import { api as Client } from '../../../app/src/plugins/client/plugin.js'
+ * @import ClientPlugin from '../../../app/src/plugins/client/plugin.js'
  */
 
 const result = await page.evaluate(async () => {
-  /** @type {Client} */
+  /** @type {ClientPlugin} */
   const client = /** @type {any} */(window).client;
 
   // Use typed API methods
@@ -1388,36 +1388,36 @@ For code that heavily depends on browser-specific APIs, consider E2E tests with 
 ## Important Notes
 
 - **API tests run against local server** - No containers needed, faster iteration
-- **E2E tests use local server by default** - Containerized mode available but slower
+- **E2E tests start their own local server** - `--container` runs it in a container instead
 - **Use `--keep-db`** - When debugging to preserve state between runs
 - **Clean up locks** - Always release locks in test cleanup
 - **Fixtures auto-load** - Defined in `tests/api/fixtures/` and `tests/e2e/fixtures/`
-- **Check helpers first** - Look in `tests/*/helpers/` before implementing utilities
+- **Check helpers first** - Look in `tests/api/helpers/`, `tests/e2e/tests/helpers/` and `tests/lib/` before implementing utilities
 
 ## Backend Authentication Requirements
 
-When implementing FastAPI endpoints that require authentication:
+Endpoints that require authentication use the dependencies in `fastapi_app/lib/core/dependencies.py`:
 
 ```python
-from ..lib.dependencies import get_current_user
-from fastapi import Depends, HTTPException
+from fastapi import APIRouter, Depends
+from fastapi_app.lib.core.dependencies import require_admin_user, require_authenticated_user
 
-def require_admin(current_user: Optional[dict] = Depends(get_current_user)) -> dict:
-    if not current_user:
-        raise HTTPException(status_code=401, detail="Authentication required")
-    # ... check admin role ...
-    return current_user
+router = APIRouter()
 
 @router.get("/endpoint")
-def endpoint(current_user: dict = Depends(require_admin)):
-    # Endpoint implementation
+def endpoint(current_user: dict = Depends(require_authenticated_user)):
+    ...
+
+@router.post("/admin-endpoint")
+def admin_endpoint(current_user: dict = Depends(require_admin_user)):
+    ...
 ```
 
 **Key Points**:
 
-- Use `Depends(get_current_user)` to inject authentication
-- FastAPI automatically handles session extraction from `X-Session-Id` header
-- Session header is case-sensitive: `X-Session-Id`
+- `require_authenticated_user` raises 401 without a valid session; `require_admin_user`, `require_reviewer_or_admin` and `require_annotator_reviewer_or_admin` also check the role. `get_current_user` returns `None` instead of raising
+- The session ID is read from the `X-Session-Id` header (HTTP header names are case-insensitive), then from the `sessionId` query parameter (EventSource/SSE), then from the `sessionId` cookie
+- `FASTAPI_ALLOW_ANONYMOUS_ACCESS=true` makes `require_authenticated_user` return an anonymous admin user
 
 ## PDF Text Lookup Pipeline (pdf-match)
 

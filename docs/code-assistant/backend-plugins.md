@@ -18,7 +18,7 @@ Backend plugins are Python modules discovered at runtime from:
 
 Each plugin:
 
-- Inherits from `fastapi_app.lib.plugin_base.Plugin`
+- Inherits from `fastapi_app.lib.plugins.plugin_base.Plugin` (re-exported by `fastapi_app.plugin_api`)
 - Defines metadata (id, name, description, category, version, required_roles)
 - Implements endpoints as async methods
 - Has access to `PluginContext` for app state and user info
@@ -163,7 +163,7 @@ Run each step against the feature and record the outcome in the plan before writ
 4. **Startup and background work.** Code in the `main.py` lifespan, background threads, GC handlers: move it to `initialize()` / `cleanup()` and check that it is safe to run in every worker.
 5. **Request-path hooks.** Places where core routers call into the feature (validation, extraction, file save). Each needs a registration function in `plugin_api` that does nothing while no plugin is registered (see [Extension Points Instead of Core Couplings](#extension-points-instead-of-core-couplings)).
 6. **Routes and client.** `/api/v1/<feature>` becomes `/api/plugins/<id>/...` (`routes.py`). Remove the methods and typedefs from `app/src/modules/api-client-v1.js`; the extension calls its routes with `callPluginApi()` and declares local JSDoc typedefs for the responses. Check whether external clients use the old URL.
-7. **Frontend code.** The frontend plugin becomes a `FrontendExtensionPlugin` ([Frontend Extensions](#frontend-extensions)), whose `import` statements are stripped. Every import must be reachable through `getDependency()`: app plugins, or modules tagged `@registerModule` (`app/src/module-registry.js`). A missing module is a gap. Follow the extension code conventions ([frontend-extensions.md](../development/frontend-extensions.md#code-conventions)), which a lint checks: `fetch` outside `/api/`, `window.open` (open links through an `<a target="_blank" rel="noopener">` instead), `localStorage`, dynamic `import()`.
+7. **Frontend code.** The frontend plugin becomes a `FrontendExtensionPlugin` ([Frontend Extensions](#frontend-extensions)), whose `import` statements are stripped. Every import must be reachable through `getDependency()`: app plugins, or modules tagged `@registerModule` (`app/src/generated/module-registry.js`, written by `npm run generate`). A missing module is a gap. Follow the extension code conventions ([frontend-extensions.md](../development/frontend-extensions.md#code-conventions)), which a lint checks: `fetch` outside `/api/`, `window.open` (open links through an `<a target="_blank" rel="noopener">` instead), `localStorage`, dynamic `import()`.
 8. **Templates and styles.** Move the templates to the plugin's `templates/` directory, prefix top-level `name` attributes with the plugin id in camelCase, move the feature's CSS from `app/src/plugins/<name>/*.css` or `app/src/css/` to `templates/*.css` (it lands in the `extensions` cascade layer), and drop its `ui.js` typedefs and `.types.js` files (access through `ui` is untyped). Icons used by templates must be bundled (see [HTML Templates and Stylesheets](../development/frontend-extensions.md#html-templates-and-stylesheets)).
 9. **Frontend consumers.** Core plugins that call the feature's methods or client endpoints need an extension point that the extension implements.
 10. **Plugin consumers.** For plugins that import the feature's Python API, choose between a hard dependency (`Requires-Dist` plus `metadata["dependencies"]`) and an optional capability looked up through the [Service Registry](#service-registry) in `initialize()`, and update them in the same release.
@@ -236,7 +236,7 @@ OcrEngineRegistry.get_instance().register(MyEngine())
 - `rebuild=True` means the user explicitly asked for text recognition. An engine that chooses its method automatically should then replace a digital text layer even if the check found no problem.
 - Returning an `OcrResult` with `method` (`skip`, `redo`, `force`, `vectorize`), `fallback_reason` and `models` (the recognition models used, e.g. `best/deu`) records them in `file_metadata.ocr`; the extraction dialog warns when pages were rasterized (`force` with a `fallback_reason`).
 - Option types are `string` (a select box with `options`), `boolean` and `integer`. The router validates the values against `get_options()` before calling `recognize()`.
-- API (`fastapi_app/routers/ocr.py`): `GET /api/v1/ocr/engines`, `GET /api/v1/ocr/text-quality/{stable_id}` (text layer assessment, `fastapi_app/lib/ocr/text_quality.py`; with `?layout=true` also the comparison with the words recognized on sample pages, `fastapi_app/lib/ocr/layout_check.py`, by the first engine that supports word recognition), `POST /api/v1/ocr` (stores the result as a new PDF of the document, returned as `stable_id` with `source_stable_id`, and records the run in its `file_metadata.ocr`; see the PDFs of a document below). OCR runs are jobs (`fastapi_app/lib/ocr/job_types.py`, see [Long-Running Jobs](jobs.md)): `POST /api/v1/ocr` checks the request at once (400, 403, 404, and for the LLM correction 404/428/403 for the provider and model) and submits a job of type `ocr` (title "Text recognition", `max_concurrent=1`, so further runs wait as `queued`), returning the `Job` (202). Status, progress, cancel and the result (an `OcrResponse`) are those of the job API (`/api/v1/jobs`); the frontend waits with `jobs.wait()` and the `jobs` plugin shows the progress widget. The job holds the lock of its PDF (resource `file:<stable_id>`), so a second job for a PDF that a job holds is rejected with 409 ("Text recognition is already running for this PDF"), and writing text corrections into it is refused while the lock is held by a `job:` holder. The handler passes the job's `report_threadsafe` and `check_cancelled` to `progress_reporter()` (`fastapi_app/lib/ocr/progress.py`); engines report with `report_progress()`, and once the job is cancelled the next report raises `JobCancelled` (a `BaseException`, so that `except Exception` handlers do not catch it); an engine that does not report progress is stopped when it returns. Cancelling during text recognition leaves the PDF unchanged. The OCR result is stored before the LLM correction pass starts; cancelling during the pass keeps it (`llm_correction_cancelled` in the result, status `done`). `recognize_for_job(ctx, params, user)` runs OCR inside any job (also the `ocr` step of other jobs). The UI's extraction is a job of type `extract` (`POST /api/v1/extract/job`, `fastapi_app/lib/extraction/job_types.py`; the run is `fastapi_app/lib/extraction/run.py`, shared with the synchronous `POST /api/v1/extract` that `bin/batch-extract.js` uses): with `ocr`, it runs `recognize_for_job` as step `ocr` under the lock of the source PDF that the extract job holds, then extracts from the new PDF (step `extract`). Its result is an `ExtractJobResult`; cancelling after the OCR result is stored ends it `done` with `cancelled` and the `ocr` result, nothing extracted. A TEI source of an XML extractor is not locked, since the user who extracts from it usually edits it. Since a job's error carries only a message and a status, the route checks before submitting that the LLM provider of an extractor with `uses_inference_model` has the user's key (428 `secret_required`, so that `withKeyPrompt` can ask for it); a key found missing during the run fails the job with status 428. `POST /api/v1/ocr/text-corrections/preview` and `/apply` take an optional `job_id` of a client job of type `ocr.text-corrections` (`params: {stable_id, mode}`, no resources): the route runs inside `run_request_job` and reports its steps and the pages done to the job (`phase`, `done`, `total`, `unit` "pages"), and cancelling the job through the job API makes the route answer 409 `{code: "cancelled"}`. The `text-corrections.js` plugin submits the job, passes its id, does not wait for it (the response is the result) and cancels the job if the request fails before the route took it; the `jobs` plugin shows the widget. Without `job_id` the routes run without progress. `POST /api/v1/ocr/llm-correction` submits a job of type `ocr.llm-correction` (title "OCR correction", no concurrency limit) that runs the LLM correction pass alone on the stored PDF (frontend: `ocr-correction.js`, AI tools > OCR > Correct OCR errors in PDF without review); it holds the lock of the PDF like an OCR job, uses the languages of the last OCR run and records the corrections with the source `llm-correction`. OCRmyPDF and fontTools INFO messages are logged at DEBUG level (`DemoteToDebugFilter` in `fastapi_app/lib/utils/logging_utils.py`).
+- API (`fastapi_app/routers/ocr.py`): `GET /api/v1/ocr/engines`, `GET /api/v1/ocr/text-quality/{stable_id}` (text layer assessment, `fastapi_app/lib/ocr/text_quality.py`; with `?layout=true` also the comparison with the words recognized on sample pages, `fastapi_app/lib/ocr/layout_check.py`, by the first engine that supports word recognition), `POST /api/v1/ocr` (stores the result as a new PDF of the document, returned as `stable_id` with `source_stable_id`, and records the run in its `file_metadata.ocr`; see the PDFs of a document below). OCR runs are jobs (`fastapi_app/lib/ocr/job_types.py`, see [Long-Running Jobs](jobs.md)): `POST /api/v1/ocr` checks the request at once (400, 403, 404, and for the LLM correction 404/428/403 for the provider and model) and submits a job of type `ocr` (title "Text recognition", `max_concurrent=1`, so further runs wait as `queued`), returning the `Job` (202). Status, progress, cancel and the result (an `OcrResponse`) are those of the job API (`/api/v1/jobs`); the frontend waits with `jobs.wait()` and the `jobs` plugin shows the progress widget. The job holds the lock of its PDF (resource `file:<stable_id>`), so a second job for a PDF that a job holds is rejected with 409 ("Text recognition is already running for this PDF"), and writing text corrections into it is refused while the lock is held by a `job:` holder. The handler passes the job's `report_threadsafe` and `check_cancelled` to `progress_reporter()` (`fastapi_app/lib/ocr/progress.py`); engines report with `report_progress()`, and once the job is cancelled the next report raises `JobCancelled` (a `BaseException`, so that `except Exception` handlers do not catch it); an engine that does not report progress is stopped when it returns. Cancelling during text recognition leaves the PDF unchanged. The OCR result is stored before the LLM correction pass starts; cancelling during the pass keeps it (`llm_correction_cancelled` in the result, status `done`). `recognize_for_job(ctx, params, user)` runs OCR inside any job (also the `ocr` step of other jobs). The UI's extraction is a job of type `extract` (`POST /api/v1/extract/job`, `fastapi_app/lib/extraction/job_types.py`; the run is `fastapi_app/lib/extraction/run.py`, shared with the synchronous `POST /api/v1/extract` that `bin/batch-extract.js` uses): with `ocr`, it runs `recognize_for_job` as step `ocr` under the lock of the source PDF that the extract job holds, then extracts from the new PDF (step `extract`). Its result is an `ExtractJobResult`; cancelling after the OCR result is stored ends it `done` with `cancelled` and the `ocr` result, nothing extracted. A TEI source of an XML extractor is not locked, since the user who extracts from it usually edits it. Since a job's error carries only a message and a status, the route checks before submitting that the LLM provider of an extractor with `uses_inference_model` has the user's key (428 `secret_required`, so that `withKeyPrompt` can ask for it); a key found missing during the run fails the job with status 428. `POST /api/v1/ocr/text-corrections/preview` and `/apply` take an optional `job_id` of a client job of type `ocr.text-corrections` (`params: {stable_id, mode}`, no resources): the route runs inside `run_request_job` and reports its steps and the pages done to the job (`phase`, `done`, `total`, `unit` "pages"), and cancelling the job through the job API makes the route answer 409 `{code: "cancelled"}`. The `text-corrections` plugin submits the job, passes its id, does not wait for it (the response is the result) and cancels the job if the request fails before the route took it; the `jobs` plugin shows the widget. Without `job_id` the routes run without progress. `POST /api/v1/ocr/llm-correction` submits a job of type `ocr.llm-correction` (title "OCR correction", no concurrency limit) that runs the LLM correction pass alone on the stored PDF (frontend: `ocr-correction` plugin, AI tools > OCR > Correct OCR errors in PDF without review); it holds the lock of the PDF like an OCR job, uses the languages of the last OCR run and records the corrections with the source `llm-correction`. OCRmyPDF and fontTools INFO messages are logged at DEBUG level (`DemoteToDebugFilter` in `fastapi_app/lib/utils/logging_utils.py`).
 - Progress: inside `recognize()`, an engine may call `report_progress(phase, done, total, unit)` from `fastapi_app/lib/ocr/progress.py`. The router passes the reports on through a context variable (so `recognize()` needs no extra parameter) and records them, with an estimate of the remaining time of the phase, in the `progress` field of the job; the frontend shows them while it polls. Reports from threads other than the one running `recognize()` are not received.
 - Frontend: the `ocr` plugin (`app/src/plugins/ocr/plugin.js`) wraps the API and the options dialog; the generic language chooser is `app/src/modules/language-chooser.js`.
 - PDFs of a document (#944): every TEI file is attached to the PDF it was made from (`pdf_stable_id`; `insert_file()` sets it to the canonical PDF if the caller passes none, and attaches TEI files without one when a PDF of their document is inserted). PDFs never change: text recognition, the LLM correction and writing text corrections store their result with `FileRepository.create_pdf_version()` as a new PDF row (same `doc_id` and document fields, new content hash and `stable_id`); the TEI files attached to the source stay attached to it, and only the version made by the operation (an extraction, the new version of the text corrections) is attached to the new PDF. Different lineages of versions can thus lead to different PDFs. The canonical PDF of a document (`get_pdf_for_document()`, SQL in `canonical_pdf_sql()`) is the PDF of its most recently changed gold version, else its most recently created PDF; it stands for the document where no version is involved (file list source, document fields, new versions without a source). Plugins that need the PDF of a version (text layer, feature files) must use `file_repo.get_pdf_for_file(tei_file)`. `get_files_by_doc_id`, `list_files`, `get_all_files` and `get_files_by_collection` list only the canonical PDF unless `include_all_pdfs=True` is passed; `get_document_pdfs()` returns all of them. The document fields (`doc_collections`, `doc_metadata`) are shared by the PDFs of a document: `update_file()` copies changes to the other PDFs. The GC task `superseded-pdfs` purges a PDF that no file record (also no soft-deleted one) references and that is neither the canonical nor the most recent PDF of its document. The file list returns all PDFs of a document in `pdfs` and the PDF of each artifact in `pdf_id`; the frontend loads a version with its PDF, which becomes `state.pdf` (`ServicesPlugin.load()`), and finds the document of any of its PDFs (`findFileBySourceId()`, `documentHasPdf()` in `app/src/modules/file-data-utils.js`); the file selection drawer lists the PDFs of a document with more than one in a "PDFs" section (`getDocumentPdfs()`, items of type `pdf-file`), from which a PDF is opened without a version. Migration 015 attached the TEI files to the PDF of their document and dropped the `superseded_by` column.
@@ -357,7 +357,7 @@ class MyPlugin(Plugin):
 
 ### Plugin Registration
 
-Plugins are discovered from the filesystem: `PluginRegistry` imports `fastapi_app.plugins.<dir>.plugin`, finds the `Plugin` subclass in it and instantiates it. No registration code is required. By convention `__init__.py` re-exports the plugin class (and the router, if any):
+Plugins are discovered from the filesystem: `PluginRegistry` imports the `plugin` module of each plugin directory (`fastapi_app.plugins.<dir>.plugin` for built-in plugins), finds the `Plugin` subclass in it and instantiates it. No registration code is required. By convention `__init__.py` re-exports the plugin class (and the router, if any):
 
 ```python
 # __init__.py
@@ -441,7 +441,7 @@ class MyPlugin(Plugin):
 
 **When to Use:**
 
-- Development/testing-only plugins (like sample_analyzer)
+- Development/testing-only plugins
 - Plugins requiring optional external services
 - Feature-flagged functionality
 - Environment-specific tools
@@ -454,7 +454,7 @@ class MyPlugin(Plugin):
 
 **Example - Mock Extractor Pattern:**
 
-Similar to [mock_extractor.py](../../fastapi_app/extractors/mock_extractor.py):
+Similar to the mock extractor of the test plugin ([tests/fixtures/plugins/test_plugin/extractor.py](../../tests/fixtures/plugins/test_plugin/extractor.py)):
 
 ```python
 @classmethod
@@ -496,7 +496,7 @@ Plugins often need configuration that can be set via environment variables or co
 
 ### Initialization Pattern
 
-**Initialize configuration values in the plugin class `__init__()`**, not in the package's `__init__.py`. Importing `plugin.py` does run `__init__.py` as a side effect, but the fallback loader (`spec_from_file_location` on `plugin.py`) and route loading (`routes.py` by file path) bypass it, so nothing there is guaranteed to run. The plugin constructor always runs when the plugin is loaded, so config keys are created from environment variables at that point:
+**Initialize configuration values in the plugin class `__init__()`**, not in the package's `__init__.py`. `plugin.py` and `routes.py` are imported as part of their package (`import_plugin_module()` in `fastapi_app/lib/plugins/plugin_paths.py`), so `__init__.py` runs first, but plugins without `__init__.py` are supported too, so keep required initialization out of it. The plugin constructor always runs when the plugin is loaded, so config keys are created from environment variables at that point:
 
 ```python
 # plugin.py
@@ -511,7 +511,7 @@ class MyPlugin(Plugin):
         get_plugin_config("plugin.my-plugin.timeout", "MY_PLUGIN_TIMEOUT", default=30, value_type="number")
 ```
 
-For plugins with many keys, put them in an `init_plugin_config()` function in a `config.py` and call it from the constructor (see `tei_annotator/config.py`, `webdav_sync/config.py`).
+For plugins with many keys, put them in an `init_plugin_config()` function in a `config.py` and call it from the constructor (see `pte_plugin_webdav_sync/config.py` in [pte-plugins](https://github.com/mpilhlt/pte-plugins)).
 
 **Access configuration in plugin methods** using `get_config()`:
 
@@ -633,11 +633,13 @@ Each endpoint appears as an entry in one of the toolbar's task menus, next to th
 Any other category becomes a section of its own at the end of the Tools menu. Give admin-only endpoints one of the `admin-*` categories, so that they appear in the Admin menu. Frontend calls:
 
 ```javascript
+const client = this.getDependency('client');
+
 // List plugins (role-filtered)
-const plugins = await api.getBackendPlugins();
+const plugins = await client.getBackendPlugins();
 
 // Execute plugin
-const result = await api.executeBackendPlugin(
+const result = await client.executeBackendPlugin(
   'my-plugin',
   'execute',
   { param: 'value' }
@@ -833,7 +835,7 @@ This creates the endpoint at `/api/plugins/my-plugin/custom`.
 Routes are automatically discovered and registered by the `PluginManager` at application startup. The discovery process:
 
 1. Searches for `routes.py` in each plugin directory
-2. Loads the module using `importlib`
+2. Imports it as part of the plugin package (`import_plugin_module()`)
 3. Looks for a `router` object in the module
 4. Registers the router with the FastAPI app via `app.include_router()`
 
@@ -856,15 +858,15 @@ __all__ = ["MyPlugin", "router"]
 - Router prefix should be `/api/plugins/{plugin-id}` (unversioned)
 - The router is registered directly on the app (not under the versioned api_v1 router)
 - Plugin routes are unversioned and independent of the main API versioning
-- Plugin routes are excluded from the generated API client (`api-client-v1.js`)
+- Plugin routes have no methods in the API client (`api-client-v1.js`)
 
 **Frontend Access:**
 
 Plugin routes should be called using the `callPluginApi` method from `BackendPluginsPlugin`, not the main `callApi` function:
 
 ```javascript
-// In a plugin or component that has access to BackendPluginsPlugin
-const backendPluginsPlugin = /* get BackendPluginsPlugin instance */;
+// In a frontend plugin or extension
+const backendPluginsPlugin = this.getDependency('backend-plugins');
 
 // GET request with query params
 const response = await backendPluginsPlugin.callPluginApi(
@@ -910,7 +912,7 @@ For every request under `/api/plugins/` without an `X-Session-ID` header, the mi
 - [fastapi_app/lib/plugins/plugin_base.py](../../fastapi_app/lib/plugins/plugin_base.py) - Base classes
 - [fastapi_app/lib/plugins/plugin_registry.py](../../fastapi_app/lib/plugins/plugin_registry.py) - Discovery
 - [fastapi_app/lib/plugins/plugin_manager.py](../../fastapi_app/lib/plugins/plugin_manager.py) - Lifecycle
-- [fastapi_app/routes/plugins.py](../../fastapi_app/routes/plugins.py) - API routes
+- [fastapi_app/routers/plugins.py](../../fastapi_app/routers/plugins.py) - API routes
 - [app/src/plugins/backend-plugins/plugin.js](../../app/src/plugins/backend-plugins/plugin.js) - Frontend integration
 
 ## Plugin Response Formats
@@ -1227,7 +1229,7 @@ The sandbox can update any field from `ApplicationState` (see [app/src/state.js]
 
 ### Utility Functions
 
-The `fastapi_app.lib.plugin_tools` module provides utilities for generating plugin content:
+The `fastapi_app.lib.plugins.plugin_tools` module (re-exported by `fastapi_app.plugin_api`) provides utilities for generating plugin content:
 
 **`generate_datatable_page()`** - Generate complete HTML page with sortable DataTables table:
 
@@ -1311,8 +1313,16 @@ async def initialize(self, context: PluginContext) -> None:
 When the text of the selected XML node is not found in the PDF (typically because the PDF is a scan without text layer), or the node has no text at all (e.g. an empty `<pb/>` selected via the navigation), the editor sync plugin (`app/src/plugins/editor-sync/plugin.js`, "Locate in PDF" toggle button) asks the `pdfSearch.fallback` extension point for a page. A frontend extension implements it to supply its own heuristic:
 
 ```javascript
-class MyExt extends window.FrontendExtensionPlugin {
+/**
+ * @import { PluginContext } from '../../../../app/src/modules/plugin-context.js'
+ */
+
+export default class MyExt extends FrontendExtensionPlugin {
   static extensionPoints = ['pdfSearch.fallback'];
+
+  constructor(/** @type {PluginContext} */ context) {
+    super(context, { name: 'my-ext' });
+  }
 
   /**
    * @param {Element} node - the selected XML node
