@@ -13,7 +13,9 @@ from .builder import (
     BuildResult,
     ImageError,
     ImagePage,
+    PageImage,
     build_pdf,
+    read_page_images,
     natural_key,
     scheme_labels,
 )
@@ -43,6 +45,8 @@ __all__ = [
     "FromImagesParams",
     "FromImagesResult",
     "ImageError",
+    "PageImage",
+    "read_page_images",
     "ImagePage",
     "Limits",
     "StagedFile",

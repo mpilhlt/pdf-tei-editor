@@ -11,6 +11,7 @@ The core builds PDFs from photographs or scans and offers upload methods that pl
 - The EXIF orientation of a JPEG becomes the page's `/Rotate`; mirrored orientations and other formats are transposed in the pixels. `ImagePage.rotation` (clockwise, multiple of 90) is added to `/Rotate`.
 - Page size from the image resolution; below 100 dpi (phone cameras write 72) or without one, `default_dpi` (`files.from-images.default-dpi`).
 - `labels` (a list, or a function of the page count) become `/PageLabels` (one range per page, the label as prefix) and the XMP property `pte:pageLabels` (`rdf:Seq`, namespace `PTE_XMP_NAMESPACE`).
+- The file name of the image of each page (without a path inside a ZIP archive) goes to the XMP property `pte:pageImages` (`rdf:Seq`) and `BuildResult.images`; `read_page_images(pdf)` returns the image and label of each page of such a PDF.
 - The document ID goes to `dc:identifier` and Info `/Identifier`, a title to `dc:title` and `/Title`. `xmp` is called with the open pikepdf `PdfMetadata` for further properties.
 
 `metadata.apply_metadata(pdf, values, fields)` writes values of metadata fields (see [document-metadata.md](document-metadata.md)) with `build_xmp()` into the packet, keeping the builder's properties, and fields with the role `title`, `authors` or `subject` into the Info dictionary. `metadata.check_values(values, variant)` returns the fields of the variant and raises `MetadataError` for unknown ids or values of the wrong shape.

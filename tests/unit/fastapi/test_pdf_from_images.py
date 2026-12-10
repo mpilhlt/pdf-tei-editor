@@ -28,6 +28,8 @@ from fastapi_app.lib.pdf_from_images.builder import (
     PTE_XMP_NAMESPACE,
     ImageError,
     ImagePage,
+    PageImage,
+    read_page_images,
     build_pdf,
     natural_key,
     scheme_labels,
@@ -120,6 +122,14 @@ class TestBuilder(unittest.TestCase):
             self.assertEqual(meta["dc:identifier"], "DOC-7")
             self.assertEqual(meta["dc:title"], "A letter")
             self.assertEqual(meta[f"{{{PTE_XMP_NAMESPACE}}}pageLabels"], ["1r", "1v-2r", "2v"])
+            self.assertEqual(meta[f"{{{PTE_XMP_NAMESPACE}}}pageImages"], ["a.png"] * 3)
+        self.assertEqual(result.images, ["a.png"] * 3)
+        self.assertEqual(read_page_images(result.pdf), [PageImage("a.png", "1r"), PageImage("a.png", "1v-2r"), PageImage("a.png", "2v")])
+
+    def test_page_images_without_archive_path(self):
+        path = _save(self.dir, "b.png", Image.new("L", (10, 10)))
+        result = build_pdf([ImagePage(path, "scans.zip/folder/b.png")], "DOC-8")
+        self.assertEqual(result.images, ["b.png"])
 
     def test_wrong_number_of_labels_and_unreadable_images_fail(self):
         path = _save(self.dir, "a.png", Image.new("L", (10, 10)))
