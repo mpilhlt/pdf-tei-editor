@@ -1,0 +1,29 @@
+<sl-dialog name="imageUploadDialog" label="Document from images" class="image-upload-dialog">
+  <div class="image-upload">
+    <p name="intro" class="image-upload-intro"></p>
+    <div class="image-upload-row">
+      <sl-select name="collection" label="Collection" size="small" hoist></sl-select>
+      <sl-input name="docId" label="Document ID" size="small" help-text="ID of the new document; it must not exist yet"></sl-input>
+      <div class="image-upload-draft">
+        <sl-button name="loadDraft" size="small" title="Load a description saved with Save draft">
+          <sl-icon slot="prefix" name="folder2-open"></sl-icon>
+          Load draft…
+        </sl-button>
+        <sl-button name="saveDraft" size="small" title="Download the description and the page labels as a JSON file (the photographs are not included)">
+          <sl-icon slot="prefix" name="download"></sl-icon>
+          Save draft
+        </sl-button>
+        <input type="file" name="draftFile" accept="application/json,.json" hidden>
+      </div>
+    </div>
+    <h3 class="image-upload-heading">Photographs</h3>
+    <div name="photographsSlot"></div>
+    <p class="image-upload-hint">In reading order, one image per page or opening. The labels become the page labels of the PDF.</p>
+    <div name="formSlot"></div>
+    <ul name="warnings" class="image-upload-warnings"></ul>
+  </div>
+  <span slot="footer" name="status" class="image-upload-status"></span>
+  <sl-button slot="footer" name="newFromThis" size="small" title="Keep the fields shared by a batch of documents and clear the rest">New document from this one</sl-button>
+  <sl-button slot="footer" name="cancel">Cancel</sl-button>
+  <sl-button slot="footer" name="create" variant="primary">Create</sl-button>
+</sl-dialog>

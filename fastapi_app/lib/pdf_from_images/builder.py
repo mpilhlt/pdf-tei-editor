@@ -11,6 +11,7 @@ Builds a PDF from images, one page per image (per frame of a multi-frame TIFF), 
   `MIN_DPI` (phone cameras write 72 dpi, which would give pages of more than a metre).
 - Page labels (`1r`, `1v-2r`) become the PDF's `/PageLabels`, which viewers show instead of page
   numbers, and the property `pte:pageLabels` of the XMP.
+- Source images: the file name of the image of each page is written to `pte:pageImages` of the XMP.
 - Identifiable: the document ID is written to the XMP (`dc:identifier`) and the Info dictionary
   (`/Identifier`); a title to `dc:title` and `/Title`. Further XMP properties are written by the
   `xmp` callback.
@@ -79,6 +80,8 @@ class BuildResult:
     pdf: bytes
     pages: int
     labels: list[str] = field(default_factory=list)
+    images: list[str] = field(default_factory=list)
+    """File name of the image of each page (without the path in a ZIP archive)"""
 
 
 def natural_key(name: str) -> list[int | str]:
@@ -293,9 +296,11 @@ def build_pdf(
     if not images:
         raise ImageError("No images")
     pdf = pikepdf.new()
+    page_images: list[str] = []
     for index, image in enumerate(images, 1):
         for prepared in _prepare(pdf, image, default_dpi):
             _add_page(pdf, prepared)
+            page_images.append(Path(image.name).name)
         if progress is not None:
             progress(index, len(images))
     pages = len(pdf.pages)
@@ -318,8 +323,31 @@ def build_pdf(
             meta["dc:title"] = title
         if page_labels:
             meta[f"{{{PTE_XMP_NAMESPACE}}}pageLabels"] = list(page_labels)
+        meta[f"{{{PTE_XMP_NAMESPACE}}}pageImages"] = page_images
         if xmp is not None:
             xmp(meta)
     out = io.BytesIO()
     pdf.save(out, deterministic_id=True)
-    return BuildResult(out.getvalue(), pages, page_labels)
+    return BuildResult(out.getvalue(), pages, page_labels, page_images)
+
+
+@dataclass
+class PageImage:
+    """The image a page of a PDF was built from, as recorded in its XMP."""
+
+    image: str
+    label: str = ""
+
+
+def read_page_images(pdf: Path | bytes) -> list[PageImage]:
+    """
+    The image file name and label of each page of a PDF built by :func:`build_pdf`, from
+    `pte:pageImages` and `pte:pageLabels` of its XMP; empty for other PDFs.
+    """
+    PdfMetadata.register_xml_namespace(PTE_XMP_NAMESPACE, PTE_XMP_PREFIX)
+    source = io.BytesIO(pdf) if isinstance(pdf, bytes) else pdf
+    with pikepdf.open(source) as doc:
+        meta = doc.open_metadata()
+        images = meta.get(f"{{{PTE_XMP_NAMESPACE}}}pageImages") or []
+        labels = meta.get(f"{{{PTE_XMP_NAMESPACE}}}pageLabels") or []
+    return [PageImage(str(name), str(labels[i]) if i < len(labels) else "") for i, name in enumerate(images)]

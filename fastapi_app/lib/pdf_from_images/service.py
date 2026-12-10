@@ -14,6 +14,7 @@ import shutil
 import time
 import uuid
 from dataclasses import dataclass
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Literal
 
@@ -25,7 +26,7 @@ from fastapi_app.config import get_settings
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
 from fastapi_app.lib.extraction.job_types import ExtractJobError, extract_in_job
 from fastapi_app.lib.jobs import job_type, job_user
-from fastapi_app.lib.metadata import FieldValue, to_doc_metadata
+from fastapi_app.lib.metadata import FieldValue, MetadataField, normalize_values, to_doc_metadata
 from fastapi_app.lib.models import FileCreate
 from fastapi_app.lib.models.models import FileMetadata
 from fastapi_app.lib.repository.file_repository import FileRepository
@@ -244,6 +245,23 @@ def collect_images(params: FromImagesParams, directory: Path, upload_limits: Lim
     return _Ordered(images, skipped)
 
 
+def metadata_values(values: dict[str, FieldValue], fields: Sequence[MetadataField]) -> dict[str, FieldValue]:
+    """
+    The metadata values to store: if the variant has derived fields (whose values follow from
+    other fields, see `MetadataField.derived`), the values normalized through the TEI mappings,
+    which fills in the derived fields; else the values as given.
+    """
+    if values and any(f.derived for f in fields):
+        return normalize_values(values, fields)
+    return values
+
+
+def _text_value(value: FieldValue | None) -> str | None:
+    if isinstance(value, str):
+        return value.strip() or None
+    return None
+
+
 def page_labels(params: FromImagesParams, pages: int) -> list[str] | None:
     """The labels of the pages: the given ones, those of the scheme, or None.
 
@@ -327,9 +345,11 @@ async def run_from_images(ctx: JobContext, params: FromImagesParams) -> dict[str
 
         def build() -> tuple[BuildResult, dict[str, FieldValue]]:
             fields = check_values(params.metadata, params.variant)
-            result = build_pdf(pages, params.doc_id, lambda count: page_labels(params, count), params.title, default_dpi(), progress=progress)
-            result.pdf = apply_metadata(result.pdf, params.metadata, fields)
-            return result, to_doc_metadata(params.metadata, fields)
+            values = metadata_values(params.metadata, fields)
+            title = params.title or _text_value(values.get("core.title"))
+            result = build_pdf(pages, params.doc_id, lambda count: page_labels(params, count), title, default_dpi(), progress=progress)
+            result.pdf = apply_metadata(result.pdf, values, fields)
+            return result, to_doc_metadata(values, fields)
 
         try:
             built, doc_metadata = await asyncio.to_thread(build)

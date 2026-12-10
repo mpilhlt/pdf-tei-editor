@@ -1,0 +1,75 @@
+/* "Document from images" dialog of upload methods */
+.image-upload-dialog::part(panel) {
+  width: min(1100px, 95vw);
+  max-width: none;
+}
+
+.image-upload-dialog::part(body) {
+  max-height: 72vh;
+}
+
+.image-upload-dialog::part(footer) {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-spacing-x-small);
+}
+
+.image-upload-intro {
+  margin: 0 0 var(--sl-spacing-small);
+  color: var(--sl-color-neutral-600);
+}
+
+.image-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-spacing-medium);
+  align-items: flex-end;
+  margin-bottom: var(--sl-spacing-small);
+}
+
+.image-upload-row sl-select,
+.image-upload-row sl-input {
+  min-width: 14rem;
+}
+
+.image-upload-draft {
+  display: flex;
+  gap: var(--sl-spacing-x-small);
+  margin-left: auto;
+}
+
+.image-upload-heading {
+  margin: var(--sl-spacing-medium) 0 var(--sl-spacing-x-small);
+  font-size: var(--sl-font-size-medium);
+}
+
+.image-upload-hint {
+  margin: var(--sl-spacing-2x-small) 0 var(--sl-spacing-medium);
+  color: var(--sl-color-neutral-600);
+  font-size: var(--sl-font-size-small);
+}
+
+.image-upload-warnings:empty {
+  display: none;
+}
+
+.image-upload-warnings {
+  margin: var(--sl-spacing-small) 0 0;
+  padding-left: var(--sl-spacing-large);
+  color: var(--sl-color-warning-700);
+}
+
+.image-upload-warnings li.blocking {
+  color: var(--sl-color-danger-700);
+}
+
+.image-upload-status {
+  flex: 1;
+  color: var(--sl-color-neutral-600);
+  font-size: var(--sl-font-size-small);
+  text-align: left;
+}
+
+.image-upload [hidden] {
+  display: none !important;
+}

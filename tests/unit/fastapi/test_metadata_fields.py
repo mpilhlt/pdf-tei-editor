@@ -25,12 +25,20 @@ from fastapi_app.lib.metadata.editor import field_states
 from fastapi_app.routers import metadata as metadata_router
 
 from fastapi_app.lib.metadata import (
+    CHILD_ORDER,
+    PathStep,
+    ensure_path,
+    find_path,
+    parse_write_path,
+    prune_empty,
     MetadataField,
     MetadataFieldRegistry,
     PersNameMapping,
     XmpProperty,
     XPathMapping,
     build_xmp,
+    check_field_values,
+    normalize_values,
     embed_xmp,
     get_metadata_fields,
     merge_pdf_metadata,
@@ -150,6 +158,46 @@ class TestXPathMapping(unittest.TestCase):
         self.assertEqual(mapping.read(root), ["x"])
         mapping.write(root, [])
         self.assertIsNone(root.find(f".//{{{TEI}}}profileDesc"))
+
+
+class TestPaths(unittest.TestCase):
+    def test_absent_predicate(self) -> None:
+        steps = parse_write_path('profileDesc/abstract[not(@type)]')
+        self.assertEqual(steps[-1], PathStep("abstract", (), ("type",)))
+        header = parse(f'<teiHeader xmlns="{TEI}"><profileDesc><abstract type="x"/><abstract/></profileDesc></teiHeader>')
+        found = find_path(header, steps)
+        self.assertEqual(len(found), 1)
+        self.assertIsNone(found[0].get("type"))
+
+    def test_xml_attribute_predicate(self) -> None:
+        header = parse(f'<teiHeader xmlns="{TEI}"><profileDesc><langUsage><language xml:lang="de"/></langUsage></profileDesc></teiHeader>')
+        self.assertEqual(len(find_path(header, parse_write_path('profileDesc/langUsage/language[@xml:lang="de"]'))), 1)
+
+    def test_ensure_path_in_order_and_namespace(self) -> None:
+        header = parse(f'<teiHeader xmlns="{TEI}"><fileDesc><sourceDesc><msDesc><msIdentifier/><physDesc/></msDesc></sourceDesc></fileDesc></teiHeader>')
+        elem = ensure_path(header, parse_write_path("fileDesc/sourceDesc/msDesc/msContents/msItem/title"))
+        self.assertEqual(etree.QName(elem).namespace, TEI)
+        ms = find(header, f".//{{{TEI}}}msDesc")
+        self.assertLess(list(ms).index(find(ms, f"{{{TEI}}}msContents")), list(ms).index(find(ms, f"{{{TEI}}}physDesc")))
+
+    def test_ensure_path_without_namespace_and_own_order(self) -> None:
+        header = etree.fromstring("<teiHeader><fileDesc><sourceDesc><biblStruct><monogr><imprint/></monogr></biblStruct></sourceDesc></fileDesc></teiHeader>")
+        order = {**CHILD_ORDER, "monogr": ("title", "respStmt", "imprint")}
+        ensure_path(header, parse_write_path("fileDesc/sourceDesc/biblStruct/monogr/respStmt"), order)
+        ensure_path(header, parse_write_path("fileDesc/sourceDesc/biblStruct/monogr/title"), order)
+        monogr = header.find(".//monogr")
+        self.assertEqual([c.tag for c in monogr], ["title", "respStmt", "imprint"])
+
+    def test_prune_empty_options(self) -> None:
+        header = parse(f'<teiHeader xmlns="{TEI}"><fileDesc><notesStmt><note type="entities"><p/></note></notesStmt></fileDesc></teiHeader>')
+        p = find(header, f".//{{{TEI}}}p")
+        note = p.getparent()
+        note.remove(p)
+        prune_empty(note, header)
+        self.assertIsNotNone(header.find(f".//{{{TEI}}}note"), "an attribute is content by default")
+        prune_empty(note, header, prunable={"note", "notesStmt"}, ignore_attrs=("type",))
+        self.assertIsNotNone(header.find(f".//{{{TEI}}}fileDesc"), "fileDesc is not prunable")
+        self.assertIsNone(header.find(f".//{{{TEI}}}notesStmt"))
 
 
 class TestPersNameMapping(unittest.TestCase):
@@ -334,3 +382,43 @@ class TestMetadataRouter(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFormAttributes(unittest.TestCase):
+    """Derived fields, visibility conditions and checks."""
+
+    NAME = MetadataField(id="test.name", label="Name", required=True, tei=XPathMapping((".//tei:titleStmt/tei:title[@type='main']",), "fileDesc/titleStmt/title[@type=\"main\"]"))
+    TITLE = MetadataField(id="core.title", label="Title", role="title", derived=True, xmp=XmpProperty("http://purl.org/dc/elements/1.1/", "dc", "title", "LangAlt"), tei=XPathMapping((".//tei:titleStmt/tei:title",), "fileDesc/titleStmt/title"))
+    KIND = MetadataField(id="test.kind", label="Kind", tei=XPathMapping((".//tei:notesStmt/tei:note[@type='kind']",), "fileDesc/notesStmt/note[@type=\"kind\"]"))
+    PAGES = MetadataField(
+        id="test.pages", label="Pages", visible_when=("test.kind", ("Letter", "postcard")),
+        check=lambda value: [] if str(value).isdigit() else [f"{value} is no number"],
+        tei=XPathMapping((".//tei:extent",), "fileDesc/extent"),
+    )
+
+    def tearDown(self) -> None:
+        unregister_metadata_fields("test-plugin")
+
+    def test_normalize_fills_derived_fields(self) -> None:
+        values = normalize_values({"test.name": "  A letter ", "core.title": "ignored"}, [self.NAME, self.TITLE])
+        self.assertEqual(values, {"test.name": "A letter", "core.title": "A letter"})
+
+    def test_check_values(self) -> None:
+        fields = [self.NAME, self.TITLE, self.KIND, self.PAGES]
+        messages = [(w.field, w.message) for w in check_field_values({"test.kind": "letter", "test.pages": "two"}, fields)]
+        self.assertEqual(messages, [("test.name", "The required field Name is empty."), ("test.pages", "two is no number")])
+        # hidden by its condition: not checked
+        self.assertEqual([w.field for w in check_field_values({"test.name": "x", "test.kind": "notes", "test.pages": "two"}, fields)], [])
+
+    def test_router_lists_attributes_and_checks(self) -> None:
+        register_metadata_fields(["test-variant"], [self.TITLE, self.NAME, self.KIND, self.PAGES], "test-plugin")
+        app = FastAPI()
+        app.include_router(metadata_router.router, prefix="/api/v1")
+        app.dependency_overrides[require_authenticated_user] = lambda: {"username": "u", "roles": ["user"]}
+        client = TestClient(app)
+        fields = {f["id"]: f for f in client.get("/api/v1/metadata/fields", params={"variant": "test-variant"}).json()}
+        self.assertTrue(fields["core.title"]["derived"])
+        self.assertEqual(fields["test.pages"]["visible_when"], {"field": "test.kind", "values": ["Letter", "postcard"]})
+        response = client.post("/api/v1/metadata/check", json={"variant": "test-variant", "values": {"test.name": "N", "test.kind": "Postcard", "test.pages": "x"}})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [{"field": "test.pages", "label": "Pages", "message": "x is no number"}])

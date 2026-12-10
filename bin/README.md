@@ -9,6 +9,7 @@ Scripts that ship in the production Docker image. Nothing here may depend on `sc
 | `manage-remote.js` | Admin CLI for local and remote instances |
 | `import_files.py` / `export_files.py` | Import and export files |
 | `batch-extract.js` | Batch extraction via the API |
+| `upload-images.py` | Create documents from directories of images, see [upload-images](../docs/user-manual/cli.md#upload-images) |
 | `cli_storage_gc.py` | Storage garbage collection |
 | `cleanup-orphaned-xml.py` | Remove XML files without a PDF (runs the `orphaned-xml` GC task) |
 | `user-secrets.py` | Store and retrieve users' encrypted API keys without printing them, see [User API Keys](../docs/user-manual/cli.md#user-api-keys) |

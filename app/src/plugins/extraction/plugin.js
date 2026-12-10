@@ -107,7 +107,8 @@ import { requiredCapabilities, qualifyingModelGroups, defaultModelChoice, descri
  * @property {string} [filename]
  * @property {string|null} [collection]
  * @property {string|null} [variant_id]
- * @property {string} [extractor]
+ * @property {string} [extractor] - Extractor preselected in the dialog
+ * @property {boolean} [skipOcr] - Do not offer text recognition (e.g. for a PDF built from photographs that a vision model transcribes); not sent to the extractor
  * @property {Record<string, any>} [dynamicOptions] - Additional extractor-specific options
  * @property {OcrRunOptions} [ocr] - If set, text recognition is applied to the PDF before extraction (not sent to the extractor)
  */
@@ -338,7 +339,7 @@ class ExtractionPlugin extends Plugin {
       }
 
       testLog('EXTRACTION_OPTIONS_DIALOG_STARTING', { enhancedOptions })
-      const { ocr, ...options } = await this.#promptForExtractionOptions(enhancedOptions)
+      const { ocr, skipOcr: _skipOcr, ...options } = await this.#promptForExtractionOptions(enhancedOptions)
       // the documents shown when the extraction started, to tell whether the user opened others meanwhile
       const started = { pdf: state.pdf, xml: state.xml }
 
@@ -613,7 +614,9 @@ class ExtractionPlugin extends Plugin {
         ? 'Choose the extraction engine'
         : 'No extraction engine is installed for this document type. Extraction requires an extractor plugin.'
 
-      if (availableExtractors.length > 0) {
+      if (options.extractor && availableExtractors.some(extractor => extractor.id === options.extractor)) {
+        modelSelectBox.value = options.extractor
+      } else if (availableExtractors.length > 0) {
         let defaultExtractor = availableExtractors[0].id
         const variantId = documentMetadata.variant_id || options.variant_id
         if (variantId) {
@@ -641,6 +644,8 @@ class ExtractionPlugin extends Plugin {
      */
     const extractsFromPdf = extractor => !extractor ||
       (extractor.input.includes('pdf') && !(extractor.input.includes('xml') && state?.xml))
+    /** @param {ExtractorInfo|undefined} extractor */
+    const offersOcr = extractor => !options.skipOcr && extractsFromPdf(extractor)
 
     const xmlDoc = (() => {
       try { return this.#xmlEditor.getXmlTree() } catch { return null }
@@ -655,7 +660,7 @@ class ExtractionPlugin extends Plugin {
       const selectedExtractorId = String(modelSelectBox.value)
       const selectedExtractor = availableExtractors.find(e => e.id === selectedExtractorId)
       const isXmlExtractor = selectedExtractor && selectedExtractor.input.includes('xml')
-      ocrSection.update(extractsFromPdf(selectedExtractor))
+      ocrSection.update(offersOcr(selectedExtractor))
       if (!selectedExtractorId) return
 
       const doiEl = /** @type {HTMLElement} */(dialogUi.doi)
@@ -938,7 +943,7 @@ class ExtractionPlugin extends Plugin {
         formData.doi = null
       }
 
-      const ocr = extractsFromPdf(selectedExtractor) ? ocrSection.getRunOptions() : null
+      const ocr = offersOcr(selectedExtractor) ? ocrSection.getRunOptions() : null
       dialogUi.hide()
       modelSelectBox.removeEventListener('sl-change', updateDynamicOptions)
       ocrSection.dispose()
