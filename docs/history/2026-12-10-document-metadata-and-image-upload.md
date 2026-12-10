@@ -158,8 +158,7 @@ pte-plugins PR #115 is reduced to this part.
 | Core-only "PDF from images" without a plugin | No; image upload comes only with plugins that register an upload method |
 | Printed copies | Margin stamp with document ID and page label, added on export only |
 | PDF metadata at extraction | Opt-in per extractor |
-
-Still open: the base vocabulary of the core set, Dublin Core + PRISM (proposed) or also `dcterms` refinements (`dcterms:bibliographicCitation`, `dcterms:isPartOf`).
+| Base vocabulary of the core set | Dublin Core + PRISM; other vocabularies (e.g. `dcterms` refinements) can be added later |
 
 ## Phases
 
