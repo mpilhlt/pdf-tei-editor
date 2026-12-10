@@ -28,7 +28,7 @@ from fastapi_app.lib.extraction.run import _run_extraction, _validate_extraction
 from fastapi_app.lib.jobs import job_type, job_user
 from fastapi_app.lib.llm import LLMProviderRegistry
 from fastapi_app.lib.llm.default_model import get_default_model
-from fastapi_app.lib.models.models_extraction import ExtractJobRequest, ExtractJobResult, ExtractRequest
+from fastapi_app.lib.models.models_extraction import ExtractJobRequest, ExtractJobResult, ExtractRequest, ExtractResponse
 from fastapi_app.lib.models.models_ocr import OcrResponse
 from fastapi_app.lib.ocr.job_types import (
     OcrJobParams,
@@ -228,6 +228,48 @@ async def run_extract(ctx: JobContext, params: ExtractJobParams) -> dict[str, Js
     except JobCancelled:
         pass  # the result is saved: a cancel no longer applies
     return ExtractJobResult(id=response.id, pdf=response.pdf, xml=response.xml, language_conflict=response.language_conflict, ocr=ocr_result).model_dump(mode="json")
+
+
+async def extract_in_job(
+    ctx: JobContext,
+    extractor: str,
+    file_id: str,
+    options: dict[str, Any],
+    user: dict[str, Any],
+    *,
+    base_url: str = "",
+    step: str = "extract",
+) -> ExtractResponse:
+    """
+    Run an extraction as a step of another job (plugin API), e.g. after a job stored a new PDF: the
+    extraction of `POST /api/v1/extract` with the job's progress reports and cancel, its result
+    saved as the step `step`. When the job runs again after a worker restart, the saved result is
+    returned without extracting again.
+
+    Args:
+        ctx: The context of the running job
+        extractor: Extractor id
+        file_id: stable_id of the file to extract from
+        options: Extractor options (e.g. `collection`, `variant_id`)
+        user: The user the extraction runs for (`job_user(ctx.job)`)
+        base_url: Base URL of the server, for extractors that put URLs into the result
+        step: Name of the job step that holds the result
+
+    Raises:
+        ExtractJobError: with the HTTP status of a failed check or extraction (400, 404, 428, ...)
+        JobCancelled: if the job was cancelled before the result was saved
+    """
+    if ctx.has_step(step):
+        return ExtractResponse.model_validate(ctx.step(step))
+    request = ExtractRequest(extractor=extractor, file_id=file_id, options=options)
+    with _job_errors():
+        validated = _validate_extraction(request, _file_repository(), user)
+        response = await _run_extraction(validated, request, _file_repository(), _file_storage(), user, _settings(), ctx.report, base_url=base_url)
+    try:
+        await ctx.save_step(step, response.model_dump(mode="json"))
+    except JobCancelled:
+        pass  # the result is saved: a cancel no longer applies
+    return response
 
 
 def _ocr_only(ocr_result: OcrResponse) -> ExtractJobResult:

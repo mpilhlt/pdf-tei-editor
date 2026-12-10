@@ -479,6 +479,16 @@ function getFileUrl(documentId) {
 }
 
 /**
+ * Returns the URL of a copy of a PDF for printing, with the document ID and the page label below
+ * each page (`GET /api/v1/files/{id}/print`); for an `<a download>` link
+ * @param {string} documentId - stable_id or full hash of the PDF
+ * @returns {string} The URL of the copy
+ */
+function getPrintCopyUrl(documentId) {
+  return `${getFileUrl(documentId)}/print`;
+}
+
+/**
  * Fetches the text content of a file (e.g. a TEI document), bypassing the HTTP cache.
  * @param {string} documentId - stable_id or full hash of the file
  * @returns {Promise<string>} The file content
@@ -543,6 +553,7 @@ const api = {
   callApi,
   uploadFile,
   getFileUrl,
+  getPrintCopyUrl,
   getFileContent,
   getEventStreamUrl,
   downloadExport

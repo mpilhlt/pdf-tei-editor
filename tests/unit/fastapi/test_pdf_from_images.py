@@ -361,6 +361,47 @@ class TestFromImagesRoute(unittest.TestCase):
         response = self.post([("a.png", self._png(1))], metadata=json.dumps({"core.authors": "x" and [1]}))
         self.assertEqual(response.status_code, 400)
 
+    def test_extraction_after_the_pdf(self):
+        from unittest.mock import patch
+        from fastapi_app.lib.extraction import job_types as extraction_job_types
+        from fastapi_app.lib.extraction import run as extraction_run
+        from tests.unit.fastapi.test_extraction import MockExtractor
+
+        seen: list[dict] = []
+
+        class RecordingExtractor(MockExtractor):
+            async def extract(self, pdf_path=None, xml_content=None, options=None):
+                seen.append(dict(options or {}))
+                return await super().extract(pdf_path=pdf_path, xml_content=xml_content, options=options)
+
+        def create_extractor(extractor_id: str):
+            if extractor_id != "mock-extractor":
+                raise KeyError(extractor_id)
+            return RecordingExtractor()
+
+        self.enterContext(patch.object(extraction_run, "create_extractor", create_extractor))
+        self.enterContext(patch.object(extraction_run, "extract_pdf_text", lambda path: ""))
+        self.enterContext(patch.object(extraction_job_types, "_file_repository", lambda: self.repo))
+        self.enterContext(patch.object(extraction_job_types, "_file_storage", lambda: self.storage))
+        response = self.post([("a.png", self._png(1))], extractor="mock-extractor", variant="mock-default", extractor_options=json.dumps({"doi": "10.1/x"}))
+        job = self.wait_for(response.json())
+        self.assertEqual(job["status"], "done", job.get("error"))
+        result = job["result"]
+        self.assertIsNone(result["extraction_error"])
+        tei = self.repo.get_file_by_stable_id(result["xml"])
+        self.assertEqual((tei.doc_id, tei.pdf_stable_id, tei.doc_collections), ("EX-1", result["stable_id"], ["_inbox"]))
+        self.assertEqual((seen[0]["variant_id"], seen[0]["doi"]), ("mock-default", "10.1/x"))
+        self.assertEqual(set(self.manager.store.steps(job["id"])), {"stored", "extract"})
+
+        # a failing extraction keeps the PDF
+        response = self.post([("a.png", self._png(2))], doc_id="EX-2", extractor="no-such-extractor")
+        with self.assertLogs("fastapi_app.lib.pdf_from_images.service", level="WARNING"):
+            job = self.wait_for(response.json())
+        self.assertEqual(job["status"], "done", job.get("error"))
+        self.assertIsNone(job["result"]["xml"])
+        self.assertIn("Unknown extractor", job["result"]["extraction_error"])
+        self.assertIsNotNone(self.repo.get_file_by_stable_id(job["result"]["stable_id"]))
+
     def test_unreadable_image_fails_the_job(self):
         with self.assertLogs("fastapi_jobqueue", level="WARNING"):
             job = self.wait_for(self.post([("a.png", b"not a png")]).json())

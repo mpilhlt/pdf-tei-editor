@@ -10,6 +10,7 @@ The directories of the frontend, its plugins with what depends on them, and the 
 app/
 ├── public/  # committed static files, served at `/`
 │   ├── bootstrap.js
+│   ├── components/
 │   ├── css/
 │   ├── empty.pdf
 │   ├── favicon-dev.ico

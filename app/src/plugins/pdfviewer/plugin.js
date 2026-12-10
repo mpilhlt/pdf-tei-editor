@@ -650,9 +650,8 @@ class PdfViewerPlugin extends Plugin {
         notify('Cannot find PDF file data', 'danger', 'exclamation-octagon');
         return;
       }
-      const url = this.#client.getFileUrl(fileData.item.id);
       const link = document.createElement('a');
-      link.href = print ? `${url}/print` : url;
+      link.href = print ? this.#client.getPrintCopyUrl(fileData.item.id) : this.#client.getFileUrl(fileData.item.id);
       link.download = print ? `${fileData.file?.doc_id ?? 'document'}-print.pdf` : (fileData.item.filename || 'document.pdf');
       document.body.appendChild(link);
       link.click();

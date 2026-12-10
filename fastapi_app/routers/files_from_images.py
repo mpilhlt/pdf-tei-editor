@@ -13,7 +13,7 @@ import shutil
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from fastapi_jobqueue import Job, JobManager
 
@@ -33,7 +33,7 @@ from ..lib.pdf_from_images import (
 )
 from ..lib.metadata import FieldValue
 from ..lib.pdf_from_images.metadata import MetadataError, check_values
-from ..lib.pdf_from_images.service import limits
+from ..lib.pdf_from_images.service import ExtractAfter, limits
 from ..lib.permissions.access_control import check_file_access
 from ..lib.permissions.user_utils import user_has_collection_access
 from ..lib.repository.file_repository import FileRepository
@@ -87,6 +87,7 @@ def _json_object(value: str | None, name: str) -> dict[str, FieldValue]:
 
 @router.post("/from-images", response_model=Job, status_code=202)
 async def create_pdf_from_images(
+    http_request: Request,
     files: list[UploadFile] = File(..., description="Images (JPEG, PNG, TIFF, WebP, HEIC, BMP, GIF) or ZIP archives of images"),
     doc_id: str = Form(..., description="ID of the new document; must not exist yet"),
     collection: str | None = Form(None, description="Collection of the new document (default: the inbox)"),
@@ -97,13 +98,17 @@ async def create_pdf_from_images(
     title: str | None = Form(None, description="Title for the PDF metadata (a `core.title` value in `metadata` takes precedence)"),
     variant: str | None = Form(None, description="Variant whose metadata fields `metadata` refers to"),
     metadata: str | None = Form(None, description="JSON object with values by metadata field id, written into the PDF's XMP"),
+    extractor: str | None = Form(None, description="Extractor to run on the new PDF (its TEI document is the result's `xml`)"),
+    extractor_options: str | None = Form(None, description="JSON object with the extractor's options; collection and variant_id default to those of the upload"),
     repo: FileRepository = Depends(get_file_repository),
     manager: JobManager = Depends(get_job_manager),
     user: dict[str, Any] = Depends(require_authenticated_user),
 ) -> Job:
     """
     Build a PDF from images and store it as the first file of a new document, as a job (type
-    `files.from-images`) whose result is `{stable_id, doc_id, pages, labels, skipped}`.
+    `files.from-images`) whose result is `{stable_id, doc_id, pages, labels, skipped, xml,
+    extraction_error}`. With `extractor`, the job extracts from the new PDF as its last step; if
+    that fails, the PDF is kept and `extraction_error` says why.
 
     JPEG data is embedded unchanged, other formats losslessly; page labels become the PDF's page
     labels; the document ID and the `metadata` values (by id of the metadata fields of `variant`)
@@ -128,6 +133,7 @@ async def create_pdf_from_images(
     if rotation_list and any(r % 90 for r in rotation_list):
         raise HTTPException(status_code=400, detail="Rotations must be multiples of 90 degrees")
     metadata_values = _json_object(metadata, "metadata")
+    extract_options = _json_object(extractor_options, "extractor_options")
     try:
         check_values(metadata_values, variant or None)
     except MetadataError as e:
@@ -168,6 +174,8 @@ async def create_pdf_from_images(
             title=title or None,
             variant=variant or None,
             metadata=metadata_values,
+            extract=ExtractAfter(extractor=extractor, options=extract_options) if extractor else None,
+            base_url=str(http_request.base_url).rstrip("/"),
         )
         job = await submit_from_images_job(manager, params, user)
     except FromImagesError as e:

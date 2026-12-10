@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field, JsonValue
 
 from fastapi_app.config import get_settings
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
+from fastapi_app.lib.extraction.job_types import ExtractJobError, extract_in_job
 from fastapi_app.lib.jobs import job_type, job_user
 from fastapi_app.lib.metadata import FieldValue, to_doc_metadata
 from fastapi_app.lib.models import FileCreate
@@ -149,6 +150,14 @@ def check_new_doc_id(repo: FileRepository, doc_id: str) -> str:
 # --- The job -----------------------------------------------------------------------------------
 
 
+class ExtractAfter(BaseModel):
+    """An extraction from the new PDF, as the last step of the job."""
+
+    extractor: str
+    options: dict[str, Any] = Field(default_factory=dict)
+    """Extractor options; `collection` and `variant_id` default to those of the job."""
+
+
 class FromImagesParams(BaseModel):
     """Parameters of a `files.from-images` job."""
 
@@ -173,6 +182,10 @@ class FromImagesParams(BaseModel):
     """Variant whose metadata fields `metadata` is written with (see `fastapi_app.lib.metadata`)."""
     metadata: dict[str, FieldValue] = Field(default_factory=dict)
     """Values by metadata field id, written into the XMP (and title/authors/subject into the Info dictionary)."""
+    extract: ExtractAfter | None = None
+    """Extract from the new PDF after storing it."""
+    base_url: str = ""
+    """Base URL of the server, for extractors that put URLs into the result."""
 
 
 class FromImagesResult(BaseModel):
@@ -184,6 +197,10 @@ class FromImagesResult(BaseModel):
     labels: list[str] = Field(default_factory=list)
     skipped: list[dict[str, str]] = Field(default_factory=list)
     """Entries of ZIP archives that were not used: `{name, reason}`."""
+    xml: str | None = None
+    """stable_id of the extracted TEI document, if an extraction was requested and succeeded."""
+    extraction_error: str | None = None
+    """Why the requested extraction failed; the PDF is stored nevertheless."""
 
 
 @dataclass
@@ -290,7 +307,8 @@ async def run_from_images(ctx: JobContext, params: FromImagesParams) -> dict[str
     directory = staging_dir(params.staging)
     try:
         if ctx.has_step(STORED_STEP):
-            return FromImagesResult.model_validate(ctx.step(STORED_STEP)).model_dump(mode="json")
+            stored_result = FromImagesResult.model_validate(ctx.step(STORED_STEP))
+            return (await _extract(ctx, params, stored_result)).model_dump(mode="json")
         user = job_user(ctx.job)
         repo, storage = _file_repository(), _file_storage()
         await ctx.report(phase="Reading the images")
@@ -329,10 +347,26 @@ async def run_from_images(ctx: JobContext, params: FromImagesParams) -> dict[str
         except JobCancelled:
             pass  # the PDF is stored: a cancel no longer applies
         shutil.rmtree(directory, ignore_errors=True)
-        return result.model_dump(mode="json")
+        return (await _extract(ctx, params, result)).model_dump(mode="json")
     except (FromImagesError, JobCancelled):
         shutil.rmtree(directory, ignore_errors=True)
         raise
+
+
+async def _extract(ctx: JobContext, params: FromImagesParams, result: FromImagesResult) -> FromImagesResult:
+    """Run the requested extraction from the stored PDF; a failure is reported in the result, since the PDF is kept."""
+    if params.extract is None:
+        return result
+    options: dict[str, Any] = {"collection": params.collection or INBOX_COLLECTION}
+    if params.variant:
+        options["variant_id"] = params.variant
+    options.update(params.extract.options)
+    try:
+        response = await extract_in_job(ctx, params.extract.extractor, result.stable_id, options, job_user(ctx.job), base_url=params.base_url)
+    except ExtractJobError as e:
+        logger.warning(f"Extraction from the new PDF {result.stable_id} failed: {e}")
+        return result.model_copy(update={"extraction_error": str(e)})
+    return result.model_copy(update={"xml": response.xml})
 
 
 async def submit_from_images_job(manager: JobManager, params: FromImagesParams, user: dict[str, Any]) -> Job:
@@ -352,6 +386,7 @@ __all__ = [
     "FROM_IMAGES_JOB_TYPE",
     "LABEL_SCHEMES",
     "FromImagesError",
+    "ExtractAfter",
     "FromImagesParams",
     "FromImagesResult",
     "StagedFile",

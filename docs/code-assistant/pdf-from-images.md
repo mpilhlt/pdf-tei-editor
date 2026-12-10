@@ -1,0 +1,62 @@
+# PDFs from Images and Upload Methods
+
+The core builds PDFs from photographs or scans and offers upload methods that plugins contribute. There is no image upload without a plugin: the core provides the service, the API, the upload split button and the browser component, a plugin (e.g. the archival edition) provides the upload page, its metadata fields and its extractor.
+
+## The PDF
+
+`fastapi_app/lib/pdf_from_images/builder.py`, `build_pdf(images, doc_id, labels=None, title=None, default_dpi=300, xmp=None, progress=None) -> BuildResult(pdf, pages, labels)`:
+
+- One page per image (per frame of a multi-frame TIFF), in the given order.
+- JPEG data is embedded unchanged (`DCTDecode`); PNG, TIFF, WebP, BMP, GIF and HEIC/HEIF (pillow-heif) are embedded as their pixels with `FlateDecode`. Alpha channels become soft masks, ICC profiles `ICCBased` colour spaces.
+- The EXIF orientation of a JPEG becomes the page's `/Rotate`; mirrored orientations and other formats are transposed in the pixels. `ImagePage.rotation` (clockwise, multiple of 90) is added to `/Rotate`.
+- Page size from the image resolution; below 100 dpi (phone cameras write 72) or without one, `default_dpi` (`files.from-images.default-dpi`).
+- `labels` (a list, or a function of the page count) become `/PageLabels` (one range per page, the label as prefix) and the XMP property `pte:pageLabels` (`rdf:Seq`, namespace `PTE_XMP_NAMESPACE`).
+- The document ID goes to `dc:identifier` and Info `/Identifier`, a title to `dc:title` and `/Title`. `xmp` is called with the open pikepdf `PdfMetadata` for further properties.
+
+`metadata.apply_metadata(pdf, values, fields)` writes values of metadata fields (see [document-metadata.md](document-metadata.md)) with `build_xmp()` into the packet, keeping the builder's properties, and fields with the role `title`, `authors` or `subject` into the Info dictionary. `metadata.check_values(values, variant)` returns the fields of the variant and raises `MetadataError` for unknown ids or values of the wrong shape.
+
+ZIP archives (`archive.py`) are unpacked into generated file names; hidden files, `__MACOSX`, nested archives, paths with `..` and files that are no images are skipped and reported. Limits: `files.from-images.max-files` (500) and `files.from-images.max-size-mb` (2000, counted as read, not as declared).
+
+## API and job
+
+`POST /api/v1/files/from-images` (multipart; `fastapi_app/routers/files_from_images.py`):
+
+| Field | Meaning |
+| --- | --- |
+| `files` | Images or ZIP archives (repeated) |
+| `doc_id` | ID of the new document; an existing one is refused with 409 |
+| `collection` | Collection (default `_inbox`); 403 without access |
+| `order` | `name` (natural order of the file names, default) or `given` (upload order; ZIP entries in natural order) |
+| `labels` / `label_scheme` | JSON array with a label per page, or `numbers` / `recto-verso` |
+| `rotations` | JSON array, clockwise rotation per image in page order |
+| `title`, `variant`, `metadata` | Title; metadata values (JSON object by field id of the variant's fields) for the XMP |
+| `extractor`, `extractor_options` | Extract from the new PDF as the last step; `collection` and `variant_id` default to the upload's |
+
+The route stages the files in `data/jobs/staging/<uuid>` (removed when the job ends; stale ones after a day) and submits the job `files.from-images` (`service.py`, resumable). Its result: `{stable_id, doc_id, pages, labels, skipped, xml, extraction_error}`. A failed extraction keeps the PDF and sets `extraction_error`. The PDF row has `file_metadata.upload_source = "from_images"`, `images` and `page_labels`, and the metadata roles in `doc_metadata`.
+
+Plugins import the parts from `fastapi_app.plugin_api` (1.15): from their own route, stage files with `new_staging_dir()` and call `submit_from_images_job(manager, FromImagesParams(...), user)`; in their own job, call `build_pdf()`, `apply_metadata()` and `store_new_pdf()` (which checks the document ID again, `FromImagesError` with status 409). `extract_in_job(ctx, extractor, file_id, options, user)` runs an extraction as a step of any job, with its progress and cancel, saved as a job step.
+
+## Copies for printing
+
+`GET /api/v1/files/{id}/print` returns a copy of a PDF with a strip below each page (as displayed, after `/Rotate`) with the document ID and the page label, e.g. "EXAMPLE-1906-001 · 1v" (`stamp.py`, Helvetica, WinAnsi). The stored PDF is not changed. The PDF viewer's printer button downloads it (`client.getPrintCopyUrl()`).
+
+## Upload methods
+
+The first button of the Extraction group is a split button: the button uploads a PDF and extracts ("TEI extraction from PDF"), the caret opens a menu of the upload methods that plugins register. Without registered methods the caret is hidden.
+
+- Frontend plugins: `getDependency('extraction').registerUploadMethod({ id, label, description?, icon?, order?, handler })` returns a function that removes the method; `handler()` gets no arguments. `unregisterUploadMethod(id)`, `getUploadMethods()`.
+- Backend plugins: an endpoint with `category: "upload"` becomes an upload method instead of a task menu entry; selecting it executes the endpoint with its `state_params`, so it usually returns `{outputUrl}` for the plugin's upload page.
+
+## The photographs component
+
+Upload pages of plugins load `<pte-photographs>` from `/components/pte-photographs.js` (`app/public/components/`, no dependencies):
+
+```html
+<script type="module" src="/components/pte-photographs.js"></script>
+<pte-photographs label-scheme="recto-verso"></pte-photographs>
+```
+
+- Drop zone and file chooser for images and ZIP archives (unpacked in the browser), thumbnails (placeholders for HEIC and TIFF), reordering by drag and drop or arrows, "Sort by name", rotation, page labels from the scheme (`recto-verso`, `numbers`, `none`) or typed in.
+- `pages` (`{file, name, label, labelEdited, rotation, preview}`), `addFiles(files)`, `applyScheme(all)`, `sortByName()`, `move(from, to)`, `rotate(index, degrees)`, `remove(index)`, `setLabel(index, label)`, `clear()`.
+- `appendTo(formData)` sets `files`, `order=given`, `labels` and `rotations` for `POST /api/v1/files/from-images`.
+- Events: `change` (`{count}`), `error` (`{message}`).
