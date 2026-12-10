@@ -8,7 +8,7 @@
 - `POST /api/v1/files/from-images`, `GET /api/v1/files/{id}/print`.
 - `extract_in_job()` in `fastapi_app/lib/extraction/job_types.py`, so that the job (and plugin jobs) can extract from the new PDF without calling the private run functions; requested by the archival edition track.
 - Extraction toolbar: split button with `registerUploadMethod()`; backend endpoints with `category: "upload"`.
-- `<pte-photographs>` in `app/public/components/` for plugin upload pages.
+- `<pte-photographs>` and `<pte-metadata-form>` (fields from `GET /api/v1/metadata/fields`) in `app/public/components/` for plugin upload pages.
 - PDF viewer: printer button for the stamped copy.
 
 ## Decisions taken during the work
@@ -18,7 +18,3 @@
 - Multi-frame TIFFs give one page per frame; labels are therefore checked against the page count after the build.
 - ZIP archives are unpacked in the browser by the component (so that their pages can be ordered and labelled) and on the server for API clients.
 - A failed extraction after the PDF is stored does not fail the job: the PDF is kept and the result has `extraction_error`.
-
-## Not yet done
-
-- The registry-driven form renderer for upload pages: waits for `GET /api/v1/metadata/fields` from the metadata registry work.

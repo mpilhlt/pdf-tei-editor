@@ -60,3 +60,17 @@ Upload pages of plugins load `<pte-photographs>` from `/components/pte-photograp
 - `pages` (`{file, name, label, labelEdited, rotation, preview}`), `addFiles(files)`, `applyScheme(all)`, `sortByName()`, `move(from, to)`, `rotate(index, degrees)`, `remove(index)`, `setLabel(index, label)`, `clear()`.
 - `appendTo(formData)` sets `files`, `order=given`, `labels` and `rotations` for `POST /api/v1/files/from-images`.
 - Events: `change` (`{count}`), `error` (`{message}`).
+
+## The metadata form
+
+`<pte-metadata-form>` (`/components/pte-metadata-form.js`) renders the metadata fields of a variant from `GET /api/v1/metadata/fields?variant=<id>` (with the page's session cookie), so an upload page needs no field list of its own:
+
+```html
+<script type="module" src="/components/pte-metadata-form.js"></script>
+<pte-metadata-form variant="archival-edition" toc></pte-metadata-form>
+```
+
+- Sections in the order of their first field, fields by `order`; `toc` adds links to the sections.
+- Widgets by `kind`: text inputs for `text`, `identifier`, `date` (free text) and `url`, `textarea`, a select for `choice`, rows of given and family name for `names`, comma-separated lists for `languages` and `keywords`; `repeatable` text fields have one input per value.
+- `ready` (promise of the field list), `fields` (settable instead of loading), `values` (by field id, empty ones left out; settable), `validate()` (labels of empty required fields, which are marked), `appendTo(formData)` (`variant`, `metadata` as JSON).
+- Events: `change` (`{id}`), `load`, `error` (`{message}`).

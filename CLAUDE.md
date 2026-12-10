@@ -34,7 +34,7 @@ For comprehensive guides, see the documentation in the `docs/code-assistant/` di
 - **[Testing Guide](docs/code-assistant/testing-guide.md)** - E2E tests, backend tests, debugging, test logging
 - **[Database Connections](docs/code-assistant/database-connections.md)** - SQLite connection pooling, WAL mode, and transaction handling
 - **[Document Metadata](docs/code-assistant/document-metadata.md)** - Metadata fields per variant: TEI paths, XMP properties, registering plugin fields, PDF/TEI sync
-- **[PDFs from Images](docs/code-assistant/pdf-from-images.md)** - Images-to-PDF service and job, upload methods (split button, `category: "upload"`), `<pte-photographs>`, copies for printing
+- **[PDFs from Images](docs/code-assistant/pdf-from-images.md)** - Images-to-PDF service and job, upload methods (split button, `category: "upload"`), `<pte-photographs>`, `<pte-metadata-form>`, copies for printing
 - **[Long-Running Jobs](docs/code-assistant/jobs.md)** - Background jobs on fastapi-jobqueue: job types, handlers, progress, cancel, file locks, job output files
 - **[CLI](docs/user-manual/cli.md)** - Command Line Interface reference
 - **[API Client](docs/code-assistant/api-client.md)** - FastAPI client usage, type safety, patterns
