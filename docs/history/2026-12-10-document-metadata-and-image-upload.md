@@ -1,6 +1,6 @@
 # Document metadata registry, PDF/TEI metadata sync and PDFs from images
 
-Proposal, 2026-12-10. Status: not implemented. It replaces the plugin-only design of pte-plugins PR #115 (`docs/history/2026-12-09-archival-image-upload.md` there), after Christian asked which parts belong in the core.
+Proposal, 2026-12-10, with Christian's decisions of the same day. Status: not implemented. It replaces the plugin-only design of pte-plugins PR #115 (`docs/history/2026-12-09-archival-image-upload.md` there), after Christian asked which parts belong in the core.
 
 ## Starting point
 
@@ -26,11 +26,11 @@ What the core has today, and what the proposal would replace:
 
 | Point | Assessment | Change or alternative |
 | --- | --- | --- |
-| 1. PDF from images in the core | Agreed. Useful beyond archival material: scans of articles for GROBID via OCR, too | Core service and API; the menu entry appears only when a plugin registers an upload method that uses it (point 5). Alternative: a core configuration switch that offers plain "PDF from images" without a plugin, for scans that only need OCR |
+| 1. PDF from images in the core | Agreed. Useful beyond archival material: scans of articles for GROBID via OCR, too | Core service and API; the menu entry appears only when a plugin registers an upload method that uses it (point 5). No core-only "PDF from images" entry without a plugin (decided 2026-12-10) |
 | 2. PDF/TEI metadata sync | Agreed, with one constraint: stored PDFs never change in this editor (every change creates a new PDF row, #944) | Sync **PDF -> TEI** at extraction and on request. **TEI -> PDF** is written when a PDF is created (from images) and stamped on download/export, not into the stored file on every header save, which would create a new PDF per save |
 | 3. Replace the header editor | Agreed, but not by a generic schema-driven editor, which failed in October | Driven by the registry: only registered fields are shown; structured fields are edited through converters or shown read-only with "Show source"; save writes only changed fields and leaves unknown elements alone (the save rule of Revision 2) |
 | 4. Mapping registry keyed by ontology fields | Agreed on the registry, with a different key | Key by a field id (`core.title`, `archival.shelfmark`) that **may** carry a standard property. Many fields have no standard term (shelfmark, source of the date, later additions), one term maps to different XPaths per variant (title vs. supplied title), and XMP needs value types (`rdf:Seq`, `rdf:Alt`, structs). Plain XPaths are not enough either: names, dates with `[…]`/`?` and evidence need converters |
-| 5. Plugin-gated upload, plugin extractors, capability-filtered models | Agreed | Extractors declare required capabilities; the extraction dialog offers the models of all providers that have them, defaulting to AI tools > Model when it qualifies. Open: who pays (see open questions) |
+| 5. Plugin-gated upload, plugin extractors, capability-filtered models | Agreed | Extractors declare required capabilities; the extraction dialog offers the models of all providers that have them, defaulting to AI tools > Model when it qualifies. All providers with the capability are offered, shared keys included (decided 2026-12-10) |
 
 The registry also replaces the hard-coded XPaths of `extract_tei_metadata()`, so that the file list shows proper labels for every variant. This is a further reason to do it in the core.
 
@@ -66,7 +66,7 @@ Readers and writers over the registry: `read_tei(header, fields)`, `write_tei(he
 | When | Direction | Behaviour |
 | --- | --- | --- |
 | A PDF is created from images | values -> XMP | The description is written into the new PDF's XMP (and Info dictionary for title, author, subject) |
-| Extraction | XMP -> TEI | After the extractor ran, fields that the PDF's XMP has and the extracted header lacks are filled in (`fill-missing`, the default), or always taken from the PDF (`prefer-pdf`, per field or per extractor). Recorded in `revisionDesc` |
+| Extraction | XMP -> TEI | After the extractor ran, fields that the PDF's XMP has and the extracted header lacks are filled in (`fill-missing`) or always taken from the PDF (`prefer-pdf`). Extractors opt in (`metadata_sync` in the extractor info); without it nothing is taken from the PDF. Recorded in `revisionDesc` |
 | TEI save | TEI -> `doc_metadata` | Replaces `extract_tei_metadata()` for the bibliographic fields |
 | Header editor or PDF information dialog | XMP <-> TEI, on request | Fields whose PDF value differs from the TEI value are marked; "use PDF value" per field or for all. A TEI change, so it is an edit of the current version |
 | Download / export of a PDF | TEI -> XMP | The PDF is served with the current header's values stamped into its XMP; the stored PDF stays unchanged. Optional, per export |
@@ -92,7 +92,7 @@ A core service and API that builds a PDF from images, used by upload methods of 
 - Order: natural order of file names, or the order given; page labels (`1r`, `1v-2r`) are written as the PDF's **page labels** (`/PageLabels`, one range per page with a prefix), which PDF.js and other viewers show instead of page numbers. The labels are also in the XMP for the TEI's `pb/@n` and `surface/@n`.
 - Lossless: JPEG data embedded unchanged, other formats (PNG, TIFF, WebP, HEIC via `pillow-heif`) with Flate; EXIF orientation as page rotation.
 - Identifiable: document ID in the XMP (`dc:identifier`) and Info dictionary; new document IDs only.
-- Printable: the PDF prints as is. Whether printed copies should carry the document ID and page label in a margin is an open question; if so, it is stamped on export, not stored.
+- Printable: on export for printing, every page gets a margin stamp with the document ID and the page label ("EXAMPLE-1906-001 · 1v-2r"). The stamp is added to the exported copy only; the stored PDF stays a plain facsimile.
 - ZIP handling and limits as in the plugin spec (temporary files with generated names, skipped entries reported, size and count limits in the configuration).
 - A reusable frontend component for the photographs card (drop zone, thumbnails, reordering, rotation, label schemes) and a form renderer that builds the metadata form from the registry, so a plugin's upload page consists of the component, the rendered form of its variant and its own options.
 
@@ -148,15 +148,18 @@ pte-plugins PR #115 is reduced to this part.
 - **Two languages.** Converters in Python only; the header editor applies edits through the backend. Offline editing of the header is no longer possible in the dialog (it is in the XML editor).
 - **Immutable PDFs.** Writing metadata into stored PDFs would create a new PDF row each time. Hence TEI -> XMP only on creation and export.
 - **XMP limits.** PDF.js parses XMP only shallowly; the core reads the raw packet (it does so for the raw view already) or asks the backend. Very long values (summaries) are fine in XMP.
-- **Model choice and cost.** Opening extraction to all vision models changes who pays: today the archival edition always runs on the user's own Anthropic key.
+- **Model choice and cost.** All vision models are offered, shared keys included, so extractions that used to run on the user's own Anthropic key can now run on a shared provider. The model list shows per provider whether the user's key, a shared key or the user's session is used, and inference usage is metered per user as for other LLM calls.
 
-## Open questions
+## Decisions (2026-12-10)
 
-1. Model choice for extractors: all providers with the capability, or only providers that bill the user (own key, own session), configurable per extractor or installation?
-2. Should the core offer plain "PDF from images" (for scans that only need OCR and GROBID) without a plugin, behind a configuration switch?
-3. Printed copies: stamp document ID and page label into a margin on export, or print the PDF as is?
-4. Sync at extraction: `fill-missing` as the default for all extractors (GROBID too, so DOI and title from publisher XMP fill gaps), or only for extractors that opt in?
-5. Base vocabulary for the core set: Dublin Core + PRISM (proposed), or also `dcterms` refinements (`dcterms:bibliographicCitation`, `dcterms:isPartOf`)?
+| Question | Decision |
+| --- | --- |
+| Models offered for an extractor | All configured providers with the required capabilities, shared keys included |
+| Core-only "PDF from images" without a plugin | No; image upload comes only with plugins that register an upload method |
+| Printed copies | Margin stamp with document ID and page label, added on export only |
+| PDF metadata at extraction | Opt-in per extractor |
+
+Still open: the base vocabulary of the core set, Dublin Core + PRISM (proposed) or also `dcterms` refinements (`dcterms:bibliographicCitation`, `dcterms:isPartOf`).
 
 ## Phases
 
