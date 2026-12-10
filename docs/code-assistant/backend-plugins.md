@@ -257,6 +257,10 @@ The "Model Variant" menu of the toolbar groups the variants of the loaded files 
 
 The menu shows the icon before the label (else the variant id) and an information icon after it, whose tooltip shows the description and the variant id. Cores before 1.14 ignore `variantInfo`. The menu is populated by `app/src/modules/variant-options.js`.
 
+## Document Metadata Fields
+
+A plugin registers the metadata fields of its variants (TEI paths, XMP properties, labels for the header editor) with `register_metadata_fields()` (plugin API 1.15). See [document-metadata.md](document-metadata.md).
+
 ## Annotation Tags (Visual Mode)
 
 The XML editor offers its visual annotation mode for a variant only when an extractor declares chips for it in `get_info()` under `annotationTags[variant_id]`. Generate them from the variant's RelaxNG schema with `generate_annotation_tags()` instead of writing them by hand:

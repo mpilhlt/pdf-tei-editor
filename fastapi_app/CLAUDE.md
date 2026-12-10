@@ -28,6 +28,7 @@ When working on frontend extension files (`plugins/*/extensions/*.js`), also app
 
 - **ALWAYS use utility functions** from `fastapi_app/lib/utils/tei_utils.py` when working with TEI XML documents
 - **Use `extract_tei_metadata()`** to extract metadata (title, authors, DOI, variant, etc.) from TEI documents instead of manual XPath queries
+- **Bibliographic and descriptive header fields** are registered metadata fields (`fastapi_app/lib/metadata/`): read and write them with `read_tei()` / `write_tei()` instead of new XPaths, and register new fields rather than hard-coding them. See [document-metadata.md](../docs/code-assistant/document-metadata.md)
 - **Use lxml** (not xml.etree) for TEI processing - it's what `tei_utils.py` uses and ensures consistency
 - **Add new utility functions** to `tei_utils.py` when you need TEI processing functionality that doesn't exist yet
 - This ensures consistent TEI handling across the codebase and prevents duplication

@@ -12,6 +12,7 @@ from typing import Dict, Any, List, Optional, Tuple
 from typing_extensions import TypedDict
 from lxml import etree
 
+from fastapi_app.lib.metadata import get_metadata_fields, read_tei, to_doc_metadata
 from fastapi_app.lib.services.metadata_extraction import BibliographicMetadata
 from fastapi_app.lib.utils.doi_utils import encode_for_xml_id, decode_from_xml_id
 from fastapi_app.lib.utils.annotation_rules_utils import AnnotationRuleRef
@@ -694,9 +695,9 @@ def extract_tei_metadata(tei_root: etree._Element) -> ExtractedTeiMetadata:  # t
     """
     Extract metadata from TEI document for database storage.
 
-    Extraction strategy:
-    - Prioritizes //sourceDesc/biblStruct for bibliographic metadata
-    - Falls back to legacy locations (titleStmt, publicationStmt) for some fields if biblStruct missing
+    The bibliographic fields (title, authors, date, journal, volume, issue, pages, publisher, DOI,
+    URL) and ``doc_metadata`` come from the metadata fields registered for the document's variant
+    (see ``fastapi_app.lib.metadata``): ``doc_metadata`` holds every field that has a ``role``.
 
     Extracts:
     - DOI or fileref as doc_id
@@ -718,7 +719,7 @@ def extract_tei_metadata(tei_root: etree._Element) -> ExtractedTeiMetadata:  # t
         ExtractedTeiMetadata dictionary with all extracted fields
     """
     ns = {"tei": "http://www.tei-c.org/ns/1.0"}
-    metadata = {}
+    metadata: dict[str, Any] = {}
 
     # Extract doc_id - prefer fileDesc/@xml:id, then editionStmt idno (deprecated), then DOI
     fileref: Optional[str] = None
@@ -753,90 +754,19 @@ def extract_tei_metadata(tei_root: etree._Element) -> ExtractedTeiMetadata:  # t
             metadata['doc_id'] = None  # type: ignore[assignment]
             metadata['doc_id_type'] = 'custom'
 
-    # Extract title - try biblStruct first, fallback to titleStmt
-    title_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct/tei:analytic/tei:title[@level="a"]', ns)
-    if title_elem is None or not title_elem.text:
-        # Fallback to legacy location
-        title_elem = tei_root.find('.//tei:titleStmt/tei:title[@level="a"]', ns)
-    if title_elem is not None and title_elem.text:
-        metadata['title'] = title_elem.text.strip()
-
-    # Extract authors from biblStruct only (titleStmt/author is now redundant)
-    authors = []
-    for author_elem in tei_root.findall('.//tei:sourceDesc/tei:biblStruct/tei:analytic/tei:author', ns):
-        persName = author_elem.find('tei:persName', ns)
-        if persName is not None:
-            given_elem = persName.find('tei:forename', ns)
-            family_elem = persName.find('tei:surname', ns)
-
-            author = {}
-            if given_elem is not None and given_elem.text:
-                author['given'] = given_elem.text.strip()
-            if family_elem is not None and family_elem.text:
-                author['family'] = family_elem.text.strip()
-
-            if author:
-                authors.append(author)
-
-    if authors:
-        metadata['authors'] = authors  # type: ignore[assignment]
-
-    # Extract publication date - try biblStruct first, fallback to publicationStmt
-    date_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct/tei:monogr/tei:imprint/tei:date', ns)
-    if date_elem is None or not date_elem.text:
-        # Fallback to legacy location
-        date_elem = tei_root.find('.//tei:publicationStmt/tei:date[@type="publication"]', ns)
-    if date_elem is not None and date_elem.text:
-        metadata['date'] = date_elem.text.strip()
-
-    # Extract journal/publisher info - try biblStruct first, fallback to bibl
-    journal_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct/tei:monogr/tei:title[@level="j"]', ns)
-    if journal_elem is not None and journal_elem.text:
-        metadata['journal'] = journal_elem.text.strip()
-
-    # Extract volume from biblStruct
-    volume_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct/tei:monogr/tei:imprint/tei:biblScope[@unit="volume"]', ns)
-    if volume_elem is not None and volume_elem.text:
-        metadata['volume'] = volume_elem.text.strip()
-
-    # Extract issue from biblStruct
-    issue_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct/tei:monogr/tei:imprint/tei:biblScope[@unit="issue"]', ns)
-    if issue_elem is not None and issue_elem.text:
-        metadata['issue'] = issue_elem.text.strip()
-
-    # Extract pages from biblStruct
-    pages_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct/tei:monogr/tei:imprint/tei:biblScope[@unit="page"]', ns)
-    if pages_elem is not None and pages_elem.text:
-        metadata['pages'] = pages_elem.text.strip()
-
-    # Extract publisher from biblStruct or publicationStmt
-    publisher_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct/tei:monogr/tei:imprint/tei:publisher', ns)
-    if publisher_elem is None:
-        publisher_elem = tei_root.find('.//tei:publicationStmt/tei:publisher', ns)
-    if publisher_elem is not None and publisher_elem.text:
-        metadata['publisher'] = publisher_elem.text.strip()
-
-    # Extract DOI - try biblStruct first, then publicationStmt
-    doi_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct/tei:idno[@type="DOI"]', ns)
-    if doi_elem is None or not doi_elem.text:
-        # Fallback to publicationStmt
-        doi_elem = tei_root.find('.//tei:publicationStmt/tei:idno[@type="DOI"]', ns)
-    if doi_elem is not None and doi_elem.text:
-        metadata['doi'] = doi_elem.text.strip()
-
-    # Extract stable/access URL - try biblStruct first, fallback to publicationStmt
-    ptr_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct/tei:ptr', ns)
-    if ptr_elem is None or not ptr_elem.get('target'):
-        # Fallback to legacy location
-        ptr_elem = tei_root.find('.//tei:publicationStmt/tei:ptr', ns)
-    if ptr_elem is not None and ptr_elem.get('target'):
-        metadata['url'] = ptr_elem.get('target').strip()
-
     # Extract variant from any extractor application metadata (GROBID, llamore, etc.)
     # Search for any application with a variant-id label
     variant_label = tei_root.find('.//tei:application[@type="extractor"]/tei:label[@type="variant-id"]', ns)
     if variant_label is not None and variant_label.text:
         metadata['variant'] = variant_label.text.strip()
+
+    # Bibliographic fields: the registered metadata fields of the variant (core base set plus plugin
+    # fields), keyed by their role in doc_metadata
+    fields = get_metadata_fields(metadata.get('variant'))
+    doc_metadata = to_doc_metadata(read_tei(tei_root, fields), fields)
+    for key in ('title', 'authors', 'date', 'journal', 'volume', 'issue', 'pages', 'publisher', 'doi', 'url'):
+        if key in doc_metadata:
+            metadata[key] = doc_metadata[key]
 
     # Extract status and timestamp from last revision change
     last_status = None
@@ -881,29 +811,6 @@ def extract_tei_metadata(tei_root: etree._Element) -> ExtractedTeiMetadata:  # t
 
     if labels:
         metadata['label'] = ', '.join(labels)
-
-    # Build doc_metadata dict for storage
-    doc_metadata = {}
-    if 'title' in metadata:
-        doc_metadata['title'] = metadata['title']
-    if 'authors' in metadata:
-        doc_metadata['authors'] = metadata['authors']
-    if 'date' in metadata:
-        doc_metadata['date'] = metadata['date']
-    if 'journal' in metadata:
-        doc_metadata['journal'] = metadata['journal']
-    if 'volume' in metadata:
-        doc_metadata['volume'] = metadata['volume']
-    if 'issue' in metadata:
-        doc_metadata['issue'] = metadata['issue']
-    if 'pages' in metadata:
-        doc_metadata['pages'] = metadata['pages']
-    if 'publisher' in metadata:
-        doc_metadata['publisher'] = metadata['publisher']
-    if 'doi' in metadata:
-        doc_metadata['doi'] = metadata['doi']
-    if 'url' in metadata:
-        doc_metadata['url'] = metadata['url']
 
     metadata['doc_metadata'] = doc_metadata  # type: ignore[assignment]
 

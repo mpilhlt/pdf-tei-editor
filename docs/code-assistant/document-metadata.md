@@ -1,0 +1,78 @@
+# Document Metadata
+
+The metadata of a document (title, authors, date, shelfmark, ...) is a set of **fields** registered per variant in `fastapi_app/lib/metadata/`. Each field says where its value is in the TEI header and, optionally, which XMP property holds it in a PDF. The core registers a base set for all documents; plugins add fields for their variants or replace base fields by id. Plugins import everything from `fastapi_app.plugin_api` (plugin API 1.15).
+
+## Fields
+
+```python
+from fastapi_app.plugin_api import MetadataField, PersNameMapping, XmpProperty, XPathMapping
+
+SHELFMARK = MetadataField(
+    id="archival.shelfmark",          # stable id, prefixed by the contributor
+    label="Shelfmark",
+    tei=XPathMapping(
+        read_paths=(".//tei:msDesc/tei:msIdentifier/tei:idno",),        # ElementPath from the TEI root, tried in order
+        write_path="fileDesc/sourceDesc/msDesc/msIdentifier/idno",      # relative to teiHeader
+    ),
+    xmp=XmpProperty("https://example.org/ns/1.0/", "ex", "shelfmark"),  # optional
+    role="shelfmark",                 # optional key in the document's doc_metadata
+    section="Identification", order=10, kind="text", help="", required=False, repeatable=False,
+)
+```
+
+| Attribute | Meaning |
+| --- | --- |
+| `kind` | Editor widget: `text`, `textarea`, `date`, `names`, `choice` (with `choices`), `languages`, `keywords`, `identifier`, `url` |
+| `role` | Key under which the value goes into `doc_metadata` (file list labels, search); the core uses `title`, `authors`, `date`, `journal`, `volume`, `issue`, `pages`, `publisher`, `doi`, `url` |
+| `xmp.value_type` | `Text`, `Seq`, `Bag` or `LangAlt`; `namespace_prefix_match=True` also reads older versions of a versioned namespace (PRISM 2.x for 3.0) |
+
+Values (`FieldValue`) are a string, a list of strings (`repeatable`) or a list of names `{"given": ..., "family": ...}` (kind `names`).
+
+### TEI mappings
+
+- `XPathMapping(read_paths, write_path, attribute=None, repeatable=False, fallback_on_empty=True)`: one element per value, the value is its text or the `attribute`. The write path is a sequence of `name` or `name[@attr='value']` steps; missing elements are created in the order of the TEI schema (`CHILD_ORDER` in `fields.py`), elements left empty by a removal are pruned.
+- `PersNameMapping(read_paths, write_path)`: wrapper elements (`author`, `editor`) with `persName/forename|surname`. Writing replaces the wrappers at the position of the first one.
+- Anything else: an object with `read(tei_root)`, `write(tei_root, value)` and `is_structured(tei_root)` (protocol `TeiMapping`), e.g. for values that need conversion (dates, controlled vocabularies).
+
+`is_structured()` is true when the element contains markup that the mapping cannot write back without loss (a title with `<hi>`, an author with an affiliation). `write_tei()` does not write such fields unless `force_structured=True`.
+
+## Registering
+
+Register in the plugin's `initialize()` and unregister in `cleanup()`:
+
+```python
+from fastapi_app.plugin_api import register_metadata_fields, unregister_metadata_fields
+
+register_metadata_fields(["archival-edition"], [SHELFMARK, TITLE], source="archival-edition")
+unregister_metadata_fields("archival-edition")
+```
+
+`get_metadata_fields(variant_id)` returns the base set with the variant's fields added; a plugin field with the id of a base field (`core.title`) replaces it at its position. A new registration of the same source and variants replaces the earlier one.
+
+## Reading and writing
+
+| Function | Purpose |
+| --- | --- |
+| `read_tei(tei_root, fields)` | Values by field id (empty values left out) |
+| `write_tei(tei_root, values, fields, force_structured=False)` | Writes only fields named in `values` whose value differs from the document's; returns `WriteResult(changed, skipped)` |
+| `to_doc_metadata(values, fields)` | Values of fields with a `role`, keyed by role |
+| `read_xmp(packet, fields)` / `build_xmp(values, fields, base_packet=None)` | XMP packet ↔ values; `base_packet` keeps the other properties of an existing packet. Names are stored as `Family, Given` |
+| `read_pdf_xmp(path)` / `embed_xmp(pdf_in, pdf_out, packet)` | XMP packet of a PDF file (pikepdf); `embed_xmp` writes a new file, since stored PDFs are never changed |
+| `merge_pdf_metadata(tei_root, pdf_values, fields, mode)` | Merges values read from a PDF into a TEI document: `fill-missing` (only fields without a value) or `prefer-pdf` |
+
+`extract_tei_metadata()` in `fastapi_app/lib/utils/tei_utils.py` takes the bibliographic fields and `doc_metadata` from the fields of the document's variant, so plugin fields with a `role` appear in `doc_metadata`.
+
+## Core base set
+
+Defined in `fastapi_app/lib/metadata/core_fields.py`, mapped to Dublin Core and PRISM:
+
+| Field | TEI (first read path) | XMP |
+| --- | --- | --- |
+| `core.title` | `sourceDesc/biblStruct/analytic/title[@level='a']` (fallback `titleStmt/title[@level='a']`) | `dc:title` |
+| `core.authors` | `biblStruct/analytic/author` | `dc:creator` |
+| `core.date` | `biblStruct/monogr/imprint/date` (fallback `publicationStmt/date[@type='publication']`) | `dc:date` |
+| `core.journal` | `biblStruct/monogr/title[@level='j']` | `prism:publicationName` |
+| `core.volume`, `core.issue`, `core.pages` | `imprint/biblScope[@unit='volume' / 'issue' / 'page']` | `prism:volume`, `prism:number`, `prism:pageRange` |
+| `core.publisher` | `imprint/publisher` (fallback `publicationStmt/publisher`) | `dc:publisher` |
+| `core.doi` | `biblStruct/idno[@type='DOI']` (fallback `publicationStmt`) | `prism:doi` |
+| `core.url` | `biblStruct/ptr/@target` (fallback `publicationStmt`) | `prism:url` |
