@@ -129,7 +129,8 @@ The client is the only place where REST routes are written out. Plugins never bu
 
 | Helper | Use |
 | --- | --- |
-| `getFileUrl(stableId)` | URL of a file's content, for consumers that load from a URL themselves: the PDF viewer (PDF.js uses range requests), the XML editor, `<a download>` links |
+| `getFileUrl(stableId)` | URL of a file's content, for consumers that load from a URL themselves: the PDF viewer (PDF.js uses range requests), the XML editor |
+| `downloadFile(stableId, {print})` | Content of a file as a `Blob` for a download (`URL.createObjectURL()` + `<a download>`); `print` gets the copy of a PDF for printing. Links to `getFileUrl()` cannot be downloaded: navigations send no `X-Session-ID` header |
 | `getFileContent(stableId)` | Text content of a file, bypassing the HTTP cache |
 | `downloadExport(params)` | Zip archive of `GET /export` as a `Blob`; `apiClient.export(params)` returns the statistics |
 | `getEventStreamUrl(sessionId)` | URL for `EventSource` (which cannot send headers) |

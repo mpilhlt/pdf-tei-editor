@@ -650,16 +650,17 @@ class PdfViewerPlugin extends Plugin {
         notify('Cannot find PDF file data', 'danger', 'exclamation-octagon');
         return;
       }
+      const blob = await this.#client.downloadFile(fileData.item.id, { print });
       const link = document.createElement('a');
-      link.href = print ? this.#client.getPrintCopyUrl(fileData.item.id) : this.#client.getFileUrl(fileData.item.id);
+      link.href = URL.createObjectURL(blob);
       link.download = print ? `${fileData.file?.doc_id ?? 'document'}-print.pdf` : (fileData.item.filename || 'document.pdf');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      notify('PDF download started', 'success', 'check-circle');
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     } catch (error) {
       this.#logger.error('Failed to download PDF:', error);
-      notify('Failed to download PDF', 'danger', 'exclamation-octagon');
+      notify(`Failed to download PDF: ${error instanceof Error ? error.message : String(error)}`, 'danger', 'exclamation-octagon');
     }
   }
 
