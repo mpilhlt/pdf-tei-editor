@@ -31,6 +31,8 @@ from ..lib.pdf_from_images import (
     stamp_pdf,
     submit_from_images_job,
 )
+from ..lib.metadata import FieldValue
+from ..lib.pdf_from_images.metadata import MetadataError, check_values
 from ..lib.pdf_from_images.service import limits
 from ..lib.permissions.access_control import check_file_access
 from ..lib.permissions.user_utils import user_has_collection_access
@@ -66,6 +68,23 @@ def _json_list(value: str | None, name: str, item_type: type) -> list[Any] | Non
     return parsed
 
 
+def _json_object(value: str | None, name: str) -> dict[str, FieldValue]:
+    """A JSON object form field, empty if not given.
+
+    Raises:
+        HTTPException: 400 if it is not a JSON object
+    """
+    if value is None or not value.strip():
+        return {}
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=400, detail=f"{name} must be a JSON object") from e
+    if not isinstance(parsed, dict):
+        raise HTTPException(status_code=400, detail=f"{name} must be a JSON object")
+    return parsed
+
+
 @router.post("/from-images", response_model=Job, status_code=202)
 async def create_pdf_from_images(
     files: list[UploadFile] = File(..., description="Images (JPEG, PNG, TIFF, WebP, HEIC, BMP, GIF) or ZIP archives of images"),
@@ -75,7 +94,9 @@ async def create_pdf_from_images(
     labels: str | None = Form(None, description="JSON array with a label per page, e.g. [\"1r\", \"1v\"]"),
     label_scheme: str | None = Form(None, description="Page label scheme if no labels are given: numbers or recto-verso"),
     rotations: str | None = Form(None, description="JSON array with a clockwise rotation (0, 90, 180, 270) per image, in page order"),
-    title: str | None = Form(None, description="Title for the PDF metadata"),
+    title: str | None = Form(None, description="Title for the PDF metadata (a `core.title` value in `metadata` takes precedence)"),
+    variant: str | None = Form(None, description="Variant whose metadata fields `metadata` refers to"),
+    metadata: str | None = Form(None, description="JSON object with values by metadata field id, written into the PDF's XMP"),
     repo: FileRepository = Depends(get_file_repository),
     manager: JobManager = Depends(get_job_manager),
     user: dict[str, Any] = Depends(require_authenticated_user),
@@ -85,10 +106,10 @@ async def create_pdf_from_images(
     `files.from-images`) whose result is `{stable_id, doc_id, pages, labels, skipped}`.
 
     JPEG data is embedded unchanged, other formats losslessly; page labels become the PDF's page
-    labels; the document ID is written to the PDF's metadata. Entries of ZIP archives that are no
-    images are skipped and listed in `skipped`. Rejected at once: an existing document ID (409), a
-    collection the user cannot access (403), invalid parameters or files other than images and
-    ZIP archives (400), uploads over the limits of the configuration (413).
+    labels; the document ID and the `metadata` values (by id of the metadata fields of `variant`)
+    are written to the PDF's metadata. Entries of ZIP archives that are no images are skipped and listed in `skipped`. Rejected at once: an existing document ID (409), a
+    collection the user cannot access (403), invalid parameters, unknown metadata fields or files
+    other than images and ZIP archives (400), uploads over the limits of the configuration (413).
     """
     try:
         doc_id = check_new_doc_id(repo, doc_id)
@@ -106,6 +127,11 @@ async def create_pdf_from_images(
     rotation_list = _json_list(rotations, "rotations", int)
     if rotation_list and any(r % 90 for r in rotation_list):
         raise HTTPException(status_code=400, detail="Rotations must be multiples of 90 degrees")
+    metadata_values = _json_object(metadata, "metadata")
+    try:
+        check_values(metadata_values, variant or None)
+    except MetadataError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
     if not files:
         raise HTTPException(status_code=400, detail="No files")
     for upload in files:
@@ -140,6 +166,8 @@ async def create_pdf_from_images(
             label_scheme=label_scheme or None,
             rotations=rotation_list,
             title=title or None,
+            variant=variant or None,
+            metadata=metadata_values,
         )
         job = await submit_from_images_job(manager, params, user)
     except FromImagesError as e:

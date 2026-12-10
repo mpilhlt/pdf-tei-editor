@@ -335,6 +335,32 @@ class TestFromImagesRoute(unittest.TestCase):
         self.assertEqual(self.post([("a.png", self._png(1))], doc_id=" ").status_code, 400)
         self.assertEqual(self.client.portal.call(self.manager.list), [])
 
+    def test_metadata_values_go_into_xmp_info_and_doc_metadata(self):
+        from fastapi_app.lib.metadata import read_xmp, get_metadata_fields
+        values = {"core.title": "Brief an X", "core.authors": [{"given": "Anna", "family": "Muster"}], "core.date": "1906"}
+        response = self.post([("a.png", self._png(1))], label_scheme="numbers", metadata=json.dumps(values))
+        job = self.wait_for(response.json())
+        self.assertEqual(job["status"], "done", job.get("error"))
+        file = self.repo.get_file_by_stable_id(job["result"]["stable_id"])
+        self.assertEqual(file.doc_metadata["title"], "Brief an X")
+        data = self.storage.read_file(file.id, "pdf")
+        with pikepdf.open(io.BytesIO(data)) as pdf:
+            packet = pdf.Root.Metadata.read_bytes().decode("utf-8")
+            self.assertEqual(str(pdf.docinfo.Title), "Brief an X")
+            self.assertEqual(str(pdf.docinfo.Author), "Muster, Anna")
+            meta = pdf.open_metadata()
+            # the builder's properties are kept
+            self.assertEqual(meta["dc:identifier"], "EX-1")
+            self.assertEqual(meta[f"{{{PTE_XMP_NAMESPACE}}}pageLabels"], ["1"])
+        self.assertEqual(read_xmp(packet, get_metadata_fields(None)), values)
+
+    def test_unknown_metadata_fields_are_rejected(self):
+        response = self.post([("a.png", self._png(1))], metadata=json.dumps({"no.such": "x"}))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("no.such", response.json()["detail"])
+        response = self.post([("a.png", self._png(1))], metadata=json.dumps({"core.authors": "x" and [1]}))
+        self.assertEqual(response.status_code, 400)
+
     def test_unreadable_image_fails_the_job(self):
         with self.assertLogs("fastapi_jobqueue", level="WARNING"):
             job = self.wait_for(self.post([("a.png", b"not a png")]).json())

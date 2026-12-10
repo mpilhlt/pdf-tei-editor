@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field, JsonValue
 from fastapi_app.config import get_settings
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
 from fastapi_app.lib.jobs import job_type, job_user
+from fastapi_app.lib.metadata import FieldValue, to_doc_metadata
 from fastapi_app.lib.models import FileCreate
 from fastapi_app.lib.models.models import FileMetadata
 from fastapi_app.lib.repository.file_repository import FileRepository
@@ -32,6 +33,7 @@ from fastapi_app.lib.utils.config_utils import get_config
 from fastapi_app.lib.utils.logging_utils import get_logger
 
 from .archive import ArchiveError, Expanded, Limits, SourceImage, expand_zip, is_zip
+from .metadata import MetadataError, apply_metadata, check_values
 from .builder import DEFAULT_DPI, LABEL_SCHEMES, BuildResult, ImageError, ImagePage, build_pdf, is_image_name, natural_key, scheme_labels
 
 logger = get_logger(__name__)
@@ -167,6 +169,10 @@ class FromImagesParams(BaseModel):
     rotations: list[int] | None = None
     """Clockwise rotation per image, in the order of the pages."""
     title: str | None = None
+    variant: str | None = None
+    """Variant whose metadata fields `metadata` is written with (see `fastapi_app.lib.metadata`)."""
+    metadata: dict[str, FieldValue] = Field(default_factory=dict)
+    """Values by metadata field id, written into the XMP (and title/authors/subject into the Info dictionary)."""
 
 
 class FromImagesResult(BaseModel):
@@ -242,9 +248,14 @@ def store_new_pdf(
     collection: str | None,
     user: dict[str, Any],
     file_metadata: dict[str, JsonValue] | None = None,
+    doc_metadata: dict[str, FieldValue] | None = None,
 ) -> FileMetadata:
     """
     Store a PDF as the first file of a new document.
+
+    Args:
+        file_metadata: Added to the file's `file_metadata` (after `original_filename`, `upload_source`)
+        doc_metadata: The document's metadata by role (see `to_doc_metadata()`)
 
     Raises:
         FromImagesError: 409 if a document with the ID exists already
@@ -259,6 +270,7 @@ def store_new_pdf(
         file_size=len(pdf),
         label=doc_id,
         doc_collections=[collection or INBOX_COLLECTION],
+        doc_metadata=dict(doc_metadata or {}),
         file_metadata={"original_filename": f"{doc_id}.pdf", "upload_source": "from_images", **(file_metadata or {})},
         created_by=user.get("username"),
     ))
@@ -295,18 +307,21 @@ async def run_from_images(ctx: JobContext, params: FromImagesParams) -> dict[str
             ctx.check_cancelled()
             ctx.report_threadsafe(done=done, total=total, unit="images", phase="Building the PDF")
 
-        def build() -> BuildResult:
-            return build_pdf(pages, params.doc_id, lambda count: page_labels(params, count), params.title, default_dpi(), progress=progress)
+        def build() -> tuple[BuildResult, dict[str, FieldValue]]:
+            fields = check_values(params.metadata, params.variant)
+            result = build_pdf(pages, params.doc_id, lambda count: page_labels(params, count), params.title, default_dpi(), progress=progress)
+            result.pdf = apply_metadata(result.pdf, params.metadata, fields)
+            return result, to_doc_metadata(params.metadata, fields)
 
         try:
-            built = await asyncio.to_thread(build)
-        except (ImageError, ValueError) as e:
+            built, doc_metadata = await asyncio.to_thread(build)
+        except (ImageError, MetadataError, ValueError) as e:
             raise FromImagesError(str(e), 400) from e
         ctx.check_cancelled()
         stored = store_new_pdf(repo, storage, built.pdf, params.doc_id, params.collection, user, {
             "images": [image.name for image in ordered.images],
             "page_labels": list(built.labels),
-        })
+        }, doc_metadata=doc_metadata)
         logger.info(f"Created PDF {stored.stable_id} of document {params.doc_id} from {len(pages)} images")
         result = FromImagesResult(stable_id=stored.stable_id, doc_id=params.doc_id, pages=built.pages, labels=built.labels, skipped=ordered.skipped)
         try:
