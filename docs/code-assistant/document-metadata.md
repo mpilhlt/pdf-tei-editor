@@ -22,9 +22,9 @@ SHELFMARK = MetadataField(
 
 | Attribute | Meaning |
 | --- | --- |
-| `kind` | Editor widget: `text`, `textarea`, `date`, `names`, `choice` (with `choices`), `languages`, `keywords`, `identifier`, `url` |
+| `kind` | Editor widget: `text`, `textarea`, `date`, `names`, `choice` (select of `choices`; other text kinds with `choices` offer them as suggestions), `languages`, `keywords`, `identifier`, `url` |
 | `role` | Key under which the value goes into `doc_metadata` (file list labels, search); the core uses `title`, `authors`, `date`, `journal`, `volume`, `issue`, `pages`, `publisher`, `doi`, `url` |
-| `derived` | The value follows from other fields, e.g. a core field that a plugin's own fields fill (`core.title` from the plugin's title): not shown in forms or the header editor, not written from forms; filled by `normalize_values()` |
+| `derived` | The value follows from other fields, e.g. a core field that a plugin's own fields fill (`core.title` from the plugin's title): not shown in forms or the header editor, not written from forms; filled by `normalize_values()`. A plugin can also override core fields its variant does not use with `dataclasses.replace(field, derived=True, xmp=None)` to keep them out of its forms |
 | `read_only` | Shown in forms and the header editor, but not edited there |
 | `visible_when` | `(field_id, values)`: shown in forms only while that field has one of the values (case-insensitive), e.g. the fields of letters only for the document type "letter"; hidden fields are neither submitted nor checked |
 | `shared` | Kept by "New document from this one" of the upload dialog: values shared by a batch of documents (holding institution, rights) |

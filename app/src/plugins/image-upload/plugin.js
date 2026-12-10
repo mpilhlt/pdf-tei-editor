@@ -304,10 +304,14 @@ class ImageUploadPlugin extends Plugin {
     messages.push(...warnings.map(warning => ({ text: warning.message, blocking: false })))
     this.#setWarnings(messages)
     testLog('IMAGE_UPLOAD_CHECKED', { messages: messages.map(m => m.text) })
-    if (messages.some(m => m.blocking)) return false
+    if (messages.length) this.#ui.warnings.scrollIntoView({ block: 'nearest' })
+    if (messages.some(m => m.blocking)) {
+      this.#status('Fix the problems listed below the form.')
+      return false
+    }
     if (messages.length && !this.#warningsShown) {
       this.#warningsShown = true
-      this.#status('Check the warnings, then click again to create the document anyway.')
+      this.#status('Check the warnings below the form, then click again to create the document anyway.')
       return false
     }
     return true

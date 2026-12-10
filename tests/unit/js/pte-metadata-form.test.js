@@ -129,4 +129,15 @@ describe('pte-metadata-form', () => {
     assert.deepStrictEqual(form.values, { 'x.type': 'letter', 'x.recipient': 'R' });
     assert.ok(/** @type {HTMLInputElement} */ (root.querySelector('#f-x_pages')).disabled);
   });
+
+  it('offers the choices of free text fields as suggestions', () => {
+    const form = /** @type {InstanceType<typeof PteMetadataForm>} */ (document.createElement('pte-metadata-form'));
+    form.fields = [{ id: 'x.kind', label: 'Kind', kind: 'text', choices: ['letter', 'note'] }];
+    const root = /** @type {ShadowRoot} */ (form.shadowRoot);
+    const input = /** @type {HTMLInputElement} */ (root.querySelector('#f-x_kind'));
+    const list = root.getElementById(/** @type {string} */ (input.getAttribute('list')));
+    assert.deepStrictEqual([...(list?.querySelectorAll('option') ?? [])].map(option => option.value), ['letter', 'note']);
+    type(input, 'other: invitation');
+    assert.deepStrictEqual(form.values, { 'x.kind': 'other: invitation' });
+  });
 });

@@ -69,3 +69,7 @@
   font-size: var(--sl-font-size-small);
   text-align: left;
 }
+
+.image-upload [hidden] {
+  display: none !important;
+}

@@ -8,7 +8,8 @@
  * - Fields are grouped by `section` (in the order of their first field) and sorted by `order`
  * - Widgets by `kind`: `text`, `identifier`, `date` (free text, e.g. "[1906?]"), `url`,
  *   `textarea`, `choice` (select of `choices`), `names` (rows of given and family name),
- *   `languages` and `keywords` (comma-separated); `repeatable` text fields get one input per value
+ *   `languages` and `keywords` (comma-separated); `repeatable` text fields get one input per value;
+ *   other text inputs offer their `choices` as suggestions
  * - `required` fields are marked; `validate()` reports the empty ones
  * - With the attribute `toc`, a table of contents of the sections precedes the form
  *
@@ -124,6 +125,7 @@ const STYLE = `
   .help { grid-column: 2; color: var(--pte-muted); font-size: 0.8em; }
   .invalid input, .invalid select, .invalid textarea { border-color: var(--pte-error); outline: 1px solid var(--pte-error); }
   input, select, textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 0.2em 0.4em; }
+  .suggest { display: block; }
   textarea { min-height: 4em; resize: vertical; }
   .rows { display: flex; flex-direction: column; gap: 0.3em; }
   .row { display: flex; gap: 0.3em; }
@@ -406,6 +408,17 @@ export class PteMetadataForm extends Base {
     input.id = inputId
     input.value = value
     input.addEventListener(field.kind === 'choice' ? 'change' : 'input', () => onInput(input.value))
+    if (input.tagName === 'INPUT' && field.choices?.length) {
+      // free text with suggestions
+      const list = document.createElement('datalist')
+      list.id = `${inputId}-choices`
+      list.append(...field.choices.map(choice => Object.assign(document.createElement('option'), { value: choice })))
+      input.setAttribute('list', list.id)
+      const wrapper = document.createElement('span')
+      wrapper.className = 'suggest'
+      wrapper.append(input, list)
+      return wrapper
+    }
     return input
   }
 

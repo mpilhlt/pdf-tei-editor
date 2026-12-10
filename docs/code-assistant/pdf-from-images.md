@@ -96,6 +96,6 @@ Upload pages of plugins load `<pte-photographs>` from `/components/pte-photograp
 
 - Sections in the order of their first field, fields by `order`; `toc` adds links to the sections.
 - `derived` fields are not shown; fields whose `visible_when` condition does not hold are hidden (with their section and link) without re-rendering, and their values are left out of `values` and `validate()`; `read_only` fields are disabled.
-- Widgets by `kind`: text inputs for `text`, `identifier`, `date` (free text) and `url`, `textarea`, a select for `choice`, rows of given and family name for `names`, comma-separated lists for `languages` and `keywords`; `repeatable` text fields have one input per value.
+- Widgets by `kind`: text inputs for `text`, `identifier`, `date` (free text) and `url`, `textarea`, a select for `choice`, rows of given and family name for `names`, comma-separated lists for `languages` and `keywords`; `repeatable` text fields have one input per value; single text inputs with `choices` offer them as suggestions (`<datalist>`), for fields that also accept other values.
 - `ready` (promise of the field list), `fields` (settable instead of loading), `values` (by field id, empty ones left out; settable), `validate()` (labels of empty required fields, which are marked), `appendTo(formData)` (`variant`, `metadata` as JSON).
 - Events: `change` (`{id}`), `load`, `error` (`{message}`).
