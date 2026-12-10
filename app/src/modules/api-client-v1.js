@@ -1182,6 +1182,48 @@
  */
 
 /**
+ * @typedef {string|Array<string>|Array<{given?: string, family?: string}>} MetadataFieldValue
+ */
+
+/**
+ * @typedef {Object} MetadataFieldInfo
+ * @property {string} id - Field id, e.g. `core.title`
+ * @property {string} label
+ * @property {string} kind - `text`, `textarea`, `date`, `names`, `choice`, `languages`, `keywords`, `identifier` or `url`
+ * @property {string} help
+ * @property {string} section
+ * @property {number} order
+ * @property {boolean} required
+ * @property {boolean} repeatable
+ * @property {Array<string>} choices
+ * @property {string|null} xmp - Prefixed XMP property, e.g. `dc:title`
+ * @property {string|null} tei - Path relative to teiHeader where the value is written
+ */
+
+/**
+ * @typedef {Object} MetadataFieldState
+ * @property {MetadataFieldInfo} field
+ * @property {MetadataFieldValue|null} value
+ * @property {boolean} structured - The element holds markup the field cannot write; shown read-only
+ * @property {string} display - Text content of a structured field
+ * @property {Array<Array<number>>} sources - Element-child index paths, relative to teiHeader, of the elements the value was read from
+ * @property {MetadataFieldValue|null} pdf_value - Value in the PDF's XMP, if it differs
+ */
+
+/**
+ * @typedef {Object} ReadMetadataResponse
+ * @property {string|null} variant
+ * @property {Array<MetadataFieldState>} fields
+ */
+
+/**
+ * @typedef {Object} ApplyMetadataResponse
+ * @property {string} header - The changed teiHeader element as XML
+ * @property {Array<string>} changed
+ * @property {Array<string>} skipped - Fields not written because their element holds markup
+ */
+
+/**
  * @typedef {Object} SaveNavigationXpathRequest
  * @property {Array<NavigationXpathInput>} entries - The user entries of the variant, replacing the stored ones
  */
@@ -3174,6 +3216,40 @@ export class ApiClientV1 {
   async messagesRebuild() {
     const endpoint = `/messages/rebuild`
     return this.callApi(endpoint, 'POST');
+  }
+
+  /**
+   * The metadata fields of a variant (the core base set without a variant).
+   *
+   * @param {{variant?: string}} [params]
+   * @returns {Promise<Array<MetadataFieldInfo>>}
+   */
+  async metadataFields(params = {}) {
+    const endpoint = `/metadata/fields`
+    return this.callApi(endpoint, 'GET', params);
+  }
+
+  /**
+   * The metadata fields of a document's variant with their values in its teiHeader, for the header editor.
+   *
+   * @param {{header: string, pdf_id?: string|null}} requestBody - `header`: the teiHeader as XML; `pdf_id`:
+   *   stable_id of a PDF whose XMP values are compared
+   * @returns {Promise<ReadMetadataResponse>}
+   */
+  async metadataRead(requestBody) {
+    const endpoint = `/metadata/read`
+    return this.callApi(endpoint, 'POST', requestBody);
+  }
+
+  /**
+   * Writes changed metadata field values into a teiHeader and returns the changed header (nothing is saved).
+   *
+   * @param {{header: string, values: Object<string, MetadataFieldValue|null>}} requestBody
+   * @returns {Promise<ApplyMetadataResponse>}
+   */
+  async metadataApply(requestBody) {
+    const endpoint = `/metadata/apply`
+    return this.callApi(endpoint, 'POST', requestBody);
   }
 
   /**
