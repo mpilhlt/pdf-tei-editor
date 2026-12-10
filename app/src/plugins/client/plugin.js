@@ -454,6 +454,7 @@ export async function uploadFile(uploadUrl = upload_route, options = {}) {
  * @property {string} [icon] - Optional Shoelace/Bootstrap icon name shown as the menu item's prefix icon
  * @property {boolean} [url_openable] - If true, the endpoint can be opened from a link (`#plugin=<plugin-id>/<name>`)
  * @property {string} [category] - Section of the toolbar's task menus, overriding the plugin's category (see `SECTIONS` in tools.js); `upload` makes the endpoint an upload method in the menu of the upload split button instead
+ * @property {Record<string, any>} [image_upload] - With category `upload`: settings of the "Document from images" dialog that the upload method opens instead of executing the endpoint (`variant`, `extractor`, `extractor_options`, `ocr`, `label_scheme`, `doc_id_field`, `title`, `description`)
  */
 
 /**

@@ -8,6 +8,7 @@ page labels, metadata), ZIP uploads, the margin stamp of printed copies, and the
 @testCovers fastapi_app/lib/pdf_from_images/stamp.py
 @testCovers fastapi_app/lib/pdf_from_images/service.py
 @testCovers fastapi_app/routers/files_from_images.py
+@testCovers bin/upload-images.py
 """
 
 import io
@@ -321,6 +322,50 @@ class TestFromImagesRoute(unittest.TestCase):
         response = self.client.get(f"/files/{result['stable_id']}/print")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(_page_text(response.content, 1), "EX-1 · 1v")
+
+    def test_cli_upload_with_derived_metadata(self):
+        """bin/upload-images.py: a directory with description.json; derived fields filled through the TEI mappings."""
+        import argparse
+        import importlib.util
+        from unittest.mock import patch
+        from fastapi_app.lib.metadata import MetadataField, XmpProperty, XPathMapping, read_pdf_xmp, read_xmp, register_metadata_fields, unregister_metadata_fields
+
+        spec = importlib.util.spec_from_file_location("upload_images", Path(__file__).parents[3] / "bin" / "upload-images.py")
+        cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cli)
+
+        name = MetadataField(id="test.name", label="Name", tei=XPathMapping((".//tei:titleStmt/tei:title[@type='main']",), 'fileDesc/titleStmt/title[@type="main"]'))
+        title = MetadataField(id="core.title", label="Title", role="title", derived=True, xmp=XmpProperty("http://purl.org/dc/elements/1.1/", "dc", "title", "LangAlt"), tei=XPathMapping((".//tei:titleStmt/tei:title",), "fileDesc/titleStmt/title"))
+        doc_id = MetadataField(id="test.doc_id", label="Document ID", tei=XPathMapping((".//tei:publicationStmt/tei:idno",), "fileDesc/publicationStmt/idno"))
+        register_metadata_fields(["test-variant"], [title, name, doc_id], "test-cli")
+        self.addCleanup(unregister_metadata_fields, "test-cli")
+
+        directory = self.test_dir / "batch" / "folder-name"
+        directory.mkdir(parents=True)
+        (directory / "b.png").write_bytes(self._png(1))
+        (directory / "a.png").write_bytes(self._png(2))
+        (directory / "description.json").write_text(json.dumps({
+            "fields": {"test.name": "A letter", "test.doc_id": "LETTER-1"},
+            "pages": [{"file": "b.png", "label": "1r"}, {"file": "a.png", "label": "1v", "rotation": 90}],
+        }))
+        args = argparse.Namespace(collection="", variant="test-variant", extractor="", option=[], doc_id_field="test.doc_id")
+        document = cli.collect_document(directory, {"fields": {"test.name": "default"}}, args)
+        self.assertEqual((document.doc_id, document.labels, document.rotations), ("LETTER-1", ["1r", "1v"], [0, 90]))
+        self.assertEqual([p.name for p in document.images], ["b.png", "a.png"])
+
+        client = object.__new__(cli.Client)
+        client.session_id = None
+        client.request = lambda method, path, body=None, headers=None: self.client.request(method, path.removeprefix("/api/v1"), content=body, headers=headers).json()
+        with patch.object(cli.urllib.request, "urlopen", side_effect=AssertionError("no network")):
+            job = self.wait_for(client.upload(document))
+        self.assertEqual(job["status"], "done", job.get("error"))
+        file = self.repo.get_file_by_stable_id(job["result"]["stable_id"])
+        self.assertEqual(file.file_metadata["images"], ["b.png", "a.png"])
+        self.assertEqual(file.doc_metadata["title"], "A letter")
+        pdf_path = self.storage.get_file_path(file.id, "pdf")
+        values = read_xmp(read_pdf_xmp(pdf_path), [title, name, doc_id])
+        self.assertEqual(values.get("core.title"), "A letter")
+        self.assertEqual([(p.image, p.label) for p in read_page_images(pdf_path)], [("b.png", "1r"), ("a.png", "1v")])
 
     def test_given_order_and_labels(self):
         response = self.post([("b.png", self._png(1)), ("a.png", self._png(2))], order="given", labels=json.dumps(["x", "y"]), rotations=json.dumps([0, 90]))

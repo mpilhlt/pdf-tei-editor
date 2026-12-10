@@ -1,6 +1,6 @@
 # PDFs from Images and Upload Methods
 
-The core builds PDFs from photographs or scans and offers upload methods that plugins contribute. There is no image upload without a plugin: the core provides the service, the API, the upload split button and the browser component, a plugin (e.g. the archival edition) provides the upload page, its metadata fields and its extractor.
+The core builds PDFs from photographs or scans and offers upload methods that plugins contribute. There is no image upload without a plugin: the core provides the service, the API, the upload split button, the "Document from images" dialog, the browser components and the batch CLI; a plugin (e.g. the archival edition) provides the metadata fields of its variant, its extractor and the upload method that names them.
 
 ## The PDF
 
@@ -35,6 +35,8 @@ ZIP archives (`archive.py`) are unpacked into generated file names; hidden files
 
 The route stages the files in `data/jobs/staging/<uuid>` (removed when the job ends; stale ones after a day) and submits the job `files.from-images` (`service.py`, resumable). Its result: `{stable_id, doc_id, pages, labels, skipped, xml, extraction_error}`. A failed extraction keeps the PDF and sets `extraction_error`. The PDF row has `file_metadata.upload_source = "from_images"`, `images` and `page_labels`, and the metadata roles in `doc_metadata`.
 
+The metadata values of a variant with `derived` fields are normalized through the TEI mappings before they are written (`normalize_values()`, see [document-metadata.md](document-metadata.md)), so a plugin's fields fill the core fields such as `core.title`.
+
 Plugins import the parts from `fastapi_app.plugin_api` (plugin API 1.16): from their own route, stage files with `new_staging_dir()` and call `submit_from_images_job(manager, FromImagesParams(...), user)`; in their own job, call `build_pdf()`, `apply_metadata()` and `store_new_pdf()` (which checks the document ID again, `FromImagesError` with status 409). `extract_in_job(ctx, extractor, file_id, options, user)` runs an extraction as a step of any job, with its progress and cancel, saved as a job step.
 
 ## Copies for printing
@@ -46,7 +48,28 @@ Plugins import the parts from `fastapi_app.plugin_api` (plugin API 1.16): from t
 The first button of the Extraction group is a split button: the button uploads a PDF and extracts ("TEI extraction from PDF"), the caret opens a menu of the upload methods that plugins register. Without registered methods the caret is hidden.
 
 - Frontend plugins: `getDependency('extraction').registerUploadMethod({ id, label, description?, icon?, order?, handler })` returns a function that removes the method; `handler()` gets no arguments. `unregisterUploadMethod(id)`, `getUploadMethods()`.
-- Backend plugins: an endpoint with `category: "upload"` becomes an upload method instead of a task menu entry; selecting it executes the endpoint with its `state_params`, so it usually returns `{outputUrl}` for the plugin's upload page.
+- Backend plugins: an endpoint with `category: "upload"` becomes an upload method instead of a task menu entry. With `image_upload` settings, it opens the "Document from images" dialog; otherwise selecting it executes the endpoint with its `state_params`, which usually returns `{outputUrl}` for the plugin's own page.
+
+```python
+{
+    "name": "upload", "label": "Archival document from images…", "category": "upload", "icon": "images",
+    "image_upload": {
+        "variant": "archival-edition",                 # metadata fields of the form
+        "extractor": "archival-edition-embedded",      # optional: extraction dialog for the new PDF
+        "extractor_options": {"version_label": "Upload from images"},
+        "doc_id_field": "archival.doc_id",             # optional: field with the document ID
+        "label_scheme": "recto-verso",                 # recto-verso (default), numbers, none
+        "ocr": False,                                  # offer text recognition (default False)
+        "description": "Fill in the description and add the photographs.",
+    },
+}
+```
+
+### The "Document from images" dialog
+
+`app/src/plugins/image-upload/` (`getDependency('image-upload').open(config)`, `ImageUploadConfig`): collection, document ID (or the `doc_id_field`), `<pte-photographs>`, `<pte-metadata-form>` with the variant's fields (from `apiClient.metadataFields()`), "Load draft…"/"Save draft" (the `description.json` of `bin/upload-images.py`), "New document from this one" (keeps the values of `shared` fields), and a draft per upload method in `uiStorage` that is restored when the dialog opens again. Create checks the document ID, the collection and the images (blocking) and asks `POST /api/v1/metadata/check` for warnings, which a second click overrides. It submits `POST /api/v1/files/from-images` (`apiClient.filesFromImages()`), closes, waits for the job (progress in the jobs widget) and then opens the extraction dialog for the new PDF with the `extractor` preselected (`extractFromPDF({filename, extractor, skipOcr, ...extractor_options})`), or the PDF if there is no extractor.
+
+`bin/upload-images.py` does the same for directories of images, see [upload-images](../user-manual/cli.md#upload-images).
 
 ## The photographs component
 
@@ -62,16 +85,9 @@ Upload pages of plugins load `<pte-photographs>` from `/components/pte-photograp
 - `appendTo(formData)` sets `files`, `order=given`, `labels` and `rotations` for `POST /api/v1/files/from-images`.
 - Events: `change` (`{count}`), `error` (`{message}`).
 
-### Use on plugin pages
-
-Plugin pages authenticate with the `pte_plugin_session` cookie, which is sent only to `/api/plugins/` (see [backend-plugins.md](backend-plugins.md#authentication-of-plugin-pages)). They therefore cannot call `/api/v1/...` routes themselves:
-
-- Embed the field list in the page on the server (`get_metadata_fields(variant)`) and set `form.fields` instead of using the `variant` attribute's fetch.
-- Post the form data (`photographs.appendTo()`, `form.appendTo()`) to a route of the plugin, which stages the files and calls `submit_from_images_job()`, and poll the job through a plugin route.
-
 ## The metadata form
 
-`<pte-metadata-form>` (`/components/pte-metadata-form.js`) renders the metadata fields of a variant from `GET /api/v1/metadata/fields?variant=<id>` (with the page's session cookie), so an upload page needs no field list of its own:
+`<pte-metadata-form>` (`/components/pte-metadata-form.js`) renders the metadata fields of a variant, set as `fields` or loaded from `GET /api/v1/metadata/fields?variant=<id>` with the page's cookies (plugin pages, whose session cookie is sent only to `/api/plugins/`, set `fields`):
 
 ```html
 <script type="module" src="/components/pte-metadata-form.js"></script>
@@ -79,6 +95,7 @@ Plugin pages authenticate with the `pte_plugin_session` cookie, which is sent on
 ```
 
 - Sections in the order of their first field, fields by `order`; `toc` adds links to the sections.
+- `derived` fields are not shown; fields whose `visible_when` condition does not hold are hidden (with their section and link) without re-rendering, and their values are left out of `values` and `validate()`; `read_only` fields are disabled.
 - Widgets by `kind`: text inputs for `text`, `identifier`, `date` (free text) and `url`, `textarea`, a select for `choice`, rows of given and family name for `names`, comma-separated lists for `languages` and `keywords`; `repeatable` text fields have one input per value.
 - `ready` (promise of the field list), `fields` (settable instead of loading), `values` (by field id, empty ones left out; settable), `validate()` (labels of empty required fields, which are marked), `appendTo(formData)` (`variant`, `metadata` as JSON).
 - Events: `change` (`{id}`), `load`, `error` (`{message}`).

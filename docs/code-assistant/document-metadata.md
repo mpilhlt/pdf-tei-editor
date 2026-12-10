@@ -24,15 +24,22 @@ SHELFMARK = MetadataField(
 | --- | --- |
 | `kind` | Editor widget: `text`, `textarea`, `date`, `names`, `choice` (with `choices`), `languages`, `keywords`, `identifier`, `url` |
 | `role` | Key under which the value goes into `doc_metadata` (file list labels, search); the core uses `title`, `authors`, `date`, `journal`, `volume`, `issue`, `pages`, `publisher`, `doi`, `url` |
+| `derived` | The value follows from other fields, e.g. a core field that a plugin's own fields fill (`core.title` from the plugin's title): not shown in forms or the header editor, not written from forms; filled by `normalize_values()` |
+| `read_only` | Shown in forms and the header editor, but not edited there |
+| `visible_when` | `(field_id, values)`: shown in forms only while that field has one of the values (case-insensitive), e.g. the fields of letters only for the document type "letter"; hidden fields are neither submitted nor checked |
+| `shared` | Kept by "New document from this one" of the upload dialog: values shared by a batch of documents (holding institution, rights) |
+| `check` | `check(value) -> list[str]`: warnings about a value, e.g. a date in an unexpected form, shown before a document is created |
 | `xmp.value_type` | `Text`, `Seq`, `Bag` or `LangAlt`; `namespace_prefix_match=True` also reads older versions of a versioned namespace (PRISM 2.x for 3.0) |
 
 Values (`FieldValue`) are a string, a list of strings (`repeatable`) or a list of names `{"given": ..., "family": ...}` (kind `names`).
 
 ### TEI mappings
 
-- `XPathMapping(read_paths, write_path, attribute=None, repeatable=False, fallback_on_empty=True)`: one element per value, the value is its text or the `attribute`. The write path is a sequence of `name` or `name[@attr='value']` steps; missing elements are created in the order of the TEI schema (`CHILD_ORDER` in `fields.py`), elements left empty by a removal are pruned.
+- `XPathMapping(read_paths, write_path, attribute=None, repeatable=False, fallback_on_empty=True)`: one element per value, the value is its text or the `attribute`. The write path is a sequence of `name`, `name[@attr='value']` or `name[not(@attr)]` steps; missing elements are created in the order of the TEI schema (`CHILD_ORDER` in `fields.py`), elements left empty by a removal are pruned.
 - `PersNameMapping(read_paths, write_path)`: wrapper elements (`author`, `editor`) with `persName/forename|surname`. Writing replaces the wrappers at the position of the first one.
 - Anything else: an object with `read(tei_root)`, `write(tei_root, value)`, `is_structured(tei_root)` and `locate(tei_root)` (the elements the value is read from; protocol `TeiMapping`), e.g. for values that need conversion (dates, controlled vocabularies).
+
+Custom mappings use the same path helpers (all in `fastapi_app.plugin_api`): `parse_write_path(path)` gives `PathStep`s (`matches(elem)` in any namespace), `find_path(anchor, steps)`, `ensure_path(anchor, steps, order=None)` and `new_element(parent, step, order=None)` create elements in the namespace of their parent and in `order` (default `CHILD_ORDER`; pass `{**CHILD_ORDER, ...}` for an order of one's own), `insert_child(parent, child, order=None)`, `prune_empty(elem, stop, prunable=None, ignore_attrs=())` removes emptied elements up to `stop` (only those named in `prunable`; attributes in `ignore_attrs`, such as `type`, are no content), `get_header(tei_root)`.
 
 `is_structured()` is true when the element contains markup that the mapping cannot write back without loss (a title with `<hi>`, an author with an affiliation). `write_tei()` does not write such fields unless `force_structured=True`.
 
@@ -58,17 +65,20 @@ unregister_metadata_fields("archival-edition")
 | `to_doc_metadata(values, fields)` | Values of fields with a `role`, keyed by role |
 | `read_xmp(packet, fields)` / `build_xmp(values, fields, base_packet=None)` | XMP packet ↔ values; `base_packet` keeps the other properties of an existing packet. Names are stored as `Family, Given` |
 | `read_pdf_xmp(path)` / `embed_xmp(pdf_in, pdf_out, packet)` | XMP packet of a PDF file (pikepdf); `embed_xmp` writes a new file, since stored PDFs are never changed |
+| `normalize_values(values, fields)` | The values as the TEI holds them: written into an empty header and read back, which fills `derived` fields; `files.from-images` does this for variants with derived fields |
+| `check_field_values(values, fields)` | `FieldWarning(field, label, message)` for empty required fields and the fields' `check`; fields hidden by `visible_when` are skipped |
 | `merge_pdf_metadata(tei_root, pdf_values, fields, mode)` | Merges values read from a PDF into a TEI document: `fill-missing` (only fields without a value) or `prefer-pdf` |
 
 `extract_tei_metadata()` in `fastapi_app/lib/utils/tei_utils.py` takes the bibliographic fields and `doc_metadata` from the fields of the document's variant, so plugin fields with a `role` appear in `doc_metadata`.
 
 ## Header editor and HTTP API
 
-The header editor (`app/src/plugins/tei-header-editor/`) renders the fields of the document's variant, grouped by `section` and sorted by `order`. The server does the reading and writing, so custom mappings exist only in Python:
+The header editor (`app/src/plugins/tei-header-editor/`) renders the fields of the document's variant, grouped by `section` and sorted by `order`, without `derived` fields and with `read_only` ones not editable. The server does the reading and writing, so custom mappings exist only in Python:
 
 | Route | Purpose |
 | --- | --- |
 | `GET /api/v1/metadata/fields?variant=` | The fields of a variant (`apiClient.metadataFields()`) |
+| `POST /api/v1/metadata/check` | Warnings about `values` of a `variant` before a document is created (`metadataCheck()`) |
 | `POST /api/v1/metadata/read` | Fields with their values in a teiHeader (`header` as XML), whether they are structured, the element paths of their sources and, with `pdf_id`, the PDF's XMP values that differ (`metadataRead()`) |
 | `POST /api/v1/metadata/apply` | Writes changed values (`values` by field id) into a teiHeader and returns it; nothing is saved (`metadataApply()`) |
 

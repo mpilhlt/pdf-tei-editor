@@ -44,7 +44,7 @@ export class BackendPluginsPlugin extends Plugin {
       deps: ['logger', 'client', 'extraction'],
       // used by the plugin sandbox when a backend plugin's page sends a command
       lazyDeps: ['services', 'sse', 'config', 'xmleditor'],
-      optionalDeps: ['tools']
+      optionalDeps: ['tools', 'image-upload']
     });
 
     /** @type {BackendPlugin[]} */
@@ -242,6 +242,12 @@ export class BackendPluginsPlugin extends Plugin {
       description: endpoint.description,
       icon: endpoint.icon,
       handler: async () => {
+        if (endpoint.image_upload) {
+          // the generic "Document from images" dialog with the endpoint's settings
+          if (!this.hasDependency('image-upload')) throw new Error('The image upload is not available');
+          await this.getDependency('image-upload').openForEndpoint(`${plugin.id}/${endpoint.name}`, endpoint.label, endpoint.image_upload);
+          return;
+        }
         /** @type {Record<string, any>} */
         const params = {};
         for (const param of endpoint.state_params || []) {
