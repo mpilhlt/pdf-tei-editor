@@ -204,9 +204,9 @@ The `<teiHeader>` block is folded by default to keep the annotation text in view
 
 ### Editing the header metadata
 
-**Edit header** (card icon) opens a form with the metadata fields of the document: title, authors, publication date, journal, volume, issue, pages, publisher, DOI, URL, source citation and language. Plugins add the fields of their document types (for example the shelfmark of an archival document) or replace these.
+**Edit header** (card icon) opens a form with the metadata fields of the document: title, authors of the source, authors of the TEI document, publication date, journal, volume, issue, pages, publisher, DOI, URL, source citation and language. Plugins add the fields of their document types (for example the shelfmark of an archival document) or replace these.
 
-![The dialog "Edit header metadata" with the section "Bibliographic data": the title, seven authors with family and given name, each with a remove button, the publication date and empty fields for journal, volume, issue and pages; an arrow button after each field](../images/header-editor.png)
+![The dialog "Edit header metadata" with the section "Bibliographic data": the title, an empty author field, seven document authors with family and given name, each with a remove button, the publication date and empty fields for journal, volume, issue and pages; an arrow button after each field](../images/header-editor.png)
 
 *The header editor with the bibliographic fields of a document.*
 

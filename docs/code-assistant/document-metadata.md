@@ -91,4 +91,4 @@ Defined in `fastapi_app/lib/metadata/core_fields.py`, mapped to Dublin Core and 
 | `core.source` | `sourceDesc/bibl` | `dc:source` |
 | `core.language` | `profileDesc/langUsage/language/@ident` | `dc:language` |
 
-`core.authors` also reads `titleStmt/author` when there is no `biblStruct`. A value found at a fallback location is changed where it is (`locate()` of the mapping); a missing value is written to the write path.
+`core.docAuthors` (`titleStmt/author`, no XMP property, no role) is shown in the header editor only. A value found at a fallback location is changed where it is (`locate()` of the mapping); a missing value is written to the write path.

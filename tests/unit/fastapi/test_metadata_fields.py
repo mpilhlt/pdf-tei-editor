@@ -270,16 +270,17 @@ class TestFallbackLocations(unittest.TestCase):
     def test_values_change_where_they_are(self) -> None:
         root = parse(TITLESTMT_ONLY)
         values = read_tei(root, CORE_FIELDS)
-        self.assertEqual(values["core.authors"], [{"given": "Gianna", "family": "Iacino"}])
+        self.assertNotIn("core.authors", values)
+        self.assertEqual(values["core.docAuthors"], [{"given": "Gianna", "family": "Iacino"}])
         self.assertEqual(values["core.source"], "Citation")
-        result = write_tei(root, {"core.publisher": "Other", "core.date": "2025", "core.authors": [{"family": "Du", "given": "Keli"}]}, CORE_FIELDS)
-        self.assertEqual(sorted(result.changed), ["core.authors", "core.date", "core.publisher"])
+        result = write_tei(root, {"core.publisher": "Other", "core.date": "2025", "core.docAuthors": [{"family": "Du", "given": "Keli"}]}, CORE_FIELDS)
+        self.assertEqual(sorted(result.changed), ["core.date", "core.docAuthors", "core.publisher"])
         self.assertIsNone(root.find(f".//{{{TEI}}}biblStruct"))
         self.assertEqual(find(root, f".//{{{TEI}}}publicationStmt/{{{TEI}}}publisher").text, "Other")
         self.assertEqual(find(root, f".//{{{TEI}}}publicationStmt/{{{TEI}}}date").get("type"), "publication")
         title_stmt = find(root, f".//{{{TEI}}}titleStmt")
         self.assertEqual([etree.QName(c).localname for c in title_stmt], ["title", "author", "respStmt"])
-        self.assertEqual(read_tei(root, CORE_FIELDS)["core.authors"], [{"given": "Keli", "family": "Du"}])
+        self.assertEqual(read_tei(root, CORE_FIELDS)["core.docAuthors"], [{"given": "Keli", "family": "Du"}])
 
     def test_language_attribute(self) -> None:
         root = parse(TITLESTMT_ONLY)
@@ -293,7 +294,7 @@ class TestFallbackLocations(unittest.TestCase):
         states = {s.field.id: s for s in field_states(root, CORE_FIELDS, {"core.publisher": "Nomos", "core.doi": "10.1/z"})}
         self.assertTrue(states["core.source"].structured)
         self.assertEqual(states["core.source"].display, "A B")
-        self.assertEqual(states["core.authors"].sources, [[0, 0, 1]])
+        self.assertEqual(states["core.docAuthors"].sources, [[0, 0, 1]])
         self.assertIsNone(states["core.publisher"].pdf_value)
         self.assertEqual(states["core.doi"].pdf_value, "10.1/z")
 
