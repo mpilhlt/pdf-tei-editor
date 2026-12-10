@@ -25,6 +25,9 @@
  * </script>
  * ```
  *
+ * Plugin pages post the form data to a route of their plugin instead, since their session cookie
+ * is sent only to `/api/plugins/` (see docs/code-assistant/pdf-from-images.md).
+ *
  * Events: `change` (detail: `{ count }`) after every change of the pages, `error` (detail:
  * `{ message }`) for files that cannot be added.
  */

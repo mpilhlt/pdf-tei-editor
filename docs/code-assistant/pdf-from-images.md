@@ -61,6 +61,13 @@ Upload pages of plugins load `<pte-photographs>` from `/components/pte-photograp
 - `appendTo(formData)` sets `files`, `order=given`, `labels` and `rotations` for `POST /api/v1/files/from-images`.
 - Events: `change` (`{count}`), `error` (`{message}`).
 
+### Use on plugin pages
+
+Plugin pages authenticate with the `pte_plugin_session` cookie, which is sent only to `/api/plugins/` (see [backend-plugins.md](backend-plugins.md#authentication-of-plugin-pages)). They therefore cannot call `/api/v1/...` routes themselves:
+
+- Embed the field list in the page on the server (`get_metadata_fields(variant)`) and set `form.fields` instead of using the `variant` attribute's fetch.
+- Post the form data (`photographs.appendTo()`, `form.appendTo()`) to a route of the plugin, which stages the files and calls `submit_from_images_job()`, and poll the job through a plugin route.
+
 ## The metadata form
 
 `<pte-metadata-form>` (`/components/pte-metadata-form.js`) renders the metadata fields of a variant from `GET /api/v1/metadata/fields?variant=<id>` (with the page's session cookie), so an upload page needs no field list of its own:

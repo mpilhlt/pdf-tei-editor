@@ -26,6 +26,8 @@
  * ```
  *
  * Instead of loading them, the fields can be set: `form.fields = [...]` (MetadataFieldInfo objects).
+ * Plugin pages must do so: their session cookie is sent only to `/api/plugins/`, so they cannot
+ * load the fields themselves; embed them in the page on the server.
  * Events: `change` (detail: `{ id }`) after an edit, `load` after the fields were loaded,
  * `error` (detail: `{ message }`) if they cannot be loaded.
  */
