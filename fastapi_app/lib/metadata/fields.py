@@ -8,6 +8,7 @@ a base set (:mod:`fastapi_app.lib.metadata.core_fields`), plugins add fields or 
 
 import re
 from dataclasses import dataclass, field
+from collections.abc import Collection, Mapping, Sequence
 from typing import Literal, Optional, Protocol, Union
 
 from lxml import etree
@@ -89,67 +90,99 @@ class MetadataField:
 
 # --- Paths ---------------------------------------------------------------------------------------
 
-_STEP_RE = re.compile(r"^([A-Za-z_][\w.-]*)((?:\[@[\w:.-]+=(?:\"[^\"]*\"|'[^']*')\])*)$")
-_PRED_RE = re.compile(r"\[@([\w:.-]+)=(?:\"([^\"]*)\"|'([^']*)')\]")
+_STEP_RE = re.compile(r"^([A-Za-z_][\w.-]*)((?:\[(?:@[\w:.-]+=(?:\"[^\"]*\"|'[^']*')|not\(@[\w:.-]+\))\])*)$")
+_PRED_RE = re.compile(r"\[(?:@([\w:.-]+)=(?:\"([^\"]*)\"|'([^']*)')|not\(@([\w:.-]+)\))\]")
 
 
 @dataclass(frozen=True)
 class PathStep:
-    """One step of a write path: an element name and the attribute values it must carry."""
+    """One step of a write path: an element name, the attribute values it must carry and the attributes it must not have."""
 
     name: str
     attrs: tuple[tuple[str, str], ...] = ()
+    absent: tuple[str, ...] = ()
+
+    def matches(self, elem: etree._Element) -> bool:
+        """Whether an element (in any namespace) matches this step."""
+        return (
+            _local(elem.tag) == self.name
+            and all(elem.get(_qualify(k)) == v for k, v in self.attrs)
+            and all(elem.get(_qualify(a)) is None for a in self.absent)
+        )
 
 
 def parse_write_path(path: str) -> tuple[PathStep, ...]:
     """
-    Parse a write path such as ``fileDesc/publicationStmt/idno[@type="DOI"]`` (relative to teiHeader).
+    Parse a write path such as ``fileDesc/publicationStmt/idno[@type="DOI"]`` or
+    ``profileDesc/abstract[not(@type)]`` (relative to teiHeader).
 
     Raises:
-        ValueError: If a step is not ``name`` or ``name[@attr="value"]...``
+        ValueError: If a step is not ``name``, ``name[@attr="value"]...`` or ``name[not(@attr)]...``
     """
     steps: list[PathStep] = []
     for raw in path.strip("/").split("/"):
         match = _STEP_RE.match(raw)
         if not match:
             raise ValueError(f"Unsupported step {raw!r} in write path {path!r}")
-        attrs = tuple((m.group(1), m.group(2) if m.group(2) is not None else m.group(3)) for m in _PRED_RE.finditer(match.group(2)))
-        steps.append(PathStep(match.group(1), attrs))
+        attrs: list[tuple[str, str]] = []
+        absent: list[str] = []
+        for m in _PRED_RE.finditer(match.group(2)):
+            if m.group(4):
+                absent.append(m.group(4))
+            else:
+                attrs.append((m.group(1), m.group(2) if m.group(2) is not None else m.group(3)))
+        steps.append(PathStep(match.group(1), tuple(attrs), tuple(absent)))
     return tuple(steps)
 
+
+ChildOrder = Mapping[str, Sequence[str]]
+"""Order of the children of elements by element name, used when an element has to be created."""
 
 CHILD_ORDER: dict[str, tuple[str, ...]] = {
     "teiHeader": ("fileDesc", "encodingDesc", "profileDesc", "xenoData", "revisionDesc"),
     "fileDesc": ("titleStmt", "editionStmt", "extent", "publicationStmt", "seriesStmt", "notesStmt", "sourceDesc"),
     "titleStmt": ("title", "author", "editor", "sponsor", "funder", "principal", "meeting", "respStmt"),
     "publicationStmt": ("publisher", "distributor", "authority", "pubPlace", "address", "idno", "availability", "date", "ptr"),
+    "availability": ("p", "licence"),
     "biblStruct": ("analytic", "monogr", "series", "note", "idno", "ptr", "relatedItem", "citedRange"),
     "analytic": ("author", "editor", "respStmt", "title", "date", "idno", "textLang", "ptr"),
     "monogr": ("author", "editor", "respStmt", "title", "idno", "textLang", "edition", "meeting", "imprint", "biblScope"),
     "imprint": ("pubPlace", "publisher", "distributor", "date", "biblScope"),
+    "msDesc": ("msIdentifier", "head", "msContents", "physDesc", "history", "additional", "msPart"),
+    "msIdentifier": ("country", "region", "settlement", "institution", "repository", "collection", "idno", "altIdentifier", "msName"),
+    "msContents": ("summary", "textLang", "msItem"),
+    "msItem": ("locus", "author", "respStmt", "title", "rubric", "incipit", "explicit", "colophon", "textLang", "note", "bibl"),
+    "physDesc": ("p", "objectDesc", "handDesc", "typeDesc", "decoDesc", "additions", "bindingDesc", "sealDesc", "accMat"),
+    "objectDesc": ("supportDesc", "layoutDesc"),
+    "supportDesc": ("support", "extent", "foliation", "collation", "condition"),
+    "history": ("summary", "origin", "provenance", "acquisition"),
+    "origin": ("origDate", "origPlace"),
+    "additional": ("adminInfo", "surrogates", "listBibl"),
     "profileDesc": ("abstract", "creation", "langUsage", "textClass", "correspDesc", "particDesc", "settingDesc"),
+    "textClass": ("classCode", "catRef", "keywords"),
+    "correspDesc": ("correspAction", "correspContext", "note"),
+    "correspAction": ("persName", "orgName", "placeName", "date"),
 }
-"""Order of the children of header elements, used when an element has to be created."""
+"""TEI order of the children of header elements (``CHILD_ORDER`` of the core; mappings can pass their own)."""
 
 
 def _local(tag: object) -> str:
     return etree.QName(tag).localname if isinstance(tag, str) else ""
 
 
-def _matches(elem: etree._Element, step: PathStep) -> bool:
-    return _local(elem.tag) == step.name and all(elem.get(k) == v for k, v in step.attrs)
-
-
-def _insert_child(parent: etree._Element, child: etree._Element) -> None:
-    """Insert ``child`` into ``parent`` after the siblings that come before it in :data:`CHILD_ORDER`."""
-    order = CHILD_ORDER.get(_local(parent.tag))
+def insert_child(parent: etree._Element, child: etree._Element, order: Optional[ChildOrder] = None) -> None:
+    """
+    Insert ``child`` into ``parent`` after the siblings that come before it in ``order`` (default
+    :data:`CHILD_ORDER`); children of names the order does not list are appended.
+    """
+    sequence = (CHILD_ORDER if order is None else order).get(_local(parent.tag))
     name = _local(child.tag)
-    if order and name in order:
-        rank = order.index(name)
+    if sequence and name in sequence:
+        rank = list(sequence).index(name)
         index = 0
         for i, sibling in enumerate(parent):
             sib_name = _local(sibling.tag)
-            if sib_name in order and order.index(sib_name) <= rank:
+            if sib_name in sequence and list(sequence).index(sib_name) <= rank:
                 index = i + 1
         parent.insert(index, child)
         return
@@ -173,32 +206,56 @@ def get_header(tei_root: etree._Element, create: bool = False) -> Optional[etree
     return header
 
 
-def ensure_path(anchor: etree._Element, steps: tuple[PathStep, ...]) -> etree._Element:
-    """Return the element at ``steps`` below ``anchor``, creating missing elements in schema order."""
+def new_element(parent: etree._Element, step: PathStep, order: Optional[ChildOrder] = None) -> etree._Element:
+    """Create an element for ``step`` in the namespace of ``parent``, inserted in ``order``."""
+    namespace = etree.QName(parent).namespace
+    elem = etree.Element(f"{{{namespace}}}{step.name}" if namespace else step.name)
+    for key, value in step.attrs:
+        elem.set(_qualify(key), value)
+    insert_child(parent, elem, order)
+    return elem
+
+
+def ensure_path(anchor: etree._Element, steps: Sequence[PathStep], order: Optional[ChildOrder] = None) -> etree._Element:
+    """
+    Return the first element at ``steps`` below ``anchor``, creating missing elements in the
+    namespace of ``anchor`` and in ``order`` (default :data:`CHILD_ORDER`).
+    """
     current = anchor
     for step in steps:
-        found = next((c for c in current if isinstance(c.tag, str) and _matches(c, step)), None)
-        if found is None:
-            found = etree.Element(f"{{{TEI_NS}}}{step.name}")
-            for key, value in step.attrs:
-                found.set(_qualify(key), value)
-            _insert_child(current, found)
-        current = found
+        found = next((c for c in current if isinstance(c.tag, str) and step.matches(c)), None)
+        current = found if found is not None else new_element(current, step, order)
     return current
 
 
-def find_path(anchor: etree._Element, steps: tuple[PathStep, ...]) -> list[etree._Element]:
+def find_path(anchor: etree._Element, steps: Sequence[PathStep]) -> list[etree._Element]:
     """All elements at ``steps`` below ``anchor`` (every step may match several elements)."""
     level = [anchor]
     for step in steps:
-        level = [c for parent in level for c in parent if isinstance(c.tag, str) and _matches(c, step)]
+        level = [c for parent in level for c in parent if isinstance(c.tag, str) and step.matches(c)]
     return level
 
 
-def prune_empty(elem: Optional[etree._Element], stop: etree._Element) -> None:
-    """Remove ``elem`` and its ancestors below ``stop`` while they have no children, text or attributes."""
+def prune_empty(
+    elem: Optional[etree._Element],
+    stop: etree._Element,
+    prunable: Optional[Collection[str]] = None,
+    ignore_attrs: Collection[str] = (),
+) -> None:
+    """
+    Remove ``elem`` and its ancestors below ``stop`` while they have no children, text or
+    attributes.
+
+    Args:
+        elem: The element to start with
+        stop: The ancestor where pruning stops (never removed)
+        prunable: Names of the elements that may be removed (default: all)
+        ignore_attrs: Attributes that do not count as content, such as ``type``
+    """
     while elem is not None and elem is not stop:
-        if len(elem) or (elem.text and elem.text.strip()) or elem.attrib:
+        if prunable is not None and _local(elem.tag) not in prunable:
+            return
+        if len(elem) or (elem.text and elem.text.strip()) or any(etree.QName(k).localname not in ignore_attrs for k in elem.attrib):
             return
         parent = elem.getparent()
         if parent is None:
@@ -402,7 +459,7 @@ class PersNameMapping:
                 parent.insert(anchor_index + offset, wrapper)
         else:
             for wrapper in created:
-                _insert_child(parent, wrapper)
+                insert_child(parent, wrapper)
                 # keep the persons in the given order
                 if len(created) > 1 and wrapper is not created[0]:
                     created[created.index(wrapper) - 1].addnext(wrapper)

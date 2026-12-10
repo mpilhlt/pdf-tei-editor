@@ -82,6 +82,16 @@ from fastapi_app.lib.llm import (
     report_usage_from_json,
 )
 from fastapi_app.lib.metadata import (
+    CHILD_ORDER,
+    ChildOrder,
+    PathStep,
+    ensure_path,
+    find_path,
+    get_header,
+    insert_child,
+    new_element,
+    parse_write_path,
+    prune_empty,
     FieldValue,
     MetadataField,
     MetadataSyncMode,
@@ -160,6 +170,11 @@ from fastapi_app.lib.pdf_from_images import (
 )
 from fastapi_app.lib.pdf_from_images.metadata import MetadataError, apply_metadata
 from fastapi_app.lib.pdf_from_images.service import ExtractAfter
+
+# Model of an inference task from its options (plugin API 1.17)
+from fastapi_app.lib.llm.model_access import ModelAccessDenied
+from fastapi_app.lib.llm.resolve import resolve_inference_model
+from fastapi_app.lib.secrets.services import MissingSecretError
 
 __all__ = [
     "PLUGIN_API_VERSION",
@@ -275,6 +290,21 @@ __all__ = [
     "to_doc_metadata",
     "unregister_metadata_fields",
     "write_tei",
+    # Model of an inference task (plugin API 1.17)
+    "MissingSecretError",
+    "ModelAccessDenied",
+    "resolve_inference_model",
+    # TEI header paths for metadata mappings (plugin API 1.17)
+    "CHILD_ORDER",
+    "ChildOrder",
+    "PathStep",
+    "ensure_path",
+    "find_path",
+    "get_header",
+    "insert_child",
+    "new_element",
+    "parse_write_path",
+    "prune_empty",
     # PDFs from images, extraction in a job
     "BuildResult",
     "ExtractAfter",
