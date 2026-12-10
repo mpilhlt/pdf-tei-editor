@@ -37,6 +37,8 @@ from fastapi_app.lib.metadata import (
     XmpProperty,
     XPathMapping,
     build_xmp,
+    check_field_values,
+    normalize_values,
     embed_xmp,
     get_metadata_fields,
     merge_pdf_metadata,
@@ -380,3 +382,43 @@ class TestMetadataRouter(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFormAttributes(unittest.TestCase):
+    """Derived fields, visibility conditions and checks."""
+
+    NAME = MetadataField(id="test.name", label="Name", required=True, tei=XPathMapping((".//tei:titleStmt/tei:title[@type='main']",), "fileDesc/titleStmt/title[@type=\"main\"]"))
+    TITLE = MetadataField(id="core.title", label="Title", role="title", derived=True, xmp=XmpProperty("http://purl.org/dc/elements/1.1/", "dc", "title", "LangAlt"), tei=XPathMapping((".//tei:titleStmt/tei:title",), "fileDesc/titleStmt/title"))
+    KIND = MetadataField(id="test.kind", label="Kind", tei=XPathMapping((".//tei:notesStmt/tei:note[@type='kind']",), "fileDesc/notesStmt/note[@type=\"kind\"]"))
+    PAGES = MetadataField(
+        id="test.pages", label="Pages", visible_when=("test.kind", ("Letter", "postcard")),
+        check=lambda value: [] if str(value).isdigit() else [f"{value} is no number"],
+        tei=XPathMapping((".//tei:extent",), "fileDesc/extent"),
+    )
+
+    def tearDown(self) -> None:
+        unregister_metadata_fields("test-plugin")
+
+    def test_normalize_fills_derived_fields(self) -> None:
+        values = normalize_values({"test.name": "  A letter ", "core.title": "ignored"}, [self.NAME, self.TITLE])
+        self.assertEqual(values, {"test.name": "A letter", "core.title": "A letter"})
+
+    def test_check_values(self) -> None:
+        fields = [self.NAME, self.TITLE, self.KIND, self.PAGES]
+        messages = [(w.field, w.message) for w in check_field_values({"test.kind": "letter", "test.pages": "two"}, fields)]
+        self.assertEqual(messages, [("test.name", "The required field Name is empty."), ("test.pages", "two is no number")])
+        # hidden by its condition: not checked
+        self.assertEqual([w.field for w in check_field_values({"test.name": "x", "test.kind": "notes", "test.pages": "two"}, fields)], [])
+
+    def test_router_lists_attributes_and_checks(self) -> None:
+        register_metadata_fields(["test-variant"], [self.TITLE, self.NAME, self.KIND, self.PAGES], "test-plugin")
+        app = FastAPI()
+        app.include_router(metadata_router.router, prefix="/api/v1")
+        app.dependency_overrides[require_authenticated_user] = lambda: {"username": "u", "roles": ["user"]}
+        client = TestClient(app)
+        fields = {f["id"]: f for f in client.get("/api/v1/metadata/fields", params={"variant": "test-variant"}).json()}
+        self.assertTrue(fields["core.title"]["derived"])
+        self.assertEqual(fields["test.pages"]["visible_when"], {"field": "test.kind", "values": ["Letter", "postcard"]})
+        response = client.post("/api/v1/metadata/check", json={"variant": "test-variant", "values": {"test.name": "N", "test.kind": "Postcard", "test.pages": "x"}})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [{"field": "test.pages", "label": "Pages", "message": "x is no number"}])

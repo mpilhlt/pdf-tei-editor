@@ -8,7 +8,7 @@ from typing import Literal, Optional, Sequence
 
 from lxml import etree
 
-from .fields import FieldValue, MetadataField
+from .fields import TEI_NS, FieldValue, MetadataField
 
 MetadataSyncMode = Literal["fill-missing", "prefer-pdf"]
 """How metadata from the PDF is merged into an extracted TEI document: ``fill-missing`` writes only
@@ -101,3 +101,51 @@ def to_doc_metadata(values: dict[str, FieldValue], fields: Sequence[MetadataFiel
         if f.role and f.id in values:
             doc_metadata[f.role] = values[f.id]
     return doc_metadata
+
+
+def normalize_values(values: dict[str, FieldValue], fields: Sequence[MetadataField]) -> dict[str, FieldValue]:
+    """
+    The values as the TEI holds them: written into an empty TEI header and read back, so that values
+    are normalized by the fields' mappings and derived fields (``derived``) get the values that
+    other fields fill in. Values of derived and read-only fields are not written.
+    """
+    root = etree.Element(f"{{{TEI_NS}}}TEI", nsmap={None: TEI_NS})
+    etree.SubElement(root, f"{{{TEI_NS}}}teiHeader")
+    writable = [f for f in fields if not (f.derived or f.read_only)]
+    write_tei(root, dict(values), writable, force_structured=True)
+    return read_tei(root, fields)
+
+
+@dataclass
+class FieldWarning:
+    """A warning about the value of a field."""
+
+    field: str
+    label: str
+    message: str
+
+
+def check_field_values(values: dict[str, FieldValue], fields: Sequence[MetadataField]) -> list[FieldWarning]:
+    """The warnings of the fields' ``check`` functions and empty required fields, in field order."""
+    warnings: list[FieldWarning] = []
+    for f in fields:
+        if f.derived or not is_visible(f, values):
+            continue
+        value = normalize_value(values.get(f.id))
+        if not value:
+            if f.required and not f.read_only:
+                warnings.append(FieldWarning(f.id, f.label, f"The required field {f.label} is empty."))
+            continue
+        if f.check is not None:
+            warnings.extend(FieldWarning(f.id, f.label, message) for message in f.check(value))
+    return warnings
+
+
+def is_visible(f: MetadataField, values: dict[str, FieldValue]) -> bool:
+    """Whether the field is shown with these values (see ``MetadataField.visible_when``)."""
+    if f.visible_when is None:
+        return True
+    other, allowed = f.visible_when
+    value = values.get(other)
+    texts = [value] if isinstance(value, str) else [v for v in (value or []) if isinstance(v, str)]
+    return any(t.strip().lower() in {a.lower() for a in allowed} for t in texts)

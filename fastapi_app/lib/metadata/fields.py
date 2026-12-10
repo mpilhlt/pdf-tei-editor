@@ -8,7 +8,7 @@ a base set (:mod:`fastapi_app.lib.metadata.core_fields`), plugins add fields or 
 
 import re
 from dataclasses import dataclass, field
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Literal, Optional, Protocol, Union
 
 from lxml import etree
@@ -86,6 +86,16 @@ class MetadataField:
     role: Optional[str] = None
     """Key of the field in the document's ``doc_metadata`` (``title``, ``authors``, ``date``, ``doi``, ...), if any"""
     choices: tuple[str, ...] = field(default_factory=tuple)
+    visible_when: Optional[tuple[str, tuple[str, ...]]] = None
+    """Show the field in forms only while the field with the given id has one of the given values (compared case-insensitively)"""
+    derived: bool = False
+    """The value follows from other fields (e.g. a core field that a plugin field fills): not shown in forms, not edited"""
+    read_only: bool = False
+    """Shown in forms and the header editor, but not edited there"""
+    shared: bool = False
+    """Kept by "New document from this one" of the upload form, for values shared by a batch of documents"""
+    check: Optional[Callable[["FieldValue"], list[str]]] = field(default=None, compare=False)
+    """Warnings about a value (e.g. a date in an unexpected form); shown before a document is created"""
 
 
 # --- Paths ---------------------------------------------------------------------------------------

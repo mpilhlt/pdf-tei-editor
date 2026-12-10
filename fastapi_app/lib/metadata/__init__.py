@@ -25,7 +25,18 @@ from .fields import (
     prune_empty,
 )
 from .registry import MetadataFieldRegistry, get_metadata_fields, register_metadata_fields, unregister_metadata_fields
-from .sync import MetadataSyncMode, WriteResult, merge_pdf_metadata, read_tei, to_doc_metadata, write_tei
+from .sync import (
+    FieldWarning,
+    MetadataSyncMode,
+    WriteResult,
+    check_field_values,
+    is_visible,
+    merge_pdf_metadata,
+    normalize_values,
+    read_tei,
+    to_doc_metadata,
+    write_tei,
+)
 from .xmp import build_xmp, embed_xmp, read_pdf_xmp, read_xmp
 
 __all__ = [
@@ -40,6 +51,10 @@ __all__ = [
     "parse_write_path",
     "prune_empty",
     "FieldValue",
+    "FieldWarning",
+    "check_field_values",
+    "is_visible",
+    "normalize_values",
     "MetadataField",
     "MetadataFieldRegistry",
     "MetadataSyncMode",

@@ -13,7 +13,7 @@ from lxml import etree
 from pydantic import BaseModel, Field
 
 from ..lib.core.dependencies import get_file_repository, get_file_storage, require_authenticated_user
-from ..lib.metadata import get_metadata_fields, read_pdf_xmp, read_xmp, write_tei
+from ..lib.metadata import check_field_values, get_metadata_fields, read_pdf_xmp, read_xmp, write_tei
 from ..lib.metadata.editor import document_variant, field_states
 from ..lib.metadata.fields import MetadataField, get_header
 from ..lib.permissions.access_control import check_file_access
@@ -42,6 +42,35 @@ class MetadataFieldInfo(BaseModel):
     choices: list[str] = Field(default_factory=list)
     xmp: Optional[str] = Field(None, description="Prefixed XMP property, e.g. dc:title")
     tei: Optional[str] = Field(None, description="Path relative to teiHeader where the value is written")
+    visible_when: Optional["FieldCondition"] = Field(None, description="Shown in forms only while another field has one of the given values")
+    derived: bool = Field(False, description="Follows from other fields: not shown in forms, not edited")
+    read_only: bool = Field(False, description="Shown, but not edited")
+    shared: bool = Field(False, description="Kept by \"New document from this one\" of the upload form")
+
+
+class FieldCondition(BaseModel):
+    """Condition under which a field is shown."""
+
+    field: str
+    values: list[str]
+
+
+MetadataFieldInfo.model_rebuild()
+
+
+class CheckMetadataRequest(BaseModel):
+    """Request body of POST /metadata/check."""
+
+    variant: Optional[str] = None
+    values: dict[str, Optional[FieldValueModel]] = Field(default_factory=dict, description="Values by field id")
+
+
+class MetadataWarning(BaseModel):
+    """A warning about the value of a field."""
+
+    field: str
+    label: str
+    message: str
 
 
 class MetadataFieldState(BaseModel):
@@ -92,6 +121,8 @@ def _field_info(f: MetadataField) -> MetadataFieldInfo:
         required=f.required, repeatable=f.repeatable or f.kind == "names", choices=list(f.choices),
         xmp=f.xmp.qname if f.xmp else None,
         tei=(f"{write_path}/@{attribute}" if write_path and attribute else write_path),
+        visible_when=FieldCondition(field=f.visible_when[0], values=list(f.visible_when[1])) if f.visible_when else None,
+        derived=f.derived, read_only=f.read_only, shared=f.shared,
     )
 
 
@@ -128,6 +159,21 @@ async def list_metadata_fields(
 ) -> list[MetadataFieldInfo]:
     """The metadata fields of a variant (the core base set without a variant)."""
     return [_field_info(f) for f in get_metadata_fields(variant)]
+
+
+@router.post("/check", response_model=list[MetadataWarning])
+async def check_metadata(
+    request: CheckMetadataRequest,
+    user: dict[str, Any] = Depends(require_authenticated_user),
+) -> list[MetadataWarning]:
+    """
+    Warnings about metadata values before a document is created from them: empty required fields
+    and the checks of the fields (e.g. a date in an unexpected form). Fields hidden by their
+    `visible_when` condition are not checked.
+    """
+    values = {k: v for k, v in request.values.items() if v is not None}
+    warnings = check_field_values(values, get_metadata_fields(request.variant))
+    return [MetadataWarning(field=w.field, label=w.label, message=w.message) for w in warnings]
 
 
 @router.post("/read", response_model=ReadMetadataResponse)

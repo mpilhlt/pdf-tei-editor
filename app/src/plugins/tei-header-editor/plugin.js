@@ -132,6 +132,8 @@ class TeiHeaderEditorPlugin extends Plugin {
     /** @type {Map<string, Array<MetadataFieldState>>} */
     const sections = new Map()
     for (const state of states) {
+      // derived fields follow from others: their values are written through those
+      if (state.field.derived) continue
       const key = state.field.section || 'Other'
       if (!sections.has(key)) sections.set(key, [])
       sections.get(key)?.push(state)
@@ -143,7 +145,7 @@ class TeiHeaderEditorPlugin extends Plugin {
       container.appendChild(heading)
       for (const state of [...sectionStates].sort((a, b) => a.field.order - b.field.order)) {
         const sources = state.sources.map((path) => resolveSourcePath(header, path))
-        container.appendChild(this.#renderField(state, sources, readOnly || state.structured))
+        container.appendChild(this.#renderField(state, sources, readOnly || state.structured || state.field.read_only))
       }
     }
   }
@@ -354,7 +356,7 @@ class TeiHeaderEditorPlugin extends Plugin {
     /** @type {Object<string, MetadataFieldValue|null>} */
     const current = {}
     for (const field of this.#fields) {
-      if (!field.state.structured) current[field.state.field.id] = field.getValue()
+      if (!field.state.structured && !field.state.field.read_only) current[field.state.field.id] = field.getValue()
     }
     const values = changedValues(this.#openedValues, current)
     if (Object.keys(values).length === 0) {

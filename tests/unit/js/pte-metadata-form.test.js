@@ -18,7 +18,7 @@ global.HTMLElement = dom.window.HTMLElement;
 global.customElements = dom.window.customElements;
 global.CustomEvent = dom.window.CustomEvent;
 
-const { groupFields, PteMetadataForm } = await import('../../../app/public/components/pte-metadata-form.js');
+const { groupFields, isVisible, PteMetadataForm } = await import('../../../app/public/components/pte-metadata-form.js');
 
 /** @type {import('../../../app/public/components/pte-metadata-form.js').MetadataFieldInfo[]} */
 const FIELDS = [
@@ -100,5 +100,33 @@ describe('pte-metadata-form', () => {
     const root = /** @type {ShadowRoot} */ (form.shadowRoot);
     assert.strictEqual(/** @type {HTMLInputElement} */ (root.querySelector('#f-core_title')).value, 'T');
     assert.strictEqual(root.querySelectorAll('.field[data-id="core.authors"] .row').length, 2);
+  });
+
+  it('hides derived fields and fields whose condition does not hold, without their values', () => {
+    const fields = [
+      { id: 'core.title', label: 'Title', kind: 'text', derived: true },
+      { id: 'x.type', label: 'Type', kind: 'text', section: 'A', order: 1 },
+      { id: 'x.recipient', label: 'Recipient', kind: 'text', section: 'Letters', order: 2, required: true, visible_when: { field: 'x.type', values: ['Letter'] } },
+      { id: 'x.pages', label: 'Pages', kind: 'text', section: 'A', order: 3, read_only: true },
+    ];
+    assert.strictEqual(isVisible(fields[0], {}), false);
+    assert.strictEqual(isVisible(fields[2], { 'x.type': ' letter ' }), true);
+    const form = /** @type {InstanceType<typeof PteMetadataForm>} */ (document.createElement('pte-metadata-form'));
+    form.fields = fields;
+    form.values = { 'x.recipient': 'R', 'core.title': 'T' };
+    const root = /** @type {ShadowRoot} */ (form.shadowRoot);
+    assert.strictEqual(root.querySelector('.field[data-id="core.title"]'), null);
+    const recipient = /** @type {HTMLElement} */ (root.querySelector('.field[data-id="x.recipient"]'));
+    assert.ok(recipient.hidden);
+    assert.ok(/** @type {HTMLElement} */ (recipient.closest('fieldset')).hidden);
+    assert.deepStrictEqual(form.values, {});
+    assert.deepStrictEqual(form.validate(), []);
+
+    const typeInput = /** @type {HTMLInputElement} */ (root.querySelector('#f-x_type'));
+    type(typeInput, 'letter');
+    assert.strictEqual(root.querySelector('#f-x_type'), typeInput, 'typing does not re-render the form');
+    assert.ok(!recipient.hidden);
+    assert.deepStrictEqual(form.values, { 'x.type': 'letter', 'x.recipient': 'R' });
+    assert.ok(/** @type {HTMLInputElement} */ (root.querySelector('#f-x_pages')).disabled);
   });
 });

@@ -49,6 +49,10 @@ const FIELDS_ROUTE = '/api/v1/metadata/fields'
  * @property {string[]} [choices]
  * @property {string|null} [xmp]
  * @property {string|null} [tei]
+ * @property {{field: string, values: string[]}|null} [visible_when]
+ * @property {boolean} [derived]
+ * @property {boolean} [read_only]
+ * @property {boolean} [shared]
  */
 
 /** @typedef {{given?: string, family?: string}} PersonName */
@@ -83,6 +87,23 @@ function isEmpty (value) {
 }
 
 /**
+ * Whether a field is shown with these values: not `derived`, and its `visible_when` condition holds
+ * (the other field has one of the values, compared case-insensitively)
+ * @param {MetadataFieldInfo} field
+ * @param {Record<string, FieldValue>} values
+ * @returns {boolean}
+ */
+export function isVisible (field, values) {
+  if (field.derived) return false
+  const condition = field.visible_when
+  if (!condition) return true
+  const value = values[condition.field]
+  const texts = typeof value === 'string' ? [value] : Array.isArray(value) ? value.filter(v => typeof v === 'string') : []
+  const allowed = condition.values.map(v => v.toLowerCase())
+  return texts.some(text => allowed.includes(/** @type {string} */ (text).trim().toLowerCase()))
+}
+
+/**
  * @param {string} text
  * @returns {string}
  */
@@ -91,6 +112,7 @@ function slug (text) {
 }
 
 const STYLE = `
+  [hidden] { display: none !important; }
   :host { display: block; font: inherit; color: inherit; --pte-accent: #0b6bcb; --pte-border: #c9ced6; --pte-muted: #6b7280; --pte-error: #b42318; }
   nav { margin-bottom: 1em; font-size: 0.9em; }
   nav a { margin-right: 1em; color: var(--pte-accent); }
@@ -193,7 +215,7 @@ export class PteMetadataForm extends Base {
   get values () {
     /** @type {Record<string, FieldValue>} */
     const values = {}
-    for (const field of this.#fields) {
+    for (const field of this.#visibleFields()) {
       const value = this.#values[field.id]
       if (isEmpty(value)) continue
       if (Array.isArray(value)) {
@@ -216,12 +238,21 @@ export class PteMetadataForm extends Base {
   }
 
   /**
+   * The fields shown with the current values (see {@link isVisible}); values of the other fields
+   * are kept while they are hidden, but are not part of `values`
+   * @returns {MetadataFieldInfo[]}
+   */
+  #visibleFields () {
+    return this.#fields.filter(field => isVisible(field, this.#values))
+  }
+
+  /**
    * The labels of the required fields without a value; marks them in the form
    * @returns {string[]}
    */
   validate () {
     const values = this.values
-    const missing = this.#fields.filter(field => field.required && isEmpty(values[field.id]))
+    const missing = this.#visibleFields().filter(field => field.required && !field.read_only && isEmpty(values[field.id]))
     for (const element of this.#root.querySelectorAll('.field')) {
       element.classList.toggle('invalid', missing.some(field => field.id === /** @type {HTMLElement} */ (element).dataset.id))
     }
@@ -243,13 +274,30 @@ export class PteMetadataForm extends Base {
    */
   #set (id, value) {
     this.#values[id] = value
+    // a field that other fields depend on: show the fields whose condition changed
+    if (this.#fields.some(field => field.visible_when?.field === id)) this.#applyVisibility()
     this.dispatchEvent(new CustomEvent('change', { detail: { id } }))
+  }
+
+  /** Hide the fields whose `visible_when` condition does not hold, and sections without shown fields */
+  #applyVisibility () {
+    const shown = new Set(this.#visibleFields().map(field => field.id))
+    for (const element of this.#root.querySelectorAll('.field')) {
+      /** @type {HTMLElement} */ (element).hidden = !shown.has(/** @type {HTMLElement} */ (element).dataset.id ?? '')
+    }
+    for (const fieldset of this.#root.querySelectorAll('fieldset')) {
+      fieldset.hidden = ![...fieldset.querySelectorAll('.field')].some(element => !(/** @type {HTMLElement} */ (element).hidden))
+    }
+    for (const link of this.#root.querySelectorAll('nav a')) {
+      const target = this.#root.getElementById((/** @type {HTMLAnchorElement} */ (link)).hash.slice(1))
+      ;(/** @type {HTMLElement} */ (link)).hidden = Boolean(target?.hidden)
+    }
   }
 
   #render () {
     const style = document.createElement('style')
     style.textContent = STYLE
-    const groups = groupFields(this.#fields)
+    const groups = groupFields(this.#fields.filter(field => !field.derived))
     /** @type {HTMLElement[]} */
     const children = [style]
     if (this.hasAttribute('toc') && groups.length > 1) {
@@ -278,6 +326,7 @@ export class PteMetadataForm extends Base {
       children.push(fieldset)
     }
     this.#root.replaceChildren(...children)
+    this.#applyVisibility()
   }
 
   /**
@@ -292,7 +341,13 @@ export class PteMetadataForm extends Base {
     label.textContent = field.label
     const inputId = `f-${field.id.replace(/[^A-Za-z0-9_-]/g, '_')}`
     label.htmlFor = inputId
-    wrapper.append(label, this.#renderWidget(field, inputId))
+    const widget = this.#renderWidget(field, inputId)
+    if (field.read_only) {
+      for (const control of [widget, ...widget.querySelectorAll('input, select, textarea, button')]) {
+        if ('disabled' in control) /** @type {HTMLInputElement} */ (control).disabled = true
+      }
+    }
+    wrapper.append(label, widget)
     if (field.help) {
       const help = document.createElement('div')
       help.className = 'help'

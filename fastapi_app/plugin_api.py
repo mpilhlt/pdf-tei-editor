@@ -82,6 +82,9 @@ from fastapi_app.lib.llm import (
     report_usage_from_json,
 )
 from fastapi_app.lib.metadata import (
+    FieldWarning,
+    check_field_values,
+    normalize_values,
     CHILD_ORDER,
     ChildOrder,
     PathStep,
@@ -296,6 +299,10 @@ __all__ = [
     "MissingSecretError",
     "ModelAccessDenied",
     "resolve_inference_model",
+    # Form attributes of metadata fields (plugin API 1.17)
+    "FieldWarning",
+    "check_field_values",
+    "normalize_values",
     # TEI header paths for metadata mappings (plugin API 1.17)
     "CHILD_ORDER",
     "ChildOrder",

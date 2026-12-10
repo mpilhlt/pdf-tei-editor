@@ -1198,6 +1198,17 @@
  * @property {Array<string>} choices
  * @property {string|null} xmp - Prefixed XMP property, e.g. `dc:title`
  * @property {string|null} tei - Path relative to teiHeader where the value is written
+ * @property {{field: string, values: Array<string>}|null} [visible_when] - Shown in forms only while another field has one of the values (case-insensitive)
+ * @property {boolean} [derived] - Follows from other fields: not shown in forms, not edited
+ * @property {boolean} [read_only] - Shown, but not edited
+ * @property {boolean} [shared] - Kept by "New document from this one" of the upload form
+ */
+
+/**
+ * @typedef {Object} MetadataWarning
+ * @property {string} field - Field id
+ * @property {string} label
+ * @property {string} message
  */
 
 /**
@@ -3227,6 +3238,31 @@ export class ApiClientV1 {
   async metadataFields(params = {}) {
     const endpoint = `/metadata/fields`
     return this.callApi(endpoint, 'GET', params);
+  }
+
+  /**
+   * Builds a PDF from images (or ZIP archives of images) as a new document, as a job of type
+   * `files.from-images` (see docs/code-assistant/pdf-from-images.md for the form fields).
+   *
+   * @param {FormData} formData - `files` (repeated), `doc_id`, `collection`, `order`, `labels`,
+   *   `rotations`, `title`, `variant`, `metadata`, `extractor`, `extractor_options`
+   * @returns {Promise<Job>}
+   */
+  async filesFromImages(formData) {
+    const endpoint = `/files/from-images`
+    return this.callApi(endpoint, 'POST', formData);
+  }
+
+  /**
+   * Warnings about metadata values before a document is created from them: empty required fields
+   * and the checks of the fields. Fields hidden by their `visible_when` condition are not checked.
+   *
+   * @param {{variant?: string|null, values: Object<string, MetadataFieldValue|null>}} requestBody
+   * @returns {Promise<Array<MetadataWarning>>}
+   */
+  async metadataCheck(requestBody) {
+    const endpoint = `/metadata/check`
+    return this.callApi(endpoint, 'POST', requestBody);
   }
 
   /**
