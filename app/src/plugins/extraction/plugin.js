@@ -15,7 +15,7 @@
 import { Plugin } from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { testLog } from '../../modules/test-log.js'
-import { SlSelect, SlOption, SlInput } from '../../ui.js'
+import { SlSelect, SlOption, SlInput, SlDivider } from '../../ui.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import ui from '../../ui.js'
 import { extractDoi } from '../../modules/doi-utils.js'
@@ -26,6 +26,7 @@ import { notify } from '../../modules/sl-utils.js'
 import { languageName } from '../../modules/language-chooser.js'
 import { JobCancelledError, JobFailedError } from '../../modules/job-client.js'
 import { loadWhenFinished } from '../../modules/background-result.js'
+import { requiredCapabilities, qualifyingModelGroups, defaultModelChoice, describeCapabilities } from './inference-models.js'
 
 /**
  * Extractor configuration object
@@ -34,7 +35,8 @@ import { loadWhenFinished } from '../../modules/background-result.js'
  * @property {string} name - Display name for the extractor
  * @property {string[]} input - Supported input types (e.g., ['pdf'])
  * @property {string[]} output - Supported output types (e.g., ['tei-document'])
- * @property {boolean} [uses_inference_model] - Whether the extractor runs on the model chosen under AI tools > Model
+ * @property {{capabilities?: string[]}|null} [inference] - Set if the extractor runs on an LLM: the capabilities the model must have
+ * @property {boolean} [uses_inference_model] - Alias of `inference: {capabilities: ['chat']}`
  * @property {Record<string, ExtractorOption>} [options] - Configuration options for the extractor
  */
 
@@ -590,8 +592,9 @@ class ExtractionPlugin extends Plugin {
         }
       }
 
-      if (selectedExtractor.uses_inference_model && dynamicOptionsContainer) {
-        dynamicOptionsContainer.appendChild(createInferenceModelDisplay())
+      const capabilities = requiredCapabilities(selectedExtractor)
+      if (capabilities && dynamicOptionsContainer) {
+        dynamicOptionsContainer.appendChild(createInferenceModelSelect(capabilities, pendingValues))
       }
 
       requestAnimationFrame(() => {
@@ -602,20 +605,74 @@ class ExtractionPlugin extends Plugin {
     }
 
     /**
-     * Read-only display of the LLM model an extractor with `uses_inference_model`
-     * will run on. Has no `name`, so it is not submitted as an option.
+     * The model chosen for an extractor that runs on an LLM; kept when the extractor changes and
+     * used again if it qualifies for the new one. Null if no model qualifies or the providers are
+     * not loaded yet (the server then uses the default model).
+     * @type {{providerId: string, modelId: string}|null}
+     */
+    let chosenModel = inferenceSettings.getDefaultModel()
+
+    /**
+     * Model choice for an extractor that runs on an LLM: the models of all providers that have
+     * the capabilities, grouped by provider with whose key it runs on, preselecting the previous
+     * choice or the model of AI tools > Model if it qualifies. Has no `name`, so it is not
+     * submitted as an option; the choice is kept in `chosenModel`.
+     * @param {string[]} capabilities
+     * @param {Array<[Element, string]>} pendingValues - Values to set once the options are rendered
+     * @returns {SlSelect|SlInput}
+     */
+    function createInferenceModelSelect(capabilities, pendingValues) {
+      const providers = inferenceSettings.getProviders()
+      if (providers.length === 0) {
+        chosenModel = null
+        return createInferenceModelDisplay('Server default')
+      }
+      const groups = qualifyingModelGroups(providers, capabilities)
+      const needs = describeCapabilities(capabilities)
+      chosenModel = defaultModelChoice(groups, [chosenModel, inferenceSettings.getDefaultModel()])
+      if (!chosenModel) {
+        return createInferenceModelDisplay(`No configured model accepts ${needs}`)
+      }
+      const select = Object.assign(new SlSelect, { label: 'Model', size: 'small', hoist: true })
+      select.classList.add('inference-model')
+      select.setAttribute('help-text', `Models with ${needs}. The default is set under AI tools > Model`)
+      /** @type {Map<string, {providerId: string, modelId: string}>} */
+      const values = new Map()
+      let chosenValue = ''
+      for (const [index, group] of groups.entries()) {
+        if (index > 0) select.append(new SlDivider())
+        const header = document.createElement('small')
+        header.className = 'model-group-header'
+        header.textContent = group.label
+        select.append(header)
+        for (const model of group.models) {
+          const value = `m${values.size}`
+          values.set(value, model)
+          if (model.providerId === chosenModel.providerId && model.modelId === chosenModel.modelId) chosenValue = value
+          select.append(Object.assign(new SlOption, { value, textContent: model.label, size: 'small' }))
+        }
+      }
+      select.addEventListener('sl-change', () => {
+        chosenModel = values.get(String(select.value)) ?? chosenModel
+      })
+      pendingValues.push([select, chosenValue])
+      return select
+    }
+
+    /**
+     * Read-only model field, shown when there is no model to choose from.
+     * @param {string} value
      * @returns {SlInput}
      */
-    function createInferenceModelDisplay() {
-      const model = inferenceSettings.getDefaultModel()
+    function createInferenceModelDisplay(value) {
       const input = Object.assign(new SlInput, {
         label: 'Model',
         size: 'small',
         type: 'text',
         readonly: true,
-        value: model ? inferenceSettings.getModelLabel(model.providerId, model.modelId) : 'Server default'
+        value
       })
-      input.setAttribute('help-text', 'Change under AI tools > Model')
+      input.setAttribute('help-text', 'Models are configured under AI tools > Model')
       return input
     }
 
@@ -753,13 +810,16 @@ class ExtractionPlugin extends Plugin {
       }
 
       const selectedExtractor = availableExtractors.find(e => e.id === formData.extractor)
-      if (selectedExtractor?.uses_inference_model) {
-        // Without a client-side choice the server uses the configured default model
-        const model = inferenceSettings.getDefaultModel()
-        if (model) {
-          formData.provider_id = model.providerId
-          formData.model_id = model.modelId
+      const capabilities = requiredCapabilities(selectedExtractor)
+      if (capabilities) {
+        if (chosenModel) {
+          formData.provider_id = chosenModel.providerId
+          formData.model_id = chosenModel.modelId
+        } else if (inferenceSettings.getProviders().length > 0) {
+          dialog.error(`${selectedExtractor?.name} needs a model that accepts ${describeCapabilities(capabilities)}, but none is configured.`)
+          continue
         }
+        // Providers not loaded: the server uses the configured default model
       }
       const isXmlExtractor = selectedExtractor && selectedExtractor.input.includes('xml')
 
@@ -787,7 +847,7 @@ class ExtractionPlugin extends Plugin {
       } else {
         delete options.ocr
       }
-      testLog('EXTRACTION_OPTIONS_SUBMITTED', { extractor: formData.extractor, ocr })
+      testLog('EXTRACTION_OPTIONS_SUBMITTED', { extractor: formData.extractor, ocr, provider_id: formData.provider_id ?? null, model_id: formData.model_id ?? null })
       return options
     }
   }

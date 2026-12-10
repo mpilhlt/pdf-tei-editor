@@ -8,6 +8,7 @@ import logging
 from typing import Dict, List, Any, Type
 
 from .base import BaseExtractor
+from .inference import normalize_inference
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +106,7 @@ class ExtractorRegistry:
                 if not any(out in extractor_info.get('output', []) for out in output_filter):
                     continue
 
-            extractors.append(extractor_info)
+            extractors.append(normalize_inference(extractor_info))
 
         return extractors
 

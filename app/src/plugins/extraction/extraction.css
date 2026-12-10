@@ -31,3 +31,12 @@
 .ocr-engine-row sl-select {
   flex: 1;
 }
+
+/* Provider headers in the model choice of extractors that run on an LLM */
+sl-select small.model-group-header {
+  display: block;
+  font-size: var(--sl-font-size-x-small);
+  font-weight: var(--sl-font-weight-semibold);
+  color: var(--sl-color-neutral-500);
+  padding: var(--sl-spacing-2x-small) var(--sl-spacing-small);
+}

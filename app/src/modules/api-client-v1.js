@@ -631,7 +631,8 @@
  * @property {Array<string>} input - Supported input types (e.g., ['pdf'], ['xml'])
  * @property {Array<string>} output - Supported output types (e.g., ['xml'])
  * @property {boolean} available - Whether the extractor is currently available
- * @property {boolean=} uses_inference_model - Whether the extractor runs on the LLM model chosen under AI tools > Model; the client then sends it as the provider_id/model_id options
+ * @property {ExtractorInference|null=} inference - Set if the extractor runs on an LLM: the capabilities the model must have; the client offers the models that have them and sends the chosen one as the provider_id/model_id options
+ * @property {boolean=} uses_inference_model - Alias of `inference`: true if `inference` is set
  * @property {Object<string, any>=} options - Configuration options supported by the extractor
  * @property {Array<string>=} variants - List of supported variant identifiers
  * @property {Object<string, VariantInfo>=} variantInfo - Display metadata of the variants, keyed by variant_id; variants without an entry are shown by their id
@@ -641,6 +642,11 @@
  * @property {Object<string, any>=} annotationTagsCutoff - Per-variant count of top-level menu items; tags beyond this go in 'More...' submenu
  * @property {Object<string, string>=} reviewUnits - Per-variant path of the review units below TEI/text for unit review mode, keyed by variant_id; `pages` for the page units of zone documents
  * @property {Object<string, Array<ZoneLabelDef>>=} zoneLabels - Per-variant zone labels of zone documents (the children of `<text>` partition the text), keyed by variant_id
+ */
+
+/**
+ * @typedef {Object} ExtractorInference
+ * @property {Array<string>} capabilities - Capabilities the model must have, e.g. ['chat', 'vision']
  */
 
 /**
@@ -1056,6 +1062,7 @@
  * @property {boolean=} key_required - True if the user has to store their own API key before the provider's models can be listed
  * @property {string|null=} secret_service - Id of the secret service holding the provider's API key
  * @property {string|null=} error - Why the provider's models could not be listed (models is then empty)
+ * @property {('shared'|'user_key'|'user_account')=} key_source - Whose credentials the provider runs on for the user: the installation's key, the user's own API key, or an endpoint of the user's own account
  */
 
 /**

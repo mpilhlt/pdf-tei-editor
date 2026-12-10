@@ -560,6 +560,31 @@ class TestExtractionJob(unittest.TestCase):
         registry.get_provider_for_user.assert_called_once_with("anthropic", "alice")
         self.assertEqual(self.client.portal.call(self.manager.list), [])
 
+    def test_extract_job_refuses_a_model_without_the_required_capabilities(self):
+        from unittest.mock import MagicMock, patch
+        from fastapi_app.lib.extraction import job_types as extraction_job_types
+        from fastapi_app.lib.extraction import run as extraction_run
+
+        class VisionExtractor(MockExtractor):
+            @classmethod
+            def get_info(cls):
+                return {**MockExtractor.get_info(), "name": "Vision", "inference": {"capabilities": ["vision"]}}
+
+        provider = MagicMock()
+        provider.id = "kisski"
+        provider.list_models.return_value = [
+            {"id": "text", "label": "Text model", "capabilities": frozenset({"chat"}), "status": None, "free": True},
+        ]
+        registry = MagicMock()
+        registry.get_provider_for_user.return_value = provider
+        with patch.object(extraction_run, "create_extractor", lambda extractor_id: VisionExtractor()), \
+                patch.object(extraction_job_types.LLMProviderRegistry, "get_instance", lambda: registry):
+            response = self.client.post("/extract/job", json={"extractor": "mock-extractor", "file_id": self.pdf.stable_id, "options": {"provider_id": "kisski", "model_id": "text"}})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("image input", response.json()["detail"])
+        self.assertIn("Text model", response.json()["detail"])
+        self.assertEqual(self.client.portal.call(self.manager.list), [])
+
     def add_pdf(self, content: bytes, doc_id: str):
         """Store another PDF and return its metadata."""
         import hashlib
