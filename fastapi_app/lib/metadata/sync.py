@@ -25,7 +25,7 @@ class WriteResult:
     """Ids of changed fields that were not written because their element holds markup"""
 
 
-def _normalize(value: Optional[FieldValue]) -> Optional[FieldValue]:
+def normalize_value(value: Optional[FieldValue]) -> Optional[FieldValue]:
     """Empty values as None, strings stripped, names without empty parts, for comparison."""
     if value is None:
         return None
@@ -46,7 +46,7 @@ def read_tei(tei_root: etree._Element, fields: Sequence[MetadataField]) -> dict[
     """The values of ``fields`` in a TEI document, by field id (fields without a value left out)."""
     values: dict[str, FieldValue] = {}
     for f in fields:
-        value = _normalize(f.tei.read(tei_root))
+        value = normalize_value(f.tei.read(tei_root))
         if value is not None:
             values[f.id] = value
     return values
@@ -67,8 +67,8 @@ def write_tei(tei_root: etree._Element, values: dict[str, Optional[FieldValue]],
     for f in fields:
         if f.id not in values:
             continue
-        new = _normalize(values[f.id])
-        if new == _normalize(f.tei.read(tei_root)):
+        new = normalize_value(values[f.id])
+        if new == normalize_value(f.tei.read(tei_root)):
             continue
         if not force_structured and f.tei.is_structured(tei_root):
             result.skipped.append(f.id)
@@ -86,7 +86,7 @@ def merge_pdf_metadata(tei_root: etree._Element, pdf_values: dict[str, FieldValu
     current = read_tei(tei_root, fields)
     updates: dict[str, Optional[FieldValue]] = {}
     for field_id, value in pdf_values.items():
-        if _normalize(value) is None:
+        if normalize_value(value) is None:
             continue
         if mode == "fill-missing" and field_id in current:
             continue

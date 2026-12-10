@@ -202,6 +202,20 @@ Esc is ignored while a dialog, drawer or dropdown is open, and when it is used t
 
 The `<teiHeader>` block is folded by default to keep the annotation text in view. Use the **Header** toggle in the toolbar to expand or collapse it. Your preference is saved and restored the next time you open a document.
 
+### Editing the header metadata
+
+**Edit header** (card icon) opens a form with the metadata fields of the document: title, authors, publication date, journal, volume, issue, pages, publisher, DOI, URL, source citation and language. Plugins add the fields of their document types (for example the shelfmark of an archival document) or replace these.
+
+![The dialog "Edit header metadata" with the section "Bibliographic data": the title, seven authors with family and given name, each with a remove button, the publication date and empty fields for journal, volume, issue and pages; an arrow button after each field](../images/header-editor.png)
+
+*The header editor with the bibliographic fields of a document.*
+
+- **Save** writes only the fields you changed; the rest of the header stays as it is. A value is changed where it is in the header; a missing value is added in `sourceDesc/biblStruct`.
+- A field whose element contains markup (for example a title with highlighting, or an author with an affiliation) is shown read-only. Edit it in the XML.
+- The arrow after a field (**Show source**) closes the form and selects the element in the XML editor.
+- If the PDF carries metadata (for example a PDF created from images), a field whose value differs from the PDF's shows the PDF's value with **Use PDF value**.
+- Hovering over a field's label shows where the value is stored in the TEI header and in the PDF metadata.
+
 ---
 
 ## Validation

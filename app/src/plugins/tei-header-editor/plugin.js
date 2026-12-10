@@ -1,14 +1,16 @@
 /**
  * TEI Header Editor Plugin
  *
- * Adds a toolbar button to the XML editor that opens a dialog for editing
- * a fixed, hand-picked list of teiHeader metadata fields (see FIELD_DEFS
- * in tei-header-form.js). Hidden for pure annotators (acl-utils.js's
- * userIsAnnotatorOnly()), matching the existing teiHeader-visibility
- * safeguard in tei-tools.js.
+ * Adds a toolbar button to the XML editor that opens a dialog for editing the metadata fields
+ * registered for the document's variant: the core base set (Dublin Core + PRISM fields mapped to
+ * the TEI header) and the fields of plugins. The server reads the values from the header and writes
+ * the changed ones (`apiClient.metadataRead()` / `metadataApply()`); the dialog puts the returned
+ * header into the editor as one change. Only changed fields are written; a field whose element
+ * holds markup the field cannot write is read-only with "Show source". Values that differ in the
+ * PDF's XMP are shown with "Use PDF value". Hidden for pure annotators (acl-utils.js's
+ * userIsAnnotatorOnly()), matching the teiHeader-visibility safeguard in tei-tools.js.
  *
- * See docs/superpowers/specs/2026-10-07-teiheader-editor-plugin-design.md,
- * "Revision 2" section.
+ * See docs/code-assistant/document-metadata.md.
  */
 
 /**
@@ -17,7 +19,7 @@
  * @import { StatusButton } from '../../modules/panels/widgets/status-button.js'
  * @import { SlDialog } from '../../ui.js'
  * @import { teiHeaderEditorDialogPart } from './tei-header-editor-dialog.types.js'
- * @import { FieldDef, FieldValue } from './tei-header-form.js'
+ * @import { MetadataFieldInfo, MetadataFieldState, MetadataFieldValue } from '../../modules/api-client-v1.js'
  */
 
 import { Plugin } from '../../modules/plugin-base.js'
@@ -26,15 +28,24 @@ import { PanelUtils } from '../../modules/panels/index.js'
 import { insertByOrder } from '../../modules/contributions.js'
 import { userIsAnnotatorOnly } from '../../modules/acl-utils.js'
 import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
+import { notify } from '../../modules/sl-utils.js'
 import ui from '../../ui.js'
-import { FIELD_DEFS, readFieldValues, applyFieldValues } from './tei-header-form.js'
+import { changedValues, normalizeValue, replaceHeaderContent, resolveSourcePath } from './tei-header-form.js'
 
 await registerTemplate('tei-header-editor-dialog', new URL('./tei-header-editor-dialog.html', import.meta.url))
+
+/**
+ * A rendered field: how to read its current value from the form.
+ * @typedef {Object} RenderedField
+ * @property {MetadataFieldState} state
+ * @property {() => MetadataFieldValue|null} getValue
+ * @property {(value: MetadataFieldValue|null) => void} setValue
+ */
 
 class TeiHeaderEditorPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'tei-header-editor', deps: ['xmleditor', 'logger'] })
+    super(context, { name: 'tei-header-editor', deps: ['xmleditor', 'client', 'logger'] })
   }
 
   get #xmlEditorApi() { return this.getDependency('xmleditor') }
@@ -45,7 +56,10 @@ class TeiHeaderEditorPlugin extends Plugin {
   /** @type {SlDialog & teiHeaderEditorDialogPart} */
   #dialogUi
 
-  /** @type {Object<string, Array<FieldValue>>} */
+  /** @type {Array<RenderedField>} */
+  #fields = []
+
+  /** @type {Object<string, MetadataFieldValue|null>} */
   #openedValues = {}
 
   /** @param {ApplicationState} state */
@@ -78,94 +92,200 @@ class TeiHeaderEditorPlugin extends Plugin {
     this.#headerEditorBtn.style.display = isAnnotatorOnly ? 'none' : ''
   }
 
-  async #onOpen() {
+  /** @returns {Element|null} */
+  #getHeader() {
     const xmlTree = this.#xmlEditorApi.getXmlTree()
-    if (!xmlTree) return
-    const fileDesc = xmlTree.getElementsByTagName('fileDesc')[0] ?? null
-    this.#openedValues = readFieldValues(fileDesc)
+    return xmlTree?.getElementsByTagNameNS('*', 'teiHeader')[0] ?? null
+  }
+
+  async #onOpen() {
+    const header = this.#getHeader()
+    if (!header) return
+    let response
+    try {
+      response = await this.getDependency('client').apiClient.metadataRead({
+        header: new XMLSerializer().serializeToString(header),
+        pdf_id: this.state.pdf
+      })
+    } catch (error) {
+      notify(`Cannot read the header metadata: ${String(error)}`, 'danger', 'exclamation-octagon')
+      return
+    }
+    this.#openedValues = Object.fromEntries(response.fields.map((f) => [f.field.id, normalizeValue(f.value)]))
     const readOnly = this.state.editorReadOnly
-    this.#renderFields(this.#openedValues, readOnly)
+    this.#renderFields(response.fields, header, readOnly)
     this.#dialogUi.saveBtn.disabled = readOnly
     await this.#dialogUi.show()
   }
 
   /**
-   * @param {Object<string, Array<FieldValue>>} values
-   * @param {boolean} readOnly - When true, every field is rendered non-editable
-   *   and "Add"/"remove" controls are omitted entirely, mirroring the main
-   *   XML editor's read-only state (see `onStateUpdate`) so the dialog can
-   *   never be used to alter a document the editor itself won't let you edit.
+   * Renders the fields grouped by section, ordered by section (first appearance) and `order`.
+   * @param {Array<MetadataFieldState>} states
+   * @param {Element} header
+   * @param {boolean} readOnly - Every field is rendered non-editable, without add/remove controls,
+   *   mirroring the XML editor's read-only state
    */
-  #renderFields(values, readOnly) {
+  #renderFields(states, header, readOnly) {
     const container = this.#dialogUi.sectionsContainer
     container.innerHTML = ''
-    for (const def of FIELD_DEFS) {
-      container.appendChild(this.#renderField(def, values[def.key] ?? [], readOnly))
+    this.#fields = []
+    /** @type {Map<string, Array<MetadataFieldState>>} */
+    const sections = new Map()
+    for (const state of states) {
+      const key = state.field.section || 'Other'
+      if (!sections.has(key)) sections.set(key, [])
+      sections.get(key)?.push(state)
+    }
+    for (const [section, sectionStates] of sections) {
+      const heading = document.createElement('h3')
+      heading.textContent = section
+      heading.style.cssText = 'font: var(--sl-font-weight-semibold) var(--sl-font-size-medium) var(--sl-font-sans); margin: 0.75rem 0 0.5rem;'
+      container.appendChild(heading)
+      for (const state of [...sectionStates].sort((a, b) => a.field.order - b.field.order)) {
+        const sources = state.sources.map((path) => resolveSourcePath(header, path))
+        container.appendChild(this.#renderField(state, sources, readOnly || state.structured))
+      }
     }
   }
 
   /**
-   * @param {FieldDef} def
-   * @param {Array<FieldValue>} entries
+   * @param {MetadataFieldState} state
+   * @param {Array<Element|null>} sources - The elements the value was read from
    * @param {boolean} readOnly
    * @returns {HTMLElement}
    */
-  #renderField(def, entries, readOnly) {
+  #renderField(state, sources, readOnly) {
+    const { field } = state
     const wrapper = document.createElement('div')
-    wrapper.dataset.field = def.key
+    wrapper.dataset.field = field.id
     wrapper.style.marginBottom = '0.75rem'
 
     const label = document.createElement('div')
-    label.textContent = def.label
-    label.style.font = 'var(--sl-font-weight-semibold) var(--sl-font-size-small) var(--sl-font-sans)'
-    label.style.marginBottom = '0.25rem'
+    label.textContent = field.label + (field.required ? ' *' : '')
+    label.title = [field.tei, field.xmp].filter(Boolean).join(' · ')
+    label.style.cssText = 'font: var(--sl-font-weight-semibold) var(--sl-font-size-small) var(--sl-font-sans); margin-bottom: 0.25rem;'
     wrapper.appendChild(label)
 
-    const rowsContainer = document.createElement('div')
-    const rows = entries.length > 0 ? entries : [{ text: '' }]
-    for (const entry of rows) rowsContainer.appendChild(this.#renderFieldRow(def, entry, readOnly))
-    wrapper.appendChild(rowsContainer)
-    if (def.repeatable && !readOnly) {
+    const rows = document.createElement('div')
+    wrapper.appendChild(rows)
+    const help = state.structured
+      ? `${field.help} Contains structured markup - edit the XML directly to change this.`.trim()
+      : field.help
+
+    const isNames = field.kind === 'names'
+    const isList = isNames || field.repeatable
+    /** @type {Array<any>} */
+    const entries = state.structured
+      ? [state.display]
+      : isList ? [...(/** @type {Array<any>} */ (state.value ?? []))] : [state.value ?? '']
+    if (entries.length === 0) entries.push(isNames ? {} : '')
+
+    const addRow = (/** @type {any} */ entry, /** @type {number} */ index) => {
+      rows.appendChild(this.#renderRow(field, entry, readOnly, isList && !readOnly, index >= 0 ? sources[index] ?? null : null, isNames && !state.structured))
+    }
+    entries.forEach(addRow)
+
+    if (help) {
+      const helpText = document.createElement('div')
+      helpText.textContent = help
+      helpText.style.cssText = 'font-size: var(--sl-font-size-x-small); color: var(--sl-color-neutral-600); margin-bottom: 0.25rem;'
+      wrapper.appendChild(helpText)
+    }
+
+    if (isList && !readOnly) {
       const addBtn = document.createElement('sl-button')
-      addBtn.textContent = `Add ${def.label}`
+      addBtn.textContent = 'Add'
       addBtn.size = 'small'
-      addBtn.addEventListener('click', () => rowsContainer.appendChild(this.#renderFieldRow(def, { text: '' }, readOnly)))
+      addBtn.addEventListener('click', () => addRow(isNames ? {} : '', -1))
       wrapper.appendChild(addBtn)
+    }
+
+    /** @type {RenderedField} */
+    const rendered = {
+      state,
+      getValue: () => {
+        const rowEls = [...rows.children].map((row) => /** @type {HTMLElement} */ (row))
+        if (isNames) {
+          return normalizeValue(rowEls.map((row) => ({
+            family: /** @type {any} */ (row.querySelector('[data-part="family"]'))?.value ?? '',
+            given: /** @type {any} */ (row.querySelector('[data-part="given"]'))?.value ?? ''
+          })))
+        }
+        const values = rowEls.map((row) => /** @type {any} */ (row.querySelector('[data-part="value"]'))?.value ?? '')
+        return normalizeValue(isList ? values : values[0] ?? '')
+      },
+      setValue: (value) => {
+        rows.innerHTML = ''
+        const list = isList ? [...(/** @type {Array<any>} */ (value ?? []))] : [value ?? '']
+        if (list.length === 0) list.push(isNames ? {} : '')
+        list.forEach((entry) => addRow(entry, -1))
+      }
+    }
+    this.#fields.push(rendered)
+
+    if (state.pdf_value !== null && state.pdf_value !== undefined && !readOnly) {
+      wrapper.appendChild(this.#renderPdfValue(rendered, state.pdf_value))
     }
     return wrapper
   }
 
   /**
-   * @param {FieldDef} def
-   * @param {FieldValue} entry
+   * One input row (or a family/given pair for names) with remove and "Show source" buttons.
+   * @param {MetadataFieldInfo} field
+   * @param {any} entry
    * @param {boolean} readOnly
+   * @param {boolean} removable
+   * @param {Element|null} source
+   * @param {boolean} isName
    * @returns {HTMLElement}
    */
-  #renderFieldRow(def, entry, readOnly) {
+  #renderRow(field, entry, readOnly, removable, source, isName) {
+    const { id: fieldId, kind } = field
     const row = document.createElement('div')
-    row.style.display = 'flex'
-    row.style.gap = '0.5rem'
-    row.style.marginBottom = '0.25rem'
-    row.style.alignItems = 'flex-start'
+    row.style.cssText = 'display: flex; gap: 0.5rem; margin-bottom: 0.25rem; align-items: flex-start;'
 
-    const isProse = def.key === 'bibl'
-    const input = document.createElement(isProse ? 'sl-textarea' : 'sl-input')
-    input.dataset.field = def.key
-    input.size = 'small'
-    input.value = entry.text
-    input.style.flex = '1'
-    if (entry.readonly) {
-      input.disabled = true
-      input.dataset.readonly = 'true'
-      input.sourceElement = entry.element
-      input.setAttribute('help-text', `${def.description} Contains structured markup - edit the XML directly to change this.`)
-    } else {
+    /**
+     * @param {string} part
+     * @param {string} value
+     * @param {string} [placeholder]
+     */
+    const makeInput = (part, value, placeholder) => {
+      const tag = kind === 'textarea' ? 'sl-textarea' : 'sl-input'
+      const input = /** @type {any} */ (document.createElement(tag))
+      input.dataset.field = fieldId
+      input.dataset.part = part
+      input.size = 'small'
+      input.value = value ?? ''
       input.disabled = readOnly
-      input.setAttribute('help-text', def.description)
+      input.style.flex = '1'
+      if (placeholder) input.placeholder = placeholder
+      return input
     }
-    row.appendChild(input)
 
-    if (def.repeatable && !readOnly) {
+    if (isName) {
+      row.appendChild(makeInput('family', entry?.family ?? '', 'Family name'))
+      row.appendChild(makeInput('given', entry?.given ?? '', 'Given name'))
+    } else if (kind === 'choice') {
+      const select = /** @type {any} */ (document.createElement('sl-select'))
+      select.dataset.field = fieldId
+      select.dataset.part = 'value'
+      select.size = 'small'
+      select.disabled = readOnly
+      select.clearable = true
+      select.style.flex = '1'
+      for (const choice of field.choices) {
+        const option = /** @type {any} */ (document.createElement('sl-option'))
+        option.value = choice
+        option.textContent = choice
+        select.appendChild(option)
+      }
+      select.value = entry ?? ''
+      row.appendChild(select)
+    } else {
+      row.appendChild(makeInput('value', typeof entry === 'string' ? entry : '', kind === 'date' ? 'YYYY-MM-DD' : undefined))
+    }
+
+    if (removable) {
       const removeBtn = document.createElement('sl-button')
       removeBtn.textContent = '✕'
       removeBtn.size = 'small'
@@ -173,18 +293,40 @@ class TeiHeaderEditorPlugin extends Plugin {
       row.appendChild(removeBtn)
     }
 
-    const sourceBtn = document.createElement('sl-icon-button')
+    const sourceBtn = /** @type {any} */ (document.createElement('sl-icon-button'))
     sourceBtn.setAttribute('name', 'arrow-right')
     sourceBtn.setAttribute('label', 'Show source')
     sourceBtn.title = 'Show source'
     sourceBtn.dataset.action = 'show-source'
     // Rows added in the dialog (and fields absent from the document) have no source node yet
-    sourceBtn.disabled = !entry.element
+    sourceBtn.disabled = !source
     sourceBtn.style.fontSize = 'var(--sl-font-size-large)'
-    const sourceElement = entry.element
-    if (sourceElement) sourceBtn.addEventListener('click', () => this.#showSource(sourceElement))
+    if (source) sourceBtn.addEventListener('click', () => this.#showSource(source))
     row.appendChild(sourceBtn)
     return row
+  }
+
+  /**
+   * The value in the PDF's XMP with a button that copies it into the field.
+   * @param {RenderedField} rendered
+   * @param {MetadataFieldValue} pdfValue
+   * @returns {HTMLElement}
+   */
+  #renderPdfValue(rendered, pdfValue) {
+    const line = document.createElement('div')
+    line.dataset.action = 'pdf-value'
+    line.style.cssText = 'display: flex; gap: 0.5rem; align-items: center; font-size: var(--sl-font-size-x-small); color: var(--sl-color-neutral-600); margin-top: 0.25rem;'
+    const text = document.createElement('span')
+    const shown = Array.isArray(pdfValue)
+      ? pdfValue.map((v) => typeof v === 'string' ? v : [v.family, v.given].filter(Boolean).join(', ')).join('; ')
+      : pdfValue
+    text.textContent = `In the PDF: ${shown}`
+    const useBtn = document.createElement('sl-button')
+    useBtn.textContent = 'Use PDF value'
+    useBtn.size = 'small'
+    useBtn.addEventListener('click', () => rendered.setValue(pdfValue))
+    line.append(text, useBtn)
+    return line
   }
 
   /**
@@ -205,37 +347,38 @@ class TeiHeaderEditorPlugin extends Plugin {
     }
   }
 
-  /**
-   * @returns {Object<string, Array<FieldValue>>}
-   */
-  #collectValuesFromForm() {
-    const container = this.#dialogUi.sectionsContainer
-    /** @type {Object<string, Array<FieldValue>>} */
-    const values = {}
-    for (const def of FIELD_DEFS) {
-      const wrapper = [...container.children].find((el) => el.dataset.field === def.key)
-      const inputs = [...wrapper.querySelectorAll('sl-input, sl-textarea')]
-      values[def.key] = inputs.map((input) => {
-        if (input.dataset.readonly === 'true') return { text: input.value ?? '', readonly: true, element: input.sourceElement }
-        return { text: input.value ?? '' }
-      })
-    }
-    return values
-  }
-
   async #onSave() {
     if (this.state.editorReadOnly) return // defense in depth; the dialog's inputs and Save button are already disabled in this state
-    const xmlTree = this.#xmlEditorApi.getXmlTree()
-    if (!xmlTree) return
-    const fileDesc = xmlTree.getElementsByTagName('fileDesc')[0]
-    if (!fileDesc) return // fileDesc itself is always expected to exist already; not created by this dialog
-    const currentValues = this.#collectValuesFromForm()
-    applyFieldValues(fileDesc, this.#openedValues, currentValues, fileDesc.namespaceURI)
-    prettyPrintXmlDom(xmlTree, 'teiHeader')
-    // teiHeader, not fileDesc: fields such as the language live outside fileDesc
-    await this.#xmlEditorApi.updateEditorFromNode(fileDesc.parentElement ?? fileDesc)
-    await this.#xmlEditorApi.saveIfDirty()
-    this.#dialogUi.hide()
+    const header = this.#getHeader()
+    if (!header) return
+    /** @type {Object<string, MetadataFieldValue|null>} */
+    const current = {}
+    for (const field of this.#fields) {
+      if (!field.state.structured) current[field.state.field.id] = field.getValue()
+    }
+    const values = changedValues(this.#openedValues, current)
+    if (Object.keys(values).length === 0) {
+      this.#dialogUi.hide()
+      return
+    }
+    try {
+      const result = await this.getDependency('client').apiClient.metadataApply({
+        header: new XMLSerializer().serializeToString(header),
+        values
+      })
+      if (result.changed.length > 0) {
+        replaceHeaderContent(header, result.header)
+        prettyPrintXmlDom(/** @type {Document} */ (header.ownerDocument), 'teiHeader')
+        await this.#xmlEditorApi.updateEditorFromNode(header)
+        await this.#xmlEditorApi.saveIfDirty()
+      }
+      if (result.skipped.length > 0) {
+        notify(`Not changed because they contain markup: ${result.skipped.join(', ')}`, 'warning', 'exclamation-triangle')
+      }
+      this.#dialogUi.hide()
+    } catch (error) {
+      notify(`Cannot save the header metadata: ${String(error)}`, 'danger', 'exclamation-octagon')
+    }
   }
 }
 

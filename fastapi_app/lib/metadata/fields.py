@@ -62,6 +62,10 @@ class TeiMapping(Protocol):
         """Whether the element holding the value contains markup this mapping cannot write without loss."""
         ...
 
+    def locate(self, tei_root: etree._Element) -> list[etree._Element]:
+        """The elements the value is read from (empty if the document has none)."""
+        ...
+
 
 @dataclass(frozen=True)
 class MetadataField:
@@ -251,10 +255,31 @@ class XPathMapping:
                 return None
         return None
 
+    def locate(self, tei_root: etree._Element) -> list[etree._Element]:
+        """See :class:`TeiMapping`: the elements of the first read path that yields the value."""
+        for path in self.read_paths:
+            if self.repeatable:
+                elems = [e for e in tei_root.findall(path, NS) if self._value_of(e)]
+                if elems:
+                    return elems
+                continue
+            elem = tei_root.find(path, NS)
+            if elem is None:
+                continue
+            if self._value_of(elem) or not self.fallback_on_empty:
+                return [elem]
+        return []
+
     def _targets(self, tei_root: etree._Element) -> tuple[Optional[etree._Element], tuple[PathStep, ...], list[etree._Element]]:
+        """
+        The elements a write updates: those at the write path, else the ones the value was read
+        from (a value found at a fallback location is changed where it is).
+        """
         header = get_header(tei_root)
         steps = parse_write_path(self.write_path)
-        return header, steps, (find_path(header, steps) if header is not None else [])
+        if header is None:
+            return header, steps, []
+        return header, steps, (find_path(header, steps) or self.locate(tei_root))
 
     def write(self, tei_root: etree._Element, value: Optional[FieldValue]) -> None:
         """See :class:`TeiMapping`."""
@@ -316,9 +341,17 @@ class PersNameMapping:
     read_paths: tuple[str, ...]
     write_path: str
 
-    def read(self, tei_root: etree._Element) -> Optional[FieldValue]:
-        """See :class:`TeiMapping`."""
+    def locate(self, tei_root: etree._Element) -> list[etree._Element]:
+        """See :class:`TeiMapping`: the wrapper elements of the first read path that yields names."""
         for path in self.read_paths:
+            wrappers = [w for w in tei_root.findall(path, NS) if w.find("tei:persName", NS) is not None]
+            if wrappers and self.read(tei_root, (path,)):
+                return wrappers
+        return []
+
+    def read(self, tei_root: etree._Element, read_paths: Optional[tuple[str, ...]] = None) -> Optional[FieldValue]:
+        """See :class:`TeiMapping`."""
+        for path in read_paths or self.read_paths:
             names: list[PersonName] = []
             for wrapper in tei_root.findall(path, NS):
                 pers = wrapper.find("tei:persName", NS)
@@ -344,7 +377,7 @@ class PersNameMapping:
         if header is None:
             return
         steps = parse_write_path(self.write_path)
-        existing = find_path(header, steps)
+        existing = find_path(header, steps) or self.locate(tei_root)
         parent = existing[0].getparent() if existing else (ensure_path(header, steps[:-1]) if names else None)
         anchor_index = parent.index(existing[0]) if existing and parent is not None else None
         for elem in existing:
@@ -381,7 +414,7 @@ class PersNameMapping:
         header = get_header(tei_root)
         if header is None:
             return False
-        for wrapper in find_path(header, parse_write_path(self.write_path)):
+        for wrapper in find_path(header, parse_write_path(self.write_path)) or self.locate(tei_root):
             for child in wrapper:
                 if not isinstance(child.tag, str):
                     continue

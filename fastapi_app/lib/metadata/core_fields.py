@@ -2,8 +2,9 @@
 The core's base set of metadata fields: bibliographic fields of articles and books, mapped to Dublin
 Core and PRISM in XMP and to the places where the editor and GROBID keep them in the TEI header.
 
-The read paths reproduce what ``extract_tei_metadata()`` read before the registry existed, so the
-document fields (``doc_metadata``) stay the same.
+The read paths are those ``extract_tei_metadata()`` used before the registry existed, plus the
+authors in ``titleStmt`` of documents without ``biblStruct``. A value read from a fallback location is
+changed where it is; missing values are written to ``sourceDesc/biblStruct``.
 """
 
 from .fields import MetadataField, PersNameMapping, XmpProperty, XPathMapping
@@ -33,9 +34,12 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
     ),
     MetadataField(
         id="core.authors", label="Author(s)", role="authors", kind="names", repeatable=True, section="Bibliographic data", order=20,
-        tei=PersNameMapping(read_paths=(f"{_BIBL}/tei:analytic/tei:author",), write_path="fileDesc/sourceDesc/biblStruct/analytic/author"),
+        tei=PersNameMapping(
+            read_paths=(f"{_BIBL}/tei:analytic/tei:author", ".//tei:titleStmt/tei:author"),
+            write_path="fileDesc/sourceDesc/biblStruct/analytic/author",
+        ),
         xmp=XmpProperty(DC, "dc", "creator", "Seq"),
-        help="Surname, Forename of each author.",
+        help="Family and given name of each author.",
     ),
     MetadataField(
         id="core.date", label="Publication date", role="date", kind="date", section="Bibliographic data", order=30,
@@ -89,5 +93,17 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
             write_path="fileDesc/sourceDesc/biblStruct/ptr", attribute="target",
         ),
         xmp=_prism("url"),
+    ),
+    MetadataField(
+        id="core.source", label="Source citation", kind="textarea", section="Bibliographic data", order=110,
+        tei=XPathMapping(read_paths=(".//tei:sourceDesc/tei:bibl",), write_path="fileDesc/sourceDesc/bibl"),
+        xmp=XmpProperty(DC, "dc", "source"),
+        help="A free-text bibliographic citation of the source.",
+    ),
+    MetadataField(
+        id="core.language", label="Language", kind="text", section="Bibliographic data", order=120,
+        tei=XPathMapping(read_paths=(".//tei:profileDesc/tei:langUsage/tei:language",), write_path="profileDesc/langUsage/language", attribute="ident"),
+        xmp=XmpProperty(DC, "dc", "language", "Bag"),
+        help='The language of the document as a BCP 47 code, e.g. "en" or "de" ("und" if undetermined).',
     ),
 )

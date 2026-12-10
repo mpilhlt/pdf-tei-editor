@@ -32,7 +32,7 @@ Values (`FieldValue`) are a string, a list of strings (`repeatable`) or a list o
 
 - `XPathMapping(read_paths, write_path, attribute=None, repeatable=False, fallback_on_empty=True)`: one element per value, the value is its text or the `attribute`. The write path is a sequence of `name` or `name[@attr='value']` steps; missing elements are created in the order of the TEI schema (`CHILD_ORDER` in `fields.py`), elements left empty by a removal are pruned.
 - `PersNameMapping(read_paths, write_path)`: wrapper elements (`author`, `editor`) with `persName/forename|surname`. Writing replaces the wrappers at the position of the first one.
-- Anything else: an object with `read(tei_root)`, `write(tei_root, value)` and `is_structured(tei_root)` (protocol `TeiMapping`), e.g. for values that need conversion (dates, controlled vocabularies).
+- Anything else: an object with `read(tei_root)`, `write(tei_root, value)`, `is_structured(tei_root)` and `locate(tei_root)` (the elements the value is read from; protocol `TeiMapping`), e.g. for values that need conversion (dates, controlled vocabularies).
 
 `is_structured()` is true when the element contains markup that the mapping cannot write back without loss (a title with `<hi>`, an author with an affiliation). `write_tei()` does not write such fields unless `force_structured=True`.
 
@@ -62,6 +62,18 @@ unregister_metadata_fields("archival-edition")
 
 `extract_tei_metadata()` in `fastapi_app/lib/utils/tei_utils.py` takes the bibliographic fields and `doc_metadata` from the fields of the document's variant, so plugin fields with a `role` appear in `doc_metadata`.
 
+## Header editor and HTTP API
+
+The header editor (`app/src/plugins/tei-header-editor/`) renders the fields of the document's variant, grouped by `section` and sorted by `order`. The server does the reading and writing, so custom mappings exist only in Python:
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/v1/metadata/fields?variant=` | The fields of a variant (`apiClient.metadataFields()`) |
+| `POST /api/v1/metadata/read` | Fields with their values in a teiHeader (`header` as XML), whether they are structured, the element paths of their sources and, with `pdf_id`, the PDF's XMP values that differ (`metadataRead()`) |
+| `POST /api/v1/metadata/apply` | Writes changed values (`values` by field id) into a teiHeader and returns it; nothing is saved (`metadataApply()`) |
+
+The variant is read from the header (`application[@type='extractor']/label[@type='variant-id']`). The dialog puts the returned header into the XML editor as one change and saves.
+
 ## Core base set
 
 Defined in `fastapi_app/lib/metadata/core_fields.py`, mapped to Dublin Core and PRISM:
@@ -76,3 +88,7 @@ Defined in `fastapi_app/lib/metadata/core_fields.py`, mapped to Dublin Core and 
 | `core.publisher` | `imprint/publisher` (fallback `publicationStmt/publisher`) | `dc:publisher` |
 | `core.doi` | `biblStruct/idno[@type='DOI']` (fallback `publicationStmt`) | `prism:doi` |
 | `core.url` | `biblStruct/ptr/@target` (fallback `publicationStmt`) | `prism:url` |
+| `core.source` | `sourceDesc/bibl` | `dc:source` |
+| `core.language` | `profileDesc/langUsage/language/@ident` | `dc:language` |
+
+`core.authors` also reads `titleStmt/author` when there is no `biblStruct`. A value found at a fallback location is changed where it is (`locate()` of the mapping); a missing value is written to the write path.
