@@ -45,7 +45,7 @@ Plugins import the parts from `fastapi_app.plugin_api` (plugin API 1.16): from t
 
 ## Upload methods
 
-The first button of the Extraction group is a split button: the button uploads a PDF and extracts ("TEI extraction from PDF"), the caret opens a menu of the upload methods that plugins register. Without registered methods the caret is hidden.
+The first button of the Extraction group is a split button: the button uploads a PDF and extracts ("TEI extraction from PDF"), the caret opens a menu of the upload methods that plugins register. Without registered methods the caret is hidden. The two halves look like one button with an integrated caret, like the task menus of the Tools group (`extraction.css`: no border between them, narrow caret half), but each has its own hover state and action.
 
 - Frontend plugins: `getDependency('extraction').registerUploadMethod({ id, label, description?, icon?, order?, handler })` returns a function that removes the method; `handler()` gets no arguments. `unregisterUploadMethod(id)`, `getUploadMethods()`.
 - Backend plugins: an endpoint with `category: "upload"` becomes an upload method instead of a task menu entry. With `image_upload` settings, it opens the "Document from images" dialog; otherwise selecting it executes the endpoint with its `state_params`, which usually returns `{outputUrl}` for the plugin's own page.
@@ -67,7 +67,9 @@ The first button of the Extraction group is a split button: the button uploads a
 
 ### The "Document from images" dialog
 
-`app/src/plugins/image-upload/` (`getDependency('image-upload').open(config)`, `ImageUploadConfig`): collection, document ID (or the `doc_id_field`), `<pte-photographs>`, `<pte-metadata-form>` with the variant's fields (from `apiClient.metadataFields()`), "Load draft…"/"Save draft" (the `description.json` of `bin/upload-images.py`), "New document from this one" (keeps the values of `shared` fields), and a draft per upload method in `uiStorage` that is restored when the dialog opens again. Create checks the document ID, the collection and the images (blocking) and asks `POST /api/v1/metadata/check` for warnings, which a second click overrides. It submits `POST /api/v1/files/from-images` (`apiClient.filesFromImages()`), closes, waits for the job (progress in the jobs widget) and then opens the extraction dialog for the new PDF with the `extractor` preselected (`extractFromPDF({filename, extractor, skipOcr, ...extractor_options})`), or the PDF if there is no extractor.
+`app/src/plugins/image-upload/` (`getDependency('image-upload').open(config)`, `ImageUploadConfig`): collection, document ID (or the `doc_id_field`), `<pte-photographs>`, `<pte-metadata-form>` with the variant's fields (from `apiClient.metadataFields()`), "Load draft…"/"Save draft" (the `description.json` of `bin/upload-images.py`), "New document from this one" (keeps the values of `shared` fields), and a draft per upload method in `uiStorage` that is restored when the dialog opens again.
+
+Layout: a sidebar lists the photographs, the sections of the form (`form.sections`) and "Check & create", each with its status (number of images, "N missing", "optional", "—" for sections that do not apply), scrolls to them (`form.showSection(id)`) and follows the scrolling. The column next to it holds the photographs card and the section cards of the form; the footer shows the drafts buttons and the number of missing required fields. "Check and create" opens the check step: the pages of the PDF with their labels, a summary (document ID, pages, missing required fields, filled fields) with the warnings of `POST /api/v1/metadata/check`, the collection, the document ID if there is no `doc_id_field`, and what happens next. A missing document ID, collection or images disable Create; the warnings of the fields do not. Create submits `POST /api/v1/files/from-images` (`apiClient.filesFromImages()`), closes, waits for the job (progress in the jobs widget) and then opens the extraction dialog for the new PDF with the `extractor` preselected (`extractFromPDF({filename, extractor, skipOcr, ...extractor_options})`), or the PDF if there is no extractor.
 
 `bin/upload-images.py` does the same for directories of images, see [upload-images](../user-manual/cli.md#upload-images).
 
@@ -80,8 +82,8 @@ Upload pages of plugins load `<pte-photographs>` from `/components/pte-photograp
 <pte-photographs label-scheme="recto-verso"></pte-photographs>
 ```
 
-- Drop zone and file chooser for images and ZIP archives (unpacked in the browser), thumbnails (placeholders for HEIC and TIFF), reordering by drag and drop or arrows, "Sort by name", rotation, page labels from the scheme (`recto-verso`, `numbers`, `none`) or typed in.
-- `pages` (`{file, name, label, labelEdited, rotation, preview}`), `addFiles(files)`, `applyScheme(all)`, `sortByName()`, `move(from, to)`, `rotate(index, degrees)`, `remove(index)`, `setLabel(index, label)`, `clear()`.
+- Drop zone and file chooser for images and ZIP archives (unpacked in the browser), a table of the pages with thumbnail (placeholders for HEIC and TIFF), file name, pixel and file size and page label, reordering by dragging the rows or with arrows, "Sort by name", rotation, page labels typed in or from the scheme buttons (`recto-verso`, `numbers`, `none`; a button relabels all pages, setting `label-scheme` only the pages without typed labels).
+- `pages` (`{file, name, label, labelEdited, rotation, preview, width, height}`; the pixel size once the thumbnail is loaded), `addFiles(files)`, `applyScheme(all)`, `sortByName()`, `move(from, to)`, `rotate(index, degrees)`, `remove(index)`, `setLabel(index, label)`, `clear()`.
 - `appendTo(formData)` sets `files`, `order=given`, `labels` and `rotations` for `POST /api/v1/files/from-images`.
 - Events: `change` (`{count}`), `error` (`{message}`).
 
@@ -91,11 +93,13 @@ Upload pages of plugins load `<pte-photographs>` from `/components/pte-photograp
 
 ```html
 <script type="module" src="/components/pte-metadata-form.js"></script>
-<pte-metadata-form variant="archival-edition" toc></pte-metadata-form>
+<pte-metadata-form variant="archival-edition"></pte-metadata-form>
 ```
 
-- Sections in the order of their first field, fields by `order`; `toc` adds links to the sections.
-- `derived` fields are not shown; fields whose `visible_when` condition does not hold are hidden (with their section and link) without re-rendering, and their values are left out of `values` and `validate()`; `read_only` fields are disabled.
+- Sections in the order of their first field, each a card with a two-column grid of fields (text areas span both), fields by `order`. `sections` lists them (`{id, title, hidden, required, missing}`, `missing` = labels of the shown required fields without a value) for a table of contents next to the form, `showSection(id)` scrolls to one.
+- `derived` fields are not shown; fields whose `visible_when` condition does not hold are hidden (with their section) without re-rendering, and their values are left out of `values` and `validate()`; `read_only` fields are disabled.
 - Widgets by `kind`: text inputs for `text`, `identifier`, `date` (free text) and `url`, `textarea`, a select for `choice`, rows of given and family name for `names`, comma-separated lists for `languages` and `keywords`; `repeatable` text fields have one input per value; single text inputs with `choices` offer them as suggestions (`<datalist>`), for fields that also accept other values.
 - `ready` (promise of the field list), `fields` (settable instead of loading), `values` (by field id, empty ones left out; settable), `validate()` (labels of empty required fields, which are marked), `appendTo(formData)` (`variant`, `metadata` as JSON).
 - Events: `change` (`{id}`), `load`, `error` (`{message}`).
+
+Both components keep native controls (Shoelace inputs have no `list` for suggestions) and style them, their buttons and cards with the CSS custom properties of the Shoelace theme (`--sl-input-*`, `--sl-color-*`, `--sl-panel-*`), which reach into their shadow roots, so they look like the Shoelace controls of the editor; the fallbacks are the values of the light theme.

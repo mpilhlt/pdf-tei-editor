@@ -10,12 +10,15 @@
  *   `textarea`, `choice` (select of `choices`), `names` (rows of given and family name),
  *   `languages` and `keywords` (comma-separated); `repeatable` text fields get one input per value;
  *   other text inputs offer their `choices` as suggestions
+ * - Each section is a card with a two-column grid of fields (text areas span both columns)
  * - `required` fields are marked; `validate()` reports the empty ones
- * - With the attribute `toc`, a table of contents of the sections precedes the form
+ * - `sections` lists the sections with their missing required fields, for a table of contents
+ *   next to the form; `showSection(id)` scrolls to one
+ * - Styled with the CSS custom properties of the Shoelace theme where the page has one
  *
  * ```html
  * <script type="module" src="/components/pte-metadata-form.js"></script>
- * <pte-metadata-form variant="archival-edition" toc></pte-metadata-form>
+ * <pte-metadata-form variant="archival-edition"></pte-metadata-form>
  * <script type="module">
  *   const form = document.querySelector('pte-metadata-form')
  *   await form.ready                     // fields loaded
@@ -57,6 +60,16 @@ const FIELDS_ROUTE = '/api/v1/metadata/fields'
  */
 
 /** @typedef {{given?: string, family?: string}} PersonName */
+
+/**
+ * A section of the form, see {@link PteMetadataForm#sections}
+ * @typedef {object} FormSection
+ * @property {string} id - Id of the section element, for `showSection()`
+ * @property {string} title
+ * @property {boolean} hidden - Whether no field of the section is shown
+ * @property {number} required - Number of shown required fields
+ * @property {string[]} missing - Labels of the shown required fields without a value
+ */
 /** @typedef {string | string[] | PersonName[]} FieldValue */
 
 /**
@@ -112,25 +125,74 @@ function slug (text) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section'
 }
 
+/** Chevron of the select boxes (Bootstrap Icons "chevron-down", MIT) */
+const CHEVRON = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%2371717a'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708'/%3E%3C/svg%3E\")"
+
+/**
+ * The styles follow the Shoelace theme of the editor through its CSS custom properties, which
+ * reach into the shadow root; the fallbacks are the values of the light theme. The native
+ * controls are kept (Shoelace inputs have no `list` for suggestions) and look like `size="medium"`
+ * Shoelace inputs.
+ */
 const STYLE = `
   [hidden] { display: none !important; }
-  :host { display: block; font: inherit; color: inherit; --pte-accent: #0b6bcb; --pte-border: #c9ced6; --pte-muted: #6b7280; --pte-error: #b42318; }
-  nav { margin-bottom: 1em; font-size: 0.9em; }
-  nav a { margin-right: 1em; color: var(--pte-accent); }
-  fieldset { border: 1px solid var(--pte-border); border-radius: 6px; margin: 0 0 1em; padding: 0.5em 1em 1em; }
-  legend { font-weight: 600; padding: 0 0.3em; }
-  .field { display: grid; grid-template-columns: minmax(8em, 14em) 1fr; gap: 0.3em 1em; margin-top: 0.6em; align-items: start; }
-  .field > label { padding-top: 0.25em; }
+  :host {
+    display: block; font: inherit; color: inherit; container-type: inline-size;
+    --pte-accent: var(--sl-color-primary-600, #0284c7);
+    --pte-border: var(--sl-input-border-color, #d4d4d8);
+    --pte-muted: var(--sl-input-help-text-color, #71717a);
+    --pte-error: var(--sl-color-danger-600, #dc2626);
+    --pte-radius: var(--sl-input-border-radius-medium, 0.25rem);
+  }
+  .card {
+    background: var(--sl-panel-background-color, #fff); border: 1px solid var(--sl-panel-border-color, #e4e4e7);
+    border-radius: var(--sl-border-radius-large, 0.5rem); padding: var(--sl-spacing-medium, 1rem) var(--sl-spacing-large, 1.25rem) var(--sl-spacing-large, 1.25rem);
+    margin: 0 0 var(--sl-spacing-medium, 1rem); scroll-margin-top: var(--sl-spacing-medium, 1rem);
+  }
+  h3 { margin: 0 0 var(--sl-spacing-small, 0.75rem); font-size: var(--sl-font-size-large, 1.25rem); font-weight: var(--sl-font-weight-semibold, 600); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sl-spacing-medium, 1rem) var(--sl-spacing-large, 1.25rem); align-items: start; }
+  @container (max-width: 36rem) { .grid { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: var(--sl-spacing-3x-small, 0.125rem); min-width: 0; }
+  .field.wide { grid-column: 1 / -1; }
+  .field > label { font-size: var(--sl-input-label-font-size-medium, 1rem); color: var(--sl-input-label-color, inherit); margin-bottom: var(--sl-spacing-3x-small, 0.125rem); }
   .required > label::after { content: " *"; color: var(--pte-error); }
-  .help { grid-column: 2; color: var(--pte-muted); font-size: 0.8em; }
-  .invalid input, .invalid select, .invalid textarea { border-color: var(--pte-error); outline: 1px solid var(--pte-error); }
-  input, select, textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 0.2em 0.4em; }
+  .help { color: var(--pte-muted); font-size: var(--sl-input-help-text-font-size-medium, 0.875rem); }
+  input, select, textarea {
+    font: inherit; font-size: var(--sl-input-font-size-medium, 1rem); width: 100%; box-sizing: border-box;
+    min-height: var(--sl-input-height-medium, 2.5rem); padding: 0 var(--sl-input-spacing-medium, 1rem);
+    color: var(--sl-input-color, #3f3f46); background-color: var(--sl-input-background-color, #fff);
+    border: var(--sl-input-border-width, 1px) solid var(--pte-border); border-radius: var(--pte-radius);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  textarea { padding: 0.5em var(--sl-input-spacing-medium, 1rem); min-height: 5em; resize: vertical; line-height: var(--sl-line-height-normal, 1.6); }
+  select { appearance: none; padding-right: 2.5em; background-image: ${CHEVRON}; background-repeat: no-repeat; background-position: right 0.9em center; background-size: 0.9em; cursor: pointer; }
+  input::placeholder, textarea::placeholder { color: var(--sl-input-placeholder-color, #a1a1aa); }
+  input:hover, select:hover, textarea:hover { border-color: var(--sl-input-border-color-hover, #a1a1aa); }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--sl-input-border-color-focus, #0ea5e9);
+    box-shadow: 0 0 0 var(--sl-focus-ring-width, 3px) var(--sl-input-focus-ring-color, rgb(14 165 233 / 40%));
+  }
+  input:disabled, select:disabled, textarea:disabled { background-color: var(--sl-input-background-color-disabled, #f4f4f5); cursor: not-allowed; opacity: 0.6; }
+  .invalid input, .invalid select, .invalid textarea { border-color: var(--pte-error); }
+  .invalid > label { color: var(--pte-error); }
   .suggest { display: block; }
-  textarea { min-height: 4em; resize: vertical; }
-  .rows { display: flex; flex-direction: column; gap: 0.3em; }
-  .row { display: flex; gap: 0.3em; }
-  .row button, .add { font: inherit; font-size: 0.85em; cursor: pointer; }
-  .add { align-self: flex-start; }
+  .rows { display: flex; flex-direction: column; gap: var(--sl-spacing-x-small, 0.5rem); }
+  .row { display: flex; gap: var(--sl-spacing-x-small, 0.5rem); align-items: center; }
+  .row > * { flex: 1; min-width: 0; }
+  .row > .icon { flex: none; }
+  .add {
+    align-self: flex-start; font: inherit; font-size: var(--sl-button-font-size-small, 0.75rem); font-weight: var(--sl-font-weight-semibold, 600);
+    height: var(--sl-input-height-small, 1.875rem); padding: 0 var(--sl-spacing-small, 0.75rem); cursor: pointer;
+    color: var(--sl-color-neutral-700, #3f3f46); background: var(--sl-color-neutral-0, #fff);
+    border: 1px solid var(--sl-color-neutral-300, #d4d4d8); border-radius: var(--pte-radius);
+  }
+  .add:hover { color: var(--sl-color-primary-700, #0369a1); background: var(--sl-color-primary-50, #f0f9ff); border-color: var(--sl-color-primary-300, #7dd3fc); }
+  .icon {
+    display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; cursor: pointer;
+    font: inherit; color: var(--sl-color-neutral-600, #52525b); background: none; border: none; border-radius: var(--pte-radius);
+  }
+  .icon:hover { color: var(--pte-accent); background: var(--sl-color-neutral-100, #f4f4f5); }
+  .add:focus-visible, .icon:focus-visible { outline: var(--sl-focus-ring, solid 3px rgb(2 132 199)); outline-offset: 1px; }
 `
 
 // a plain class where there is no DOM (e.g. when the helper functions are imported in Node)
@@ -287,45 +349,59 @@ export class PteMetadataForm extends Base {
     for (const element of this.#root.querySelectorAll('.field')) {
       /** @type {HTMLElement} */ (element).hidden = !shown.has(/** @type {HTMLElement} */ (element).dataset.id ?? '')
     }
-    for (const fieldset of this.#root.querySelectorAll('fieldset')) {
-      fieldset.hidden = ![...fieldset.querySelectorAll('.field')].some(element => !(/** @type {HTMLElement} */ (element).hidden))
+    for (const section of this.#root.querySelectorAll('section')) {
+      section.hidden = ![...section.querySelectorAll('.field')].some(element => !(/** @type {HTMLElement} */ (element).hidden))
     }
-    for (const link of this.#root.querySelectorAll('nav a')) {
-      const target = this.#root.getElementById((/** @type {HTMLAnchorElement} */ (link)).hash.slice(1))
-      ;(/** @type {HTMLElement} */ (link)).hidden = Boolean(target?.hidden)
-    }
+  }
+
+  /**
+   * The sections of the form with what is missing in them, for a table of contents
+   * @returns {FormSection[]}
+   */
+  get sections () {
+    const values = this.values
+    const visible = new Set(this.#visibleFields().map(field => field.id))
+    return groupFields(this.#fields.filter(field => !field.derived)).map(({ section, fields }) => {
+      const shown = fields.filter(field => visible.has(field.id))
+      const required = shown.filter(field => field.required && !field.read_only)
+      return {
+        id: slug(section),
+        title: section || 'General',
+        hidden: shown.length === 0,
+        required: required.length,
+        missing: required.filter(field => isEmpty(values[field.id])).map(field => field.label)
+      }
+    })
+  }
+
+  /**
+   * Scroll a section into view
+   * @param {string} id - Id of the section, see {@link PteMetadataForm#sections}
+   */
+  showSection (id) {
+    this.#root.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   #render () {
     const style = document.createElement('style')
     style.textContent = STYLE
-    const groups = groupFields(this.#fields.filter(field => !field.derived))
     /** @type {HTMLElement[]} */
     const children = [style]
-    if (this.hasAttribute('toc') && groups.length > 1) {
-      const nav = document.createElement('nav')
-      for (const { section } of groups) {
-        const link = document.createElement('a')
-        link.href = `#${slug(section)}`
-        link.textContent = section || 'General'
-        link.addEventListener('click', event => {
-          event.preventDefault()
-          this.#root.getElementById(slug(section))?.scrollIntoView({ behavior: 'smooth' })
-        })
-        nav.append(link)
-      }
-      children.push(nav)
-    }
-    for (const { section, fields } of groups) {
-      const fieldset = document.createElement('fieldset')
-      fieldset.id = slug(section)
+    for (const { section, fields } of groupFields(this.#fields.filter(field => !field.derived))) {
+      const card = document.createElement('section')
+      card.className = 'card'
+      card.id = slug(section)
+      card.setAttribute('part', 'section')
       if (section) {
-        const legend = document.createElement('legend')
-        legend.textContent = section
-        fieldset.append(legend)
+        const heading = document.createElement('h3')
+        heading.textContent = section
+        card.append(heading)
       }
-      for (const field of fields) fieldset.append(this.#renderField(field))
-      children.push(fieldset)
+      const grid = document.createElement('div')
+      grid.className = 'grid'
+      grid.append(...fields.map(field => this.#renderField(field)))
+      card.append(grid)
+      children.push(card)
     }
     this.#root.replaceChildren(...children)
     this.#applyVisibility()
@@ -337,7 +413,7 @@ export class PteMetadataForm extends Base {
    */
   #renderField (field) {
     const wrapper = document.createElement('div')
-    wrapper.className = `field${field.required ? ' required' : ''}`
+    wrapper.className = `field${field.required ? ' required' : ''}${field.kind === 'textarea' ? ' wide' : ''}`
     wrapper.dataset.id = field.id
     const label = document.createElement('label')
     label.textContent = field.label
@@ -479,7 +555,7 @@ export class PteMetadataForm extends Base {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'add'
-    button.textContent = '+ Add'
+    button.textContent = 'Add another'
     button.addEventListener('click', onClick)
     return button
   }
@@ -488,7 +564,8 @@ export class PteMetadataForm extends Base {
   #removeButton (onClick) {
     const button = document.createElement('button')
     button.type = 'button'
-    button.textContent = '✕'
+    button.className = 'icon'
+    button.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>'
     button.title = 'Remove'
     button.setAttribute('aria-label', 'Remove')
     button.addEventListener('click', onClick)

@@ -6,6 +6,10 @@
  * of the variant (`<pte-metadata-form>`), drafts, warnings of the fields' checks, the
  * `files.from-images` job and the extraction dialog for the new PDF.
  *
+ * Layout: a sidebar lists the parts of the form (photographs, the sections of the form, "Check &
+ * create") with their status and scrolls to them; "Check and create" shows the pages of the PDF,
+ * a summary with the warnings of the checks and the collection, then creates the document.
+ *
  * Backend plugins declare such an upload method with an endpoint of category `upload` that has
  * `image_upload` settings (see docs/code-assistant/pdf-from-images.md); frontend plugins call
  * {@link ImageUploadPlugin#open} from an upload method of their own.
@@ -50,7 +54,7 @@
 /**
  * The parts of `<pte-photographs>` this plugin uses
  * @typedef {HTMLElement & {
- *   pages: Array<{file: File, name: string, label: string, rotation: number}>,
+ *   pages: Array<{file: File, name: string, label: string, rotation: number, preview: string|null}>,
  *   setLabel: (index: number, label: string) => void,
  *   clear: () => void,
  *   appendTo: (form: FormData) => void
@@ -62,7 +66,9 @@
  * @typedef {HTMLElement & {
  *   fields: MetadataFieldInfo[],
  *   values: Record<string, MetadataFieldValue>,
- *   validate: () => string[]
+ *   validate: () => string[],
+ *   sections: Array<{id: string, title: string, hidden: boolean, required: number, missing: string[]}>,
+ *   showSection: (id: string) => void
  * }} MetadataFormElement
  */
 
@@ -103,8 +109,11 @@ class ImageUploadPlugin extends Plugin {
   /** @type {MetadataFormElement|null} */
   #form = null
 
-  /** Whether the warnings shown were confirmed by a second click on Create */
-  #warningsShown = false
+  /** @type {Array<{text: string, blocking: boolean}>} Warnings of the fields' checks, from the last check step */
+  #fieldWarnings = []
+
+  /** @type {string} The part of the form shown: "photographs", the id of a form section or "check" */
+  #activeStep = 'photographs'
 
   /** @type {Promise<void>|null} */
   #componentsLoaded = null
@@ -115,13 +124,17 @@ class ImageUploadPlugin extends Plugin {
     this.#ui = this.createUi(createSingleFromTemplate('image-upload-dialog', document.body))
     const ui = this.#ui
     ui.cancel.addEventListener('click', () => ui.hide())
+    ui.next.addEventListener('click', () => this.#showCheck())
+    ui.back.addEventListener('click', () => this.#showEdit('photographs'))
     ui.create.addEventListener('click', () => this.#create())
+    ui.main.addEventListener('scroll', () => this.#followScroll(), { passive: true })
     ui.saveDraft.addEventListener('click', () => this.#saveDraftFile())
     ui.loadDraft.addEventListener('click', () => ui.draftFile.click())
     ui.draftFile.addEventListener('change', () => this.#loadDraftFile())
     ui.newFromThis.addEventListener('click', () => this.#newFromThis())
-    ui.collection.addEventListener('sl-change', () => this.#saveLocalDraft())
-    ui.docId.addEventListener('sl-input', () => this.#saveLocalDraft())
+    const check = ui.main.checkView
+    check.collection.addEventListener('sl-change', () => { this.#saveLocalDraft(); this.#updateCheck() })
+    check.docId.addEventListener('sl-input', () => { this.#saveLocalDraft(); this.#updateCheck() })
   }
 
   /** Load the standalone components once */
@@ -142,31 +155,35 @@ class ImageUploadPlugin extends Plugin {
     const ui = this.#ui
     const fields = await this.#client.apiClient.metadataFields({ variant: config.variant })
     this.#config = config
+    const edit = ui.main.editView
+    const check = ui.main.checkView
     ui.label = config.title || 'Document from images'
-    ui.intro.textContent = config.description || ''
-    ui.intro.hidden = !config.description
-    ui.docId.hidden = Boolean(config.docIdField)
+    edit.intro.textContent = config.description || ''
+    edit.intro.hidden = !config.description
+    check.docId.hidden = Boolean(config.docIdField)
     ui.create.textContent = config.extractor ? 'Create PDF and extract…' : 'Create PDF'
+    check.createInfo.createInfoText.textContent = config.extractor
+      ? 'Creates the PDF from the images, with the description in its metadata. The extraction options open next: choose the model there and whether to transcribe the pages.'
+      : 'Creates the PDF from the images, with the description in its metadata, and opens it.'
 
     const photographs = /** @type {PhotographsElement} */ (document.createElement('pte-photographs'))
     photographs.setAttribute('label-scheme', config.labelScheme || 'recto-verso')
-    photographs.addEventListener('change', (/** @type {Event} */ event) => this.#status(`${/** @type {CustomEvent} */ (event).detail.count} image(s)`))
+    photographs.addEventListener('change', () => this.#updateProgress())
     photographs.addEventListener('error', (/** @type {Event} */ event) => this.#status(/** @type {CustomEvent} */ (event).detail.message))
-    ui.photographsSlot.replaceChildren(photographs)
+    edit.photographsSlot.replaceChildren(photographs)
     this.#photographs = photographs
 
     const form = /** @type {MetadataFormElement} */ (document.createElement('pte-metadata-form'))
-    form.setAttribute('toc', '')
     form.fields = fields
-    form.addEventListener('change', () => this.#saveLocalDraft())
-    ui.formSlot.replaceChildren(form)
+    form.addEventListener('change', () => { this.#saveLocalDraft(); this.#updateProgress() })
+    edit.formSlot.replaceChildren(form)
     this.#form = form
 
-    ui.collection.replaceChildren(...(this.state.collections || []).map(collection =>
+    check.collection.replaceChildren(...(this.state.collections || []).map(collection =>
       Object.assign(document.createElement('sl-option'), { value: collection.id, textContent: collection.name })))
-    ui.collection.value = this.state.collection || this.state.collections?.[0]?.id || ''
-    ui.docId.value = ''
-    this.#setWarnings([])
+    check.collection.value = this.state.collection || this.state.collections?.[0]?.id || ''
+    check.docId.value = ''
+    this.#fieldWarnings = []
     this.#status('')
 
     const saved = this.#readLocalDraft()
@@ -174,6 +191,7 @@ class ImageUploadPlugin extends Plugin {
       this.#applyDraft(saved)
       this.#status('The last unsaved description was restored.')
     }
+    this.#showEdit('photographs')
     await ui.show()
     testLog('IMAGE_UPLOAD_OPENED', { id: config.id, variant: config.variant, fields: fields.length })
   }
@@ -190,15 +208,10 @@ class ImageUploadPlugin extends Plugin {
     return this.open(configFromEndpoint(id, label, settings))
   }
 
-  /** @param {string} message */
-  #status(message) {
-    this.#ui.status.textContent = message
-  }
-
   /** The document ID: of the configured field, else of the dialog's input */
   #docId() {
     const field = this.#config?.docIdField
-    const value = field ? this.#form?.values[field] : this.#ui.docId.value
+    const value = field ? this.#form?.values[field] : this.#ui.main.checkView.docId.value
     return typeof value === 'string' ? value.trim() : ''
   }
 
@@ -207,7 +220,7 @@ class ImageUploadPlugin extends Plugin {
     return {
       variant: this.#config?.variant,
       doc_id: this.#docId() || undefined,
-      collection: String(this.#ui.collection.value || ''),
+      collection: String(this.#ui.main.checkView.collection.value || ''),
       fields: this.#form?.values ?? {},
       pages: (this.#photographs?.pages ?? []).map(page => ({ file: baseName(page.name), label: page.label, rotation: page.rotation }))
     }
@@ -216,8 +229,8 @@ class ImageUploadPlugin extends Plugin {
   /** @param {ImageUploadDraft} draft */
   #applyDraft(draft) {
     if (!draft || typeof draft !== 'object') throw new Error('Not a draft')
-    if (draft.collection) this.#ui.collection.value = draft.collection
-    if (draft.doc_id && !this.#config?.docIdField) this.#ui.docId.value = draft.doc_id
+    if (draft.collection) this.#ui.main.checkView.collection.value = draft.collection
+    if (draft.doc_id && !this.#config?.docIdField) this.#ui.main.checkView.docId.value = draft.doc_id
     if (this.#form) this.#form.values = draft.fields ?? {}
     const photographs = this.#photographs
     if (photographs && Array.isArray(draft.pages) && photographs.pages.length) {
@@ -235,7 +248,6 @@ class ImageUploadPlugin extends Plugin {
 
   #saveLocalDraft() {
     if (!this.#config) return
-    this.#warningsShown = false
     try {
       const { pages: _pages, ...draft } = this.#draft()
       this.uiStorage.set(this.#draftKey(), draft)
@@ -263,6 +275,7 @@ class ImageUploadPlugin extends Plugin {
     try {
       this.#applyDraft(JSON.parse(await file.text()))
       this.#saveLocalDraft()
+      this.#updateProgress()
       this.#status(`Loaded ${file.name}.`)
     } catch (error) {
       this.#status(`Cannot load ${file.name}: ${error instanceof Error ? error.message : String(error)}`)
@@ -273,58 +286,206 @@ class ImageUploadPlugin extends Plugin {
   #newFromThis() {
     if (!this.#form) return
     this.#form.values = sharedValues(this.#form.fields, this.#form.values)
-    if (!this.#config?.docIdField) this.#ui.docId.value = ''
+    if (!this.#config?.docIdField) this.#ui.main.checkView.docId.value = ''
     this.#photographs?.clear()
-    this.#setWarnings([])
+    this.#fieldWarnings = []
     this.#saveLocalDraft()
+    this.#showEdit('photographs')
     this.#status('New document: the values shared by the batch were kept.')
   }
 
-  /** @param {Array<{text: string, blocking: boolean}>} messages */
-  #setWarnings(messages) {
-    this.#ui.warnings.replaceChildren(...messages.map(({ text, blocking }) =>
-      Object.assign(document.createElement('li'), { textContent: text, className: blocking ? 'blocking' : '' })))
+  /**
+   * Update the sidebar, the photographs summary and the count of missing fields after a change
+   */
+  #updateProgress() {
+    const ui = this.#ui
+    const pages = this.#photographs?.pages ?? []
+    const bytes = pages.reduce((sum, page) => sum + page.file.size, 0)
+    ui.main.editView.photographsSummary.textContent = pages.length
+      ? `${pages.length} ${pages.length === 1 ? 'image' : 'images'} · ${(bytes / (1024 * 1024)).toFixed(1)} MB · reading order = order below`
+      : ''
+    const missing = (this.#form?.sections ?? []).reduce((sum, section) => sum + section.missing.length, 0)
+    ui.missing.textContent = missing ? `${missing} required ${missing === 1 ? 'field' : 'fields'} missing` : ''
+    this.#renderSteps()
+  }
+
+  /** The sidebar: photographs, the sections of the form and the check step, with their status */
+  #renderSteps() {
+    const pages = this.#photographs?.pages.length ?? 0
+    /** @type {Array<{id: string, title: string, status: string, state: string, notApplicable?: boolean, separated?: boolean}>} */
+    const steps = [{ id: 'photographs', title: 'Photographs', status: pages ? `${pages} ✓` : 'none yet', state: pages ? 'done' : 'missing' }]
+    for (const section of this.#form?.sections ?? []) {
+      if (section.hidden) {
+        steps.push({ id: section.id, title: section.title, status: '—', state: '', notApplicable: true })
+      } else if (section.missing.length) {
+        steps.push({ id: section.id, title: section.title, status: `${section.missing.length} missing`, state: 'missing' })
+      } else {
+        steps.push({ id: section.id, title: section.title, status: section.required ? '✓' : 'optional', state: section.required ? 'done' : '' })
+      }
+    }
+    steps.push({ id: 'check', title: 'Check & create', status: '', state: '', separated: true })
+    this.#ui.steps.replaceChildren(...steps.map(step => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'image-upload-step'
+      button.classList.toggle('active', step.id === this.#activeStep)
+      button.classList.toggle('not-applicable', Boolean(step.notApplicable))
+      button.classList.toggle('separated', Boolean(step.separated))
+      button.dataset.step = step.id
+      if (step.notApplicable) button.title = 'Does not apply to the document type'
+      const title = Object.assign(document.createElement('span'), { className: 'image-upload-step-title', textContent: step.title })
+      const status = Object.assign(document.createElement('span'), { className: `image-upload-step-status ${step.state}`, textContent: step.status })
+      button.append(title, status)
+      button.addEventListener('click', () => step.id === 'check' ? this.#showCheck() : this.#showEdit(step.id))
+      return button
+    }))
+  }
+
+  /** @param {string} step */
+  #setActiveStep(step) {
+    this.#activeStep = step
+    for (const button of this.#ui.steps.children) {
+      button.classList.toggle('active', /** @type {HTMLElement} */ (button).dataset.step === step)
+    }
   }
 
   /**
-   * Check the input. Blocking problems (no document ID, collection or images) stop the creation;
-   * warnings of the fields are shown first and stop it only until Create is clicked again.
-   * @returns {Promise<boolean>} Whether to create the document
+   * Show the form and scroll to a part of it
+   * @param {string} step - "photographs" or the id of a form section
    */
-  async #check() {
-    const config = /** @type {ImageUploadConfig} */ (this.#config)
+  #showEdit(step) {
+    const ui = this.#ui
+    ui.main.editView.hidden = false
+    ui.main.checkView.hidden = true
+    ui.next.hidden = false
+    ui.back.hidden = ui.create.hidden = true
+    ui.newFromThis.hidden = false
+    this.#updateProgress()
+    this.#setActiveStep(step)
+    if (step === 'photographs') ui.main.scrollTo({ top: 0, behavior: 'smooth' })
+    else this.#form?.showSection(step)
+  }
+
+  /** Mark the part of the form at the top of the scrolled column in the sidebar */
+  #followScroll() {
+    const ui = this.#ui
+    if (ui.main.editView.hidden || !this.#form?.shadowRoot) return
+    const top = ui.main.getBoundingClientRect().top + 48
+    let current = 'photographs'
+    for (const section of this.#form.sections) {
+      const element = this.#form.shadowRoot.getElementById(section.id)
+      if (!section.hidden && element && element.getBoundingClientRect().top <= top) current = section.id
+    }
+    if (current !== this.#activeStep) this.#setActiveStep(current)
+  }
+
+  /** @param {string} message */
+  #status(message) {
+    this.#ui.status.textContent = message
+  }
+
+  /**
+   * The problems that stop the creation: no document ID, collection or images
+   * @returns {Array<{text: string, blocking: boolean}>}
+   */
+  #blockingProblems() {
     /** @type {Array<{text: string, blocking: boolean}>} */
-    const messages = []
-    if (!this.#docId()) messages.push({ text: 'The document ID is missing.', blocking: true })
-    if (!this.#ui.collection.value) messages.push({ text: 'Choose a collection.', blocking: true })
-    if (!this.#photographs?.pages.length) messages.push({ text: 'Add the images.', blocking: true })
-    this.#form?.validate()
-    /** @type {MetadataWarning[]} */
-    const warnings = await this.#client.apiClient.metadataCheck({ variant: config.variant, values: this.#form?.values ?? {} })
-    messages.push(...warnings.map(warning => ({ text: warning.message, blocking: false })))
-    this.#setWarnings(messages)
-    testLog('IMAGE_UPLOAD_CHECKED', { messages: messages.map(m => m.text) })
-    if (messages.length) this.#ui.warnings.scrollIntoView({ block: 'nearest' })
-    if (messages.some(m => m.blocking)) {
-      this.#status('Fix the problems listed below the form.')
-      return false
+    const problems = []
+    if (!this.#docId()) problems.push({ text: 'The document ID is missing.', blocking: true })
+    if (!this.#ui.main.checkView.collection.value) problems.push({ text: 'Choose a collection.', blocking: true })
+    if (!this.#photographs?.pages.length) problems.push({ text: 'Add the photographs.', blocking: true })
+    return problems
+  }
+
+  /**
+   * The check step: the pages of the PDF, a summary with the warnings of the fields' checks, the
+   * collection and the button that creates the document
+   */
+  async #showCheck() {
+    const config = this.#config
+    const ui = this.#ui
+    if (!config || !this.#form || !this.#photographs) return
+    const check = ui.main.checkView
+    ui.next.loading = true
+    try {
+      this.#form.validate()
+      /** @type {MetadataWarning[]} */
+      const warnings = await this.#client.apiClient.metadataCheck({ variant: config.variant, values: this.#form.values })
+      this.#fieldWarnings = warnings.map(warning => ({ text: warning.message, blocking: false }))
+    } catch (error) {
+      this.#fieldWarnings = [{ text: `The fields could not be checked: ${error instanceof Error ? error.message : String(error)}`, blocking: false }]
+    } finally {
+      ui.next.loading = false
     }
-    if (messages.length && !this.#warningsShown) {
-      this.#warningsShown = true
-      this.#status('Check the warnings below the form, then click again to create the document anyway.')
-      return false
-    }
-    return true
+    const pages = this.#photographs.pages
+    check.pdfSummary.textContent = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}${this.#docId() ? ` · ${this.#docId()}.pdf` : ''}`
+    check.pdfPages.replaceChildren(...pages.map((page, index) => {
+      const figure = document.createElement('figure')
+      figure.className = 'image-upload-pdf-page'
+      const frame = document.createElement('div')
+      /** @type {HTMLElement} */
+      let image
+      if (page.preview) {
+        image = Object.assign(document.createElement('img'), { src: page.preview, alt: page.name })
+      } else {
+        image = Object.assign(document.createElement('span'), { className: 'placeholder', textContent: page.name.split('.').pop() || 'image' })
+      }
+      image.style.transform = `rotate(${page.rotation}deg)`
+      frame.append(image)
+      const caption = Object.assign(document.createElement('figcaption'), { textContent: page.label ? `${index + 1} · ${page.label}` : String(index + 1) })
+      figure.append(frame, caption)
+      return figure
+    }))
+    ui.main.editView.hidden = true
+    check.hidden = false
+    ui.next.hidden = true
+    ui.newFromThis.hidden = true
+    ui.back.hidden = ui.create.hidden = false
+    ui.missing.textContent = ''
+    this.#setActiveStep('check')
+    ui.main.scrollTo({ top: 0 })
+    this.#updateCheck()
+    testLog('IMAGE_UPLOAD_CHECKED', { messages: [...this.#blockingProblems(), ...this.#fieldWarnings].map(m => m.text) })
+  }
+
+  /** Update the summary and the state of the Create button of the check step */
+  #updateCheck() {
+    const ui = this.#ui
+    const check = ui.main.checkView
+    if (check.hidden || !this.#form || !this.#photographs) return
+    const problems = this.#blockingProblems()
+    const missing = this.#form.sections.flatMap(section => section.missing)
+    const filled = Object.keys(this.#form.values).length
+    const shown = this.#form.fields.filter(field => !field.derived).length
+    /** @type {Array<[string, string, string]>} */
+    const rows = [
+      ['Document ID', this.#docId() || 'missing', this.#docId() ? '' : 'missing'],
+      ['Pages', String(this.#photographs.pages.length), this.#photographs.pages.length ? '' : 'missing'],
+      ['Required fields', missing.length ? `${missing.length} missing, see below` : 'all filled ✓', missing.length ? 'missing' : 'done'],
+      ['Fields filled in', `${filled} of ${shown}`, '']
+    ]
+    check.summary.replaceChildren(...rows.flatMap(([term, value, state]) => [
+      Object.assign(document.createElement('dt'), { textContent: term }),
+      Object.assign(document.createElement('dd'), { textContent: value, className: state })
+    ]))
+    const messages = [...problems, ...this.#fieldWarnings]
+    check.warnings.replaceChildren(...messages.map(({ text, blocking }) =>
+      Object.assign(document.createElement('li'), { textContent: text, className: blocking ? 'blocking' : '' })))
+    ui.create.disabled = problems.length > 0
+    this.#status(problems.length ? 'Fix the problems in the summary to create the document.' : '')
   }
 
   async #create() {
     const config = this.#config
     const ui = this.#ui
     if (!config || !this.#photographs || !this.#form) return
+    if (this.#blockingProblems().length) {
+      this.#updateCheck()
+      return
+    }
     ui.create.loading = true
     try {
-      if (!(await this.#check())) return
-      const collection = String(ui.collection.value)
+      const collection = String(ui.main.checkView.collection.value)
       const data = new FormData()
       this.#photographs.appendTo(data)
       data.set('doc_id', this.#docId())
@@ -335,7 +496,6 @@ class ImageUploadPlugin extends Plugin {
       const job = await this.#client.apiClient.filesFromImages(data)
       testLog('IMAGE_UPLOAD_SUBMITTED', { jobId: job.id })
       this.uiStorage.remove(this.#draftKey())
-      this.#warningsShown = false
       ui.hide()
       await this.#finish(job.id, collection)
     } catch (error) {

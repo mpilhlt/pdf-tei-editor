@@ -1,52 +1,229 @@
-/* "Document from images" dialog of upload methods */
+/* "Document from images" dialog of upload methods: a sidebar with the parts of the form and
+   their status next to a scrolling column of cards (photographs, the sections of the metadata
+   form), and a check step before the document is created */
 .image-upload-dialog::part(panel) {
-  width: min(1100px, 95vw);
+  width: min(1240px, 96vw);
   max-width: none;
 }
 
 .image-upload-dialog::part(body) {
-  max-height: 72vh;
+  padding: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--sl-color-neutral-200);
+  border-bottom: 1px solid var(--sl-color-neutral-200);
 }
 
 .image-upload-dialog::part(footer) {
+  padding: var(--sl-spacing-small) var(--sl-spacing-large);
+}
+
+.image-upload {
+  display: grid;
+  grid-template-columns: 18rem 1fr;
+  height: min(74vh, 820px);
+}
+
+.image-upload [hidden],
+.image-upload-footer [hidden] {
+  display: none !important;
+}
+
+/* sidebar */
+.image-upload-sidebar {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: var(--sl-spacing-medium);
+  overflow-y: auto;
+  padding: var(--sl-spacing-medium) var(--sl-spacing-small);
+  border-right: 1px solid var(--sl-color-neutral-200);
+}
+
+.image-upload-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.image-upload-step {
+  display: flex;
+  align-items: baseline;
   gap: var(--sl-spacing-x-small);
+  width: 100%;
+  padding: var(--sl-spacing-x-small) var(--sl-spacing-small);
+  font: inherit;
+  font-size: var(--sl-font-size-small);
+  text-align: left;
+  color: var(--sl-color-neutral-700);
+  background: none;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--sl-border-radius-medium) var(--sl-border-radius-medium) 0;
+  cursor: pointer;
+}
+
+.image-upload-step:hover {
+  background: var(--sl-color-neutral-100);
+}
+
+.image-upload-step:focus-visible {
+  outline: var(--sl-focus-ring);
+  outline-offset: -2px;
+}
+
+.image-upload-step.active {
+  color: var(--sl-color-primary-700);
+  font-weight: var(--sl-font-weight-semibold);
+  background: var(--sl-color-primary-50);
+  border-left-color: var(--sl-color-primary-600);
+}
+
+.image-upload-step.separated {
+  margin-top: var(--sl-spacing-x-small);
+  padding-top: calc(var(--sl-spacing-x-small) + var(--sl-spacing-x-small));
+  border-top: 1px solid var(--sl-color-neutral-200);
+}
+
+.image-upload-step.not-applicable {
+  color: var(--sl-color-neutral-400);
+}
+
+.image-upload-step-title {
+  flex: 1;
+}
+
+.image-upload-step-status {
+  flex: none;
+  font-size: var(--sl-font-size-x-small);
+  white-space: nowrap;
+  color: var(--sl-color-neutral-500);
+}
+
+.image-upload-step-status.done {
+  color: var(--sl-color-success-600);
+}
+
+.image-upload-step-status.missing {
+  color: var(--sl-color-danger-600);
+}
+
+.image-upload-sidebar-note {
+  margin: 0;
+  padding: 0 var(--sl-spacing-small);
+  font-size: var(--sl-font-size-x-small);
+  color: var(--sl-color-neutral-500);
+}
+
+.image-upload-required {
+  color: var(--sl-color-danger-600);
+}
+
+/* cards */
+.image-upload-main {
+  overflow-y: auto;
+  padding: var(--sl-spacing-medium) var(--sl-spacing-large);
+  background: var(--sl-color-neutral-50);
 }
 
 .image-upload-intro {
-  margin: 0 0 var(--sl-spacing-small);
+  margin: 0 0 var(--sl-spacing-medium);
+  font-size: var(--sl-font-size-small);
   color: var(--sl-color-neutral-600);
 }
 
-.image-upload-row {
+.image-upload-card {
+  margin: 0 0 var(--sl-spacing-medium);
+  padding: var(--sl-spacing-medium) var(--sl-spacing-large) var(--sl-spacing-large);
+  background: var(--sl-panel-background-color);
+  border: 1px solid var(--sl-panel-border-color);
+  border-radius: var(--sl-border-radius-large);
+  scroll-margin-top: var(--sl-spacing-medium);
+}
+
+.image-upload-card-header {
   display: flex;
-  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--sl-spacing-medium);
-  align-items: flex-end;
   margin-bottom: var(--sl-spacing-small);
 }
 
-.image-upload-row sl-select,
-.image-upload-row sl-input {
-  min-width: 14rem;
+.image-upload-card-header h3 {
+  margin: 0;
+  font-size: var(--sl-font-size-large);
+  font-weight: var(--sl-font-weight-semibold);
 }
 
-.image-upload-draft {
-  display: flex;
-  gap: var(--sl-spacing-x-small);
-  margin-left: auto;
-}
-
-.image-upload-heading {
-  margin: var(--sl-spacing-medium) 0 var(--sl-spacing-x-small);
-  font-size: var(--sl-font-size-medium);
-}
-
-.image-upload-hint {
-  margin: var(--sl-spacing-2x-small) 0 var(--sl-spacing-medium);
-  color: var(--sl-color-neutral-600);
+.image-upload-card-meta {
   font-size: var(--sl-font-size-small);
+  color: var(--sl-color-neutral-500);
+}
+
+/* check step */
+.image-upload-pdf-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-spacing-medium);
+}
+
+.image-upload-pdf-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sl-spacing-2x-small);
+  margin: 0;
+  font-size: var(--sl-font-size-small);
+  color: var(--sl-color-neutral-600);
+}
+
+.image-upload-pdf-page > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 8rem;
+  height: 10rem;
+}
+
+.image-upload-pdf-page img {
+  max-width: 100%;
+  max-height: 100%;
+  border: 1px solid var(--sl-color-neutral-300);
+  box-shadow: var(--sl-shadow-small);
+}
+
+.image-upload-pdf-page .placeholder {
+  padding: 3rem 1.5rem;
+  text-transform: uppercase;
+  border: 1px solid var(--sl-color-neutral-300);
+}
+
+.image-upload-check-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sl-spacing-medium);
+  align-items: start;
+}
+
+.image-upload-summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--sl-spacing-x-small) var(--sl-spacing-large);
+  margin: 0;
+}
+
+.image-upload-summary dt {
+  color: var(--sl-color-neutral-500);
+}
+
+.image-upload-summary dd {
+  margin: 0;
+}
+
+.image-upload-summary .done {
+  color: var(--sl-color-success-600);
+}
+
+.image-upload-summary .missing {
+  color: var(--sl-color-danger-600);
 }
 
 .image-upload-warnings:empty {
@@ -54,22 +231,49 @@
 }
 
 .image-upload-warnings {
-  margin: var(--sl-spacing-small) 0 0;
-  padding-left: var(--sl-spacing-large);
-  color: var(--sl-color-warning-700);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-spacing-2x-small);
+  margin: var(--sl-spacing-medium) 0 0;
+  padding: var(--sl-spacing-small) var(--sl-spacing-small) var(--sl-spacing-small) var(--sl-spacing-x-large);
+  font-size: var(--sl-font-size-small);
+  color: var(--sl-color-warning-800);
+  background: var(--sl-color-warning-50);
+  border: 1px solid var(--sl-color-warning-300);
+  border-radius: var(--sl-border-radius-medium);
 }
 
 .image-upload-warnings li.blocking {
   color: var(--sl-color-danger-700);
 }
 
-.image-upload-status {
-  flex: 1;
-  color: var(--sl-color-neutral-600);
-  font-size: var(--sl-font-size-small);
-  text-align: left;
+.image-upload-create {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-spacing-medium);
 }
 
-.image-upload [hidden] {
-  display: none !important;
+.image-upload-create .image-upload-card-header {
+  margin-bottom: 0;
+}
+
+/* footer */
+.image-upload-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-spacing-x-small);
+}
+
+.image-upload-status {
+  flex: 1;
+  padding-left: var(--sl-spacing-x-small);
+  font-size: var(--sl-font-size-small);
+  text-align: left;
+  color: var(--sl-color-neutral-600);
+}
+
+.image-upload-missing {
+  margin-right: var(--sl-spacing-x-small);
+  font-size: var(--sl-font-size-small);
+  color: var(--sl-color-neutral-600);
 }
