@@ -6,10 +6,9 @@
  * pure-annotator role gate (the toolbar button is hidden entirely for
  * annotator-only users - see acl-utils.js's userIsAnnotatorOnly()).
  *
- * The dialog renders a fixed list of plain fields (see FIELD_DEFS in
- * app/src/plugins/tei-header-editor/tei-header-form.js) rather than a schema-derived
- * recursive tree - see docs/superpowers/specs/2026-10-07-teiheader-editor-plugin-design.md's
- * "Revision 2" for why. This test also asserts the save is diff-based:
+ * The dialog renders the metadata fields registered for the document's variant
+ * (docs/code-assistant/document-metadata.md); the server writes only changed
+ * fields. This test asserts the save is diff-based:
  * editing one field (publisher) must leave an untouched nested structure
  * (titleStmt's existing multi-author persName/forename/surname markup,
  * plus its respStmt) byte-identical, which is the specific property the
@@ -19,6 +18,7 @@
  *
  * @testCovers app/src/plugins/tei-header-editor/plugin.js
  * @testCovers app/src/plugins/tei-header-editor/tei-header-form.js
+ * @testCovers fastapi_app/routers/metadata.py
  * @testCovers app/src/modules/acl-utils.js
  */
 
@@ -85,7 +85,7 @@ test.describe('TEI Header Editor', () => {
 
       await openHeaderEditor(page);
 
-      const publisherInput = page.locator('sl-input[data-field="publisher"]');
+      const publisherInput = page.locator('sl-input[data-field="core.publisher"]');
       await expect(publisherInput).toBeVisible();
       await publisherInput.locator('input').fill('Test Publisher E2E');
 
@@ -112,7 +112,7 @@ test.describe('TEI Header Editor', () => {
 
       // The edited field persisted...
       await openHeaderEditor(page);
-      await expect(page.locator('sl-input[data-field="publisher"] input')).toHaveValue('Test Publisher E2E');
+      await expect(page.locator('sl-input[data-field="core.publisher"] input')).toHaveValue('Test Publisher E2E');
 
       // ...and the untouched titleStmt is byte-identical to before.
       const titleStmtAfter = await page.evaluate(() => {
@@ -154,7 +154,7 @@ test.describe('TEI Header Editor', () => {
       });
 
       await openHeaderEditor(page);
-      const titleRow = page.locator('sl-input[data-field="title"]').locator('..');
+      const titleRow = page.locator('sl-input[data-field="core.title"]').locator('..');
       await titleRow.locator('sl-icon-button[data-action="show-source"]').click();
 
       const dialog = page.locator('sl-dialog[name="teiHeaderEditorDialog"]');

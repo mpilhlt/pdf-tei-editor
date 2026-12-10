@@ -6,6 +6,8 @@ Unit tests for the metadata field registry, the TEI mappings, XMP packets and PD
 @testCovers fastapi_app/lib/metadata/core_fields.py
 @testCovers fastapi_app/lib/metadata/sync.py
 @testCovers fastapi_app/lib/metadata/xmp.py
+@testCovers fastapi_app/lib/metadata/editor.py
+@testCovers fastapi_app/routers/metadata.py
 @testCovers fastapi_app/lib/utils/tei_utils.py
 """
 
@@ -14,7 +16,13 @@ import unittest
 from pathlib import Path
 
 import pikepdf
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from lxml import etree
+
+from fastapi_app.lib.core.dependencies import get_file_repository, get_file_storage, require_authenticated_user
+from fastapi_app.lib.metadata.editor import field_states
+from fastapi_app.routers import metadata as metadata_router
 
 from fastapi_app.lib.metadata import (
     MetadataField,
@@ -249,6 +257,78 @@ class TestMergePdfMetadata(unittest.TestCase):
         result = merge_pdf_metadata(root, {"core.title": "From PDF", "core.issue": "2"}, CORE_FIELDS, "prefer-pdf")
         self.assertEqual(sorted(result.changed), ["core.issue", "core.title"])
         self.assertEqual(read_tei(root, CORE_FIELDS)["core.title"], "From PDF")
+
+
+TITLESTMT_ONLY = f"""<TEI xmlns="{TEI}"><teiHeader><fileDesc>
+  <titleStmt><title level="a">T</title><author><persName><forename>Gianna</forename><surname>Iacino</surname></persName></author><respStmt><resp>Annotator</resp></respStmt></titleStmt>
+  <publicationStmt><publisher>Nomos</publisher><date type="publication">2024</date></publicationStmt>
+  <sourceDesc><bibl>Citation</bibl></sourceDesc>
+</fileDesc></teiHeader><text/></TEI>"""
+
+
+class TestFallbackLocations(unittest.TestCase):
+    def test_values_change_where_they_are(self) -> None:
+        root = parse(TITLESTMT_ONLY)
+        values = read_tei(root, CORE_FIELDS)
+        self.assertEqual(values["core.authors"], [{"given": "Gianna", "family": "Iacino"}])
+        self.assertEqual(values["core.source"], "Citation")
+        result = write_tei(root, {"core.publisher": "Other", "core.date": "2025", "core.authors": [{"family": "Du", "given": "Keli"}]}, CORE_FIELDS)
+        self.assertEqual(sorted(result.changed), ["core.authors", "core.date", "core.publisher"])
+        self.assertIsNone(root.find(f".//{{{TEI}}}biblStruct"))
+        self.assertEqual(find(root, f".//{{{TEI}}}publicationStmt/{{{TEI}}}publisher").text, "Other")
+        self.assertEqual(find(root, f".//{{{TEI}}}publicationStmt/{{{TEI}}}date").get("type"), "publication")
+        title_stmt = find(root, f".//{{{TEI}}}titleStmt")
+        self.assertEqual([etree.QName(c).localname for c in title_stmt], ["title", "author", "respStmt"])
+        self.assertEqual(read_tei(root, CORE_FIELDS)["core.authors"], [{"given": "Keli", "family": "Du"}])
+
+    def test_language_attribute(self) -> None:
+        root = parse(TITLESTMT_ONLY)
+        write_tei(root, {"core.language": "de"}, CORE_FIELDS)
+        self.assertEqual(find(root, f".//{{{TEI}}}profileDesc/{{{TEI}}}langUsage/{{{TEI}}}language").get("ident"), "de")
+        write_tei(root, {"core.language": None}, CORE_FIELDS)
+        self.assertIsNone(root.find(f".//{{{TEI}}}profileDesc"))
+
+    def test_field_states(self) -> None:
+        root = parse(TITLESTMT_ONLY.replace("<bibl>Citation</bibl>", "<bibl>A <title>B</title></bibl>"))
+        states = {s.field.id: s for s in field_states(root, CORE_FIELDS, {"core.publisher": "Nomos", "core.doi": "10.1/z"})}
+        self.assertTrue(states["core.source"].structured)
+        self.assertEqual(states["core.source"].display, "A B")
+        self.assertEqual(states["core.authors"].sources, [[0, 0, 1]])
+        self.assertIsNone(states["core.publisher"].pdf_value)
+        self.assertEqual(states["core.doi"].pdf_value, "10.1/z")
+
+
+class TestMetadataRouter(unittest.TestCase):
+    def setUp(self) -> None:
+        app = FastAPI()
+        app.include_router(metadata_router.router, prefix="/api/v1")
+        app.dependency_overrides[require_authenticated_user] = lambda: {"username": "u", "roles": ["reviewer"]}
+        app.dependency_overrides[get_file_repository] = lambda: None
+        app.dependency_overrides[get_file_storage] = lambda: None
+        self.client = TestClient(app)
+
+    def test_fields(self) -> None:
+        response = self.client.get("/api/v1/metadata/fields")
+        self.assertEqual(response.status_code, 200)
+        title = response.json()[0]
+        self.assertEqual((title["id"], title["xmp"], title["tei"]), ("core.title", "dc:title", "fileDesc/sourceDesc/biblStruct/analytic/title[@level='a']"))
+
+    def test_read_and_apply(self) -> None:
+        header = etree.tostring(find(parse(TITLESTMT_ONLY), f"{{{TEI}}}teiHeader"), encoding="unicode")
+        read = self.client.post("/api/v1/metadata/read", json={"header": header})
+        self.assertEqual(read.status_code, 200)
+        values = {f["field"]["id"]: f["value"] for f in read.json()["fields"]}
+        self.assertEqual(values["core.publisher"], "Nomos")
+        applied = self.client.post("/api/v1/metadata/apply", json={"header": header, "values": {"core.publisher": "Other", "core.title": "T"}})
+        self.assertEqual(applied.status_code, 200)
+        body = applied.json()
+        self.assertEqual(body["changed"], ["core.publisher"])
+        self.assertIn("<publisher>Other</publisher>", body["header"])
+        self.assertTrue(body["header"].startswith("<teiHeader"))
+
+    def test_rejects_unknown_fields_and_bad_xml(self) -> None:
+        self.assertEqual(self.client.post("/api/v1/metadata/apply", json={"header": "<teiHeader/>", "values": {"x.y": "1"}}).status_code, 400)
+        self.assertEqual(self.client.post("/api/v1/metadata/read", json={"header": "<teiHeader"}).status_code, 400)
 
 
 if __name__ == "__main__":

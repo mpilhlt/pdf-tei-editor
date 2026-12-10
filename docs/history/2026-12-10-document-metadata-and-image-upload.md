@@ -169,3 +169,14 @@ Each phase is one PR and keeps the current behaviour.
 3. **Capability-filtered models** in the extraction options; `uses_inference_model` kept as an alias of `inference: { capabilities: ["chat"] }`.
 4. **PDFs from images** service and API, upload split button with registry, upload component and form renderer; XMP section in the PDF information dialog; XMP -> TEI at extraction.
 5. **Archival edition** (pte-plugins): field set, converters, upload method, embedded-description extractor, switch to core providers.
+
+## Implementation status
+
+Christian decided on 2026-12-10 to implement the phases in parallel: phases 1 and 2 in this PR, phase 3 (models), phase 4 (images, upload, print stamp) and phase 5 (archival edition) in separate branches that build on it.
+
+- Phase 1 is done: `fastapi_app/lib/metadata/` (fields, registry, core set, XMP, sync), plugin API 1.15. `extract_tei_metadata()` reads through the registry. On all fixture TEIs its output is unchanged except one addition: `core.authors` also reads `titleStmt/author` when there is no `biblStruct`, so these documents now get authors in `doc_metadata` and in their labels.
+- Phase 2 is done: `routers/metadata.py` (`fields`, `read`, `apply`) and the dialog rendered from the registry.
+  - The core set has two additional fields, so the dialog keeps today's fields: `core.source` (`sourceDesc/bibl`) and `core.language`.
+  - The fields of the old list that only `titleStmt` holds (title, authors) are read as fallbacks of the core fields. A value read from a fallback location is changed where it is.
+  - A field is read-only as a whole when its element holds markup.
+- Developer documentation: `docs/code-assistant/document-metadata.md`. User manual: "Editing the header metadata" in `editing-workflow.md`.
