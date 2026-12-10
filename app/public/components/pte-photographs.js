@@ -461,6 +461,9 @@ export class PtePhotographs extends Base {
     if (!page) return
     page.label = label
     page.labelEdited = true
+    // a label set from outside (e.g. a loaded draft) must show in the row's input
+    const input = /** @type {HTMLInputElement|null} */ (this.#root.querySelector(`tr[data-index="${index}"] td.label input`))
+    if (input && input.value !== label) input.value = label
     this.dispatchEvent(new CustomEvent('change', { detail: { count: this.#pages.length } }))
   }
 

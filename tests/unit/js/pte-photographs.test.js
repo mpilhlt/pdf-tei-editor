@@ -111,6 +111,9 @@ describe('<pte-photographs>', () => {
     assert.ok(changes > 0);
 
     element.setLabel(2, '2r-3v');
+    // a label set from outside (a loaded draft) shows in the row's input
+    const labelInput = /** @type {HTMLInputElement} */ (element.shadowRoot.querySelector('tr[data-index="2"] td.label input'));
+    assert.strictEqual(labelInput.value, '2r-3v');
     element.move(0, 2);
     element.rotate(0, -90);
     assert.deepStrictEqual(element.pages.map(p => [p.name, p.label, p.rotation]), [
