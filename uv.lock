@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.13.*"
 
 [manifest]
@@ -835,6 +835,7 @@ dependencies = [
     { name = "packaging" },
     { name = "pikepdf" },
     { name = "pillow" },
+    { name = "pillow-heif" },
     { name = "py3langid" },
     { name = "pydantic-settings" },
     { name = "pypdf" },
@@ -968,6 +969,7 @@ requires-dist = [
     { name = "packaging", specifier = ">=25.0" },
     { name = "pikepdf", specifier = ">=10.18.2" },
     { name = "pillow", specifier = ">=13.0.0" },
+    { name = "pillow-heif", specifier = ">=1.1" },
     { name = "pte-plugin-annotation-history", marker = "extra == 'all'", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fannotation-history&rev=8e95c9ac691effecffc36dcb0a48c9dbf3395e64" },
     { name = "pte-plugin-annotation-history", marker = "extra == 'annotation-history'", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fannotation-history&rev=8e95c9ac691effecffc36dcb0a48c9dbf3395e64" },
     { name = "pte-plugin-annotation-progress", marker = "extra == 'all'", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fannotation-progress&rev=8e95c9ac691effecffc36dcb0a48c9dbf3395e64" },
@@ -1139,6 +1141,25 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/78/9f/d3c3cb0518f3dd1eee0ef501535f53d15597a53c5c4118d178086143397a/pillow-13.0.0-cp313-cp313-win32.whl", hash = "sha256:12b0fa15879fe5a9d9eebe66e4e2d74128a773b1a4448010c9c714f45e04b9d8", size = 6516013, upload-time = "2026-10-16T22:16:21.389Z" },
     { url = "https://files.pythonhosted.org/packages/d7/ed/1b16fb66a37e1b9e41370b93b2c614c7da761a5b2a41dc333f7af4639962/pillow-13.0.0-cp313-cp313-win_amd64.whl", hash = "sha256:9dda0788a9932776a75d8bcc020076edc308ce2508b51f6739a45e3158b3fc42", size = 7284777, upload-time = "2026-10-16T22:16:23.393Z" },
     { url = "https://files.pythonhosted.org/packages/87/7d/8d02eba9f7ecc87f8e90f731e032cc4773802f2a843763afd0c66a535ff4/pillow-13.0.0-cp313-cp313-win_arm64.whl", hash = "sha256:40a266371ece581e5de13b6635ef78d7487824af80561b6ca27694a88c19bc0f", size = 2698826, upload-time = "2026-10-16T22:16:25.382Z" },
+]
+
+[[package]]
+name = "pillow-heif"
+version = "1.9.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pillow" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/46/b8/bef426073bdb089d30e053bcc6b2800d2be756ff2cf93eea34fa68bc92f0/pillow_heif-1.9.0.tar.gz", hash = "sha256:8a13d15106c9dbbd66a65966edee2ee0de3950c18dc3ea42912442cda803ea4c", size = 17430038, upload-time = "2026-11-24T21:39:59.171Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/79/92/c0ea234bf73cd353d99ab59a377aff3838a90482fad34f47f2d36fb258f6/pillow_heif-1.9.0-cp313-cp313-macosx_10_15_x86_64.whl", hash = "sha256:9e1de7be9adcdde967796e0147839d49bf6fd7c600dd077c25092cb257f3c72a", size = 4836822, upload-time = "2026-11-24T21:38:20.453Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/ab/4df100913a19c97752366280a01ab432ddc383f601c5d3bce0e02d95219a/pillow_heif-1.9.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:264e8b432d039b82af181d8455ac17862b48becac67094c9909b969521e6019c", size = 4329188, upload-time = "2026-11-24T21:38:22.633Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/8b/d255d68e81d1dc5cca906098772dff337619226c9dfcf215ae0c21c758bd/pillow_heif-1.9.0-cp313-cp313-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:6a50273262dd7ccce79f7325a5be41bc27506358e972736c8d129755b897436e", size = 6453600, upload-time = "2026-11-24T21:38:24.484Z" },
+    { url = "https://files.pythonhosted.org/packages/56/95/4a81a8d21993a7da76ec64db477df2c2872b7c96cf8101943d88fe6fd694/pillow_heif-1.9.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:953de30caa85482ed0d76cc94f9ccb41a4b0c0dddffb0426540462613b054060", size = 5745033, upload-time = "2026-11-24T21:38:26.292Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/6f/ae16ecab6b7b313b1c564d2753709148d770e2d7f6f25e48dc28ce6b918b/pillow_heif-1.9.0-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:00246de68fc788b4468f8ac2f8b76a789ec3a68215923429b1630105645178f8", size = 7485908, upload-time = "2026-11-24T21:38:28.109Z" },
+    { url = "https://files.pythonhosted.org/packages/68/ff/39b7c0e841e422d0e75c26816bc800df5dd692b7145a8afcc8a1b3f14ac3/pillow_heif-1.9.0-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:77af8c21abb27d559dfd425f3e535ce38faab20ddc520189b7e796bc878c7cc6", size = 6782741, upload-time = "2026-11-24T21:38:30.325Z" },
+    { url = "https://files.pythonhosted.org/packages/ac/3b/617a2479e8d0b834efebefb63f153b144c9d44424c78e99642522f9ef28f/pillow_heif-1.9.0-cp313-cp313-win_amd64.whl", hash = "sha256:82ac7e36788841a933b63ce5621d6cb20631b3e6d82df8a7f934f5271f3a1610", size = 6633917, upload-time = "2026-11-24T21:38:32.186Z" },
+    { url = "https://files.pythonhosted.org/packages/ea/69/dffd5499f5d1055bac24fa4d4cb41b5e7fe5484af6c27d4ed546ba3b8d37/pillow_heif-1.9.0-cp313-cp313-win_arm64.whl", hash = "sha256:0b8325f97fefcf78af7557e3a127382e8f68d931562e5aa005a8037804fb81f0", size = 3894126, upload-time = "2026-11-24T21:38:33.843Z" },
 ]
 
 [[package]]

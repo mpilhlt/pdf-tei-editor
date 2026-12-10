@@ -10,6 +10,7 @@
  * @import { OcrRunOptions, OcrSettings } from '../ocr/plugin.js'
  * @import { ExtractJobResult, Job, OcrEngineInfo, OcrRequest, TextQualityReport, LanguageConflict } from '../../modules/api-client-v1.js'
  * @import { ShownDocuments } from '../../modules/background-result.js'
+ * @import { SlMenuItem } from '../../ui.js'
  */
 
 import { Plugin } from '../../modules/plugin-base.js'
@@ -36,6 +37,19 @@ import { loadWhenFinished } from '../../modules/background-result.js'
  * @property {string[]} output - Supported output types (e.g., ['tei-document'])
  * @property {boolean} [uses_inference_model] - Whether the extractor runs on the model chosen under AI tools > Model
  * @property {Record<string, ExtractorOption>} [options] - Configuration options for the extractor
+ */
+
+/**
+ * A way to create a new document, offered in the menu of the upload split button (see
+ * {@link ExtractionPlugin#registerUploadMethod}). The button itself runs the default method,
+ * "TEI extraction from PDF"; the menu appears only if plugins register further methods.
+ * @typedef {object} UploadMethod
+ * @property {string} id - Unique id; registering the id again replaces the method
+ * @property {string} label - Menu label, e.g. "Archival document from images…"
+ * @property {string} [description] - Tooltip of the menu entry
+ * @property {string} [icon] - Shoelace/Bootstrap icon name
+ * @property {number} [order] - Position in the menu after the default method (lower first, default 100; same order: by label)
+ * @property {() => (void|Promise<void>)} handler - Runs the method, e.g. opens the plugin's upload page
  */
 
 /**
@@ -129,6 +143,9 @@ class ExtractionPlugin extends Plugin {
   /** @type {ExtractorInfo[]|undefined} */
   #extractors
 
+  /** @type {Map<string, {method: UploadMethod, item: SlMenuItem}>} */
+  #uploadMethods = new Map()
+
   /** @param {ApplicationState} _state */
   async install(_state) {
     await super.install(_state)
@@ -140,6 +157,10 @@ class ExtractionPlugin extends Plugin {
     this.#dialogUi = this.createUi(dialog)
 
     this.#ui.extractNew.addEventListener('click', () => this.extractFromNewPdf())
+    this.#ui.uploadMethods.uploadMethodsMenu.addEventListener('sl-select', (event) => {
+      const item = /** @type {CustomEvent<{item: SlMenuItem}>} */ (event).detail.item
+      this.#runUploadMethod(item.value)
+    })
     this.#ui.extractCurrent.addEventListener('click', () => this.extractFromCurrentPDF())
   }
 
@@ -150,6 +171,86 @@ class ExtractionPlugin extends Plugin {
       }
     })
     this.#ui.extractCurrent.disabled = !this.state.pdf
+  }
+
+  /**
+   * Register an upload method: an entry in the menu of the upload split button, next to the
+   * default "TEI extraction from PDF". The menu (the caret of the button) is shown as soon as one
+   * method is registered. Backend plugins register one through an endpoint with
+   * `category: "upload"` (see the backend-plugins plugin).
+   * @param {UploadMethod} method
+   * @returns {() => void} Removes the method again
+   */
+  registerUploadMethod(method) {
+    if (!method?.id || method.id === 'pdf' || !method.label || typeof method.handler !== 'function') {
+      throw new Error('An upload method needs an id other than "pdf", a label and a handler')
+    }
+    this.unregisterUploadMethod(method.id)
+    const item = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'))
+    item.value = method.id
+    if (method.icon) {
+      const icon = document.createElement('sl-icon')
+      icon.slot = 'prefix'
+      icon.setAttribute('name', method.icon)
+      item.append(icon)
+    }
+    item.append(document.createTextNode(method.label))
+    if (method.description) item.title = method.description
+    this.#uploadMethods.set(method.id, { method, item })
+    // the default method first, then by order and label
+    const sorted = [...this.#uploadMethods.values()].sort((a, b) =>
+      (a.method.order ?? 100) - (b.method.order ?? 100) || a.method.label.localeCompare(b.method.label))
+    this.#ui.uploadMethods.uploadMethodsMenu.append(...sorted.map(entry => entry.item))
+    this.#updateUploadMethodsMenu()
+    return () => {
+      if (this.#uploadMethods.get(method.id)?.item === item) this.unregisterUploadMethod(method.id)
+    }
+  }
+
+  /**
+   * Remove an upload method registered with {@link ExtractionPlugin#registerUploadMethod}
+   * @param {string} id
+   */
+  unregisterUploadMethod(id) {
+    const entry = this.#uploadMethods.get(id)
+    if (!entry) return
+    entry.item.remove()
+    this.#uploadMethods.delete(id)
+    this.#updateUploadMethodsMenu()
+  }
+
+  /**
+   * The registered upload methods, without the default one
+   * @returns {UploadMethod[]}
+   */
+  getUploadMethods() {
+    return [...this.#uploadMethods.values()].map(entry => entry.method)
+  }
+
+  /** Shows the caret of the split button only when plugins registered upload methods */
+  #updateUploadMethodsMenu() {
+    this.#ui.uploadMethods.hidden = this.#uploadMethods.size === 0
+  }
+
+  /**
+   * Run the upload method of a menu entry
+   * @param {string} id - "pdf" for the default method
+   */
+  async #runUploadMethod(id) {
+    if (id === 'pdf') {
+      await this.extractFromNewPdf()
+      return
+    }
+    const entry = this.#uploadMethods.get(id)
+    if (!entry) return
+    testLog('UPLOAD_METHOD_SELECTED', { id })
+    try {
+      await entry.method.handler()
+    } catch (error) {
+      if (error instanceof UserAbortException) return
+      this.getDependency('logger').error(`Upload method "${id}" failed: ${String(error)}`)
+      this.getDependency('dialog').error(String(error))
+    }
   }
 
   /**

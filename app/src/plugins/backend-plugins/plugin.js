@@ -16,13 +16,16 @@ import { UrlHash } from '../../modules/browser-utils.js';
 /**
  * @import { ApplicationState } from '../../state.js'
  * @import { PluginContext } from '../../modules/plugin-context.js'
- * @import { BackendPlugin } from '../client/plugin.js'
+ * @import { BackendPlugin, BackendPluginEndpoint } from '../client/plugin.js'
  * @import { SlDialog, SlMenuItem } from '../../ui.js'
  * @import { pluginResultDialogPart } from './backend-plugins-result-dialog.types.js'
  */
 
 // Register templates
 await registerTemplate('backend-plugins-result-dialog', new URL('./backend-plugins-result-dialog.html', import.meta.url));
+
+/** Endpoint category of upload methods: their endpoints go into the menu of the upload split button */
+export const UPLOAD_CATEGORY = 'upload';
 
 /** State keys of the loaded document: endpoints requiring them need a loaded document */
 const DOCUMENT_STATE_PARAMS = ['pdf', 'xml'];
@@ -52,6 +55,9 @@ export class BackendPluginsPlugin extends Plugin {
 
     /** @type {SlMenuItem[]} The menu items of the endpoints, in the tools plugin's menus */
     this._menuItems = [];
+
+    /** @type {Array<() => void>} Removes the upload methods of `upload` endpoints */
+    this._uploadMethodRemovers = [];
   }
 
   get #logger() { return this.getDependency('logger') }
@@ -188,12 +194,14 @@ export class BackendPluginsPlugin extends Plugin {
    * `ep.tools.menuItems` extension point, which is collected once.
    */
   populateMenu() {
+    const endpointsByCategory = this.groupEndpointsByCategory();
+    this.#registerUploadMethods(endpointsByCategory[UPLOAD_CATEGORY] ?? []);
     if (!this.hasDependency('tools')) return;
     this.#tools.removeMenuItems(this._menuItems);
     this._menuItems = [];
 
-    const endpointsByCategory = this.groupEndpointsByCategory();
     for (const [category, entries] of Object.entries(endpointsByCategory)) {
+      if (category === UPLOAD_CATEGORY) continue;
       const items = entries.map(({ plugin, endpoint }) => {
         const menuItem = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'));
         menuItem.dataset.pluginId = plugin.id;
@@ -217,6 +225,31 @@ export class BackendPluginsPlugin extends Plugin {
       this.#tools.addMenuItems(items, category, { order: 100 });
       this._menuItems.push(...items);
     }
+  }
+
+  /**
+   * Register the endpoints of category `upload` as upload methods of the extraction plugin
+   * (entries of the upload split button's menu), replacing those registered before. Selecting one
+   * executes the endpoint like a menu entry of the tools plugin.
+   * @param {Array<{plugin: BackendPlugin, endpoint: BackendPluginEndpoint}>} entries
+   */
+  #registerUploadMethods(entries) {
+    this._uploadMethodRemovers.forEach(remove => remove());
+    const extraction = this.getDependency('extraction');
+    this._uploadMethodRemovers = entries.map(({ plugin, endpoint }) => extraction.registerUploadMethod({
+      id: `${plugin.id}/${endpoint.name}`,
+      label: endpoint.label,
+      description: endpoint.description,
+      icon: endpoint.icon,
+      handler: async () => {
+        /** @type {Record<string, any>} */
+        const params = {};
+        for (const param of endpoint.state_params || []) {
+          if (this.state[param] !== undefined) params[param] = this.state[param];
+        }
+        await this.executePlugin(plugin, endpoint.name, params);
+      }
+    }));
   }
 
   /**
