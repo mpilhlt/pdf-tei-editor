@@ -641,6 +641,8 @@ test.describe('Document rules registry', () => {
           await page.keyboard.type(' Changed.');
           await dialog.locator('sl-button[name="saveBtn"]').click();
           await expect(dialog.locator('[name="overrideRow"] sl-button:has-text("Override 1")')).toHaveAttribute('variant', 'primary');
+          // The save is done once the button is disabled again; switching the layer before would ask about unsaved changes
+          await expect(dialog.locator('sl-button[name="saveBtn"]')).toHaveAttribute('disabled', '');
         }
 
         await dialog.locator('sl-button[name="proposeUpstreamBtn"]').click();
@@ -720,6 +722,8 @@ test.describe('Document rules registry', () => {
           await page.keyboard.type(' Changed.');
           await dialog.locator('sl-button[name="saveBtn"]').click();
           await expect(dialog.locator('[name="overrideRow"] sl-button:has-text("Override 1")')).toHaveAttribute('variant', 'primary');
+          // The save is done once the button is disabled again; switching the layer before would ask about unsaved changes
+          await expect(dialog.locator('sl-button[name="saveBtn"]')).toHaveAttribute('disabled', '');
         }
 
         await dialog.locator('sl-button[name="proposeUpstreamBtn"]').click();

@@ -2,9 +2,10 @@
 The core's base set of metadata fields: bibliographic fields of articles and books, mapped to Dublin
 Core and PRISM in XMP and to the places where the editor and GROBID keep them in the TEI header.
 
-The read paths are those ``extract_tei_metadata()`` used before the registry existed, plus the
-authors in ``titleStmt`` of documents without ``biblStruct``. A value read from a fallback location is
-changed where it is; missing values are written to ``sourceDesc/biblStruct``.
+The read paths of the fields with a ``role`` are those ``extract_tei_metadata()`` used before the
+registry existed, so ``doc_metadata`` stays the same. A value read from a fallback location is
+changed where it is; missing values are written to ``sourceDesc/biblStruct``. ``core.docAuthors``
+(the authors in ``titleStmt``) has no role: it is shown in the header editor only.
 """
 
 from .fields import MetadataField, PersNameMapping, XmpProperty, XPathMapping
@@ -34,12 +35,14 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
     ),
     MetadataField(
         id="core.authors", label="Author(s)", role="authors", kind="names", repeatable=True, section="Bibliographic data", order=20,
-        tei=PersNameMapping(
-            read_paths=(f"{_BIBL}/tei:analytic/tei:author", ".//tei:titleStmt/tei:author"),
-            write_path="fileDesc/sourceDesc/biblStruct/analytic/author",
-        ),
+        tei=PersNameMapping(read_paths=(f"{_BIBL}/tei:analytic/tei:author",), write_path="fileDesc/sourceDesc/biblStruct/analytic/author"),
         xmp=XmpProperty(DC, "dc", "creator", "Seq"),
         help="Family and given name of each author.",
+    ),
+    MetadataField(
+        id="core.docAuthors", label="Document author(s)", kind="names", repeatable=True, section="Bibliographic data", order=25,
+        tei=PersNameMapping(read_paths=(".//tei:titleStmt/tei:author",), write_path="fileDesc/titleStmt/author"),
+        help="Authors of this TEI document (titleStmt).",
     ),
     MetadataField(
         id="core.date", label="Publication date", role="date", kind="date", section="Bibliographic data", order=30,
