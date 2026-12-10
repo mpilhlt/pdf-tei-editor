@@ -90,6 +90,7 @@ class LLMProviderRegistry:
             raise
         user_provider = provider.with_api_key(user_key)
         user_provider.uses_user_key = True
+        user_provider.uses_user_api_key = True
         return MeteredProvider(user_provider, username)
 
     def get_provider(self, provider_id: str) -> LLMProvider:
