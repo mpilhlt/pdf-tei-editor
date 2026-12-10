@@ -196,7 +196,19 @@ api_key = require_user_secret(options.get("username"), "anthropic")
 - `POST /api/v1/extract` turns `MissingSecretError` into HTTP 428 with `detail = {code: "secret_required", service, label, description, help_url}`. The frontend (`api-keys` plugin, `withKeyPrompt()`) then asks for the key, stores it through `PUT /api/v1/secrets/{service}` and repeats the request. Other routes can use the same pattern: raise `MissingSecretError` and wrap the frontend call in `getDependency('api-keys').withKeyPrompt(...)`.
 - The REST API (`GET /api/v1/secrets`, `PUT`/`DELETE /api/v1/secrets/{service}`) never returns values. Only registered services can be stored.
 - `unregister_secret_service(id)` removes a service that no longer exists (e.g. a deleted endpoint of the inference-endpoints plugin) from the API Keys dialog; stored keys are kept.
-- Extractors that use this set `"uses_inference_model": False` in `get_info()`, so the client does not add the model chosen under AI tools > Model to the options.
+- An extractor that calls its own provider with such a key declares no `inference` in `get_info()`, so the client sends no model in the options. An extractor that runs on a provider of the core registry declares `inference` instead (see [Models of Extractors](#models-of-extractors)); the registry then uses the user's key.
+
+## Models of Extractors
+
+An extractor that runs on an LLM of the provider registry (`fastapi_app/lib/llm/`) declares in `get_info()` the capabilities the model must have (plugin API 1.15):
+
+```python
+"inference": {"capabilities": ["vision"]},  # the model must accept images; "chat" is always added
+```
+
+- The extraction dialog offers the models of every provider that has all capabilities (`capabilities` of `GET /api/v1/llm/providers`), the providers of shared keys included, grouped by provider with whose key each one runs on (`key_source`: `user_key`, `user_account` or `shared`). It preselects the model of AI tools > Model when it qualifies, and sends the choice as the `provider_id`/`model_id` options. Without a choice (no provider listed), the server uses the default model.
+- `POST /api/v1/extract/job` checks before submitting that the provider has a key for the user (428 `secret_required`) and that the model has the capabilities (400), `check_inference_key()` in `fastapi_app/lib/extraction/job_types.py`.
+- `uses_inference_model: True` is an alias of `inference: {capabilities: ["chat"]}`. `normalize_inference()` (`fastapi_app/lib/extraction/inference.py`) gives the extractor info of `GET /api/v1/extract/list` and of the extraction both keys, so older clients that read the flag keep working. Cores before 1.15 ignore `inference`; an extractor that supports them sets the flag as well.
 
 ## Long-Running Jobs
 

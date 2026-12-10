@@ -275,6 +275,15 @@ export class InferenceSettingsPlugin extends Plugin {
   }
 
   /**
+   * The providers of the last fetch with their models (capabilities, `key_source`), for model
+   * pickers that filter by capability. Empty until the first successful fetch.
+   * @returns {Array<ProviderResponse>}
+   */
+  getProviders() {
+    return this._providers;
+  }
+
+  /**
    * Every model from the last fetch, flattened in provider order, for a
    * model picker. Empty until the first successful fetch.
    * @returns {Array<ModelChoice>}

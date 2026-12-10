@@ -141,7 +141,7 @@ from fastapi_app.lib.tei.layout import (
 )
 from fastapi_app.lib.utils.config_utils import get_config
 
-# PDFs from images and extraction as a step of a plugin's job (plugin API 1.15)
+# PDFs from images and extraction as a step of a plugin's job (plugin API 1.16)
 from fastapi_app.lib.extraction.job_types import ExtractJobError, extract_in_job
 from fastapi_app.lib.pdf_from_images import (
     FROM_IMAGES_JOB_TYPE,

@@ -76,6 +76,8 @@ class TestRegistryForUser(unittest.TestCase):
         self.assertEqual(provider.bound_to, "alice")
         self.assertTrue(provider.uses_user_key)
         self.assertFalse(self.registry.get_provider("per-user").uses_user_key)
+        self.assertEqual(provider.key_source(), "user_account")
+        self.assertEqual(self.registry.get_provider_for_user("plain", "alice").key_source(), "shared")
 
     def test_not_available_to_other_users_and_without_user(self):
         for username in ("bob", None):
@@ -110,6 +112,7 @@ class TestProvidersRouteForUser(unittest.TestCase):
         body = self._list("alice")
         self.assertEqual([p["id"] for p in body], ["per-user"])
         self.assertEqual([m["id"] for m in body[0]["models"]], ["m"])
+        self.assertEqual(body[0]["key_source"], "user_account")
 
     def test_other_user_does_not_see_provider(self):
         self.assertEqual(self._list("bob"), [])

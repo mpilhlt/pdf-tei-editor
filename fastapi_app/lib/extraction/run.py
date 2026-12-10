@@ -19,6 +19,7 @@ from lxml import etree
 
 from fastapi_app.config import Settings
 from fastapi_app.lib.extraction.base import BaseExtractor
+from fastapi_app.lib.extraction.inference import normalize_inference
 from fastapi_app.lib.extraction.manager import create_extractor, should_use_mock_extractor
 from fastapi_app.lib.llm.usage import inference_context
 from fastapi_app.lib.models import FileCreate, FileMetadata, FileUpdate
@@ -86,7 +87,7 @@ def _validate_extraction(request: ExtractRequest, repo: FileRepository, user: di
             raise HTTPException(status_code=400, detail=str(e))
 
     # Get extractor metadata to determine expected input types
-    extractor_info = extractor.__class__.get_info()
+    extractor_info = normalize_inference(extractor.__class__.get_info())
     if not extractor_info.get('input'):
         raise HTTPException(status_code=400, detail=f"Extractor {request.extractor} must specify at least one input type")
     expected_inputs = extractor_info['input']

@@ -23,6 +23,7 @@ class MeteredProvider(LLMProvider):
         self.label = inner.label
         self.secret_service = inner.secret_service
         self.uses_user_key = inner.uses_user_key
+        self.uses_user_api_key = inner.uses_user_api_key
 
     @property
     def inner(self) -> LLMProvider:

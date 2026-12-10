@@ -34,7 +34,7 @@ ZIP archives (`archive.py`) are unpacked into generated file names; hidden files
 
 The route stages the files in `data/jobs/staging/<uuid>` (removed when the job ends; stale ones after a day) and submits the job `files.from-images` (`service.py`, resumable). Its result: `{stable_id, doc_id, pages, labels, skipped, xml, extraction_error}`. A failed extraction keeps the PDF and sets `extraction_error`. The PDF row has `file_metadata.upload_source = "from_images"`, `images` and `page_labels`, and the metadata roles in `doc_metadata`.
 
-Plugins import the parts from `fastapi_app.plugin_api` (1.15): from their own route, stage files with `new_staging_dir()` and call `submit_from_images_job(manager, FromImagesParams(...), user)`; in their own job, call `build_pdf()`, `apply_metadata()` and `store_new_pdf()` (which checks the document ID again, `FromImagesError` with status 409). `extract_in_job(ctx, extractor, file_id, options, user)` runs an extraction as a step of any job, with its progress and cancel, saved as a job step.
+Plugins import the parts from `fastapi_app.plugin_api` (plugin API 1.16): from their own route, stage files with `new_staging_dir()` and call `submit_from_images_job(manager, FromImagesParams(...), user)`; in their own job, call `build_pdf()`, `apply_metadata()` and `store_new_pdf()` (which checks the document ID again, `FromImagesError` with status 409). `extract_in_job(ctx, extractor, file_id, options, user)` runs an extraction as a step of any job, with its progress and cancel, saved as a job step.
 
 ## Copies for printing
 
