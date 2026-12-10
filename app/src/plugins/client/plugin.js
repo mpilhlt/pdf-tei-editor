@@ -480,13 +480,28 @@ function getFileUrl(documentId) {
 }
 
 /**
- * Returns the URL of a copy of a PDF for printing, with the document ID and the page label below
- * each page (`GET /api/v1/files/{id}/print`); for an `<a download>` link
- * @param {string} documentId - stable_id or full hash of the PDF
- * @returns {string} The URL of the copy
+ * Downloads the content of a file as a `Blob`, with the session of this tab. A plain link to
+ * {@link getFileUrl} cannot be used for downloads: navigations send no `X-Session-ID` header.
+ * @param {string} documentId - stable_id or full hash of the file
+ * @param {{print?: boolean}} [options] - `print`: a copy of a PDF for printing, with the document ID
+ *   and the page label below each page (`GET /api/v1/files/{id}/print`)
+ * @returns {Promise<Blob>} The file content
+ * @throws {ApiError} If the server refuses the request or the file does not exist
  */
-function getPrintCopyUrl(documentId) {
-  return `${getFileUrl(documentId)}/print`;
+async function downloadFile(documentId, { print = false } = {}) {
+  const response = await fetch(print ? `${getFileUrl(documentId)}/print` : getFileUrl(documentId), {
+    headers: { 'X-Session-ID': sessionId || '' }
+  });
+  lastHttpStatus = response.status;
+  if (!response.ok) {
+    let message = `Cannot download file ${documentId}: HTTP ${response.status}`;
+    try {
+      const errorData = await response.json();
+      if (errorData.detail) message = errorData.detail;
+    } catch { /* not JSON */ }
+    throw new ApiError(message, response.status);
+  }
+  return response.blob();
 }
 
 /**
@@ -554,7 +569,7 @@ const api = {
   callApi,
   uploadFile,
   getFileUrl,
-  getPrintCopyUrl,
+  downloadFile,
   getFileContent,
   getEventStreamUrl,
   downloadExport

@@ -41,7 +41,7 @@ Plugins import the parts from `fastapi_app.plugin_api` (plugin API 1.16): from t
 
 ## Copies for printing
 
-`GET /api/v1/files/{id}/print` returns a copy of a PDF with a strip below each page (as displayed, after `/Rotate`) with the document ID and the page label, e.g. "EXAMPLE-1906-001 · 1v" (`stamp.py`, Helvetica, WinAnsi). The stored PDF is not changed. The PDF viewer's printer button downloads it (`client.getPrintCopyUrl()`).
+`GET /api/v1/files/{id}/print` returns a copy of a PDF with a strip below each page (as displayed, after `/Rotate`) with the document ID and the page label, e.g. "EXAMPLE-1906-001 · 1v" (`stamp.py`, Helvetica, WinAnsi). The stored PDF is not changed. The PDF viewer's printer button downloads it (`client.downloadFile(id, {print: true})`).
 
 ## Upload methods
 
