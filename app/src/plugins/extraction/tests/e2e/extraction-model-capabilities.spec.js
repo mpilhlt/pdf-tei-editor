@@ -16,8 +16,7 @@
 import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
 import { setupTestConsoleCapture, waitForTestMessage, setupErrorFailure } from '#e2e-helpers/test-logging.js';
 import { navigateAndLogin, performLogout, releaseAllLocks } from '#e2e-helpers/login-helper.js';
-
-const PDF = 'tests/e2e/fixtures/pdf/test-document.pdf';
+import { selectFirstDocuments } from '#e2e-helpers/extraction-helper.js';
 
 const VISION_EXTRACTOR = {
   id: 'vision-test',
@@ -71,15 +70,22 @@ test.describe('Extraction model capabilities', () => {
       await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
       await page.evaluate(() => /** @type {any} */(window).app.getDependency('inference-settings')._refresh());
 
-      const fileChooserPromise = page.waitForEvent('filechooser');
+      // extract again from the PDF of the first document, so that no file is added
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
       await page.evaluate(() => {
         /** @type {namedElementsTree} */
         const ui = /** @type {any} */(window).ui;
-        ui.toolbar.extractionActions.extractNew.click();
+        ui.toolbar.extractionActions.extractCurrent.click();
       });
-      await (await fileChooserPromise).setFiles(PDF);
       await waitForTestMessage(consoleLogs, 'EXTRACTION_OPTIONS_DIALOG_STARTING', 15000);
       await page.waitForSelector('sl-dialog[name="extractionOptions"][open]', { timeout: 5000 });
+      // the extractor of the document's variant may be preselected
+      await page.evaluate(() => {
+        const select = /** @type {any} */(window).ui.extractionOptions.modelIndex;
+        select.value = 'vision-test';
+        select.dispatchEvent(new CustomEvent('sl-change'));
+      });
 
       const modelSelect = page.locator('sl-dialog[name="extractionOptions"] [name="dynamicOptions"] sl-select.inference-model');
       await expect(modelSelect).toHaveCount(1);
