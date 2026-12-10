@@ -646,7 +646,7 @@ Each endpoint appears as an entry in one of the toolbar's task menus, next to th
 | Reports | `document` ("This document"), `collection` ("Collections") |
 | Admin | `admin-access` ("Users & access"), `admin-system` ("System", alias `admin`), `admin-data` ("Data") |
 
-Any other category becomes a section of its own at the end of the Tools menu. Give admin-only endpoints one of the `admin-*` categories, so that they appear in the Admin menu. Frontend calls:
+Any other category becomes a section of its own at the end of the Tools menu, except `upload`: such an endpoint becomes an entry of the menu of the upload split button in the Extraction group (see [pdf-from-images.md](pdf-from-images.md#upload-methods)). Give admin-only endpoints one of the `admin-*` categories, so that they appear in the Admin menu. Frontend calls:
 
 ```javascript
 const { apiClient } = this.getDependency('client');

@@ -141,6 +141,26 @@ from fastapi_app.lib.tei.layout import (
 )
 from fastapi_app.lib.utils.config_utils import get_config
 
+# PDFs from images and extraction as a step of a plugin's job (plugin API 1.16)
+from fastapi_app.lib.extraction.job_types import ExtractJobError, extract_in_job
+from fastapi_app.lib.pdf_from_images import (
+    FROM_IMAGES_JOB_TYPE,
+    BuildResult,
+    FromImagesError,
+    FromImagesParams,
+    ImageError,
+    ImagePage,
+    StagedFile,
+    build_pdf,
+    check_new_doc_id,
+    new_staging_dir,
+    stamp_pdf,
+    store_new_pdf,
+    submit_from_images_job,
+)
+from fastapi_app.lib.pdf_from_images.metadata import MetadataError, apply_metadata
+from fastapi_app.lib.pdf_from_images.service import ExtractAfter
+
 __all__ = [
     "PLUGIN_API_VERSION",
     "BaseExtractor",
@@ -255,4 +275,23 @@ __all__ = [
     "to_doc_metadata",
     "unregister_metadata_fields",
     "write_tei",
+    # PDFs from images, extraction in a job
+    "BuildResult",
+    "ExtractAfter",
+    "ExtractJobError",
+    "FROM_IMAGES_JOB_TYPE",
+    "FromImagesError",
+    "FromImagesParams",
+    "ImageError",
+    "ImagePage",
+    "MetadataError",
+    "StagedFile",
+    "apply_metadata",
+    "build_pdf",
+    "check_new_doc_id",
+    "extract_in_job",
+    "new_staging_dir",
+    "stamp_pdf",
+    "store_new_pdf",
+    "submit_from_images_job",
 ]

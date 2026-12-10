@@ -27,6 +27,7 @@ dependencies = [
     "pillow>=13.0.0",
     "pikepdf>=10.18.2",
     "fastapi-jobqueue @ git+https://github.com/cboulanger/fastapi-jobqueue@v0.2.3",
+    "pillow-heif>=1.1",
 ]
 
 [project.optional-dependencies]

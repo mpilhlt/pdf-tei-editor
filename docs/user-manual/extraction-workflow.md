@@ -39,6 +39,14 @@ Choose the extractor, which in most cases will be "Grobid" or "Llamore". This wi
 
 Then, click on "Extract", this starts the extraction and produces a first version of the "gold" file, which refers to the "gold standard" dataset with the corrected and reviewed annotation data.
 
+#### Other upload methods
+
+Plugins can offer other ways to create a document, for example from photographs or scans of an archival document. The first button then has an arrow next to it, which opens a menu: "TEI extraction from PDF" is the upload described here, the other entries come from the plugins. Their pages are described in the documentation of the plugin. Photographs are combined into a PDF in the order and with the page labels (such as 1r, 1v) chosen at the upload; the images are put into the PDF without loss of quality, and the document ID is written into its metadata. A document ID that exists already is refused.
+
+![The Extraction button group with the menu of upload methods open: "TEI extraction from PDF" and "Archival document from images…"](../images/extraction-upload-methods.png)
+
+*The menu of upload methods, with an entry of a plugin.*
+
 #### Text recognition (OCR)
 
 Extractors read the text layer of the PDF. Scanned PDFs have no text layer, and older scans often have one of poor quality. Digital PDFs can have a broken text layer too: the characters can be garbled, or the text can be stored at other places or in another order than it is shown on the page. Below the extractor options, the dialog shows the result of a check of the text layer and the option "Apply text recognition before extraction":

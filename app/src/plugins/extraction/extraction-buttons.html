@@ -4,6 +4,15 @@
       <sl-icon name="filetype-pdf"></sl-icon>
     </sl-button>
   </sl-tooltip>
+  <sl-dropdown name="uploadMethods" placement="bottom-start" hoist hidden>
+    <sl-button name="uploadMethodsBtn" slot="trigger" size="small" caret aria-label="Other upload methods"></sl-button>
+    <sl-menu name="uploadMethodsMenu">
+      <sl-menu-item name="uploadPdfItem" value="pdf">
+        <sl-icon slot="prefix" name="filetype-pdf"></sl-icon>
+        TEI extraction from PDF
+      </sl-menu-item>
+    </sl-menu>
+  </sl-dropdown>
   <sl-tooltip content="Extract from the current PDF into a new XML document version">
     <sl-button name="extractCurrent" size="small">
       <sl-icon name="clipboard2-plus"></sl-icon>

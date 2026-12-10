@@ -328,6 +328,15 @@ class PdfViewerPlugin extends Plugin {
     downloadBtn.addEventListener('widget-click', () => this.#onDownloadPdf());
     toolbar.add(downloadBtn, 60);
 
+    const printBtn = PanelUtils.createButton({
+      icon: 'printer',
+      tooltip: 'Download a copy for printing, with the document ID and page label below each page',
+      action: 'pdf-print-copy',
+      name: 'printCopyBtn'
+    });
+    printBtn.addEventListener('widget-click', () => this.#onDownloadPdf({ print: true }));
+    toolbar.add(printBtn, 59);
+
     // Capture Ctrl/Cmd+S to trigger PDF download
     const pdfViewerContainer = document.getElementById('pdf-viewer');
     if (pdfViewerContainer) {
@@ -625,7 +634,12 @@ class PdfViewerPlugin extends Plugin {
     await dialog.show();
   }
 
-  async #onDownloadPdf() {
+  /**
+   * Download the PDF, or with `print` a copy with a margin stamp (document ID and page label) on
+   * every page, which the server creates (`GET /api/v1/files/{id}/print`); the stored PDF stays unchanged
+   * @param {{print?: boolean}} [options]
+   */
+  async #onDownloadPdf({ print = false } = {}) {
     if (!this.#pdfViewer.pdfDoc) {
       notify('No PDF loaded', 'warning', 'exclamation-triangle');
       return;
@@ -636,10 +650,9 @@ class PdfViewerPlugin extends Plugin {
         notify('Cannot find PDF file data', 'danger', 'exclamation-octagon');
         return;
       }
-      const url = this.#client.getFileUrl(fileData.item.id);
       const link = document.createElement('a');
-      link.href = url;
-      link.download = fileData.item.filename || 'document.pdf';
+      link.href = print ? this.#client.getPrintCopyUrl(fileData.item.id) : this.#client.getFileUrl(fileData.item.id);
+      link.download = print ? `${fileData.file?.doc_id ?? 'document'}-print.pdf` : (fileData.item.filename || 'document.pdf');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

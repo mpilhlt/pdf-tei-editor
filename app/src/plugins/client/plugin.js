@@ -453,7 +453,7 @@ export async function uploadFile(uploadUrl = upload_route, options = {}) {
  * @property {string[]} state_params - Required frontend state fields to pass as parameters
  * @property {string} [icon] - Optional Shoelace/Bootstrap icon name shown as the menu item's prefix icon
  * @property {boolean} [url_openable] - If true, the endpoint can be opened from a link (`#plugin=<plugin-id>/<name>`)
- * @property {string} [category] - Section of the toolbar's task menus, overriding the plugin's category (see `SECTIONS` in tools.js)
+ * @property {string} [category] - Section of the toolbar's task menus, overriding the plugin's category (see `SECTIONS` in tools.js); `upload` makes the endpoint an upload method in the menu of the upload split button instead
  */
 
 /**
@@ -476,6 +476,16 @@ export async function uploadFile(uploadUrl = upload_route, options = {}) {
  */
 function getFileUrl(documentId) {
   return `${api_base_url}/files/${encodeURIComponent(documentId)}`;
+}
+
+/**
+ * Returns the URL of a copy of a PDF for printing, with the document ID and the page label below
+ * each page (`GET /api/v1/files/{id}/print`); for an `<a download>` link
+ * @param {string} documentId - stable_id or full hash of the PDF
+ * @returns {string} The URL of the copy
+ */
+function getPrintCopyUrl(documentId) {
+  return `${getFileUrl(documentId)}/print`;
 }
 
 /**
@@ -543,6 +553,7 @@ const api = {
   callApi,
   uploadFile,
   getFileUrl,
+  getPrintCopyUrl,
   getFileContent,
   getEventStreamUrl,
   downloadExport

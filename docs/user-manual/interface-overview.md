@@ -34,6 +34,18 @@ The <sl-icon name="info-circle"></sl-icon> button in the toolbar of the PDF view
 
 *The "PDF information" button in the toolbar of the PDF viewer.*
 
+#### Copies for printing
+
+The <sl-icon name="printer"></sl-icon> button, right of the download button, downloads a copy of the PDF for printing. Below each page, the copy has a strip with the document ID and the page label, for example "EXAMPLE-1906-001 · 1v", so that printed pages can be told apart and put back in order. PDFs that were built from photographs have the page labels given at the upload (such as 1r, 1v); other PDFs show the page number. The stored PDF is not changed.
+
+![The toolbar of the PDF viewer with the tooltip "Download a copy for printing, with the document ID and page label below each page" over the printer button](../images/pdf-print-copy-button.png)
+
+*The button for a copy for printing.*
+
+![A page of a copy for printing: a photographed sheet, below it the line "EXAMPLE-1906-001 · 1v"](../images/pdf-print-copy-page.png)
+
+*A page of the copy, with the document ID and the page label below it.*
+
 If the text layer of the PDF was made by [text recognition](extraction-workflow.md#text-recognition-ocr), the dialog starts with two highlighted sections:
 
 - **Text recognition (OCR)**: the engine, its method, the languages and recognition models, when and by whom it was applied.
@@ -94,7 +106,7 @@ The toolbar is organized into logical sections. The application itself provides 
 
 ### Extraction
 
-- <sl-icon name="filetype-pdf"></sl-icon> **Extract New**: Upload a new PDF and extract data
+- <sl-icon name="filetype-pdf"></sl-icon> **Extract New**: Upload a new PDF and extract data. If plugins offer further ways to create a document, such as from photographs, the button has an arrow that opens a menu with them (see [Other upload methods](extraction-workflow.md#other-upload-methods))
 - <sl-icon name="clipboard2-plus"></sl-icon> **Extract Current**: Extract from the current PDF into a new XML version
 
 ### Tools, Admin and User Menu
