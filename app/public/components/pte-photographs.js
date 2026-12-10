@@ -5,11 +5,13 @@
  *
  * - Drop zone and file chooser for images (JPEG, PNG, TIFF, WebP, HEIC, BMP, GIF) and ZIP archives;
  *   ZIP archives are unpacked in the browser, so that their pages can be ordered and labelled too
- * - Thumbnails (formats the browser cannot show, such as HEIC and TIFF, get a placeholder)
- * - Ordering by drag and drop or the arrow buttons, "Sort by name" (natural order)
+ * - A table of the pages: thumbnail (formats the browser cannot show, such as HEIC and TIFF, get a
+ *   placeholder), file name, pixel and file size, page label
+ * - Ordering by dragging the rows or the arrow buttons, "Sort by name" (natural order)
  * - Rotation in steps of 90 degrees, sent along and applied as page rotation, so JPEG data stays unchanged
- * - Page labels from a scheme (1, 2, 3 / 1r, 1v, 2r) or typed in; typed labels are kept until
- *   "Apply scheme" relabels all pages
+ * - Page labels from a scheme (1, 2, 3 / 1r, 1v, 2r) or typed in; typed labels are kept until a
+ *   scheme button relabels all pages
+ * - Styled with the CSS custom properties of the Shoelace theme where the page has one
  *
  * Usage:
  *
@@ -49,6 +51,8 @@ const PREVIEWABLE = new Set(['jpg', 'jpeg', 'jpe', 'jfif', 'png', 'webp', 'bmp',
  * @property {boolean} labelEdited - Whether the label was typed in
  * @property {number} rotation - Clockwise rotation in degrees (0, 90, 180, 270)
  * @property {string|null} preview - Object URL of the thumbnail, null if the browser cannot show the format
+ * @property {number} [width] - Width in pixels, once the thumbnail is loaded
+ * @property {number} [height] - Height in pixels, once the thumbnail is loaded
  */
 
 /**
@@ -155,50 +159,122 @@ export async function readZip (blob) {
   return { files, skipped }
 }
 
+/** Icons (Bootstrap Icons, MIT), inline so that the component has no dependencies */
+const ICONS = {
+  grip: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg>',
+  up: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"/></svg>',
+  down: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"/></svg>',
+  left: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2z"/><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466"/></svg>',
+  right: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/></svg>',
+  remove: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>'
+}
+
+/** Label schemes offered as buttons */
+const SCHEMES = /** @type {Array<[LabelScheme, string, string]>} */ ([
+  ['recto-verso', '1r, 1v, 2r …', 'Label all pages as recto and verso of leaves'],
+  ['numbers', '1, 2, 3 …', 'Number all pages'],
+  ['none', 'none', 'No page labels: the PDF shows page numbers']
+])
+
+/**
+ * The styles follow the Shoelace theme of the editor through its CSS custom properties, which
+ * reach into the shadow root; the fallbacks are the values of the light theme.
+ */
 const TEMPLATE = `
 <style>
-  :host { display: block; font: inherit; color: inherit; --pte-accent: #0b6bcb; --pte-border: #c9ced6; --pte-muted: #6b7280; }
-  .drop { border: 2px dashed var(--pte-border); border-radius: 6px; padding: 1em; text-align: center; color: var(--pte-muted); cursor: pointer; }
-  .drop.over { border-color: var(--pte-accent); background: rgba(11, 107, 203, 0.06); }
-  .drop button { font: inherit; }
-  .bar { display: flex; flex-wrap: wrap; gap: 0.5em 1em; align-items: center; margin: 0.75em 0; }
-  .bar .count { margin-right: auto; font-weight: 600; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 0.75em; }
-  .page { border: 1px solid var(--pte-border); border-radius: 6px; padding: 0.4em; background: #fff; display: flex; flex-direction: column; gap: 0.3em; }
-  .page.dragging { opacity: 0.4; }
-  .page.target { outline: 2px solid var(--pte-accent); }
-  .thumb { height: 8em; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f3f4f6; border-radius: 4px; }
-  .thumb img { max-width: 100%; max-height: 100%; transition: transform 0.15s; }
-  .thumb .placeholder { color: var(--pte-muted); font-size: 0.85em; text-transform: uppercase; transition: transform 0.15s; }
-  .name { font-size: 0.75em; color: var(--pte-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .label { display: flex; align-items: center; gap: 0.3em; font-size: 0.85em; }
-  .label input { width: 100%; min-width: 0; font: inherit; padding: 0.1em 0.3em; }
-  .actions { display: flex; justify-content: space-between; }
-  .actions button { font: inherit; font-size: 0.85em; padding: 0.1em 0.4em; cursor: pointer; background: none; border: 1px solid transparent; border-radius: 4px; }
-  .actions button:hover:not(:disabled) { border-color: var(--pte-border); }
-  .messages { color: #b42318; font-size: 0.85em; }
-  .messages:empty { display: none; }
+  :host {
+    display: block; font: inherit; color: inherit;
+    --pte-accent: var(--sl-color-primary-600, #0284c7);
+    --pte-accent-bg: var(--sl-color-primary-50, #f0f9ff);
+    --pte-border: var(--sl-input-border-color, #d4d4d8);
+    --pte-border-light: var(--sl-color-neutral-200, #e4e4e7);
+    --pte-muted: var(--sl-color-neutral-500, #71717a);
+    --pte-radius: var(--sl-border-radius-medium, 0.25rem);
+    --pte-input-bg: var(--sl-input-background-color, #fff);
+    --pte-input-color: var(--sl-input-color, #3f3f46);
+  }
   [hidden] { display: none !important; }
+  svg { width: 1em; height: 1em; display: block; }
+  .drop {
+    border: 2px dashed var(--pte-border); border-radius: var(--sl-border-radius-large, 0.5rem);
+    padding: var(--sl-spacing-large, 1.25rem) var(--sl-spacing-medium, 1rem); text-align: center;
+    color: var(--sl-color-neutral-600, #52525b); background: var(--sl-color-neutral-50, #fafafa); cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .drop:hover, .drop:focus-visible { border-color: var(--sl-color-primary-400, #38bdf8); outline: none; }
+  .drop.over { border-color: var(--pte-accent); background: var(--pte-accent-bg); }
+  .drop .link { font: inherit; font-weight: var(--sl-font-weight-semibold, 600); color: var(--pte-accent); background: none; border: none; padding: 0; cursor: pointer; }
+  .drop .link:hover { text-decoration: underline; }
+  .drop .formats { display: block; margin-top: 0.25em; font-size: var(--sl-font-size-small, 0.875rem); color: var(--pte-muted); }
+  .messages {
+    margin-top: var(--sl-spacing-small, 0.75rem); padding: var(--sl-spacing-x-small, 0.5rem) var(--sl-spacing-small, 0.75rem);
+    border: 1px solid var(--sl-color-warning-300, #fcd34d); border-radius: var(--pte-radius);
+    background: var(--sl-color-warning-50, #fffbeb); color: var(--sl-color-warning-800, #92400e);
+    font-size: var(--sl-font-size-small, 0.875rem); white-space: pre-line;
+  }
+  .messages:empty { display: none; }
+  table { width: 100%; border-collapse: collapse; margin-top: var(--sl-spacing-small, 0.75rem); font-size: var(--sl-font-size-small, 0.875rem); }
+  th { text-align: left; font-weight: var(--sl-font-weight-semibold, 600); color: var(--pte-muted); padding: 0.35em 0.5em; border-bottom: 1px solid var(--pte-border-light); }
+  td { padding: 0.4em 0.5em; border-bottom: 1px solid var(--pte-border-light); vertical-align: middle; }
+  tr.dragging { opacity: 0.4; }
+  tr.target td { border-top: 2px solid var(--pte-accent); }
+  .grip { color: var(--pte-muted); cursor: grab; width: 1em; }
+  .num { color: var(--pte-muted); width: 2em; }
+  .thumb { width: 4.5rem; }
+  .thumb div { width: 4rem; height: 4rem; display: flex; align-items: center; justify-content: center; }
+  .thumb img { max-width: 100%; max-height: 100%; border: 1px solid var(--pte-border-light); transition: transform 0.15s; }
+  .thumb .placeholder { font-size: 0.75em; text-transform: uppercase; color: var(--pte-muted); border: 1px solid var(--pte-border-light); border-radius: var(--pte-radius); padding: 1.2em 0.6em; transition: transform 0.15s; }
+  .name { word-break: break-all; }
+  .size { color: var(--pte-muted); white-space: nowrap; }
+  .label { width: 8rem; }
+  .label input {
+    font: inherit; width: 100%; box-sizing: border-box; height: var(--sl-input-height-small, 1.875rem);
+    padding: 0 var(--sl-spacing-x-small, 0.5rem); color: var(--pte-input-color); background: var(--pte-input-bg);
+    border: 1px solid var(--pte-border); border-radius: var(--sl-input-border-radius-small, 0.25rem);
+  }
+  .label input:hover { border-color: var(--sl-input-border-color-hover, #a1a1aa); }
+  .label input:focus { outline: none; border-color: var(--sl-input-border-color-focus, #0ea5e9); box-shadow: 0 0 0 var(--sl-focus-ring-width, 3px) var(--sl-input-focus-ring-color, rgb(14 165 233 / 40%)); }
+  .actions { white-space: nowrap; text-align: right; width: 1%; }
+  .icon {
+    display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; padding: 0;
+    font-size: 0.95rem; color: var(--sl-color-neutral-600, #52525b); background: none; border: none; border-radius: var(--pte-radius); cursor: pointer;
+  }
+  .icon:hover:not(:disabled) { color: var(--pte-accent); background: var(--sl-color-neutral-100, #f4f4f5); }
+  .icon:focus-visible { outline: var(--sl-focus-ring, solid 3px rgb(2 132 199)); outline-offset: 1px; }
+  .icon:disabled { opacity: 0.35; cursor: default; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sl-spacing-x-small, 0.5rem) var(--sl-spacing-small, 0.75rem); margin-top: var(--sl-spacing-small, 0.75rem); font-size: var(--sl-font-size-small, 0.875rem); color: var(--sl-color-neutral-600, #52525b); }
+  .bar .grow { flex: 1; }
+  .segmented { display: inline-flex; }
+  .btn {
+    font: inherit; font-size: var(--sl-button-font-size-small, 0.75rem); font-weight: var(--sl-font-weight-semibold, 600);
+    height: var(--sl-input-height-small, 1.875rem); padding: 0 var(--sl-spacing-small, 0.75rem);
+    color: var(--sl-color-neutral-700, #3f3f46); background: var(--sl-color-neutral-0, #fff);
+    border: 1px solid var(--sl-color-neutral-300, #d4d4d8); border-radius: var(--sl-input-border-radius-small, 0.25rem); cursor: pointer;
+  }
+  .btn:hover { color: var(--sl-color-primary-700, #0369a1); background: var(--sl-color-primary-50, #f0f9ff); border-color: var(--sl-color-primary-300, #7dd3fc); }
+  .btn:focus-visible { outline: var(--sl-focus-ring, solid 3px rgb(2 132 199)); outline-offset: 1px; }
+  .segmented .btn { border-radius: 0; margin-left: -1px; }
+  .segmented .btn:first-child { border-radius: var(--sl-input-border-radius-small, 0.25rem) 0 0 var(--sl-input-border-radius-small, 0.25rem); margin-left: 0; }
+  .segmented .btn:last-child { border-radius: 0 var(--sl-input-border-radius-small, 0.25rem) var(--sl-input-border-radius-small, 0.25rem) 0; }
+  .segmented .btn[aria-pressed="true"] { position: relative; color: var(--sl-color-neutral-0, #fff); background: var(--pte-accent); border-color: var(--pte-accent); }
 </style>
 <div class="drop" part="drop-zone" tabindex="0" role="button">
-  Drop photographs or a ZIP archive here, or <button type="button" class="choose">choose files</button>
+  Drop photographs or a ZIP archive here, or <button type="button" class="link choose">browse</button>
+  <span class="formats">JPEG, PNG, TIFF, HEIC and other image formats, in reading order; drag the rows to change the order</span>
   <input type="file" multiple hidden>
 </div>
 <div class="messages" part="messages" role="alert"></div>
+<table part="pages" hidden>
+  <thead><tr><th></th><th>#</th><th>Image</th><th>File</th><th>Size</th><th>Page label</th><th></th></tr></thead>
+  <tbody></tbody>
+</table>
 <div class="bar" part="toolbar" hidden>
-  <span class="count"></span>
-  <label>Page labels
-    <select class="scheme">
-      <option value="recto-verso">1r, 1v, 2r, 2v …</option>
-      <option value="numbers">1, 2, 3 …</option>
-      <option value="none">none (page numbers)</option>
-    </select>
-  </label>
-  <button type="button" class="apply-scheme" title="Relabel all pages with the scheme, also labels typed in">Apply scheme</button>
-  <button type="button" class="sort" title="Order the pages by file name (natural order)">Sort by name</button>
-  <button type="button" class="clear">Remove all</button>
+  <span>Labels:</span>
+  <span class="segmented" role="group" aria-label="Page label scheme"></span>
+  <span class="grow">then edit single labels.</span>
+  <button type="button" class="btn sort" title="Order the pages by file name (natural order)">Sort by name</button>
+  <button type="button" class="btn clear">Remove all</button>
 </div>
-<div class="grid" part="pages"></div>
 `
 
 // a plain class where there is no DOM (e.g. when the helper functions are imported in Node)
@@ -231,19 +307,18 @@ export class PtePhotographs extends Base {
       drop.classList.remove('over')
       if (event.dataTransfer?.files?.length) this.addFiles([...event.dataTransfer.files])
     })
-    this.#select('.scheme').addEventListener('change', () => { this.labelScheme = /** @type {LabelScheme} */ (this.#select('.scheme').value) })
-    this.#root.querySelector('.apply-scheme')?.addEventListener('click', () => this.applyScheme(true))
+    const segmented = /** @type {HTMLElement} */ (this.#root.querySelector('.segmented'))
+    for (const [scheme, text, title] of SCHEMES) {
+      const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: text, title })
+      button.dataset.scheme = scheme
+      button.addEventListener('click', () => { this.labelScheme = scheme; this.applyScheme(true) })
+      segmented.append(button)
+    }
     this.#root.querySelector('.sort')?.addEventListener('click', () => this.sortByName())
     this.#root.querySelector('.clear')?.addEventListener('click', () => this.clear())
   }
 
-  /** @param {string} selector @returns {HTMLSelectElement} */
-  #select (selector) {
-    return /** @type {HTMLSelectElement} */ (this.#root.querySelector(selector))
-  }
-
   attributeChangedCallback () {
-    this.#select('.scheme').value = this.labelScheme
     this.applyScheme(false)
   }
 
@@ -413,32 +488,50 @@ export class PtePhotographs extends Base {
   }
 
   #render () {
-    const grid = /** @type {HTMLElement} */ (this.#root.querySelector('.grid'))
+    const table = /** @type {HTMLTableElement} */ (this.#root.querySelector('table'))
     const bar = /** @type {HTMLElement} */ (this.#root.querySelector('.bar'))
-    bar.hidden = this.#pages.length === 0
-    const count = /** @type {HTMLElement} */ (this.#root.querySelector('.count'))
-    count.textContent = `${this.#pages.length} ${this.#pages.length === 1 ? 'page' : 'pages'}`
-    grid.replaceChildren(...this.#pages.map((page, index) => this.#renderPage(page, index)))
+    table.hidden = bar.hidden = this.#pages.length === 0
+    for (const button of this.#root.querySelectorAll('.segmented .btn')) {
+      button.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (button).dataset.scheme === this.labelScheme))
+    }
+    /** @type {HTMLElement} */ (table.tBodies[0]).replaceChildren(...this.#pages.map((page, index) => this.#renderPage(page, index)))
   }
 
   /**
    * @param {PhotographPage} page
    * @param {number} index
-   * @returns {HTMLElement}
+   * @returns {HTMLTableRowElement}
    */
   #renderPage (page, index) {
-    const card = document.createElement('div')
-    card.className = 'page'
-    card.draggable = true
-    card.dataset.index = String(index)
-    const thumb = document.createElement('div')
-    thumb.className = 'thumb'
+    /** @param {string} className @param {...(Node|string)} content @returns {HTMLTableCellElement} */
+    const cell = (className, ...content) => {
+      const td = document.createElement('td')
+      td.className = className
+      td.append(...content)
+      return td
+    }
+    const row = document.createElement('tr')
+    row.draggable = true
+    row.dataset.index = String(index)
+
+    const grip = cell('grip')
+    grip.innerHTML = ICONS.grip
+    grip.title = 'Drag to change the order'
+
+    const frame = document.createElement('div')
     /** @type {HTMLElement} */
     let image
     if (page.preview) {
       const img = document.createElement('img')
       img.src = page.preview
       img.alt = page.name
+      if (!page.width) {
+        img.addEventListener('load', () => {
+          page.width = img.naturalWidth
+          page.height = img.naturalHeight
+          size.textContent = describeSize(page)
+        }, { once: true })
+      }
       image = img
     } else {
       image = document.createElement('span')
@@ -446,58 +539,51 @@ export class PtePhotographs extends Base {
       image.textContent = extension(page.name) || 'image'
     }
     image.style.transform = `rotate(${page.rotation}deg)`
-    thumb.append(image)
+    frame.append(image)
 
-    const name = document.createElement('div')
-    name.className = 'name'
-    name.textContent = page.name
-    name.title = page.name
+    const name = cell('name', page.name)
+    const size = cell('size', describeSize(page))
 
-    const label = document.createElement('label')
-    label.className = 'label'
-    label.textContent = `${index + 1}.`
     const input = document.createElement('input')
     input.value = page.label
     input.placeholder = String(index + 1)
     input.setAttribute('aria-label', `Label of page ${index + 1}`)
     input.addEventListener('input', () => this.setLabel(index, input.value))
-    label.append(input)
 
-    const actions = document.createElement('div')
-    actions.className = 'actions'
     /**
-     * @param {string} text
+     * @param {string} icon
      * @param {string} title
      * @param {() => void} onClick
      * @param {boolean} [disabled]
      */
-    const button = (text, title, onClick, disabled = false) => {
+    const button = (icon, title, onClick, disabled = false) => {
       const b = document.createElement('button')
       b.type = 'button'
-      b.textContent = text
+      b.className = 'icon'
+      b.innerHTML = ICONS[/** @type {keyof typeof ICONS} */ (icon)]
       b.title = title
       b.setAttribute('aria-label', title)
       b.disabled = disabled
       b.addEventListener('click', onClick)
       return b
     }
-    actions.append(
-      button('←', 'Move earlier', () => this.move(index, index - 1), index === 0),
-      button('↺', 'Rotate left', () => this.rotate(index, -90)),
-      button('↻', 'Rotate right', () => this.rotate(index, 90)),
-      button('✕', 'Remove', () => this.remove(index)),
-      button('→', 'Move later', () => this.move(index, index + 1), index === this.#pages.length - 1)
+    const actions = cell('actions',
+      button('up', 'Move up', () => this.move(index, index - 1), index === 0),
+      button('down', 'Move down', () => this.move(index, index + 1), index === this.#pages.length - 1),
+      button('left', 'Rotate left', () => this.rotate(index, -90)),
+      button('right', 'Rotate right', () => this.rotate(index, 90)),
+      button('remove', 'Remove', () => this.remove(index))
     )
 
-    card.addEventListener('dragstart', event => {
+    row.addEventListener('dragstart', event => {
       this.#dragIndex = index
-      card.classList.add('dragging')
+      row.classList.add('dragging')
       event.dataTransfer?.setData('text/plain', String(index))
     })
-    card.addEventListener('dragend', () => { this.#dragIndex = null; card.classList.remove('dragging') })
-    card.addEventListener('dragover', event => { if (this.#dragIndex !== null) { event.preventDefault(); card.classList.add('target') } })
-    card.addEventListener('dragleave', () => card.classList.remove('target'))
-    card.addEventListener('drop', event => {
+    row.addEventListener('dragend', () => { this.#dragIndex = null; row.classList.remove('dragging') })
+    row.addEventListener('dragover', event => { if (this.#dragIndex !== null) { event.preventDefault(); row.classList.add('target') } })
+    row.addEventListener('dragleave', () => row.classList.remove('target'))
+    row.addEventListener('drop', event => {
       if (this.#dragIndex === null) return
       event.preventDefault()
       event.stopPropagation()
@@ -506,9 +592,20 @@ export class PtePhotographs extends Base {
       this.move(from, index)
     })
 
-    card.append(thumb, name, label, actions)
-    return card
+    row.append(grip, cell('num', String(index + 1)), cell('thumb', frame), name, size, cell('label', input), actions)
+    return row
   }
+}
+
+/**
+ * The size of a page for the table: pixel dimensions (once the thumbnail is loaded) and file size
+ * @param {PhotographPage} page
+ * @returns {string}
+ */
+export function describeSize (page) {
+  const megabytes = page.file.size / (1024 * 1024)
+  const bytes = megabytes >= 0.1 ? `${megabytes.toFixed(1)} MB` : `${Math.max(1, Math.round(page.file.size / 1024))} KB`
+  return page.width && page.height ? `${page.width} × ${page.height} · ${bytes}` : bytes
 }
 
 if (globalThis.customElements && !customElements.get('pte-photographs')) customElements.define('pte-photographs', PtePhotographs)

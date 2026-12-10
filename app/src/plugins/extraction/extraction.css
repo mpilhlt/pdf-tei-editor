@@ -40,3 +40,26 @@ sl-select small.model-group-header {
   color: var(--sl-color-neutral-500);
   padding: var(--sl-spacing-2x-small) var(--sl-spacing-small);
 }
+
+/* Upload split button: the upload button and the caret of the upload methods look like one
+   button with an integrated caret, like the task menus of the Tools group; each half keeps
+   its own hover state */
+sl-button-group[name="extractionActions"]:has(sl-dropdown[name="uploadMethods"]:not([hidden])) sl-button[name="extractNew"]::part(base) {
+  border-right-color: transparent;
+}
+
+sl-button-group[name="extractionActions"]:has(sl-dropdown[name="uploadMethods"]:not([hidden])) sl-button[name="extractNew"]::part(label) {
+  padding-inline-end: var(--sl-spacing-3x-small);
+}
+
+sl-button[name="uploadMethodsBtn"]::part(base) {
+  border-left-color: transparent;
+}
+
+sl-button[name="uploadMethodsBtn"]::part(label) {
+  padding: 0;
+}
+
+sl-button[name="uploadMethodsBtn"]::part(caret) {
+  padding-inline: 0 var(--sl-spacing-x-small);
+}

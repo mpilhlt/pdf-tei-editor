@@ -49,12 +49,14 @@ describe('pte-metadata-form', () => {
 
   it('collects values, reports required fields and fills the form data', async () => {
     const form = /** @type {InstanceType<typeof PteMetadataForm>} */ (document.createElement('pte-metadata-form'));
-    form.setAttribute('toc', '');
     form.fields = FIELDS;
     document.body.append(form);
     const root = /** @type {ShadowRoot} */ (form.shadowRoot);
-    assert.deepStrictEqual([...root.querySelectorAll('legend')].map(l => l.textContent), ['Identification', 'Description']);
-    assert.strictEqual(root.querySelectorAll('nav a').length, 2);
+    assert.deepStrictEqual([...root.querySelectorAll('section h3')].map(h => h.textContent), ['Identification', 'Description']);
+    assert.deepStrictEqual(form.sections, [
+      { id: 'identification', title: 'Identification', hidden: false, required: 1, missing: ['Title'] },
+      { id: 'description', title: 'Description', hidden: false, required: 0, missing: [] },
+    ]);
 
     assert.deepStrictEqual(form.validate(), ['Title']);
     assert.ok(root.querySelector('.field[data-id="core.title"]')?.classList.contains('invalid'));
@@ -79,6 +81,7 @@ describe('pte-metadata-form', () => {
       'core.language': ['de', 'la'],
     });
     assert.deepStrictEqual(form.validate(), []);
+    assert.deepStrictEqual(form.sections[0].missing, []);
 
     // setting the variant loads its fields
     const requested = [];
@@ -118,7 +121,8 @@ describe('pte-metadata-form', () => {
     assert.strictEqual(root.querySelector('.field[data-id="core.title"]'), null);
     const recipient = /** @type {HTMLElement} */ (root.querySelector('.field[data-id="x.recipient"]'));
     assert.ok(recipient.hidden);
-    assert.ok(/** @type {HTMLElement} */ (recipient.closest('fieldset')).hidden);
+    assert.ok(/** @type {HTMLElement} */ (recipient.closest('section')).hidden);
+    assert.deepStrictEqual(form.sections.map(section => [section.title, section.hidden]), [['A', false], ['Letters', true]]);
     assert.deepStrictEqual(form.values, {});
     assert.deepStrictEqual(form.validate(), []);
 
