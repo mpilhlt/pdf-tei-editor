@@ -193,8 +193,6 @@ const extensionPoints = {
      * (app/src/modules/contributions.js). `priority` only decides what is hidden first on overflow.
      * In-repo orders: left 90 file drawer, 90.5 dashboard, 91 search; center 86-89 file selects,
      * 90 compare-with, 92 document actions, 93 extraction; right 0 tools, 1 admin.
-     * Deprecated: `position` (use `section`) and `priority` as order; such contributions are sorted
-     * as before, with order `100 - priority` in the left and center sections.
      */
     contentItems: "toolbar.contentItems",
     /**
@@ -204,8 +202,7 @@ const extensionPoints = {
      * Sorted by section, then ascending `order`, then element name (app/src/modules/contributions.js),
      * with a divider between sections. In-repo orders: user 0 name, 10 messages, 20 bookmarks;
      * account 0 profile, 10 API keys, 20 access tokens, 30 inference usage; session 0 logout.
-     * Deprecated: `after` (the `name` of an item to insert the element after); such items, and
-     * items without a section, are placed after the others.
+     * Items without a section are placed after the others, behind a divider.
      */
     menuItems: "toolbar.menuItems",
   },
@@ -217,7 +214,7 @@ const extensionPoints = {
      * Sections: `top` above the editor's own items, `rows` above the "History" row (see
      * XmlEditorContextMenu.prependRow), `bottom` (default) after the editor's own items. Within a
      * section, items are sorted by ascending `order`, then element name, independent of the plugin
-     * order. Deprecated: `prepend: true` (= `section: 'top'`), `row: true` (= `section: 'rows'`).
+     * order.
      * In-repo orders: top 10 bookmark, 20 add comment, 21 its divider; rows 10 unit review.
      */
     contextMenuItems: "xmlEditor.contextMenuItems",
@@ -244,7 +241,7 @@ const extensionPoints = {
      * Function signature: () => Array<{element: HTMLElement, section?: 'left'|'center'|'right', order?: number, priority?: number}>
      * Within a section, widgets are sorted by ascending `order` (default 0), independent of the
      * plugin order; `priority` (default 0) decides which widgets stay visible when space is short.
-     * `position` is a deprecated alias of `section`. In-repo orders: left 10 "Locate in PDF" (editor-sync).
+     * In-repo orders: left 10 "Locate in PDF" (editor-sync).
      */
     statusbarItems: "pdfViewer.statusbarItems",
     /**

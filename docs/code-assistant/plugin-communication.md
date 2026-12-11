@@ -121,12 +121,12 @@ const results = await this.context.invokePluginEndpoint(
   ep.toolbar.contentItems, [], { result: 'values', throws: false }
 )
 const contributions = results.flatMap(items => Array.isArray(items) ? items : [])
-for (const { element, priority = 0 } of resolveContributions(contributions, ep.toolbar.contentItems)) {
+for (const { element, priority = 0 } of resolveContributions(contributions)) {
   ui.toolbar.add(element, priority)
 }
 ```
 
-A `PanelContribution` (`app/src/modules/panels/base-panel.js`) has `element`, `section` (`'left'`, `'center'` or `'right'`), `order` (position within the section, ascending) and `priority` (overflow: higher stays visible longer). `position` and `priority` as order are deprecated.
+A `PanelContribution` (`app/src/modules/panels/base-panel.js`) has `element`, `section` (`'left'`, `'center'` or `'right'`), `order` (position within the section, ascending) and `priority` (overflow: higher stays visible longer).
 
 ### Ordering contributions
 

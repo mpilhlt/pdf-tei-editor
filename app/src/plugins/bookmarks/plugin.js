@@ -100,7 +100,7 @@ class BookmarksPlugin extends Plugin {
    * Extension point handler for `ep.toolbar.menuItems`. Called by the toolbar plugin when it
    * builds the user menu; the item is placed below the Messages item.
    * Delegates to {@link BookmarksPlugin#getMenuItems}.
-   * @returns {Array<{element: HTMLElement, after: string}>}
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   [ep.toolbar.menuItems]() { return this.getMenuItems() }
 
@@ -108,7 +108,7 @@ class BookmarksPlugin extends Plugin {
    * Extension point handler for `ep.xmlEditor.contextMenuItems`. Called by the xmleditor plugin
    * when it builds the editor's context menu.
    * Delegates to {@link BookmarksPlugin#getContextMenuItems}.
-   * @returns {Array<{element: HTMLElement, prepend: boolean, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
+   * @returns {Array<{element: HTMLElement, section: 'top', order: number, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
    */
   [ep.xmlEditor.contextMenuItems]() { return this.getContextMenuItems() }
 
@@ -210,7 +210,7 @@ class BookmarksPlugin extends Plugin {
   /**
    * The "Bookmark…" entry at the top of the editor's context menu, for the right-clicked element.
    * It is disabled outside `/TEI/text`.
-   * @returns {Array<{element: HTMLElement, prepend: boolean, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
+   * @returns {Array<{element: HTMLElement, section: 'top', order: number, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
    */
   getContextMenuItems() {
     let pos = 0
