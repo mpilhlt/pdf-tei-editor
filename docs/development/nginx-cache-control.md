@@ -19,7 +19,7 @@ When the application is deployed behind an nginx reverse proxy, file content cha
 
 ## Solution
 
-Add a specific location block for `/api/` that disables nginx caching for all API endpoints and ensures Cache-Control headers are passed through. The nginx configuration that `scripts/deploy/container.js deploy` generates (`setupNginx()`) already contains this block; add it by hand only to configurations written otherwise.
+Add a specific location block for `/api/` that disables nginx caching for all API endpoints and ensures Cache-Control headers are passed through. The nginx configuration that `scripts/deploy/container.js deploy` generates (`buildNginxConfig()` in `scripts/deploy/nginx-config.js`) already contains this block; add it by hand only to configurations written otherwise.
 
 ### Configuration
 
