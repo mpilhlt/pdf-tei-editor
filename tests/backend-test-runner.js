@@ -94,6 +94,22 @@ async function discoverTests(testDir, includeIntegration) {
 }
 
 /**
+ * Returns a predicate that tells whether a test file path matches a grep pattern: the pattern is a
+ * list of alternatives separated by `|`, each matched as a case-insensitive substring. The pattern
+ * is not compiled into a regular expression, so command line input cannot inject one.
+ *
+ * @param {string} pattern - Grep pattern, e.g. `validation|auth`
+ * @returns {(test: string) => boolean} Predicate on test file paths
+ */
+function grepMatcher(pattern) {
+  const alternatives = pattern.toLowerCase().split('|').filter(Boolean);
+  return (test) => {
+    const path = test.toLowerCase();
+    return alternatives.some((alternative) => path.includes(alternative));
+  };
+}
+
+/**
  * Filter tests by grep patterns
  *
  * @param {string[]} tests - Test file paths
@@ -105,14 +121,14 @@ function filterTests(tests, grep = null, grepInvert = null) {
   let filtered = tests;
 
   if (grep) {
-    const grepRegex = new RegExp(grep, 'i');
-    filtered = filtered.filter((test) => grepRegex.test(test));
+    const matches = grepMatcher(grep);
+    filtered = filtered.filter((test) => matches(test));
     logger.info(`Filtered to ${filtered.length} tests matching: ${grep}`);
   }
 
   if (grepInvert) {
-    const invertRegex = new RegExp(grepInvert, 'i');
-    filtered = filtered.filter((test) => !invertRegex.test(test));
+    const matches = grepMatcher(grepInvert);
+    filtered = filtered.filter((test) => !matches(test));
     logger.info(`Excluded ${tests.length - filtered.length} tests matching: ${grepInvert}`);
   }
 
