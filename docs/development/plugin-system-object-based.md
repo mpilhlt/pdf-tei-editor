@@ -101,7 +101,7 @@ Extension point paths map to nested properties on the plugin object. For example
 | Path | Property accessed |
 | --- | --- |
 | `onStateUpdate` | `plugin.onStateUpdate` |
-| `state.update` | `plugin.state.update` |
+| `state.pdf` | `plugin.state.pdf` |
 | `custom.action` | `plugin.custom.action` |
 
 The `PluginManager` resolves paths by splitting on `.` and traversing the object tree. So a plugin can expose multiple endpoints by nesting them:

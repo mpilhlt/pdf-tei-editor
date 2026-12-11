@@ -91,13 +91,6 @@ const extensionPoints = {
   },
   state: {
     /**
-     * Allows all plugins to react to application state changes (legacy).
-     * Function signature: (state: ApplicationState) => void
-     * @deprecated Use "onStateUpdate" instead
-     */
-    update: "state.update",
-
-    /**
      * Internal state update for Plugin class instances (silent, no side effects).
      * Function signature: (state: ApplicationState) => void
      */

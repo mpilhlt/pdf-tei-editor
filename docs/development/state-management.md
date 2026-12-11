@@ -160,8 +160,8 @@ const previousPdf = stateManager.getPreviousStateValue(state, 'pdf');
 The `Application` class ([app/src/modules/application.js](../../app/src/modules/application.js)) coordinates state updates with plugin notifications. `updateState(changes)`:
 
 1. Waits if another notification cycle is running (`Application.stateUpdateWaitTimeout`)
-2. Applies the changes with `StateManager.applyStateChanges()`; without changes, it notifies only the legacy `state.update` handlers
-3. Invokes `state.update` (legacy), `updateInternalState` (silent sync of Plugin instances) and `onStateUpdate(changedKeys, newState)`
+2. Applies the changes with `StateManager.applyStateChanges()`; without changes, it returns the current state without notifying any plugin
+3. Invokes `updateInternalState` (silent sync of Plugin instances) and `onStateUpdate(changedKeys, newState)`
 4. Invokes the per-key handlers for each changed key: `state.<key>(newValue, prevValue, state)` of object plugins and `onStateUpdate.<key>(newValue, prevValue)`, i.e. the `on<Key>Change` methods of Plugin classes
 5. Stores the new state, then flushes the changes queued with `scheduleStateChange()`
 
@@ -373,7 +373,7 @@ await this.dispatchStateChange({
 });
 ```
 
-Or use the plugin context's helper, which merges into the existing `ext`:
+Or use the plugin context's helper, which merges into the existing `ext` and dispatches it through `updateState()`, so plugins see `ext` among the changed keys:
 
 ```javascript
 await this.context.updateStateExt({ 'my-plugin': { data: 'value' } });

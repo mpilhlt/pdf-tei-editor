@@ -284,7 +284,7 @@ export class PluginManager {
 
   /**
    * Get plugins that implement a specific endpoint in dependency order
-   * @param {string} endpoint - Endpoint path (e.g., 'install', 'state.update')
+   * @param {string} endpoint - Endpoint path (e.g., 'install', 'onStateUpdate')
    * @returns {PluginConfig[]} Array of plugins that implement the endpoint
    */
   getPlugins(endpoint = '.') {

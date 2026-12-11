@@ -68,11 +68,9 @@ describe('Application', () => {
       // Register a mock plugin
       pluginManager.register({
         name: 'test-plugin',
-        state: {
-          update: (state) => {
-            pluginNotified = true;
-            receivedState = state;
-          }
+        onStateUpdate: (changedKeys, state) => {
+          pluginNotified = true;
+          receivedState = state;
         }
       });
       
@@ -94,9 +92,7 @@ describe('Application', () => {
       
       pluginManager.register({
         name: 'test-plugin',
-        state: {
-          update: () => { pluginCallCount++; }
-        }
+        onStateUpdate: (changedKeys, state) => { pluginCallCount++; }
       });
       
       // Initialize state first (disable state preservation for tests)
@@ -104,18 +100,18 @@ describe('Application', () => {
       
       const newState = await application.updateState({});
       
-      assert.strictEqual(pluginCallCount, 1); // Still called once
+      assert.strictEqual(pluginCallCount, 0);
       assert.strictEqual(newState, mockState); // Returns original state
     });
 
     it('should update extension state and notify plugins', async () => {
       let receivedState = {};
+      /** @type {string[]} */
+      let receivedKeys = [];
       
       pluginManager.register({
         name: 'test-plugin',
-        state: {
-          update: (state) => { receivedState = state; }
-        }
+        onStateUpdate: (changedKeys, state) => { receivedKeys = changedKeys; receivedState = state; }
       });
       
       // Initialize state first (disable state preservation for tests)
@@ -125,6 +121,7 @@ describe('Application', () => {
         myPlugin: { data: 'test' }
       });
       
+      assert.deepStrictEqual(receivedKeys, ['ext']);
       assert.deepStrictEqual(receivedState.ext.myPlugin, { data: 'test' });
       assert.deepStrictEqual(newState.ext.myPlugin, { data: 'test' });
     });
@@ -147,32 +144,6 @@ describe('Application', () => {
       assert.deepStrictEqual(context.getChangedStateKeys(state2), ['xml']);
       assert.strictEqual(context.getPreviousStateValue(state2, 'xml'), null);
       assert.strictEqual(context.getPreviousState(state2), state1);
-    });
-
-    // TODO: Remove this test once all legacy plugins are migrated
-    it('should invoke legacy state.update endpoint', async () => {
-      let legacyUpdateCalled = false;
-      let receivedState = null;
-
-      pluginManager.register({
-        name: 'legacy-plugin',
-        state: {
-          update: (state) => {
-            legacyUpdateCalled = true;
-            receivedState = state;
-          }
-        }
-      });
-
-      await application.installPlugins(mockState);
-      // Initialize state first (disable state preservation for tests)
-      application.initializeState(mockState, { enableStatePreservation: false });
-      
-      const newState = await application.updateState({ pdf: 'legacy-test.pdf' });
-
-      assert.strictEqual(legacyUpdateCalled, true);
-      assert.strictEqual(receivedState?.pdf, 'legacy-test.pdf');
-      assert.strictEqual(newState.pdf, 'legacy-test.pdf');
     });
 
     it('should invoke new Plugin class state endpoints', async () => {
@@ -440,10 +411,8 @@ describe('Application', () => {
       const legacyPlugin = {
         name: 'legacy-plugin',
         install: () => {},
-        state: {
-          update: (state) => {
-            stateUpdateCalled = true;
-          }
+        onStateUpdate: (changedKeys, state) => {
+          stateUpdateCalled = true;
         }
       };
       
@@ -561,12 +530,10 @@ describe('Application', () => {
       const slowHandlerReached = new Promise(resolve => {
         const plugin = {
           name: 'slow-plugin',
-          state: {
-            update: async (state) => {
-              if (state.pdf === 'slow.pdf' && state.xml === null) {
-                resolve(undefined);
-                await new Promise(r => { releaseSlowHandler = r; });
-              }
+          onStateUpdate: async (changedKeys, state) => {
+            if (state.pdf === 'slow.pdf' && state.xml === null) {
+              resolve(undefined);
+              await new Promise(r => { releaseSlowHandler = r; });
             }
           }
         };
@@ -599,16 +566,14 @@ describe('Application', () => {
       // Create a plugin that tries to trigger state change in its update endpoint
       const badPlugin = {
         name: 'bad-plugin',
-        state: {
-          update: async (state) => {
-            try {
-              // This should throw an error - plugins cannot trigger state changes during propagation
-              nestedUpdateAttempted = true;
-              await application.updateState(state, { xml: 'nested-change.xml' });
-            } catch (error) {
-              // Expected error - rethrow to verify error handling
-              throw error;
-            }
+        onStateUpdate: async (changedKeys, state) => {
+          try {
+            // This should throw an error - plugins cannot trigger state changes during propagation
+            nestedUpdateAttempted = true;
+            await application.updateState(state, { xml: 'nested-change.xml' });
+          } catch (error) {
+            // Expected error - rethrow to verify error handling
+            throw error;
           }
         }
       };
@@ -635,11 +600,9 @@ describe('Application', () => {
     it('should prevent nested state changes during extension state update', async () => {
       const badPlugin = {
         name: 'bad-ext-plugin',
-        state: {
-          update: async (state) => {
-            // Try to trigger extension state change during propagation
-            await application.updateStateExt(state, { myPlugin: { data: 'nested' } });
-          }
+        onStateUpdate: async (changedKeys, state) => {
+          // Try to trigger extension state change during propagation
+          await application.updateStateExt({ myPlugin: { data: 'nested' } });
         }
       };
       
@@ -664,11 +627,9 @@ describe('Application', () => {
       
       const plugin = {
         name: 'good-plugin',
-        state: {
-          update: (state) => {
-            // Store state but don't try to change it during propagation
-            stateAfterPropagation = state;
-          }
+        onStateUpdate: (changedKeys, state) => {
+          // Store state but don't try to change it during propagation
+          stateAfterPropagation = state;
         }
       };
       

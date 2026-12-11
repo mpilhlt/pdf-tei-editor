@@ -363,7 +363,7 @@ export default plugin;
 
 - Manual state management — track state in a closure variable
 - The `api` field is what `getDependency('my-plugin')` returns in other plugins
-- Extension point paths map to nested object properties (`state.update` → `plugin.state.update`)
+- Extension point paths map to nested object properties (`state.pdf` → `plugin.state.pdf`)
 
 ## Endpoint System
 
