@@ -429,6 +429,12 @@
  */
 
 /**
+ * @typedef {Object} StreamTokenResponse
+ * @property {string} token
+ * @property {number} expires_in
+ */
+
+/**
  * @typedef {Object} OcrOptionInfo
  * @property {'string'|'boolean'|'integer'} type - Value type; a 'string' option with 'options' is a choice
  * @property {string|null=} label - Field label
@@ -4239,6 +4245,20 @@ export class ApiClientV1 {
    */
   async pluginsLaunchToken() {
     const endpoint = `/plugins/launch-token`
+    return this.callApi(endpoint, 'POST');
+  }
+
+  /**
+   * Create a single-use token that opens an event stream without the session id in its URL.
+   * `EventSource` cannot send the `X-Session-ID` header. Open the stream as
+   * `/api/v1/sse/subscribe?stream_token=<token>` or `/api/v1/jobs/events?stream_token=<token>`.
+   * The token can be used once and expires after `expires_in` seconds; request a new one for
+   * each connection, including reconnects.
+   *
+   * @returns {Promise<StreamTokenResponse>}
+   */
+  async sseToken() {
+    const endpoint = `/sse/token`
     return this.callApi(endpoint, 'POST');
   }
 

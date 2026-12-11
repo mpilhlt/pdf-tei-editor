@@ -523,13 +523,26 @@ async function getFileContent(documentId) {
 }
 
 /**
- * Returns the URL of the server-sent event stream of a session, for an `EventSource`, which
- * cannot send the session id as a header.
- * @param {string} sessionId
- * @returns {string} The URL of the event stream
+ * Returns a URL of the server-sent event stream of the current session, for an `EventSource`,
+ * which cannot send the session id as a header. The URL carries a single-use stream token instead
+ * of the session id, so call this again for every connection, including reconnects.
+ * @returns {Promise<string>} The URL of the event stream
  */
-function getEventStreamUrl(sessionId) {
-  return `${api_base_url}/sse/subscribe?sessionId=${encodeURIComponent(sessionId)}`;
+async function getEventStreamUrl() {
+  const { token } = await apiClient.sseToken();
+  return `${api_base_url}/sse/subscribe?stream_token=${encodeURIComponent(token)}`;
+}
+
+/**
+ * Returns a URL of the job event stream (`/api/v1/jobs/events`) of the current session, for an
+ * `EventSource`. Like {@link getEventStreamUrl}, it carries a single-use stream token.
+ * @param {Record<string, string>} [params] - Further query parameters, e.g. `{ mine: 'true' }`
+ * @returns {Promise<string>} The URL of the job event stream
+ */
+async function getJobEventsUrl(params = {}) {
+  const { token } = await apiClient.sseToken();
+  const query = new URLSearchParams({ ...params, stream_token: token });
+  return `${api_base_url}/jobs/events?${query}`;
 }
 
 /**
@@ -572,5 +585,6 @@ const api = {
   downloadFile,
   getFileContent,
   getEventStreamUrl,
+  getJobEventsUrl,
   downloadExport
 };

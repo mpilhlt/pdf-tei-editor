@@ -146,7 +146,7 @@ A browser tab receives job events through the editor's SSE stream (`/api/v1/sse/
 
 ## Frontend: `JobClient`
 
-`app/src/modules/job-client.js` has no plugin imports. It gets its events either from a `feed` (`{subscribe(listener) -> unsubscribe, connected() -> boolean}`), which the `jobs` plugin passes, or, without a feed, from an EventSource of its own: `{ api, sessionStorage, eventSourceFactory, eventsUrl }` (`eventsUrl` = `/api/v1/jobs/events?mine=true&sessionId=<id>`). `api` is the `ApiClientV1`, whose `jobs*` methods mirror `/api/v1/jobs` (`jobsSubmit` takes an `idempotencyKey` option, sent as `Idempotency-Key` through the `headers` argument of `callApi`).
+`app/src/modules/job-client.js` has no plugin imports. It gets its events either from a `feed` (`{subscribe(listener) -> unsubscribe, connected() -> boolean}`), which the `jobs` plugin passes, or, without a feed, from an EventSource of its own: `{ api, sessionStorage, eventSourceFactory, eventsUrl }` (`eventsUrl` = a URL, or a function that returns a new one for each connection, such as `() => client.getJobEventsUrl({ mine: 'true' })`, whose URLs carry a single-use stream token). `api` is the `ApiClientV1`, whose `jobs*` methods mirror `/api/v1/jobs` (`jobsSubmit` takes an `idempotencyKey` option, sent as `Idempotency-Key` through the `headers` argument of `callApi`).
 
 - `submit(type, params, {resources, inputHash, idempotencyKey})`, `get`, `list`, `cancel`, `types()` (cached).
 - `subscribe(listener)`: adds the listener to the feed; without a feed, one shared EventSource (event `job`), opened for the first listener, closed after the last. After an error it reconnects with `last_event_id` after 1, 2, 4 ... max 30 s.

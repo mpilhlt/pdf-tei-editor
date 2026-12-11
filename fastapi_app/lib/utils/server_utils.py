@@ -211,12 +211,12 @@ try:
 
     def get_session_id_from_request(request: Request) -> Optional[str]:
         """
-        Extract session ID from FastAPI request.
+        Extract the session ID from the ``X-Session-Id`` header of a FastAPI request.
 
-        Checks in order:
-        1. Headers (X-Session-Id) - Primary method for per-tab sessions
-        2. Query parameters (sessionId) - For EventSource/SSE connections
-        3. Cookies (sessionId) - Fallback (note: shared across tabs)
+        The session id is never read from the URL or a cookie. Requests that cannot send the
+        header carry a single-use token that a middleware exchanges for the header: event
+        streams (``fastapi_app/lib/sse/stream_token.py``) and backend plugin pages
+        (``fastapi_app/lib/plugins/plugin_window_auth.py``).
 
         Args:
             request: FastAPI Request object
@@ -224,18 +224,7 @@ try:
         Returns:
             Session ID if found, None otherwise
         """
-        # 1. Try headers (primary method - supports per-tab sessions)
-        session_id = request.headers.get('X-Session-Id')
-        if session_id:
-            return session_id
-
-        # 2. Try query parameters (for EventSource/SSE)
-        session_id = request.query_params.get('sessionId')
-        if session_id:
-            return session_id
-
-        # 3. Fall back to cookies (shared across tabs)
-        return request.cookies.get('sessionId')
+        return request.headers.get('X-Session-Id') or None
 
 except ImportError:
     # FastAPI not available, skip FastAPI-specific functions

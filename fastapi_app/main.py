@@ -24,6 +24,7 @@ logger = get_logger(__name__)
 from .lib.core.data_restore import apply_pending_restore
 from .lib.core.request_cancellation import CancelledRequestMiddleware
 from .lib.plugins.plugin_window_auth import PluginWindowAuthMiddleware
+from .lib.sse.stream_token import StreamTokenMiddleware
 from .lib.utils.static_files import LayeredStaticFiles
 _data_was_restored = apply_pending_restore(get_settings().data_root, logger)
 
@@ -257,6 +258,8 @@ app.add_middleware(
 
 # Exchanges plugin window launch tokens for the plugin session cookie and applies the cookie
 app.add_middleware(PluginWindowAuthMiddleware)
+# Exchanges single-use stream tokens of EventSource requests for the X-Session-ID header
+app.add_middleware(StreamTokenMiddleware)
 
 # Added last, so it is the outermost user middleware and sees the CancelledError of every route
 app.add_middleware(CancelledRequestMiddleware)

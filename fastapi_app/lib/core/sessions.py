@@ -54,10 +54,19 @@ CREATE TABLE IF NOT EXISTS launch_tokens (
 LAUNCH_TOKEN_TTL_SECONDS = 60
 """Lifetime of a plugin window launch token: it only has to survive until the window has loaded"""
 
+STREAM_TOKEN_TTL_SECONDS = 60
+"""Lifetime of an event stream token: it only has to survive until the EventSource has connected"""
 
-def _hash_launch_token(token: str) -> str:
-    """Return the SHA-256 hex digest under which a launch token is stored."""
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+TOKEN_PURPOSE_LAUNCH = "launch"
+"""Purpose of a token that opens a backend plugin window"""
+
+TOKEN_PURPOSE_STREAM = "stream"
+"""Purpose of a token that opens a server-sent event stream"""
+
+
+def _hash_launch_token(token: str, purpose: str = TOKEN_PURPOSE_LAUNCH) -> str:
+    """Return the SHA-256 hex digest under which a single-use token of a purpose is stored."""
+    return hashlib.sha256(f"{purpose}:{token}".encode("utf-8")).hexdigest()
 
 _SESSION_COLUMNS = "session_id, username, created_at, last_access, token_id, expires_at"
 
@@ -396,17 +405,25 @@ class SessionManager:
 
         return cursor.rowcount
 
-    def create_launch_token(self, session_id: str, ttl_seconds: int = LAUNCH_TOKEN_TTL_SECONDS) -> str:
+    def create_launch_token(
+        self,
+        session_id: str,
+        ttl_seconds: int = LAUNCH_TOKEN_TTL_SECONDS,
+        purpose: str = TOKEN_PURPOSE_LAUNCH,
+    ) -> str:
         """
-        Create a single-use launch token for a session.
+        Create a single-use token that stands in for the session id in a URL.
 
-        A launch token stands in for the session id in the URL of a backend plugin window: the
-        window opens with ``?launch=<token>``, and the server exchanges the token for a cookie
-        (see ``fastapi_app/lib/plugins/plugin_window_auth.py``). Only the hash of the token is stored.
+        A launch token (purpose ``launch``) opens a backend plugin window with ``?launch=<token>``;
+        the server exchanges it for a cookie (see ``fastapi_app/lib/plugins/plugin_window_auth.py``).
+        A stream token (purpose ``stream``) opens a server-sent event stream with
+        ``?stream_token=<token>`` (see ``fastapi_app/lib/sse/stream_token.py``). A token can only be
+        redeemed for its own purpose. Only the hash of the token is stored.
 
         Args:
             session_id: Session the token authenticates
             ttl_seconds: Seconds until the token expires
+            purpose: What the token may be redeemed for
 
         Returns:
             The token
@@ -417,16 +434,17 @@ class SessionManager:
             conn.execute("DELETE FROM launch_tokens WHERE expires_at <= ?", (now,))
             conn.execute(
                 "INSERT INTO launch_tokens (token_hash, session_id, expires_at) VALUES (?, ?, ?)",
-                (_hash_launch_token(token), session_id, now + ttl_seconds),
+                (_hash_launch_token(token, purpose), session_id, now + ttl_seconds),
             )
         return token
 
-    def consume_launch_token(self, token: str) -> Optional[str]:
+    def consume_launch_token(self, token: str, purpose: str = TOKEN_PURPOSE_LAUNCH) -> Optional[str]:
         """
-        Redeem a launch token. A token can be redeemed once, before it expires.
+        Redeem a single-use token. A token can be redeemed once, before it expires, for the purpose it was created for.
 
         Args:
             token: Token returned by :meth:`create_launch_token`
+            purpose: Purpose the token was created for
 
         Returns:
             The session id the token was created for, or None if the token is unknown, used or expired.
@@ -434,7 +452,7 @@ class SessionManager:
         """
         if not token:
             return None
-        token_hash = _hash_launch_token(token)
+        token_hash = _hash_launch_token(token, purpose)
         with transaction(self.db_path) as conn:
             row = conn.execute(
                 "SELECT session_id, expires_at FROM launch_tokens WHERE token_hash = ?",
