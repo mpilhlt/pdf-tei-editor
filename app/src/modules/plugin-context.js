@@ -1,8 +1,8 @@
 /**
  * PluginContext - Facade providing clean interface between plugins and application
  * @import { ApplicationState } from '../state.js'
- * @import { Application } from '../modules/application.js'
- * @import { InvokeOptions, InvocationResult } from '../modules/plugin-manager.js'
+ * @import { Application } from './application.js'
+ * @import { InvokeOptions, InvocationResult } from './plugin-manager.js'
  */
 
 import { UIStorage } from './ui-storage.js';
@@ -133,6 +133,15 @@ export class PluginContext {
    */
   getDependency(name) {
     return this.#application.getDependency(name);
+  }
+
+  /**
+   * Whether a plugin is registered and available (all its hard dependencies exist).
+   * @param {string} name - Plugin name
+   * @returns {boolean}
+   */
+  hasDependency(name) {
+    return this.#application.hasDependency(name);
   }
 
   /**

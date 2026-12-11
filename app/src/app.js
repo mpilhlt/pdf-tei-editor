@@ -7,24 +7,28 @@
  * @license CC0 1.0 Universal
  */
 
-/** @import { ApplicationState } from './state.js' */
+/**
+ * @import { ApplicationState } from './state.js'
+ * @import { StartupPhase } from './modules/application.js'
+ */
 
 // plugins
-import plugins from './plugins.js'
-import { logLevel } from './plugins/logger.js'
-import { LoggerPlugin } from './plugin-registry.js'
+import plugins from './generated/plugins.js'
+import { logLevel } from './modules/log-level.js'
 import initialState from './state.js'
 
 // core application orchestration classes
 import PluginManager from './modules/plugin-manager.js'
 import StateManager from './modules/state-manager.js'
 import Application from './modules/application.js'
-import { configureTestLog, testLog } from './modules/test-log.js'
+import { configureTestLog, testLog, setAppReady } from './modules/test-log.js'
+import ep from './extension-points.js'
 
 // frontend extension system
 import { loadExtensionsFromServer } from './modules/frontend-extension-registry.js'
 import { FrontendExtensionPlugin } from './modules/frontend-extension-plugin.js'
-import { registerModules } from './module-registry.js'
+import { registerModules } from './generated/module-registry.js'
+import { seededShuffle } from './modules/seeded-shuffle.js'
 
 //
 // Application bootstrapping
@@ -38,16 +42,25 @@ let state = { ...initialState }
 const pluginManager = new PluginManager();
 const stateManager = new StateManager();
 
+// The plugins that this file uses by name. They cannot be removed; every other plugin is reached
+// through dependency declarations (rule 7 of docs/development/plugin-isolation.md). The build
+// reads this literal (scripts/build/lib/plugin-deps.js).
+const coreDeps = ['logger', 'client', 'config', 'services']
+
 // Create application instance
-const app = new Application(pluginManager, stateManager)
+const app = new Application(pluginManager, stateManager, { coreDeps })
 
-// Register plugins
-app.registerPlugins(plugins)
+// Register plugins. Test aid (#1113): `#shufflePlugins=<seed>` in the URL registers them in a
+// shuffled order, to check that nothing depends on the order of the registry
+// (tests/e2e/tests/plugin-order.spec.js). The dependency order is kept.
+const shuffleSeed = new URLSearchParams(window.location.hash.slice(1)).get('shufflePlugins')
+if (shuffleSeed) console.warn(`Registering the plugins in a shuffled order (seed "${shuffleSeed}")`)
+app.registerPlugins(shuffleSeed ? seededShuffle(plugins, shuffleSeed) : plugins)
 
-// Resolve plugin singletons after registration
-const client = pluginManager.getDependency('client')
-const config = pluginManager.getDependency('config')
-const services = pluginManager.getDependency('services')
+// Resolve the core plugins after registration (coreDeps)
+const client = app.getCoreDependency('client')
+const config = app.getCoreDependency('config')
+const services = app.getCoreDependency('services')
 
 // Register utility modules so extensions (and other plugins) can access them via getDependency()
 registerModules(pluginManager)
@@ -56,14 +69,14 @@ registerModules(pluginManager)
 window.FrontendExtensionPlugin = FrontendExtensionPlugin
 
 // Load and register frontend extensions from backend plugins
-await loadExtensionsFromServer(pluginManager, app.getPluginContext())
+await loadExtensionsFromServer(pluginManager, app.getPluginContext(), { shuffleSeed })
 
 // Create logger and set log level
-const logger = LoggerPlugin.getInstance()
+const logger = app.getCoreDependency('logger')
 logger.setLogLevel(logLevel.DEBUG)
 
 // Compose initial application state from various sources
-let serverState = await client.state()
+let serverState = await client.apiClient.configState()
 
 // Pre-seed config from the public (pre-auth) config returned by /config/state.
 // This allows config.get() to work before authentication for all non-sensitive keys.
@@ -88,6 +101,12 @@ Object.assign(state, sessionState)
 // Configure test logger based on application mode (read from publicConfig)
 const applicationMode = serverState.publicConfig?.['application.mode']
 configureTestLog(applicationMode)
+
+// Plugins whose hard dependencies are missing are not loaded; in testing mode this is an error
+app.reportMissingDependencies({
+  strict: applicationMode === 'testing',
+  onError: report => testLog('PLUGIN_DEPENDENCY_MISSING', report)
+})
 
 // URL hash params override properties (read from publicConfig)
 const allowSetFromUrl = serverState.publicConfig?.['state.allowSetFromUrl'] || []
@@ -142,6 +161,36 @@ if (applicationMode == 'testing' || applicationMode == 'development' ) {
 // Now notify plugins with the final initial state
 await app.updateState({})  
 
-// invoke the "start" endpoint
-await app.start()
+// The startup lifecycle. The phases and their guarantees are documented in extension-points.js.
+/** @type {StartupPhase[]} */
+const startupPhases = [
+  // own UI setup, no server data that needs a login
+  { endpoint: ep.start, before: () => testLog('APP_START_INITIATED', { timestamp: new Date().toISOString() }) },
+  // the login; its failure aborts the startup
+  {
+    endpoint: ep.authentication.loginGate,
+    gate: true,
+    after: user => {
+      if (!user) return
+      logger.info(`${user.fullname || user.username} has logged in.`)
+      testLog('USER_AUTHENTICATED', { username: user.username, fullname: user.fullname })
+    }
+  },
+  // state.user is set: loading data, restoring the documents
+  { endpoint: ep.authenticated },
+  // the restored documents are loaded
+  { endpoint: ep.documentsLoaded, args: current => [{ restored: Boolean(current?.pdf || current?.xml) }] },
+  // the startup is complete
+  {
+    endpoint: ep.ready,
+    before: current => {
+      logger.info('Application ready.')
+      testLog('APP_START_COMPLETED', { pdf: current?.pdf, xml: current?.xml, diff: current?.diff })
+    }
+  },
+]
+await app.start(startupPhases)
+
+// E2E tests wait for this after a login (tests/e2e/tests/helpers/login-helper.js)
+setAppReady(true)
 

@@ -17,7 +17,7 @@ import {
   sortProjectCollections
 } from '../../../app/src/modules/collection-utils.js'
 
-/** @param {string} username @param {string[]} [roles] @returns {import('../../../app/src/plugins/authentication.js').UserData} */
+/** @param {string} username @param {string[]} [roles] @returns {import('../../../app/src/modules/user-data.js').UserData} */
 const user = (username, roles = ['user']) => ({ username, fullname: username, roles })
 
 /** @param {string|null} [owner] @returns {import('../../../app/src/modules/collection-utils.js').CollectionData} */

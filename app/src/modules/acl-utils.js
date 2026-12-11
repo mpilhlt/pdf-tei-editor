@@ -1,7 +1,7 @@
 /**
  * @registerModule
  * Access Control List utility functions for role-based permissions
- * @import { UserData } from '../plugins/authentication.js'
+ * @import { UserData } from './user-data.js'
  */
 
 import { getFileDataById } from './file-data-utils.js'

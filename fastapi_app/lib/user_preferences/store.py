@@ -170,3 +170,6 @@ def collect_user_preference_garbage(ctx: GcContext) -> GcResult:
 def register_user_preference_gc_task() -> None:
     """Registers the cleanup of the preferences of removed users."""
     register_gc_task("user-preferences", "User preferences", collect_user_preference_garbage, order=620)
+
+
+register_user_preference_gc_task()

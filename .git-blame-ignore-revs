@@ -1,0 +1,10 @@
+# Commits that git blame skips: mechanical moves and reformatting.
+# Use locally with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# #1113 phase 6: frontend plugins moved into plugin folders (codemod scripts/dev/migrate-plugin-folders.js)
+5084ef4e00ff56eaf2cc9fac7e43f69684bb49f8
+
+# #1113 phase 8: private modules moved into plugin folders
+1c791c3e15b811eb5afc6748991cd87683a16c44
+# #1113 phase 9: app.css split into layered stylesheets
+3e8e4923f948bf1a40b9415a2abba35962dbe1ee

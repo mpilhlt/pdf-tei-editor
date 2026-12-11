@@ -1,9 +1,9 @@
 /**
  * Extraction workflow end-to-end tests
  *
- * @testCovers app/src/plugins/extraction.js
- * @testCovers app/src/plugins/xmleditor.js
- * @testCovers app/src/plugins/services.js
+ * @testCovers app/src/plugins/extraction/plugin.js
+ * @testCovers app/src/plugins/xmleditor/plugin.js
+ * @testCovers app/src/plugins/services/plugin.js
  * @testCovers server/api/files.py
  *
  */
@@ -25,7 +25,7 @@ const ALLOWED_ERROR_PATTERNS = [
   'offsetParent is not set.*cannot scroll', // UI scrolling errors in browser automation
   'Failed to load resource.*404.*NOT FOUND', // Resource access control errors
   'ApiError.*Hash.*not found in lookup table', // Test data availability issues
-  'Error loading XML.*Resource at /api/files/.* does not exist', // File loading during migration (Phase 9c)
+  'Error loading XML.*Resource at /api/v1/files/.* does not exist', // File loading during migration (Phase 9c)
   'Missing PDF file.*Unexpected server response \\(404\\).*retrieving PDF.*api/files' // PDF.js file loading during migration (Phase 9c)
 ];
 

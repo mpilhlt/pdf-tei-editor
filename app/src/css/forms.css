@@ -1,0 +1,44 @@
+sl-select::part(form-control-label),
+sl-input::part(form-control-label) {
+  font-size: var(--sl-font-size-small);
+  color: var(--sl-color-neutral-700);
+  font-weight: var(--sl-font-weight-normal);
+}
+
+/* Loading state for file selection selectboxes */
+sl-select.loading::part(combobox) {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+sl-select.loading::part(form-control-label) {
+  opacity: 0.6;
+}
+
+sl-select::part(display-input) {
+  caret-color: transparent !important;
+  font-size: inherit;
+  font-family: inherit;
+}
+
+sl-select::part(listbox) {
+  width: max-content;
+}
+
+sl-dialog sl-select::part(listbox) {
+  width: unset;
+}
+
+/* Make sl-option rows match sl-menu-item size: override the medium token used by
+   sl-option's shadow :host so options render at the small size */
+#toolbar sl-select {
+  --sl-font-size-medium: var(--sl-font-size-x-small);
+}
+
+sl-dialog sl-select[size="small"] {
+  --sl-font-size-medium: var(--sl-font-size-small);
+}
+
+sl-menu-item::part(label) {
+  font-size: smaller;
+}

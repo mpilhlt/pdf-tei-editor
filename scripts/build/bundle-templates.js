@@ -2,192 +2,148 @@
 
 /**
  * Template Bundling Script
- * 
- * This script statically analyzes JavaScript files to find registerTemplate() calls
- * and generates a templates.json file with template ID -> HTML content mappings.
- * This allows templates to be bundled for production while maintaining dynamic
- * loading in development mode.
+ *
+ * Statically analyzes the JavaScript files in app/src to find registerTemplate() calls
+ * and writes app/dist/templates.json with template ID -> HTML content mappings. This
+ * allows templates to be bundled for production while maintaining dynamic loading in
+ * development mode (see registerTemplate() in app/src/modules/ui-system.js).
+ *
+ * Recognized calls, with literal arguments only:
+ *   registerTemplate('id', 'file.html')                              app/src/templates/file.html
+ *   registerTemplate('id', '/path/file.html')                        app/src/path/file.html
+ *   registerTemplate('id', '<div>...</div>')                         literal HTML
+ *   registerTemplate('id', new URL('./file.html', import.meta.url))  relative to the calling file
+ *
+ * The tests of plugins (app/src/plugins/<name>/tests/) and app/src/generated are not scanned.
+ * Template IDs must be unique: a second registration of an ID is an error.
  */
 
-import { readdir, readFile, writeFile, mkdir } from 'fs/promises';
-import { join, resolve, dirname, relative } from 'path';
+import { readFile, writeFile } from 'fs/promises';
+import { join, dirname, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+import { listSourceFiles } from './lib/plugin-files.js';
+import { distDir, ensureParent, projectRoot, srcDir } from './lib/paths.js';
 
 /**
- * Recursively finds all JavaScript files in a directory
- * @param {string} dir - Directory to search
- * @param {string[]} extensions - File extensions to include
- * @returns {Promise<string[]>} Array of file paths
+ * @typedef {object} TemplateRegistration
+ * @property {string} id - Template ID
+ * @property {string} pathOrHtml - The literal: a path or HTML, or for `kind: 'url'` a URL relative to the source file
+ * @property {'string'|'url'} kind - Whether the template was given as a string or as `new URL(..., import.meta.url)`
+ * @property {string} sourceFile - Absolute path of the file with the call
  */
-async function findJavaScriptFiles(dir, extensions = ['.js', '.mjs']) {
-  const files = [];
-  
-  try {
-    const entries = await readdir(dir, { withFileTypes: true });
-    
-    for (const entry of entries) {
-      const fullPath = join(dir, entry.name);
-      
-      if (entry.isDirectory()) {
-        // Skip node_modules and other build directories
-        if (!['node_modules', 'web', '.git'].includes(entry.name)) {
-          files.push(...await findJavaScriptFiles(fullPath, extensions));
-        }
-      } else if (extensions.some(ext => entry.name.endsWith(ext))) {
-        files.push(fullPath);
-      }
+
+/**
+ * A string literal in quotes, as the groups n (quote) and n + 1 (content).
+ * @param {number} n - Number of the quote group
+ * @returns {string}
+ */
+const string = n => `(['"\x60])((?:(?!\\${n}).)+)\\${n}`;
+/** registerTemplate('id', 'path or html') */
+const STRING_CALL = new RegExp(String.raw`registerTemplate\s*\(\s*${string(1)}\s*,\s*${string(3)}\s*,?\s*\)`, 'gs');
+/** registerTemplate('id', new URL('relative path', import.meta.url)) */
+const URL_CALL = new RegExp(String.raw`registerTemplate\s*\(\s*${string(1)}\s*,\s*new\s+URL\s*\(\s*${string(3)}\s*,\s*import\.meta\.url\s*,?\s*\)\s*,?\s*\)`, 'gs');
+
+/**
+ * Finds the registerTemplate() calls in a source text.
+ * @param {string} content - JavaScript source
+ * @param {string} sourceFile - Absolute path of the file
+ * @returns {TemplateRegistration[]} In source order
+ */
+export function parseTemplateRegistrations(content, sourceFile) {
+  /** @type {Array<TemplateRegistration & {index: number}>} */
+  const found = [];
+  for (const m of content.matchAll(STRING_CALL)) {
+    found.push({ id: m[2], pathOrHtml: m[4], kind: 'string', sourceFile, index: m.index ?? 0 });
+  }
+  for (const m of content.matchAll(URL_CALL)) {
+    found.push({ id: m[2], pathOrHtml: m[4], kind: 'url', sourceFile, index: m.index ?? 0 });
+  }
+  return found.sort((a, b) => a.index - b.index).map(({ index, ...registration }) => registration);
+}
+
+/**
+ * Resolves the template file of a registration.
+ * @param {TemplateRegistration} registration
+ * @param {string} appSrcDir - Absolute path of app/src
+ * @returns {string} Absolute path
+ */
+export function resolveTemplatePath({ pathOrHtml, kind, sourceFile }, appSrcDir) {
+  if (kind === 'url' && !pathOrHtml.startsWith('/')) {
+    // a URL relative to the module, e.g. './popup.html'
+    return resolve(dirname(sourceFile), pathOrHtml);
+  }
+  if (pathOrHtml.startsWith('/')) {
+    // a URL path: app/src is served under /src in development mode
+    return join(appSrcDir, pathOrHtml.replace(/^\/(src\/)?/, ''));
+  }
+  return join(appSrcDir, 'templates', pathOrHtml);
+}
+
+/**
+ * Collects the templates of all registerTemplate() calls below app/src.
+ * @param {{appSrcDir?: string, log?: (message: string) => void}} [options]
+ * @returns {Promise<{templates: Record<string, string>, errors: string[]}>}
+ */
+export async function collectTemplates({ appSrcDir = srcDir, log = () => {} } = {}) {
+  const root = dirname(dirname(appSrcDir));
+  const files = listSourceFiles(appSrcDir, ['.js', '.mjs']);
+  log(`Found ${files.length} JavaScript files to analyze`);
+
+  /** @type {TemplateRegistration[]} */
+  const registrations = [];
+  for (const file of files) {
+    registrations.push(...parseTemplateRegistrations(await readFile(file, 'utf8'), file));
+  }
+  log(`Found ${registrations.length} template registrations`);
+
+  /** @type {Record<string, string>} */
+  const templates = {};
+  /** @type {Record<string, string>} template ID -> file with the first registration */
+  const registeredIn = {};
+  /** @type {string[]} */
+  const errors = [];
+  for (const registration of registrations) {
+    const { id, pathOrHtml, kind, sourceFile } = registration;
+    const source = relative(root, sourceFile);
+    if (id in registeredIn) {
+      errors.push(`Template ID '${id}' is registered twice: in ${registeredIn[id]} and in ${source}`);
+      continue;
     }
-  } catch (error) {
-    console.warn(`Warning: Could not read directory ${dir}:`, error.message);
-  }
-  
-  return files;
-}
-
-/**
- * Parses a JavaScript file to find registerTemplate() calls
- * @param {string} filePath - Path to the JavaScript file
- * @returns {Promise<Array>} Array of {id, pathOrHtml} objects
- */
-async function parseTemplateRegistrations(filePath) {
-  try {
-    const content = await readFile(filePath, 'utf8');
-    const registrations = [];
-    
-    // Regular expression to match registerTemplate calls
-    // Matches: registerTemplate('id', 'path') or registerTemplate("id", "path")
-    const registerPattern = /registerTemplate\s*\(\s*['"`]([^'"`]+)['"`]\s*,\s*['"`]([^'"`]+)['"`]\s*\)/g;
-    
-    let match;
-    while ((match = registerPattern.exec(content)) !== null) {
-      const [, id, pathOrHtml] = match;
-      registrations.push({ id, pathOrHtml, sourceFile: filePath });
+    registeredIn[id] = source;
+    if (kind === 'string' && pathOrHtml.trim().startsWith('<')) {
+      templates[id] = pathOrHtml.trim();
+      log(`  ✓ ${id}: literal HTML (${templates[id].length} chars)`);
+      continue;
     }
-    
-    return registrations;
-  } catch (error) {
-    console.warn(`Warning: Could not parse file ${filePath}:`, error.message);
-    return [];
+    const templatePath = resolveTemplatePath(registration, appSrcDir);
+    try {
+      templates[id] = (await readFile(templatePath, 'utf8')).trim();
+      log(`  ✓ ${id}: ${relative(root, templatePath)} (${templates[id].length} chars)`);
+    } catch (error) {
+      errors.push(`Failed to load template '${id}' registered in ${source} from ${relative(root, templatePath)}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
+  return { templates, errors };
 }
 
 /**
- * Resolves a template path to its full file system path
- * @param {string} templatePath - Template path from registerTemplate call
- * @param {string} appSrcDir - Base app/src directory
- * @returns {string} Resolved file path
- */
-function resolveTemplatePath(templatePath, appSrcDir) {  
-  // If it's an absolute path starting with /, resolve relative to app/src
-  if (templatePath.startsWith('/')) {
-    return join(appSrcDir, templatePath.substring(1));
-  }
-  
-  // Otherwise, assume it's relative to templates directory
-  return join(appSrcDir, 'templates', templatePath);
-}
-
-/**
- * Loads HTML content from a template file
- * @param {string} filePath - Path to the template file
- * @returns {Promise<string>} HTML content
- */
-async function loadTemplateFile(filePath) {
-  try {
-    const content = await readFile(filePath, 'utf8');
-    return content.trim();
-  } catch (error) {
-    throw new Error(`Failed to load template file '${filePath}': ${error.message}`);
-  }
-}
-
-/**
- * Main function to analyze templates and generate templates.json
+ * Analyzes the templates and writes app/dist/templates.json.
+ * @returns {Promise<void>}
  */
 export async function main() {
   console.log('🔍 Analyzing template registrations...');
-  
-  const projectRoot = resolve(__dirname, '..', '..');
-  const appSrcDir = join(projectRoot, 'app', 'src');
-  const outputPath = join(projectRoot, 'app', 'web', 'templates.json');
-  
-  // Find all JavaScript files
-  const jsFiles = await findJavaScriptFiles(appSrcDir);
-  console.log(`Found ${jsFiles.length} JavaScript files to analyze`);
-  
-  // Parse all template registrations
-  const allRegistrations = [];
-  for (const file of jsFiles) {
-    const registrations = await parseTemplateRegistrations(file);
-    allRegistrations.push(...registrations);
-  }
-  
-  console.log(`Found ${allRegistrations.length} template registrations`);
-  
-  // Build templates object
-  const templates = {};
-  const errors = [];
-  
-  for (const registration of allRegistrations) {
-    const { id, pathOrHtml, sourceFile } = registration;
-    
-    try {
-      let html;
-      
-      if (pathOrHtml.trim().startsWith('<')) {
-        // Literal HTML
-        html = pathOrHtml.trim();
-        console.log(`  ✓ ${id}: literal HTML (${html.length} chars)`);
-      } else {
-        // Template file
-        const templatePath = resolveTemplatePath(pathOrHtml, appSrcDir);
-        html = await loadTemplateFile(templatePath);
-        console.log(`  ✓ ${id}: ${relative(projectRoot, templatePath)} (${html.length} chars)`);
-      }
-      
-      // Check for duplicate IDs
-      if (templates[id]) {
-        console.warn(`  ⚠️  Warning: Template ID '${id}' is already registered, overwriting`);
-      }
-      
-      templates[id] = html;
-      
-    } catch (error) {
-      const errorMsg = `Failed to process template '${id}' from ${relative(projectRoot, sourceFile)}: ${error.message}`;
-      errors.push(errorMsg);
-      console.error(`  ❌ ${errorMsg}`);
-    }
-  }
-  
-  // Create output directory if it doesn't exist
-  const outputDir = dirname(outputPath);
-  try {
-    await mkdir(outputDir, { recursive: true });
-  } catch (error) {
-    console.error('Failed to create output directory:', error.message);
+  const { templates, errors } = await collectTemplates({ log: message => console.log(message) });
+
+  if (errors.length > 0) {
+    console.error(`\n❌ ${errors.length} error(s) occurred:`);
+    errors.forEach(error => console.error(`   ${error}`));
     process.exit(1);
   }
-  
-  // Write templates.json
-  try {
-    const jsonContent = JSON.stringify(templates, null, 2);
-    await writeFile(outputPath, jsonContent, 'utf8');
-    console.log(`\n📦 Generated templates.json with ${Object.keys(templates).length} templates`);
-    console.log(`   Output: ${relative(projectRoot, outputPath)}`);
-    
-    if (errors.length > 0) {
-      console.error(`\n❌ ${errors.length} error(s) occurred:`);
-      errors.forEach(error => console.error(`   ${error}`));
-      process.exit(1);
-    }
-    
-  } catch (error) {
-    console.error('Failed to write templates.json:', error.message);
-    process.exit(1);
-  }
+
+  const outputPath = ensureParent(join(distDir, 'templates.json'));
+  await writeFile(outputPath, JSON.stringify(templates, null, 2), 'utf8');
+  console.log(`\n📦 Generated templates.json with ${Object.keys(templates).length} templates`);
+  console.log(`   Output: ${relative(projectRoot, outputPath)}`);
 }
 
 // Run the script if called directly

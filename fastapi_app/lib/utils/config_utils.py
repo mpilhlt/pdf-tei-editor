@@ -34,6 +34,7 @@ tokens, since none of their callers needs the secrets.
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any, Optional
@@ -44,7 +45,88 @@ MASKED_SENTINEL = "****"
 # Prefix of masked values that are encrypted at rest; the rest is a Fernet token of the JSON-encoded value
 ENCRYPTED_PREFIX = "fernet:"
 
-METADATA_SUFFIXES = ('.type', '.values', '.description', '.masked')
+METADATA_SUFFIXES = ('.type', '.values', '.description', '.masked', '.format')
+
+# Formats that string values can declare with a `key.format` entry (see validate_config_format())
+VALUE_FORMATS = ('regex-list',)
+
+def split_pattern_list(raw: str) -> tuple[list[str], str | None]:
+    """
+    Split a pattern list, the syntax of the `regex-list` value format: patterns separated by commas,
+    with surrounding whitespace removed. A pattern that contains a comma is enclosed in double quotes,
+    e.g. `^fast, "a{1,3}"`; any other pattern may be quoted too. An empty value has no patterns.
+
+    Parsing is lenient so that callers reading a stored value can use what it contains: an
+    unterminated quote ends at the end of the value, empty items are skipped and quotes that do not
+    enclose a whole pattern are kept. The error message describes the first such problem; values
+    are only stored without one (see validate_config_format()).
+
+    Args:
+        raw: The value
+
+    Returns:
+        The patterns, and an error message or None.
+    """
+    raw = (raw or "").strip()
+    if not raw:
+        return [], None
+    items: list[str] = []
+    current = ""
+    in_quotes = False
+    for char in raw:
+        if char == '"':
+            in_quotes = not in_quotes
+        if char == "," and not in_quotes:
+            items.append(current)
+            current = ""
+        else:
+            current += char
+    items.append(current)
+
+    error: str | None = 'Unbalanced double quote' if in_quotes else None
+    patterns: list[str] = []
+    for item in items:
+        item = item.strip()
+        if len(item) >= 2 and item[0] == '"' and item[-1] == '"' and '"' not in item[1:-1]:
+            patterns.append(item[1:-1])
+        elif not item:
+            error = error or "Empty pattern: remove the extra comma"
+        else:
+            if '"' in item and not in_quotes:
+                error = error or f'Double quotes must enclose a whole pattern: {item}'
+            patterns.append(item.replace('"', '') if in_quotes else item)
+    return patterns, error
+
+
+def validate_config_format(value_format: str, value: Any) -> str | None:
+    """
+    Check a config value against a declared value format.
+
+    Formats:
+        regex-list: regular expressions separated by commas, e.g. `flash, ^gpt-4`. A pattern that
+            contains a comma is enclosed in double quotes, e.g. `"a{1,3}"` (see split_pattern_list()).
+            Patterns are compiled with Python's `re`.
+
+    Args:
+        value_format: The format name, one of VALUE_FORMATS
+        value: The value to check
+
+    Returns:
+        An error message, or None if the value matches the format.
+    """
+    if value_format not in VALUE_FORMATS:
+        return f"Unknown value format '{value_format}', must be one of {list(VALUE_FORMATS)}"
+    if not isinstance(value, str):
+        return f"A {value_format} value must be a string"
+    patterns, error = split_pattern_list(value)
+    if error:
+        return error
+    for pattern in patterns:
+        try:
+            re.compile(pattern)
+        except re.error as e:
+            return f"Invalid regular expression \"{pattern}\": {e}"
+    return None
 
 
 # Platform-specific imports for file locking
@@ -259,6 +341,7 @@ class Config:
         allowed_values: list[Any] | None = None,
         description: str | None = None,
         masked: bool | None = None,
+        value_format: str | None = None,
     ) -> tuple[bool, str]:
         """
         Set a configuration value.
@@ -270,6 +353,7 @@ class Config:
             allowed_values: Optional list of allowed values to store as key.values
             description: Optional description stored as key.description
             masked: When True, writes {key}.masked = True alongside the value
+            value_format: Optional value format (see validate_config_format()) stored as key.format
 
         Returns:
             Tuple of (success: bool, message: str)
@@ -278,7 +362,8 @@ class Config:
                                 value_type=value_type,
                                 allowed_values=allowed_values,
                                 description=description,
-                                masked=masked)
+                                masked=masked,
+                                value_format=value_format)
 
     def get_metadata(self, key: str) -> dict[str, Any]:
         """Return metadata dict with type, values, description for key."""
@@ -290,8 +375,8 @@ class Config:
 
         Args:
             key: The configuration key to delete
-            with_metadata: When True, also delete the key's .type, .values and .description entries
-                (.masked is kept, see delete_config_value())
+            with_metadata: When True, also delete the key's .type, .values, .description and .format
+                entries (.masked is kept, see delete_config_value())
 
         Returns:
             Tuple of (success: bool, message: str)
@@ -375,14 +460,14 @@ def get_config_value(key: str, db_dir: Path, default: Any = None, apply_masks: b
 
 
 def get_config_metadata(key: str, db_dir: Path) -> dict[str, Any]:
-    """Return type, values, description, and masked metadata for a config key.
+    """Return type, values, description, masked and format metadata for a config key.
 
     Args:
         key: The configuration key
         db_dir: Path to the database directory containing config.json
 
     Returns:
-        Dict with 'type', 'values', 'description', and 'masked' entries (values may be None)
+        Dict with 'type', 'values', 'description', 'masked' and 'format' entries (values may be None)
     """
     config_data = load_full_config(db_dir)
     return {
@@ -390,6 +475,7 @@ def get_config_metadata(key: str, db_dir: Path) -> dict[str, Any]:
         "values": config_data.get(f"{key}.values"),
         "description": config_data.get(f"{key}.description"),
         "masked": config_data.get(f"{key}.masked", False),
+        "format": config_data.get(f"{key}.format"),
     }
 
 
@@ -401,6 +487,7 @@ def set_config_value(
     allowed_values: list[Any] | None = None,
     description: str | None = None,
     masked: bool | None = None,
+    value_format: str | None = None,
 ) -> tuple[bool, str]:
     """
     Set a configuration value with atomic write and file locking.
@@ -418,6 +505,8 @@ def set_config_value(
         description: Optional human-readable description. Written as key.description. Ignored for metadata sub-keys.
         masked: When True, writes {key}.masked = True alongside the value. Never pass False to avoid
             overwriting an existing masked=True with False on re-registration.
+        value_format: Optional value format (see validate_config_format()), written as key.format and
+            checked against the value. Ignored for metadata sub-keys.
 
     Returns:
         Tuple of (success: bool, message: str)
@@ -453,6 +542,18 @@ def set_config_value(
                     if value not in valid_types:
                         return False, f"Type must be one of {valid_types}"
 
+                # Special validation for *.format keys
+                if key.endswith(".format") and value not in VALUE_FORMATS:
+                    return False, f"Format must be one of {list(VALUE_FORMATS)}"
+
+                # Validate against the declared format (incoming or existing)
+                if not key.endswith(METADATA_SUFFIXES):
+                    declared_format = value_format or config_data.get(f"{key}.format")
+                    if declared_format:
+                        format_error = validate_config_format(declared_format, value)
+                        if format_error:
+                            return False, format_error
+
                 # Validate against incoming allowed_values (before they are persisted)
                 if allowed_values is not None and value not in allowed_values:
                     return False, f"Value {json.dumps(value)} is not in allowed values {json.dumps(allowed_values)}"
@@ -467,7 +568,7 @@ def set_config_value(
                 config_data[key] = value
 
                 # Auto-set type (explicit takes priority over inferred)
-                if not key.endswith(".values") and not key.endswith(".type") and not key.endswith(".description"):
+                if not key.endswith(METADATA_SUFFIXES):
                     type_key = f"{key}.type"
                     resolved_type: str | None
                     if value_type is not None:
@@ -485,6 +586,9 @@ def set_config_value(
 
                     if masked is True:
                         config_data[f"{key}.masked"] = True
+
+                    if value_format is not None:
+                        config_data[f"{key}.format"] = value_format
 
                 # Masked values are stored encrypted; removing the flag stores the value as plain text again
                 _encrypt_masked_entries(config_data, key, db_dir, previous)
@@ -521,7 +625,7 @@ def delete_config_value(key: str, db_dir: Path, with_metadata: bool = False) -> 
     Args:
         key: The configuration key to delete
         db_dir: Path to the database directory containing config.json
-        with_metadata: When True, also delete the key's .type, .values and .description entries in the
+        with_metadata: When True, also delete the key's .type, .values, .description and .format entries in the
             same write. The .masked flag is kept, so that a secret that is set again later (by the
             plugin's registration or an environment variable) stays hidden.
 
@@ -551,7 +655,7 @@ def delete_config_value(key: str, db_dir: Path, with_metadata: bool = False) -> 
 
                 del config_data[key]
                 if with_metadata:
-                    for suffix in ('.type', '.values', '.description'):
+                    for suffix in ('.type', '.values', '.description', '.format'):
                         config_data.pop(f"{key}{suffix}", None)
 
                 tmp_fd, tmp_path = tempfile.mkstemp(dir=config_file.parent, suffix='.tmp')

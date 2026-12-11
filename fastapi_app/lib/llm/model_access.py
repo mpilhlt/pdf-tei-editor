@@ -32,6 +32,7 @@ def _ensure_registered() -> None:
             FREE_MODELS_CONFIG_KEY,
             FREE_MODELS_ENV_VAR,
             default="",
+            value_format="regex-list",
             description=PATTERN_SYNTAX + 'Patterns are case-sensitive and are also matched against "<provider id>/<model id>" (e.g. "google/gemini-.*flash"). Matching models are treated as free (e.g. models on a provider\'s free tier), so non-admin users may select and use them; empty means only models the provider reports as free.',
         )
         _registered = True

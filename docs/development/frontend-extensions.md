@@ -10,16 +10,16 @@ Backend plugins can register JavaScript "frontend extensions" that integrate wit
 2. `app.js` exposes `window.FrontendExtensionPlugin` and loads the extension bundle from `/api/v1/plugins/extensions.js`
 3. Each extension IIFE calls `window.registerFrontendExtension(ClassName, pluginId)`
 4. `loadExtensionsFromServer` instantiates each class via `Class.createInstance(context)` and registers it with PluginManager
-5. Standard plugin lifecycle methods are invoked on extensions alongside other plugins
+5. Standard plugin lifecycle methods are invoked on extensions alongside other plugins, including the startup phases `start`, `authenticated`, `documentsLoaded` and `ready` (see [Plugin System](plugin-system-frontend.md#startup-lifecycle)). `start()` runs before the login: requests that need a login, and code that needs the restored document, go into `authenticated()` or `documentsLoaded()`
 
 ### Key Components
 
 | Component | Location | Purpose |
-|-----------|----------|---------|
+| --- | --- | --- |
 | `FrontendExtensionRegistry` | `fastapi_app/lib/plugins/frontend_extension_registry.py` | Backend registry for extension files |
 | `frontend-extension-registry.js` | `app/src/modules/` | Frontend registry, global registration fn, extension loader |
 | `frontend-extension-plugin.js` | `app/src/modules/` | `FrontendExtensionPlugin` base class |
-| `module-registry.js` | `app/src/modules/` | Pre-registers utility modules as plugins |
+| `module-registry.js` | `app/src/generated/` | Pre-registers utility modules as plugins (generated) |
 
 ## Extension File Format
 
@@ -34,7 +34,8 @@ Extensions are ES module files with a single default-exported class that extends
 
 export default class MyExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'my-extension', deps: ['dialog', 'tools'] });
+    // every plugin or module reached through getDependency() is declared (deps, lazyDeps or optionalDeps)
+    super(context, { name: 'my-extension', deps: ['dialog', 'ui'] });
   }
 
   /**
@@ -53,10 +54,17 @@ export default class MyExtension extends FrontendExtensionPlugin {
   }
 
   /**
-   * Called after all plugins are installed.
+   * Startup phase `start`: called after all plugins are installed, before the login.
    */
   async start() {
-    // Initialization that depends on other plugins being ready
+    // Initialization that depends on other plugins being installed
+  }
+
+  /**
+   * Startup phase `authenticated`: the user is logged in (`state.user` is set).
+   */
+  async authenticated() {
+    // Requests that need a login
   }
 
   /**
@@ -67,9 +75,19 @@ export default class MyExtension extends FrontendExtensionPlugin {
   }
 
   /**
-   * Custom endpoint — invocable via pluginManager.invoke('my-extension.doAction', args).
+   * Custom endpoint: the path in `static extensionPoints` maps to the computed method of the same name
    */
   static extensionPoints = ['my-extension.doAction'];
+
+  /**
+   * Extension point handler for `my-extension.doAction`.
+   * Invoked via `invokePluginEndpoint('my-extension.doAction', [args])`.
+   * Delegates to {@link MyExtension#doAction}.
+   * @param {object} args
+   * @returns {Promise<{result: string}>}
+   */
+  ['my-extension.doAction'](...args) { return this.doAction(...args) }
+
   async doAction(args) {
     return { result: 'data' };
   }
@@ -85,7 +103,7 @@ The class name can be anything; the plugin name is set in the `super()` call. Th
 Extensions inherit all `Plugin` methods plus two authenticated HTTP helpers and access to the backend plugin's [HTML templates](#html-templates-and-stylesheets):
 
 | Method | Description |
-|--------|-------------|
+| --- | --- |
 | `this.callPluginApi(url, method, params)` | Call a backend plugin route with session auth. Returns parsed JSON. |
 | `this.fetchText(url)` | Fetch text from a URL with session auth. Returns string. |
 | `this.createFromTemplate(name, parentNode?, params?)` | Create the nodes of one of the plugin's templates. Returns `ChildNode[]`. |
@@ -98,23 +116,26 @@ All other application APIs are accessed via `this.getDependency(name)`:
 
 ### Utility Modules (via `getDependency`)
 
-These modules are pre-registered by `module-registry.js` and are always available:
+These modules are pre-registered by `module-registry.js` and are always available. Like plugins, they must be listed in the extension's `deps`:
 
 | Name | Module | Common exports |
-|------|--------|---------------|
+| --- | --- | --- |
 | `'ui'` | `app/src/ui.js` | The UI element tree (`ui.toolbar`, `ui.pdfViewer`, etc.) |
 | `'sl-utils'` | `app/src/modules/sl-utils.js` | `notify(msg, variant, icon)` and other Shoelace utilities |
 | `'tei-utils'` | `app/src/modules/tei-utils.js` | `encodeXmlEntities(xml, opts)` and other TEI helpers |
 | `'ui-system'` | `app/src/modules/ui-system.js` | `createFromTemplate`, `createSingleFromTemplate`, `addTemplateHtml`, `registerTemplate`, `updateUi` |
+| `'acl-utils'` | `app/src/modules/acl-utils.js` | `userHasRole(user, role)`, `userIsAdmin(user)` and other role checks |
+| `'session-storage'` | `app/src/modules/session-storage.js` | `SessionStorage` |
+| `'llm-findings'` | `app/src/modules/llm-findings.js` | `FindingsDisplay`, `FindingsCache`: LLM review findings as editor diagnostics |
 | `'lint-utils'` | `app/src/modules/lint-utils.js` | `applyMergedDiagnostics`, `inlineCode` (see [Contributing editor diagnostics](#contributing-editor-diagnostics)) |
 | `'xsl-applicability'` | `app/src/modules/xsl-applicability.js` | `stylesheetAppliesTo(rule, xmlDoc)`, `variantMatches(variants, variant)` |
 
-To expose an additional module, add a `@registerModule` tag to its file header and run `npm run generate`, which regenerates `app/src/module-registry.js` (not under version control; `npm install` and `npm run start:dev` also generate it).
+To expose an additional module, add a `@registerModule` tag to its file header and run `npm run generate`, which regenerates `app/src/generated/module-registry.js` (not under version control; `npm install` and `npm run start:dev` also generate it).
 
 ### Plugin APIs (via `getDependency`)
 
 | Name | Common API |
-|------|-----------|
+| --- | --- |
 | `'dialog'` | `info`, `error`, `success`, `confirm`, `prompt` |
 | `'services'` | `load(files)` |
 | `'file-selection'` | `reload(options)` |
@@ -122,8 +143,8 @@ To expose an additional module, add a `@registerModule` tag to its file header a
 | `'client'` | `.apiClient` — typed API client for all `/api/v1/` endpoints |
 | `'config'` | `get(key, default)` |
 | `'xsl-viewer'` | `register(options)` |
-| `'tools'` | `addMenuItems(items, section)`: adds entries to the toolbar's task menus; the section key decides the menu (`SECTIONS` in `app/src/plugins/tools.js`, e.g. `inference`, `annotation`, `grobid`, `document`, `admin-system`) |
-| `'xmleditor'` | `getXmlTree()`, `showMergeView(xml)`, etc. |
+| `'tools'` | `addMenuItems(items, section, {order})` / `removeMenuItems(items)`: add and remove entries of the toolbar's task menus at runtime. For entries that exist from the start, implement the `tools.menuItems` extension point instead (`static extensionPoints = ['tools.menuItems']` and `['tools.menuItems']() { return [{ element, section: 'annotation', order: 10 }] }`), which does not need `tools` as a dependency. The section key decides the menu (`SECTIONS` in `app/src/plugins/tools/plugin.js`, e.g. `inference`, `annotation`, `grobid`, `document`, `admin-system`) |
+| `'xmleditor'` | `getXmlTree()`, `getView()`, `addUpdateListener(fn)`, `showMergeView(xml)`, etc. |
 | `'unit-review'` | `getVariant()`, `getUnitPath()`, `findUnitElements(xmlDoc, unitPath)`, `getUnits()`, `setMarks(reviewer, marks)` |
 
 To compare the open document with another stored version, invoke the `mergeView.show` extension point instead of calling a plugin, so that the extension keeps working when the merge-view plugin is deactivated: `await this.context.invokePluginEndpoint('mergeView.show', [stableId], { throws: true })`, and `'mergeView.hide'` to end the comparison. To show a merge view with generated XML (e.g. a proposed change), call `getDependency('xmleditor').showMergeView(xml)`.
@@ -131,33 +152,40 @@ To compare the open document with another stored version, invoke the `mergeView.
 ### Standard Plugin API (inherited)
 
 | Member | Description |
-|--------|-------------|
+| --- | --- |
 | `this.state` | Current `ApplicationState` (read-only) |
 | `this.dispatchStateChange(changes)` | Dispatch state changes |
+| `this.scheduleStateChange(changes)` | Dispatch state changes after the current notification cycle |
 | `this.getDependency(name)` | Get another plugin's public API |
+| `this.hasDependency(name)` | Whether a plugin is present; guards uses of `optionalDeps` |
+| `this.uiStorage` | UI preferences (see [UI Storage](../code-assistant/ui-storage.md)) |
 | `on<Key>Change(newVal, prevVal)` | Per-key state handler (auto-discovered) |
 | `static extensionPoints = [...]` | Declare custom extension points |
 
 ## Examples
 
 **Call a backend plugin API:**
+
 ```javascript
 const data = await this.callPluginApi('/api/plugins/my-plugin/info', 'GET');
 const result = await this.callPluginApi('/api/plugins/my-plugin/process', 'POST', { id: this.state.xml });
 ```
 
 **Show notifications:**
+
 ```javascript
 this.getDependency('sl-utils').notify('File saved', 'success', 'check-circle');
 this.getDependency('sl-utils').notify('Warning', 'warning', 'exclamation-triangle');
 ```
 
 **Show a dialog:**
+
 ```javascript
 const confirmed = await this.getDependency('dialog').confirm('Are you sure?');
 ```
 
 **Access the UI tree:**
+
 ```javascript
 const ui = this.getDependency('ui');
 ui.toolbar.add(myButton, 0, -1);
@@ -165,6 +193,7 @@ ui.pdfViewer.statusbar.add(widget, 'right', 3);
 ```
 
 **Register an XSL stylesheet:**
+
 ```javascript
 this.getDependency('xsl-viewer').register({
   label: 'Reference list',
@@ -177,6 +206,7 @@ this.getDependency('xsl-viewer').register({
 The toolbar menu lists only the stylesheets that apply to the open document, and the button is disabled when none does. A stylesheet applies when the document's root element is in `xmlns` and its optional `appliesTo` test passes. `appliesTo` is either an XPath expression, evaluated against the document with the prefixes `tei` and `xml` bound and converted to a boolean, or a function `(xmlDoc) => boolean` for tests XPath cannot express. Without `appliesTo`, the stylesheet is offered for every document in the namespace. Prefer a test on the elements the stylesheet transforms over a test on the document's variant, so that it works for every document type containing them.
 
 **React to state with per-key handler:**
+
 ```javascript
 async onXpathChange(newXpath) {
   this._button.disabled = !newXpath;
@@ -184,11 +214,14 @@ async onXpathChange(newXpath) {
 ```
 
 **Expose a custom endpoint:**
+
 ```javascript
 static extensionPoints = ['my-extension.process'];
 
+['my-extension.process'](...args) { return this.process(...args) }
+
 async process(args) {
-  // invoked via pluginManager.invoke('my-extension.process', args)
+  // invoked via invokePluginEndpoint('my-extension.process', [args])
 }
 ```
 
@@ -239,6 +272,7 @@ my_plugin/
 - The server finds the directory from each registered extension file (`<extension>.parent.parent / "templates"`); `plugin.py` does not change. Only `*.html` and `*.css` files directly in the directory are used.
 - The template name is the file stem. Its registry id is `<pluginId>:<name>`, so templates of different plugins and of the app cannot collide.
 - `GET /api/v1/plugins/extensions.js` inlines the templates (`window.registerFrontendExtensionTemplates(pluginId, {...})`) and the stylesheets (`window.registerFrontendExtensionStyles(pluginId, css)`, one `<style data-plugin="...">` per plugin) ahead of the plugin's first extension. They are read on every request, so dev and production behave the same and edits take effect on reload, and they are registered before any extension's `install()`.
+- The stylesheets are wrapped in the cascade layer `extensions`, after the app's layers, so they override app CSS regardless of specificity, but not unlayered CSS such as CodeMirror's injected `.cm-` theme (more specific selectors do not help there; only `!important` does). See [Stylesheets](plugin-isolation.md#stylesheets).
 - Pip-packaged plugins must include `templates/*.html` and `templates/*.css` as package data, like `extensions/*.js`.
 
 Using them from the extension:
@@ -264,7 +298,7 @@ Rules:
 - **No inline code**: templates containing `<script`, an `on*=` attribute or a `javascript:` URL are rejected, since they would execute when inserted. Attach event handlers in the extension.
 - **Stylesheets**: rejected if they contain `@import`, `expression(`, `javascript:` or a `url()` with an external scheme (`data:`, relative and `/api/` URLs are allowed). Selectors are not scoped; select by the plugin's own names or classes.
 - **Parameters**: `${param}` placeholders are replaced from the `params` argument, as for app templates.
-- **Icons**: `<sl-icon name="...">` names in templates are bundled by `scripts/build/compile-sl-icons.py`, which scans the plugin directories known at build time (`fastapi_app/plugins`, installed and `FASTAPI_PLUGIN_PATHS` plugins). Plugins outside these (e.g. the test fixtures in `tests/fixtures/plugins`) must use icons the app already bundles; a missing icon is a 404, which fails the E2E console-error check.
+- **Icons**: the production build ships the complete Shoelace icon set, so any icon name can be used, also in plugins installed at runtime. A name that is not in the set is a 404, which fails the E2E console-error check.
 - Templates and stylesheets are delivered to every client while the plugin is active, like extension code, so they must not contain anything sensitive.
 - A rejected or unreadable file is left out with a server log warning and a `// Skipped ...` comment in the bundle; the extension then fails with a "not registered" error naming the template id.
 
@@ -290,6 +324,7 @@ The backend transforms ES module extension files to self-registering IIFEs. The 
 4. Wraps in IIFE and appends `window.registerFrontendExtension(ClassName, "plugin_id")`
 
 Example output:
+
 ```javascript
 // Frontend extension from plugin: my_plugin (my-extension.js)
 (function() {
@@ -386,14 +421,14 @@ Mark text that a message quotes, such as document text or expected tokens, as in
 
 ### Sync diagnostics
 
-A source registered with `registerSyncSource()` reports where the TEI text differs from data derived from the PDF, such as its text layer or an extractor's training data. When an edit adds error or warning diagnostics of a sync source that carry a `page` (0-based PDF page), the sync prompt (`app/src/plugins/sync-prompt.js`) asks reviewers whether to write the text corrections of these pages into the PDF; diagnostics without a `page` are only listed. The prompt also asks once per document version and browser session if a document already has such diagnostics when it is loaded, before the first edit. Give the diagnostics a `replacement` that restores the original text where it is known, so that users can undo unintended changes. The diagnostics drawer lists sync diagnostics in their own section "Differences from the PDF", with "Revert to PDF text" instead of "Apply fix", never checks them automatically and leaves them out of "Select all", so that applying other fixes never reverts intended corrections (the section has its own checkbox that checks all of them and unchecks the other diagnostics, to revert all changes with "Apply"); in read-only documents it lists them without fixes and without the section's button; the sync prompt provides the section's "Write to PDF" button (`DiagnosticsDrawerPlugin#setSyncAction()`). Dismissed diagnostics must stay dismissed across lint runs: filter them in the lint source itself, keyed by message and covered text rather than position. "Show changes" in the prompt lists only the diagnostics of the sync sources in the diagnostics drawer (`DiagnosticsDrawerPlugin#showSources()`). See `pte-plugins/plugins/grobid/src/pte_plugin_grobid/extensions/grobid-sync.js`.
+A source registered with `registerSyncSource()` reports where the TEI text differs from data derived from the PDF, such as its text layer or an extractor's training data. When an edit adds error or warning diagnostics of a sync source that carry a `page` (0-based PDF page), the sync prompt (`app/src/plugins/sync-prompt/plugin.js`) asks reviewers whether to write the text corrections of these pages into the PDF; diagnostics without a `page` are only listed. The prompt also asks once per document version and browser session if a document already has such diagnostics when it is loaded, before the first edit. Give the diagnostics a `replacement` that restores the original text where it is known, so that users can undo unintended changes. The diagnostics drawer lists sync diagnostics in their own section "Differences from the PDF", with "Revert to PDF text" instead of "Apply fix", never checks them automatically and leaves them out of "Select all", so that applying other fixes never reverts intended corrections (the section has its own checkbox that checks all of them and unchecks the other diagnostics, to revert all changes with "Apply"); in read-only documents it lists them without fixes and without the section's button; the sync prompt provides the section's "Write to PDF" button (`DiagnosticsDrawerPlugin#setSyncAction()`). Dismissed diagnostics must stay dismissed across lint runs: filter them in the lint source itself, keyed by message and covered text rather than position. "Show changes" in the prompt lists only the diagnostics of the sync sources in the diagnostics drawer (`DiagnosticsDrawerPlugin#showSources()`). See `pte-plugins/plugins/grobid/src/pte_plugin_grobid/extensions/grobid-sync.js`.
 
 ## Migration from Function-Based Extensions
 
 Old function-based extension format (removed):
 
 | Old (sandbox pattern) | New (class pattern) |
-|-----------------------|---------------------|
+| --- | --- |
 | `export const name = "x"` | `super(context, { name: 'x', deps: [...] })` |
 | `export async function install(state, sandbox)` | `async install(state) { await super.install(state); ... }` |
 | `export async function start(sandbox)` | `async start() { ... }` |
@@ -413,4 +448,4 @@ Old function-based extension format (removed):
 | `sandbox.api.X()` | `this.getDependency('client').apiClient.X()` |
 | `sandbox.config.get(...)` | `this.getDependency('config').get(...)` |
 | `sandbox.registerXslStylesheet(opts)` | `this.getDependency('xsl-viewer').register(opts)` |
-| `export function X(args, sandbox)` | Class method + `static extensionPoints = ['name.X']` |
+| `export function X(args, sandbox)` | `static extensionPoints = ['name.X']` + computed method `['name.X'](...args)` delegating to a class method |

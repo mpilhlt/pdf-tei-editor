@@ -4,14 +4,14 @@
  * The clear button of the target selectbox unloads the XML document and releases its lock, the
  * PDF stays. The clear button of the source selectbox unloads the PDF and the XML document.
  *
- * @testCovers app/src/plugins/file-selection.js
- * @testCovers app/src/plugins/services.js
- * @testCovers app/src/templates/file-selection.html
+ * @testCovers app/src/plugins/file-selection/plugin.js
+ * @testCovers app/src/plugins/services/plugin.js
+ * @testCovers app/src/plugins/file-selection/file-selection.html
  * @testCovers app/src/modules/xmleditor.js
- * @testCovers app/src/plugins/xmleditor.js
- * @testCovers app/src/plugins/pdfviewer.js
- * @testCovers app/src/plugins/backend-plugins.js
- * @testCovers app/src/plugins/document-rules.js
+ * @testCovers app/src/plugins/xmleditor/plugin.js
+ * @testCovers app/src/plugins/pdfviewer/plugin.js
+ * @testCovers app/src/plugins/backend-plugins/plugin.js
+ * @testCovers app/src/plugins/document-rules/plugin.js
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';
@@ -47,7 +47,9 @@ async function documentState(page) {
       xmlToolbarInert: win.ui.xmlEditor.toolbar.inert,
       pdfToolbarInert: win.ui.pdfViewer.toolbar.inert,
       // enabled entries of the toolbar menus (frontend and backend plugins) that act on the open document
-      enabledDocumentMenuItems: ['ai', 'tools', 'reports', 'admin']
+      // (the task menus belong to the removable `tools` plugin)
+      hasTools: win.app.hasDependency('tools'),
+      enabledDocumentMenuItems: (win.app.hasDependency('tools') ? ['ai', 'tools', 'reports', 'admin'] : [])
         .flatMap(id => Array.from(win.app.getDependency('tools').getMenu(id).querySelectorAll('sl-menu-item'))).filter(item => !item.disabled && /refresh document rules|analyze current xml/i.test(item.textContent))
         .map(item => item.textContent.trim()),
       editorScrollerVisible: getComputedStyle(document.querySelector('#codemirror-container .cm-scroller')).visibility !== 'hidden',
@@ -102,7 +104,7 @@ test.describe('Unloading a document from the file selection', () => {
       expect(loaded.xmlShown).toBe(true);
       expect(loaded.xmlToolbarInert).toBe(false);
       expect(loaded.pdfToolbarInert).toBe(false);
-      expect(loaded.enabledDocumentMenuItems.length).toBeGreaterThan(0);
+      if (loaded.hasTools) expect(loaded.enabledDocumentMenuItems.length).toBeGreaterThan(0);
       expect(loaded.editorScrollerVisible).toBe(true);
 
       // target selectbox: only the XML goes, its lock is released

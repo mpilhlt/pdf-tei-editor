@@ -1,0 +1,65 @@
+/* Text recognition section of the extraction dialog */
+.dialog-checkbox-section .text-quality {
+  margin-left: calc(var(--sl-toggle-size-small) + var(--sl-spacing-x-small));
+}
+
+.text-quality:empty {
+  display: none;
+}
+
+.text-quality[data-status="missing"] sl-icon {
+  color: var(--sl-color-danger-600);
+}
+
+.text-quality[data-status="poor"] sl-icon {
+  color: var(--sl-color-warning-600);
+}
+
+.text-quality[data-status="good"] sl-icon {
+  color: var(--sl-color-success-600);
+}
+
+.text-quality ul {
+  margin: 2px 0 0;
+  padding-left: 1.2em;
+}
+
+.ocr-engine-row {
+  align-items: flex-end;
+}
+
+.ocr-engine-row sl-select {
+  flex: 1;
+}
+
+/* Provider headers in the model choice of extractors that run on an LLM */
+sl-select small.model-group-header {
+  display: block;
+  font-size: var(--sl-font-size-x-small);
+  font-weight: var(--sl-font-weight-semibold);
+  color: var(--sl-color-neutral-500);
+  padding: var(--sl-spacing-2x-small) var(--sl-spacing-small);
+}
+
+/* Upload split button: the upload button and the caret of the upload methods look like one
+   button with an integrated caret, like the task menus of the Tools group; each half keeps
+   its own hover state */
+sl-button-group[name="extractionActions"]:has(sl-dropdown[name="uploadMethods"]:not([hidden])) sl-button[name="extractNew"]::part(base) {
+  border-right-color: transparent;
+}
+
+sl-button-group[name="extractionActions"]:has(sl-dropdown[name="uploadMethods"]:not([hidden])) sl-button[name="extractNew"]::part(label) {
+  padding-inline-end: var(--sl-spacing-3x-small);
+}
+
+sl-button[name="uploadMethodsBtn"]::part(base) {
+  border-left-color: transparent;
+}
+
+sl-button[name="uploadMethodsBtn"]::part(label) {
+  padding: 0;
+}
+
+sl-button[name="uploadMethodsBtn"]::part(caret) {
+  padding-inline: 0 var(--sl-spacing-x-small);
+}

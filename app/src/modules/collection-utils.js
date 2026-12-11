@@ -1,6 +1,6 @@
 /**
  * Collection utility functions for ownership and access control.
- * @import { UserData } from '../plugins/authentication.js'
+ * @import { UserData } from './user-data.js'
  * @import { ProjectInfo } from '../state.js'
  */
 

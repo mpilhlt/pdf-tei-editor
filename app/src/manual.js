@@ -1,11 +1,11 @@
 /**
- * Entry point of the standalone user manual window (app/web/manual.html), served by the backend for every path below
+ * Entry point of the standalone user manual window (app/public/manual.html), served by the backend for every path below
  * `/manual/`. The URL names the page and section, e.g. `/manual/user-manual/review-workflow#unit-review`, and
  * `?lang=de` the language of plugin pages (see `manualWindowUrl()` in modules/manual-links.js). The window does not
  * start the application: it needs no login and shows the pages of all active plugins, since roles only keep the
  * manual in the app free of pages that do not concern the user.
  *
- * Pages are rendered by modules/manual-viewer.js, like in the manual drawer (plugins/info.js). Navigation uses the
+ * Pages are rendered by modules/manual-viewer.js, like in the manual drawer (plugins/info/plugin.js). Navigation uses the
  * browser history, so the address bar always holds the link to share.
  */
 

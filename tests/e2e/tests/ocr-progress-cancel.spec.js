@@ -7,9 +7,9 @@
  * helpers/ocr-job-helper.js), since the real run needs an OCR engine and is covered by the backend
  * tests; the extractor check and the synchronous extraction route are mocked.
  *
- * @testCovers app/src/plugins/extraction.js
- * @testCovers app/src/plugins/ocr.js
- * @testCovers app/src/plugins/ocr-correction.js
+ * @testCovers app/src/plugins/extraction/plugin.js
+ * @testCovers app/src/plugins/ocr/plugin.js
+ * @testCovers app/src/plugins/ocr-correction/plugin.js
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';
@@ -17,6 +17,8 @@ import { setupTestConsoleCapture, waitForTestMessage, setupErrorFailure } from '
 import { navigateAndLogin, performLogout, releaseAllLocks } from './helpers/login-helper.js';
 import { selectFirstDocuments } from './helpers/extraction-helper.js';
 import { standInOcrJobs, jobWidget } from './helpers/ocr-job-helper.js';
+import { skipWithoutPlugins } from './helpers/plugin-helper.js';
+
 
 /**
  * @import { Page } from '@playwright/test'
@@ -192,6 +194,7 @@ async function startCorrection(page) {
   await page.route('**/api/v1/llm/providers', route => route.fulfill({ json: PROVIDERS }));
   await page.route('**/api/v1/llm/default-model', route => route.fulfill({ json: { provider_id: 'mock-provider', model_id: 'mock-model' } }));
   await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
+  await skipWithoutPlugins(page, 'ocr-correction');
   await page.evaluate(() => /** @type {any} */(window).app.getDependency('inference-settings')._refresh());
   const loadResult = await selectFirstDocuments(page);
   expect(loadResult.success).toBe(true);

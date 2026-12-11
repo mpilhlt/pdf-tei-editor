@@ -32,7 +32,7 @@ class MyExtractionService(ExtractionService):
         return ExtractionResult(
             success=True,
             data={"extracted": "data"},
-            model=params["model"],
+            model=params.get("model") or "default-model",
             extractor="my-extractor",
             retries=0
         )
@@ -98,9 +98,13 @@ service = service_registry.get_service("structured-data-extraction", ExtractionS
 ### ExtractionParams
 
 ```python
+ModelCapabilityFilter = dict[str, list[str]]  # e.g. {"input": ["image"]}
+
 class ExtractionParams(TypedDict):
-    model: str
     prompt: str
+    model: NotRequired[str | None]
+    model_capabilities: NotRequired[ModelCapabilityFilter | None]  # select a model by capability
+    stable_id: NotRequired[str | None]
     text_input: NotRequired[str | None]
     json_schema: NotRequired[dict[str, Any] | None]
     temperature: NotRequired[float]
@@ -143,7 +147,7 @@ When multiple services register the same capability, **last one wins**. Services
 
 ## Custom Routes for Service Testing
 
-The test plugin provides endpoints to test service registry functionality:
+The test plugin (`tests/fixtures/plugins/test_plugin/routes.py`) provides endpoints to test service registry functionality:
 
 - `GET /api/plugins/test-plugin/services/list` - List all services
 - `GET /api/plugins/test-plugin/services/capabilities` - List capabilities
@@ -165,7 +169,7 @@ class KisskiService(ExtractionService):
 
     async def extract(self, **params: ExtractionParams) -> ExtractionResult:
         result = await self._extractor.extract(
-            model=params["model"],
+            model=params.get("model"),
             prompt=params["prompt"],
             text_input=params.get("text_input"),
             json_schema=params.get("json_schema"),
@@ -179,4 +183,4 @@ class KisskiService(ExtractionService):
 
 In test mode (`FASTAPI_APPLICATION_MODE=testing`), the test plugin registers a `DummyExtractionService` that returns mock data. Production services (like KISSKI) skip registration in test mode to allow the dummy service to handle requests.
 
-See [tests/api/v1/plugin-service-registry.test.js](../../tests/api/v1/plugin-service-registry.test.js) for integration test examples.
+See [tests/api/v1/plugin-service-registry.api.test.js](../../tests/api/v1/plugin-service-registry.api.test.js) for integration test examples.

@@ -7,6 +7,7 @@
  * @testCovers fastapi_app/plugins/dashboard/extensions/dashboard.js
  * @testCovers fastapi_app/plugins/recent_documents/extensions/recent-documents.js
  * @testCovers fastapi_app/plugins/review_queue/extensions/review-queue.js
+ * @requiresPlugins file-selection-drawer
  */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';

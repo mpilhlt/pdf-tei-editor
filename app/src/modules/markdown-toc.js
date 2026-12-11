@@ -72,13 +72,12 @@ export function scrollToHeading(container, heading) {
 
 /**
  * Adds a "Copy link" button to each heading with an id, shown when the
- * pointer is over the heading (styled by `.heading-link` in app.css).
+ * pointer is over the heading (styled by `.heading-link` in css/markdown.css).
  * @param {HTMLElement} container - The element containing the rendered Markdown
  * @param {(anchor: string) => void} onCopy - Called with the heading's id when its button is clicked
  */
 export function addHeadingLinkButtons(container, onCopy) {
   container.querySelectorAll('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]').forEach(heading => {
-    // written as markup so that the icon build (scripts/build/compile-sl-icons.py) finds the icon name
     heading.insertAdjacentHTML('beforeend', '<sl-icon-button class="heading-link" name="link-45deg" label="Copy link" title="Copy link"></sl-icon-button>')
     const button = /** @type {HTMLElement} */ (heading.lastElementChild)
     button.addEventListener('click', event => {

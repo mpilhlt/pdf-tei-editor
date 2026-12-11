@@ -5,8 +5,7 @@
  * Available as `window.pluginSandbox` when plugin HTML content is displayed.
  */
 
-import { openDocumentAtLine as xmlEditorOpenDocumentAtLine } from '../plugins/xmleditor.js';
-import { findCorrespondingSource } from '../modules/file-data-utils.js';
+import { findCorrespondingSource } from './file-data-utils.js';
 import { notify as notifyUser } from './sl-utils.js';
 import ep from '../extension-points.js';
 
@@ -14,7 +13,18 @@ import ep from '../extension-points.js';
  * @import { ApplicationState } from '../state.js'
  * @import { PluginContext } from './plugin-context.js'
  * @import { SlDialog } from '../ui.js'
- * @import { dialogApi } from '../plugins/dialog.js'
+ */
+
+/**
+ * The application functions the sandbox needs, passed in by the plugin that creates it
+ * (`backend-plugins`), so that this module imports no plugin. The accessors are called when a
+ * command needs them, not when the sandbox is created.
+ * @typedef {Object} SandboxHost
+ * @property {() => {apiClient: {pluginsLaunchToken: () => Promise<{token: string}>}}} client - The client plugin
+ * @property {() => {load: (files: {pdf?: string, xml?: string, xpath?: string}) => Promise<void>}} services - The services plugin
+ * @property {() => {addEventListener: (type: string, listener: Function) => void, removeEventListener: (type: string, listener: Function) => void}} sse - The sse plugin
+ * @property {() => {get: (key: string, defaultValue?: any) => Promise<any>}} config - The config plugin
+ * @property {(stableId: string, lineNumber: number, column?: number) => Promise<void>} openDocumentAtLine - Opens a document in the XML editor at a line
  */
 
 /**
@@ -27,10 +37,12 @@ export class PluginSandbox {
   /**
    * @param {PluginContext} context - Plugin context
    * @param {SlDialog} resultDialog - Result dialog element
+   * @param {SandboxHost} host - The application functions the sandbox uses
    */
-  constructor(context, resultDialog) {
+  constructor(context, resultDialog, host) {
     this.context = context;
     this.resultDialog = resultDialog;
+    this.host = host;
 
     /** @type {Map<string, {eventType: string, listener: Function, source: WindowProxy|null}>} */
     this._sseSubscriptions = new Map();
@@ -192,7 +204,7 @@ export class PluginSandbox {
     const targetUrl = new URL(url, window.location.origin);
     targetUrl.searchParams.delete('launch');
     if (targetUrl.origin === window.location.origin && targetUrl.pathname.startsWith('/api/plugins/')) {
-      const { token } = await this.context.getDependency('client').apiClient.pluginsLaunchToken();
+      const { token } = await this.host.client().apiClient.pluginsLaunchToken();
       targetUrl.searchParams.set('launch', token);
     }
     return targetUrl.toString();
@@ -216,7 +228,7 @@ export class PluginSandbox {
     );
 
     // Load both XML and PDF
-    await this.context.getDependency('services').load({
+    await this.host.services().load({
       xml: stableId,
       pdf: resolvedPdfId || undefined
     });
@@ -236,7 +248,7 @@ export class PluginSandbox {
    */
   async reloadCurrentDocument() {
     const state = this.context.getCurrentState();
-    await this.context.getDependency('services').load({
+    await this.host.services().load({
       xml: state.xml || undefined,
       pdf: state.pdf || undefined
     });
@@ -258,7 +270,7 @@ export class PluginSandbox {
    * @param {boolean} [closeDialog] - Closes the dialog after loading (default true)
    */
   async openPdf(stableId, closeDialog = true) {
-    await this.context.getDependency('services').load({ pdf: stableId });
+    await this.host.services().load({ pdf: stableId });
     if (closeDialog) {
       this.closeDialog();
     }
@@ -270,7 +282,7 @@ export class PluginSandbox {
    * @param {boolean} [closeDialog] - Closes the dialog after loading (default true)
    */
   async load(files, closeDialog = true) {
-    await this.context.getDependency('services').load(files);
+    await this.host.services().load(files);
     if (closeDialog) {
       this.closeDialog();
     }
@@ -283,7 +295,7 @@ export class PluginSandbox {
    * @param {boolean} [closeDialog] - Closes the dialog after loading the document (default true)
    */
   async openDiff(stableId1, stableId2, closeDialog = true) {
-    await this.context.getDependency('services').load({xml: stableId1});
+    await this.host.services().load({xml: stableId1});
     await this.context.invokePluginEndpoint(ep.mergeView.show, [stableId2], { throws: true });
     if (closeDialog) {
       this.closeDialog();
@@ -298,7 +310,7 @@ export class PluginSandbox {
    * @param {boolean} [closeDialog] - Closes the dialog after loading the document (default true)
    */
   async openDocumentAtLine(stableId, lineNumber, column = 0, closeDialog = true) {
-    await xmlEditorOpenDocumentAtLine(stableId, lineNumber, column);
+    await this.host.openDocumentAtLine(stableId, lineNumber, column);
     if (closeDialog) {
       this.closeDialog();
     } 
@@ -328,7 +340,7 @@ export class PluginSandbox {
       }
     };
 
-    this.context.getDependency('sse').addEventListener(eventType, listener);
+    this.host.sse().addEventListener(eventType, listener);
     this._sseSubscriptions.set(subscriptionId, { eventType, listener, source: null });
 
     return subscriptionId;
@@ -341,7 +353,7 @@ export class PluginSandbox {
   unsubscribeSSE(subscriptionId) {
     const sub = this._sseSubscriptions.get(subscriptionId);
     if (sub) {
-      this.context.getDependency('sse').removeEventListener(sub.eventType, sub.listener);
+      this.host.sse().removeEventListener(sub.eventType, sub.listener);
       this._sseSubscriptions.delete(subscriptionId);
     }
   }
@@ -424,7 +436,7 @@ export class PluginSandbox {
   async openControlledWindow(url, name = '_blank', features) {
     let resolvedFeatures = features;
     if (resolvedFeatures === undefined) {
-      const openTarget = await this.context.getDependency('config').get('backend-plugins.open-target', 'tab');
+      const openTarget = await this.host.config().get('backend-plugins.open-target', 'tab');
       resolvedFeatures = openTarget === 'window' ? 'width=1200,height=800' : '';
     }
     // Open the window before requesting the launch token, so that waiting for

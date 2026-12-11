@@ -20,10 +20,11 @@ The project uses GitHub Actions for continuous integration and deployment. The p
 | --- | --- | --- |
 | `build` | Builds the CI image (`target: ci`) with all plugins and stores its layers in the GitHub Actions cache (scope `buildkit-ci`) | all events |
 | `build-core` | The same with `fastapi_app/plugins/` emptied (scope `buildkit-ci-core`) | all events |
-| `unit-api` | JavaScript and Python unit tests and API tests in the CI image with all plugins (`smart-test-runner.js --all --suites js,py,api`) | PRs, `workflow_call` |
+| `unit-api` | JavaScript and Python unit tests and API tests in the CI image with all plugins (`smart-test-runner.js --all --suites js,py,api`); checks that `docs/development/frontend-layout.md` is up to date (`generate-layout-doc.js --check`) | PRs, `workflow_call` |
 | `e2e` (4 shards) | One quarter of the E2E suite each, in the CI image with all plugins (`smart-test-runner.js --all --suites e2e --shard N/4`) | PRs, `workflow_call` |
 | `core-unit-api` | Unit and API tests without plugins, natively on the runner | PRs |
 | `core-e2e` (4 shards) | One quarter of the E2E suite each, in the CI image without plugins (`e2e-runner.js --shard N/4`) | PRs |
+| `isolation` | The CI image with every removable frontend plugin deleted before the build (build argument `REMOVE_PLUGINS=--all`, cache scope `buildkit-ci-isolation`): build with the boundary check, JS unit tests, the E2E specs in `tests/e2e/tests` (see [Verifying isolation](plugin-isolation.md#verifying-isolation)) | PRs |
 | `test` | Fails if any of the jobs above failed and comments the result on the PR. The `main` ruleset requires this check | PRs, `workflow_call` |
 | `release-preview` | semantic-release dry run, see below | PRs to `main` |
 
@@ -38,6 +39,14 @@ PRs into `devel` run the same suites as `devel -> main` PRs, so that the release
 **With all plugins**: the CI image installs the first-party plugins from [pte-plugins](https://github.com/mpilhlt/pte-plugins) with `uv sync --all-extras` (versions pinned in `uv.lock`), so the suites also check that the plugins still load. The plugins' own tests run in the CI of that repository, against core's `devel` branch.
 
 **Core without plugins**: on every PR, the unit, API and E2E suites also run with `fastapi_app/plugins/` emptied, so that core cannot start depending on a plugin again; only the fixture plugins in `tests/fixtures/plugins/` are loaded. The unit test `tests/unit/fastapi/test_core_plugin_independence.py` additionally fails if core code imports a plugin, calls its routes or refers to its files.
+
+**Frontend layout reference**: the CI image builds without the `layout` step (`build.js --skip=layout`), so that `unit-api` can compare the committed `docs/development/frontend-layout.md` with the one generated from the image's build manifest. If it fails, run `npm run build` and commit the document.
+
+### Isolation Workflow ([.github/workflows/isolation-nightly.yml](../../.github/workflows/isolation-nightly.yml))
+
+**Triggers:** every night (`schedule`) and `workflow_dispatch`. It tests `devel`. Scheduled workflows only run from the default branch, so changes take effect after the next `devel -> main` merge.
+
+**Jobs:** `list` builds the CI image (cache scope `buildkit-ci`) and lists the removable plugins with `scripts/build/remove-plugins.js --list`; `remove-one` builds the image once per removable plugin with only that plugin deleted (`REMOVE_PLUGINS=<name>`) and runs the JS unit tests, 8 at a time. A failure means that the code left after removing that plugin depends on it, which the PR job, which removes all removable plugins at once, cannot see when another plugin hides it.
 
 ### Release Workflow ([.github/workflows/release.yml](../../.github/workflows/release.yml))
 
@@ -121,7 +130,7 @@ The PR is opened with a fine-grained personal access token (secret `PDF_TEI_EDIT
 
 **Trigger:** `workflow_run` of the Tests workflow, completed.
 
-**Behavior:** if the run succeeded for a PR from a `bump/pte-plugins-*` branch of this repository into `devel`, and the PR still points at the tested commit and only changes `pyproject.toml` and `uv.lock`, it is squash-merged. `devel` has no required status checks, so `gh pr merge --auto` would merge it untested. A failing PR stays open: it means core and the latest plugin releases are incompatible.
+**Behavior:** if the run succeeded for a PR from a `bump/pte-plugins-*` branch of this repository into `devel`, and the PR still points at the tested commit and only changes `pyproject.toml` and `uv.lock`, it is squash-merged with the fine-grained personal access token in the secret `PLUGIN_BUMP_MERGE_TOKEN` (Contents and Pull requests read/write on this repository), or with the `GITHUB_TOKEN` if the secret is not set. With the `GITHUB_TOKEN`, the push to `devel` is made by `github-actions[bot]`, and the Tests run of an open release PR from `devel` waits for a maintainer to approve it. `devel` has no required status checks, so `gh pr merge --auto` would merge it untested. A failing PR stays open: it means core and the latest plugin releases are incompatible.
 
 **Note:** `workflow_run` only fires for workflow files on the default branch, so changes to this workflow take effect after the next `devel -> main` merge.
 
@@ -181,6 +190,7 @@ graph TD
     A[PR Created/Updated] --> B[build: CI image with plugins]
     A --> C[build-core: CI image without plugins]
     A --> F[core-unit-api: unit + API tests without plugins]
+    A --> I[isolation: removable frontend plugins deleted]
     B --> D[unit-api: unit + API tests with plugins]
     B --> E[e2e: 4 shards with plugins]
     C --> G[core-e2e: 4 shards without plugins]
@@ -188,10 +198,11 @@ graph TD
     E --> H
     F --> H
     G --> H
+    I --> H
 ```
 
 1. `build` and `build-core` build the CI images from the layer cache
-2. The unit/API jobs and the 8 E2E shard jobs run in parallel
+2. The unit/API jobs, the 8 E2E shard jobs and the isolation job run in parallel
 3. `test` fails if any of them failed and comments on the PR with the result
 
 ### For Branch Pushes (to `main`)
@@ -209,7 +220,7 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 
 - **Changed file analysis**: Uses `git diff` to identify modified files, or takes them as arguments
 - **Test mapping**: maps files to the tests that cover them
-- **Always-run tests**: Some tests (marked with `alwaysRun: true`) run for any change
+- **Always-run tests**: tests annotated with `@testCovers *` run for any change
 - **Dependency changes**: a change to `pyproject.toml` or `uv.lock` selects all tests, since it can break any part of the app but matches no import
 
 ## Key Configuration
@@ -223,16 +234,18 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 ### Timeouts
 
 - Build, unit/API and E2E shard jobs: 30 minutes maximum each
+- `isolation`: 45 minutes
 
 ### Caching
 
-- Docker layer caching (GitHub Actions cache, scopes `buildkit-ci` and `buildkit-ci-core`, see Tests Workflow above)
+- Docker layer caching (GitHub Actions cache, scopes `buildkit-ci`, `buildkit-ci-core` and `buildkit-ci-isolation`, see Tests Workflow above)
 
 ### Secrets Required
 
 - `DOCKERHUB_USERNAME`: Docker Hub username
 - `DOCKERHUB_TOKEN`: Docker Hub access token
 - `GITHUB_TOKEN`: Automatically provided by GitHub Actions (used for creating releases)
+- `PLUGIN_BUMP_MERGE_TOKEN`: fine-grained PAT that merges the plugin pin bump PRs, see [Plugin Pin Bump Workflow](#plugin-pin-bump-workflow-githubworkflowsmerge-plugin-bumpsyml)
 - `PDF_TEI_EDITOR_BUMP_TOKEN` (in pte-plugins, not here): fine-grained PAT that opens the plugin pin bump PRs, see [Plugin Pin Bump Workflow](#plugin-pin-bump-workflow-githubworkflowsmerge-plugin-bumpsyml)
 - No `NPM_TOKEN` is needed - `@semantic-release/npm` runs with `npmPublish: false`.
 
@@ -243,7 +256,7 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 1. **Read this document** to understand current pipeline structure
 2. **Test locally** using the npm scripts that mirror CI behavior:
    - `npm run test:changed` - Runs the tests for changed files
-   - `npm run test:container` - Mirrors tag/E2E test logic
+   - `npm run test:container` - Builds the `ci` image and runs the smart test runner in it (`-- --all` for all tests)
 3. **Consider impact** on release and deployment workflows
 
 ### Common Modifications
@@ -277,13 +290,9 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 **Local validation:**
 
 ```bash
-# Validate workflow syntax
-npm install -g @action/workflow-parser
-workflow-parser .github/workflows/*.yml
-
-# Test smart test runner
-npm run test:changed -- app/src/app.js
-npm run test:changed -- tests/e2e/upload.spec.js
+# Check which tests the smart test runner selects
+npm run test:changed -- --names-only app/src/app.js
+npm run test:changed -- --names-only tests/e2e/tests/auth-workflow.spec.js
 ```
 
 **Safe deployment:**
@@ -307,7 +316,8 @@ npm run test:changed -- tests/e2e/upload.spec.js
 
 ### semantic-release push to main rejected
 
-- `github-actions[bot]` needs a branch-protection / ruleset bypass on `main`.
+- The `release-bot` deploy key (secret `RELEASE_DEPLOY_KEY`) must have write
+  access and be on the bypass list of the `main` ruleset.
   See [semantic-release-setup.md](semantic-release-setup.md).
 
 ### Back-merge PR has conflicts
@@ -326,7 +336,6 @@ npm run test:changed -- tests/e2e/upload.spec.js
 
 - Verify PR targets `main` or `devel` branch
 - Check GitHub Actions logs for trigger events
-- Review smart-test-runner.js file patterns
 
 ### Smart test runner issues
 

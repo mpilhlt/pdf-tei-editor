@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from ..lib.core.dependencies import require_admin_user, require_authenticated_user
 from ..lib.llm import LLMProviderError, LLMProviderRegistry, ProviderNotAvailableError, get_default_model, is_model_allowed, set_default_model
 from ..lib.secrets import MissingSecretError, SecretsError, secret_required_detail
+from ..lib.llm.base import KeySource
 from ..lib.llm.model_access import is_free_model, passes_model_filter, user_may_use_model
 
 logger = logging.getLogger(__name__)
@@ -46,6 +47,9 @@ class ProviderResponse(BaseModel):
     secret_service: str | None = None
     # Why the provider's models could not be listed (models is then empty)
     error: str | None = None
+    # Whose credentials the provider runs on for the user: "user_key" (their own API key),
+    # "user_account" (an endpoint of their own account) or "shared" (the installation's key)
+    key_source: KeySource = "shared"
 
 
 # Longest provider error message passed on to the frontend
@@ -124,6 +128,7 @@ def list_providers(
         ]
         result.append(ProviderResponse(
             id=provider.id, label=provider.label, models=visible_models, secret_service=provider.secret_service,
+            key_source=provider.key_source(),
         ))
     return result
 

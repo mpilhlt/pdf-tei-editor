@@ -15,12 +15,13 @@ The database does not contain information that cannot be reconstructed from the 
 ### 2. Document-Centric Model
 
 - **PDF files** store document metadata (collections, metadata, etc.)
-- **TEI files** inherit metadata from their associated PDF via `doc_id`
-- All files sharing a `doc_id` represent artifacts of the same document
+- **TEI files** inherit metadata from their associated PDF via `doc_id`; each TEI file is attached to the PDF it was made from (`pdf_stable_id`)
+- All files sharing a `doc_id` represent artifacts of the same document; a document can have several PDFs (see [Backend Plugins - OCR Engines](../code-assistant/backend-plugins.md#ocr-engines))
 
 ### 3. Soft Deletes
 
 Files are marked as deleted (`deleted = 1`) rather than removed from the database. This:
+
 - Enables sync tracking (know what was deleted since last sync)
 - Preserves history for debugging
 - Allows undelete operations
@@ -28,6 +29,7 @@ Files are marked as deleted (`deleted = 1`) rather than removed from the databas
 ### 4. Sync-Ready Schema
 
 While sync implementation is complete, the schema was designed from the start to support efficient synchronization:
+
 - `local_modified_at` - Change tracking for delta sync
 - `sync_status` - Sync state machine
 - `sync_hash` - Conflict detection
@@ -35,8 +37,7 @@ While sync implementation is complete, the schema was designed from the start to
 
 ## Database Location
 
-- **Development**: `data/metadata.db`
-- **Production**: `data/metadata.db` (configurable via settings)
+- `<DATA_ROOT>/db/metadata.db` (`settings.db_dir`, i.e. `data/db/metadata.db` by default; `DATA_ROOT` is configurable)
 - **Tests**: Temporary directory for isolation
 
 ## Configuration Management
@@ -51,6 +52,7 @@ Location: `config/` directory (version-controlled)
 - `users.json` - Default user accounts
 - `groups.json` - Default user groups
 - `collections.json` - Default collections
+- `projects.json` - Default projects
 - `roles.json` - Role definitions
 
 ### Runtime Configuration
@@ -61,6 +63,7 @@ Location: `data/db/` directory (gitignored)
 - `users.json` - User accounts (copied from `config/` on startup)
 - `groups.json` - User groups (copied from `config/` on startup)
 - `collections.json` - Collections (copied from `config/` on startup)
+- `projects.json` - Projects (copied from `config/` on startup)
 - `roles.json` - Roles (copied from `config/` on startup)
 
 ### Initialization Pattern
@@ -69,10 +72,11 @@ On server startup ([fastapi_app/lib/core/db_init.py](../../fastapi_app/lib/core/
 
 1. Check if `data/db/*.json` files exist
 2. If missing, copy from `config/*.json`
-3. Merge missing keys into `data/db/config.json` (preserves existing values)
+3. Merge missing keys into `data/db/config.json` (preserves existing values) and overwrite metadata entries (`.type`, `.values`, `.description`, `.masked`, `.format`) that differ from `config/config.json`, so that changed descriptions, allowed values or formats reach existing installations. Metadata of keys not in the template (e.g. plugin settings) is kept
 4. SQLite databases created on first access (on-demand)
 
 This ensures:
+
 - **Clean branches** - No database file conflicts in git
 - **Easy reset** - Delete `data/db/`, restart server
 - **Default recovery** - Missing files auto-restore
@@ -84,53 +88,47 @@ This ensures:
 
 The `files` table stores all file metadata:
 
+Base schema in `fastapi_app/lib/core/db_schema.py`, extended by the migrations in `fastapi_app/lib/core/migrations/versions/`. Current columns:
+
 ```sql
 CREATE TABLE files (
-    -- Primary key
-    id TEXT PRIMARY KEY,                -- SHA-256 content hash (64 chars)
+    stable_id TEXT PRIMARY KEY,         -- Stable short ID for URLs (never changes; primary key since migration 008)
+    id TEXT NOT NULL,                   -- SHA-256 content hash (physical file, can be shared)
+    filename TEXT NOT NULL,             -- Stored filename: {hash}{extension}
 
-    -- Stable ID for API responses
-    stable_id TEXT,                     -- Short stable identifier (6-12 chars)
-
-    -- File identity
-    file_type TEXT NOT NULL,            -- 'pdf' | 'tei-xml'
     doc_id TEXT NOT NULL,               -- Document identifier (groups related files)
+    doc_id_type TEXT DEFAULT 'doi',     -- 'doi', 'custom', ...
 
-    -- Document metadata (stored only on PDF files)
-    doc_collections TEXT,               -- JSON array: ["collection1", "collection2"]
-    doc_metadata TEXT,                  -- JSON object: document-level metadata
+    file_type TEXT NOT NULL,            -- 'pdf' | 'tei' | 'rng'
+    mime_type TEXT,
+    file_size INTEGER,
 
-    -- File-specific metadata
-    file_metadata TEXT,                 -- JSON object: file-specific metadata
-    variant_id TEXT,                    -- Variant identifier (e.g., "translation-fr")
-    is_gold_standard INTEGER DEFAULT 0, -- Boolean: 1 for gold standard TEI files
-    parent_stable_id TEXT,              -- stable_id of the version this TEI file was copied from
+    label TEXT,                         -- User-assigned label (TEI)
+    variant TEXT,                       -- Variant identifier (TEI only)
+    status TEXT,                        -- Revision status from the TEI (migration 005)
+    last_revision TEXT,                 -- Timestamp of the last revision change (migration 006)
+    version INTEGER DEFAULT 1,          -- Version number (TEI)
+    is_gold_standard BOOLEAN DEFAULT 0,
+    created_by TEXT,                    -- Username (migration 007)
+    parent_stable_id TEXT,              -- stable_id of the version this TEI file was copied from (migration 010)
+    pdf_stable_id TEXT,                 -- PDF a TEI file was made from (migrations 014/015)
 
-    -- Filesystem location
-    storage_path TEXT NOT NULL,         -- Relative path in data directory
+    deleted BOOLEAN DEFAULT 0,          -- Soft delete marker
+    local_modified_at TIMESTAMP,        -- When the local file last changed
+    remote_version INTEGER,             -- Remote version when last synced
+    sync_status TEXT DEFAULT 'synced',  -- 'synced', 'modified', 'pending_upload', 'pending_delete', 'conflict'
+    sync_hash TEXT,                     -- Content hash at last sync
 
-    -- Sync tracking
-    deleted INTEGER DEFAULT 0,          -- Soft delete: 1 = deleted
-    local_modified_at TEXT,             -- ISO timestamp of last local change
-    sync_status TEXT,                   -- Sync state: 'synced'|'pending'|'conflict'
-    sync_hash TEXT,                     -- Hash for conflict detection
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    -- Audit timestamps
-    created_at TEXT NOT NULL,           -- ISO timestamp
-    updated_at TEXT NOT NULL            -- ISO timestamp
+    doc_collections TEXT,               -- JSON array (PDF only)
+    doc_metadata TEXT,                  -- JSON object (PDF only)
+    file_metadata TEXT                  -- JSON object: file-specific metadata
 )
 ```
 
-**Indexes:**
-
-```sql
-CREATE INDEX idx_files_doc_id ON files(doc_id);
-CREATE INDEX idx_files_file_type ON files(file_type);
-CREATE INDEX idx_files_deleted ON files(deleted);
-CREATE INDEX idx_files_sync_status ON files(sync_status);
-CREATE INDEX idx_files_stable_id ON files(stable_id);
-CREATE INDEX idx_parent_stable_id ON files(parent_stable_id);
-```
+**Indexes** (`CREATE_INDEXES` in `db_schema.py` plus migrations): `idx_content_hash` (`id`), `idx_doc_id`, `idx_doc_id_type`, `idx_file_type`, `idx_variant`, `idx_status`, `idx_created_at`, `idx_is_gold`, `idx_sync_status`, `idx_deleted`, `idx_local_modified`, `idx_remote_version`, `idx_created_by`, `idx_parent_stable_id`, `idx_pdf_stable_id`.
 
 A TEI file is **frozen** (superseded, read-only) while a non-deleted file has its `stable_id` as `parent_stable_id`. The state is derived, never stored: deleting the copy unfreezes the source. See `FileRepository.is_frozen()` / `get_frozen_stable_ids()` and [docs/history/2026-10-24-version-freeze.md](../history/2026-10-24-version-freeze.md).
 
@@ -141,33 +139,33 @@ Stores WebDAV sync state:
 ```sql
 CREATE TABLE sync_metadata (
     key TEXT PRIMARY KEY,
-    value TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    value TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )
 ```
 
-Used for tracking:
-- Last sync timestamp
-- Sync server URL
-- Sync credentials (encrypted)
+Initial keys: `last_sync_time`, `remote_version`, `sync_in_progress`, `last_sync_summary`.
 
 ### Storage References Table
 
 Tracks filesystem references for safe cleanup:
 
 ```sql
-CREATE TABLE storage_references (
-    hash_prefix TEXT,               -- First 2 chars of hash (sharding)
-    content_hash TEXT,              -- Full SHA-256 hash
-    reference_count INTEGER,        -- Number of files referencing this hash
-    PRIMARY KEY (hash_prefix, content_hash)
+CREATE TABLE storage_refs (
+    file_hash TEXT PRIMARY KEY,     -- SHA-256 content hash
+    file_type TEXT NOT NULL,
+    ref_count INTEGER NOT NULL DEFAULT 0,  -- Number of files referencing this hash
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CHECK(ref_count >= 0)
 )
 ```
 
-Enables safe deletion:
-- Only delete filesystem files when `reference_count = 0`
+Created by `StorageReferenceManager` (`fastapi_app/lib/storage/storage_references.py`) in `metadata.db`. Enables safe deletion:
+
+- Only delete filesystem files when `ref_count = 0`
 - Multiple database records can reference same file content
-- Git-style hash-sharded storage (`data/files/ab/cd/abcd...`)
+- Git-style hash-sharded storage (`data/files/ab/abcdef....tei.xml`, `get_storage_path()` in `fastapi_app/lib/utils/hash_utils.py`)
 
 ## Database Components
 
@@ -192,6 +190,7 @@ class DatabaseManager:
 ```
 
 **Features:**
+
 - Thread-safe connection management
 - Automatic schema initialization
 - Row factory for dict-like access
@@ -237,40 +236,46 @@ def insert_file(self, file_data: FileCreate) -> FileMetadata:
     """Insert new file record. Returns created FileMetadata."""
 
 # Read
-def get_file_by_id(self, file_id: str) -> Optional[FileMetadata]:
-    """Get file by full SHA-256 hash (64 chars)."""
+def get_file_by_id(self, file_id: str, include_deleted: bool = False) -> Optional[FileMetadata]:
+    """Get file by content hash."""
 
-def get_file_by_stable_id(self, stable_id: str) -> Optional[FileMetadata]:
-    """Get file by short stable ID (6-12 chars)."""
+def get_file_by_stable_id(self, stable_id: str, include_deleted: bool = False) -> Optional[FileMetadata]:
+    """Get file by stable ID."""
 
 def get_file_by_id_or_stable_id(self, file_id: str) -> Optional[FileMetadata]:
-    """Get file by either stable_id or full hash."""
+    """Get file by either stable_id or content hash."""
 
 # Update
-def update_file(self, file_id: str, updates: FileUpdate) -> FileMetadata:
+def update_file(self, file_id: str, updates: FileUpdate, stable_id: Optional[str] = None) -> FileMetadata:
     """Update file record. Returns updated FileMetadata."""
 
 # Delete (soft)
-def delete_file(self, file_id: str) -> None:
+def delete_file(self, file_id: str, stable_id: Optional[str] = None) -> None:
     """Mark file as deleted (sets deleted = 1)."""
 ```
 
 #### Document-Centric Queries
 
 ```python
-def get_files_by_doc_id(self, doc_id: str) -> List[FileMetadata]:
-    """Get all files for a document (excludes deleted)."""
+def get_files_by_doc_id(self, doc_id: str, include_deleted: bool = False, include_all_pdfs: bool = False) -> List[FileMetadata]:
+    """Get all files for a document (only the canonical PDF unless include_all_pdfs)."""
 
 def get_pdf_for_document(self, doc_id: str) -> Optional[FileMetadata]:
-    """Get the PDF file for a document."""
+    """Get the canonical PDF of a document."""
 
-def get_latest_tei_version(self, doc_id: str) -> Optional[FileMetadata]:
+def get_pdf_for_file(self, file: FileMetadata) -> Optional[FileMetadata]:
+    """Get the PDF a TEI file is attached to (pdf_stable_id)."""
+
+def get_document_pdfs(self, doc_id: str, include_deleted: bool = False) -> List[FileMetadata]:
+    """Get all PDFs of a document."""
+
+def get_latest_tei_version(self, doc_id: str, variant: Optional[str] = None) -> Optional[FileMetadata]:
     """Get most recent TEI version (excludes gold standard)."""
 
 def get_gold_standard(self, doc_id: str) -> Optional[FileMetadata]:
     """Get gold standard TEI file for document."""
 
-def get_all_versions(self, doc_id: str) -> List[FileMetadata]:
+def get_all_versions(self, doc_id: str, variant: Optional[str] = None) -> List[FileMetadata]:
     """Get all TEI versions (excludes gold standard and deleted)."""
 
 def is_frozen(self, stable_id: str) -> bool:
@@ -279,7 +284,7 @@ def is_frozen(self, stable_id: str) -> bool:
 
 #### Metadata Inheritance
 
-TEI files inherit `doc_collections` and `doc_metadata` from their PDF:
+TEI files inherit `doc_collections` and `doc_metadata` from the canonical PDF of their document:
 
 ```python
 def get_file_with_doc_metadata(
@@ -299,12 +304,12 @@ def get_file_with_doc_metadata(
 
 ```sql
 SELECT
-    f.*,
+    tei.*,
     pdf.doc_collections as inherited_doc_collections,
     pdf.doc_metadata as inherited_doc_metadata
-FROM files f
-LEFT JOIN files pdf ON f.doc_id = pdf.doc_id AND pdf.file_type = 'pdf'
-WHERE f.id = ? AND f.deleted = 0
+FROM files tei
+LEFT JOIN files pdf ON pdf.stable_id = <canonical_pdf_sql('tei.doc_id')> AND pdf.deleted = 0
+WHERE tei.id = ? AND tei.deleted = 0
 ```
 
 #### List and Filter
@@ -315,16 +320,18 @@ def list_files(
     collection: Optional[str] = None,
     variant: Optional[str] = None,
     file_type: Optional[str] = None,
-    include_deleted: bool = False
+    include_deleted: bool = False,
+    include_all_pdfs: bool = False
 ) -> List[FileMetadata]:
     """
     List files with optional filters.
 
     Args:
         collection: Filter by collection ID
-        variant: Filter by variant_id
-        file_type: Filter by file_type ('pdf' | 'tei-xml')
+        variant: Filter by variant
+        file_type: Filter by file_type ('pdf' | 'tei' | 'rng')
         include_deleted: Include soft-deleted files
+        include_all_pdfs: List all PDFs of a document, not only the canonical one
     """
 ```
 
@@ -337,7 +344,7 @@ def get_deleted_files(self) -> List[FileMetadata]:
 def mark_deleted(self, file_id: str) -> None:
     """Soft delete with sync tracking."""
 
-def update_sync_status(self, file_id: str, updates: SyncUpdate) -> None:
+def update_sync_status(self, file_id: str, sync_update: SyncUpdate) -> FileMetadata:
     """Update sync tracking fields."""
 
 def get_sync_metadata(self, key: str) -> Optional[str]:
@@ -355,13 +362,15 @@ Manages reference counting for safe filesystem cleanup:
 
 ```python
 class StorageReferenceManager:
-    def increment_reference(self, content_hash: str) -> None:
-        """Increment reference count when file is added."""
+    def __init__(self, db_manager: DatabaseManager, logger=None): ...
 
-    def decrement_reference(self, content_hash: str) -> bool:
+    def increment_reference(self, file_hash: str, file_type: str) -> int:
+        """Increment reference count when file is added. Returns the new count."""
+
+    def decrement_reference(self, file_hash: str) -> tuple[int, bool]:
         """
         Decrement reference count when file is deleted.
-        Returns True if safe to delete file from filesystem.
+        Returns the new count and whether the file can be deleted from the filesystem.
         """
 ```
 
@@ -370,11 +379,11 @@ class StorageReferenceManager:
 ```python
 # When creating file
 file_repo.insert_file(file_data)
-ref_manager.increment_reference(file_data.id)
+ref_manager.increment_reference(file_data.id, file_data.file_type)
 
 # When deleting file
-file_repo.delete_file(file_id)
-can_delete = ref_manager.decrement_reference(file_id)
+file_repo.permanently_delete_file(file_id)
+new_count, can_delete = ref_manager.decrement_reference(file_id)
 if can_delete:
     # Safe to delete from filesystem
     os.remove(storage_path)
@@ -388,64 +397,75 @@ Type-safe models for database operations:
 
 ```python
 class FileMetadata(BaseModel):
-    """Complete file record from database."""
-    id: str
-    stable_id: Optional[str]
-    file_type: Literal['pdf', 'tei-xml']
+    """Complete file record from database (abridged)."""
+    id: str                      # content hash
+    stable_id: str
+    filename: str
     doc_id: str
-    doc_collections: List[str]
-    doc_metadata: dict
-    file_metadata: dict
-    variant_id: Optional[str]
-    is_gold_standard: bool
-    storage_path: str
-    deleted: bool
-    local_modified_at: Optional[datetime]
-    sync_status: Optional[str]
-    sync_hash: Optional[str]
-    created_at: datetime
-    updated_at: datetime
+    file_type: str               # 'pdf', 'tei', 'rng'
+    file_size: int
+    label: Optional[str] = None
+    variant: Optional[str] = None
+    status: Optional[str] = None
+    last_revision: Optional[str] = None
+    version: Optional[int] = 1
+    is_gold_standard: bool = False
+    doc_collections: list[str] = Field(default_factory=list)
+    doc_metadata: dict = Field(default_factory=dict)
+    file_metadata: dict = Field(default_factory=dict)
+    sync_status: str = 'modified'
+    local_modified_at: datetime = Field(default_factory=datetime.now)
+    sync_hash: Optional[str] = None
+    deleted: bool = False
+    created_at: datetime = Field(default_factory=datetime.now)
+    updated_at: datetime = Field(default_factory=datetime.now)
+    created_by: Optional[str] = None
+    parent_stable_id: Optional[str] = None
+    pdf_stable_id: Optional[str] = None
 
 class FileCreate(BaseModel):
     """Model for creating new file records."""
-    id: str  # SHA-256 hash
-    stable_id: Optional[str]
-    file_type: Literal['pdf', 'tei-xml']
+    id: str                      # content hash
+    stable_id: Optional[str] = None  # auto-generated if not provided
+    filename: str
     doc_id: str
-    # ... (subset of FileMetadata)
+    doc_id_type: str = 'custom'
+    file_type: str
+    file_size: int
+    # ... (further optional fields of FileMetadata)
 
 class FileUpdate(BaseModel):
     """Model for updating file records (all fields optional)."""
-    doc_collections: Optional[List[str]]
-    doc_metadata: Optional[dict]
-    file_metadata: Optional[dict]
+    doc_collections: Optional[list[str]] = None
+    doc_metadata: Optional[dict] = None
+    file_metadata: Optional[dict] = None
+    pdf_stable_id: Optional[str] = None
     # ...
 
 class FileWithDocMetadata(FileMetadata):
     """File with inherited document metadata from PDF."""
-    inherited_doc_collections: List[str]
-    inherited_doc_metadata: dict
+    inherited_doc_collections: list[str] = Field(default_factory=list)
+    inherited_doc_metadata: dict = Field(default_factory=dict)
 ```
 
 ## File Storage Layout
 
 Files are stored using Git-style hash sharding:
 
-```
+```text
 data/
 ├── files/
 │   ├── ab/
-│   │   ├── cd/
-│   │   │   └── abcd1234...5678  # Full SHA-256 hash
-│   │   └── ef/
-│   │       └── abef9876...4321
+│   │   ├── abcd1234...5678.pdf      # {hash}{extension}
+│   │   └── abef9876...4321.tei.xml
 │   └── 12/
-│       └── 34/
-│           └── 1234abcd...ef56
-└── metadata.db
+│       └── 1234abcd...ef56.tei.xml
+└── db/
+    └── metadata.db
 ```
 
 **Benefits:**
+
 - Prevents directory with too many files (filesystem limits)
 - Fast lookups using hash prefix
 - Content-addressable storage (deduplication)
@@ -456,11 +476,13 @@ data/
 
 Location: [fastapi_app/main.py](../../fastapi_app/main.py)
 
-```python
-from .lib.db_init import ensure_db_initialized
+`ensure_db_initialized()` (`fastapi_app/lib/core/db_init.py`) copies the default configuration files at startup; `initialize_all_databases()` (`fastapi_app/lib/core/database_init.py`) creates the SQLite databases and runs their migrations:
 
-# Initialize configuration and database
-ensure_db_initialized()
+```python
+from .lib.core.db_init import ensure_db_initialized
+from .lib.core.database_init import initialize_all_databases
+
+ensure_db_initialized(db_dir=db_dir)
 ```
 
 ### For Tests
@@ -531,14 +553,16 @@ tei = file_repo.get_file_with_doc_metadata("def456...")
 ### Indexes
 
 Critical indexes for common queries:
-- `idx_files_doc_id` - Document grouping
-- `idx_files_file_type` - File type filtering
-- `idx_files_deleted` - Exclude deleted files
-- `idx_files_stable_id` - API lookups
+
+- `idx_doc_id`, `idx_doc_id_type` - Document grouping
+- `idx_file_type` - File type filtering
+- `idx_deleted` - Deleted files (partial index, `WHERE deleted = 1`)
+- `stable_id` is the primary key - API lookups
 
 ### WAL Mode
 
 Write-Ahead Logging enables:
+
 - Concurrent readers with single writer
 - Better performance for write-heavy workloads
 - Crash recovery
@@ -546,6 +570,7 @@ Write-Ahead Logging enables:
 ### Connection Pooling
 
 Single DatabaseManager instance per application:
+
 - **Connection Pooling**: Implemented using `queue.Queue` to reuse connections and reduce file open/close overhead.
 - **Singleton Pattern**: `_DatabaseManagerSingleton` ensures one pool per database file.
 - **Concurrency**: Optimized for high concurrency with WAL mode and explicit transaction management.
@@ -557,26 +582,26 @@ Single DatabaseManager instance per application:
 
 If database becomes corrupted or outdated:
 
+Stop the server first (see [SQLite Connection Management](../code-assistant/database-connections.md#recovery-from-disk-io-error)), then:
+
 ```bash
 # Remove database
-rm data/metadata.db
+rm data/db/metadata.db
 
-# Restart server (auto-recreates from filesystem)
-npm run start:dev
+# Start the server again; an empty database is created.
+# Re-import the PDF and TEI files from a directory or ZIP export:
+uv run python bin/import_files.py /path/to/files --collection my_collection
 ```
 
 ### Schema Updates
 
-Schema changes require:
-1. Update `fastapi_app/lib/core/db_schema.py`
-2. Add migration logic in `initialize_database()`
-3. Test with clean database and existing database
+Schema changes require a versioned migration in `fastapi_app/lib/core/migrations/versions/` (see [Database Migrations](migrations.md)); `initialize_database()` runs pending migrations. Test with a clean database and an existing database.
 
 ### Backup
 
 ```bash
-# Backup database
-cp data/metadata.db data/metadata.db.backup
+# Backup database (stop the server first, or use the backup-restore plugin)
+cp data/db/metadata.db data/db/metadata.db.backup
 
 # Backup configuration
 cp -r data/db/ data/db.backup/
@@ -592,8 +617,8 @@ Location: `tests/unit/fastapi/`
 # Database initialization tests
 uv run python -m pytest tests/unit/fastapi/test_db_init.py -v
 
-# File repository tests
-uv run python -m pytest tests/unit/fastapi/test_file_repository.py -v
+# File repository tests (PDFs of a document)
+uv run python -m pytest tests/unit/fastapi/test_pdf_versions.py -v
 ```
 
 ### Test Isolation

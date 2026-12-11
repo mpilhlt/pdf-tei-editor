@@ -18,7 +18,7 @@ Backend plugins are Python modules discovered at runtime from:
 
 Each plugin:
 
-- Inherits from `fastapi_app.lib.plugin_base.Plugin`
+- Inherits from `fastapi_app.lib.plugins.plugin_base.Plugin` (re-exported by `fastapi_app.plugin_api`)
 - Defines metadata (id, name, description, category, version, required_roles)
 - Implements endpoints as async methods
 - Has access to `PluginContext` for app state and user info
@@ -34,8 +34,10 @@ fastapi_app/plugins/my_plugin/
 ├── __init__.py
 ├── plugin.py          # Main plugin class
 ├── routes.py          # Optional custom routes
-├── my-script.js       # Optional: frontend JavaScript
-├── html/              # Optional: static files (auto-mounted)
+├── extensions/        # Optional: frontend extensions
+│   └── my-script.js
+├── templates/         # Optional: HTML templates and stylesheets of the frontend extensions
+├── static/            # Optional: static files (auto-mounted)
 │   ├── styles.css
 │   └── template.xslt
 └── tests/             # Plugin tests
@@ -45,18 +47,18 @@ fastapi_app/plugins/my_plugin/
 
 ### Static File Serving
 
-Plugins can serve static files (CSS, JS, XSLT, images) by placing them in an `html/` subdirectory. The `PluginManager` automatically mounts this directory during plugin discovery.
+Plugins can serve static files (CSS, JS, XSLT, images) by placing them in a `static/` subdirectory. The `PluginManager` automatically mounts this directory (with `GatedStaticFiles`, so it answers 404 while the plugin is inactive).
 
 **Pattern:**
 
-- Put files in: `fastapi_app/plugins/{plugin_id}/html/`
+- Put files in: `fastapi_app/plugins/{plugin_dir}/static/`
 - Files are served at: `/api/plugins/{plugin_id}/static/`
 
 **Example:**
 
 ```text
-pte-plugins/plugins/grobid/src/pte_plugin_grobid/html/bibl-struct.xslt
-→ Served at: /api/plugins/grobid/static/bibl-struct.xslt
+fastapi_app/plugins/xslt_export/static/biblstruct-to-html.xslt
+→ Served at: /api/plugins/xslt-export/static/biblstruct-to-html.xslt
 ```
 
 **Use cases:**
@@ -69,7 +71,7 @@ pte-plugins/plugins/grobid/src/pte_plugin_grobid/html/bibl-struct.xslt
 
 ```javascript
 // In frontend extension
-const xsltString = await sandbox.fetchText('/api/plugins/grobid/static/bibl-struct.xslt');
+const xsltString = await this.fetchText('/api/plugins/xslt-export/static/biblstruct-to-html.xslt');
 ```
 
 **Implementation:** See `PluginManager._try_mount_plugin_static_files()` in [plugin_manager.py](../../fastapi_app/lib/plugins/plugin_manager.py).
@@ -124,12 +126,12 @@ class MyPlugin(Plugin):
 
 ### Plugin Registration
 
-In `__init__.py`:
+No registration code is required: `PluginRegistry` imports the `plugin` module of each plugin directory, finds the `Plugin` subclass in it and instantiates it. By convention `__init__.py` re-exports the plugin class:
 
 ```python
 from .plugin import MyPlugin
 
-plugin = MyPlugin()
+__all__ = ["MyPlugin"]
 ```
 
 ## Conditional Availability
@@ -157,7 +159,7 @@ class MyPlugin(Plugin):
 
 **When to Use:**
 
-- Development/testing-only plugins (like sample_analyzer)
+- Development/testing-only plugins
 - Plugins requiring optional external services
 - Feature-flagged functionality
 - Environment-specific tools
@@ -170,7 +172,7 @@ class MyPlugin(Plugin):
 
 **Example - Mock Extractor Pattern:**
 
-Similar to [mock_extractor.py](../../fastapi_app/extractors/mock_extractor.py):
+Similar to the mock extractor of the test plugin ([tests/fixtures/plugins/test_plugin/extractor.py](../../tests/fixtures/plugins/test_plugin/extractor.py)):
 
 ```python
 @classmethod
@@ -182,7 +184,7 @@ def is_available(cls) -> bool:
 
 ## Runtime Enable/Disable
 
-Administrators can enable and disable plugins at runtime from the Admin menu ("Manage Plugins", see the [user manual](../user-manual/plugin-manager.md)). Plugins stay imported and their routes stay mounted; a persisted state (config key `plugins.disabled`, managed by the plugin manager, hidden in the config editor) gates them. Consequences for plugin authors:
+Administrators can enable and disable plugins at runtime from the Admin menu ("Manage Plugins", see the [user manual](../user-manual/plugin-manager.md)). Plugins stay imported and their routes stay mounted; a persisted state (`data/db/plugins-state.json`, `fastapi_app/lib/plugins/plugin_state.py`, shared by all worker processes) gates them. See [Backend Plugins - Runtime Enable/Disable](../code-assistant/backend-plugins.md#runtime-enabledisable) for the propagation to other workers. Consequences for plugin authors:
 
 - **`initialize()` and `cleanup()` must be re-entrant and symmetric.** `cleanup()` must undo everything `initialize()` did (service/extractor/provider registrations, event handlers, registrations with other plugins such as `tei-wizard` enhancements) so that `initialize()` can safely run again. Frontend extensions registered through `FrontendExtensionRegistry` are removed automatically. The test `TestBuiltinLifecycleConformance` in `tests/unit/fastapi/test_plugin_management.py` runs `initialize -> cleanup -> initialize` for all built-in plugins.
 - **Disabling cascades along `dependencies`.** Disabling a plugin makes its dependents `inactive`; they return when it is enabled again (unless they are disabled explicitly). Dependents are cleaned up first, dependencies are initialized first.
@@ -197,20 +199,18 @@ Plugins often need configuration that can be set via environment variables or co
 
 ### Initialization Pattern
 
-**Initialize configuration values at plugin registration time** in `__init__.py`. This ensures config keys are created from environment variables when the plugin is loaded:
+**Initialize configuration values in the plugin class `__init__()`**, not in the package's `__init__.py`. The constructor always runs when the plugin is loaded, so config keys are created from environment variables at that point:
 
 ```python
-# __init__.py
+# plugin.py
+from fastapi_app.lib.plugins.plugin_base import Plugin
 from fastapi_app.lib.plugins.plugin_tools import get_plugin_config
 
-# Initialize config values from environment variables
-get_plugin_config("plugin.my-plugin.enabled", "MY_PLUGIN_ENABLED", default=False, value_type="boolean")
-get_plugin_config("plugin.my-plugin.api-key", "MY_PLUGIN_API_KEY", default=None)
-get_plugin_config("plugin.my-plugin.timeout", "MY_PLUGIN_TIMEOUT", default=30, value_type="number")
-
-from .plugin import MyPlugin
-
-plugin = MyPlugin()
+class MyPlugin(Plugin):
+    def __init__(self) -> None:
+        get_plugin_config("plugin.my-plugin.enabled", "MY_PLUGIN_ENABLED", default=False, value_type="boolean")
+        get_plugin_config("plugin.my-plugin.api-key", "MY_PLUGIN_API_KEY", default=None, masked=True)
+        get_plugin_config("plugin.my-plugin.timeout", "MY_PLUGIN_TIMEOUT", default=30, value_type="number")
 ```
 
 **Access configuration in plugin methods** using `get_config()`:
@@ -242,11 +242,11 @@ async def custom_action():
     # Use config values...
 ```
 
-**Priority**: Config file (`data/db/config.json`) > Environment variable > Default value
+**Priority**: non-empty value in the config file (`data/db/config.json`) > non-empty environment variable > default value. Pass `masked=True` for credentials. See [Backend Plugins - Plugin Configuration](../code-assistant/backend-plugins.md#plugin-configuration-with-environment-variables) for empty values, masking and value formats.
 
 **Key points**:
 
-- Initialize config in `__init__.py` using `get_plugin_config()` (creates keys from env vars)
+- Initialize config in the plugin class `__init__()` using `get_plugin_config()` (creates keys from env vars)
 - Access config everywhere else using `get_config()` (retrieves existing keys)
 - Config values are automatically created from environment variables on first initialization
 - Routes and plugin methods use the same `get_config()` pattern
@@ -314,7 +314,7 @@ Wildcard `*` in user roles grants access to all plugins.
 
 ## Frontend Integration
 
-Each endpoint appears as an entry in one of the toolbar's task menus, next to the entries of frontend plugins. Its section is the endpoint's `category`, falling back to the plugin's; the section decides the menu (`SECTIONS` in `app/src/plugins/tools.js`):
+Each endpoint appears as an entry in one of the toolbar's task menus, next to the entries of frontend plugins. Its section is the endpoint's `category`, falling back to the plugin's; the section decides the menu (`SECTIONS` in `app/src/plugins/tools/plugin.js`):
 
 | Menu | Sections (`category`) |
 | --- | --- |
@@ -326,15 +326,15 @@ Each endpoint appears as an entry in one of the toolbar's task menus, next to th
 Any other category becomes a section of its own at the end of the Tools menu. Give admin-only endpoints one of the `admin-*` categories, so that they appear in the Admin menu. Frontend calls:
 
 ```javascript
+const { apiClient } = this.getDependency('client');
+
 // List plugins (role-filtered)
-const plugins = await api.getBackendPlugins();
+const { plugins } = await apiClient.plugins();
 
 // Execute plugin
-const result = await api.executeBackendPlugin(
-  'my-plugin',
-  'execute',
-  { param: 'value' }
-);
+const response = await apiClient.pluginsExecute('my-plugin', { endpoint: 'execute', params: { param: 'value' } });
+if (!response.success) throw new Error(response.error);
+const result = response.result;
 ```
 
 ### Multi-Endpoint Menu Support
@@ -465,15 +465,15 @@ This creates the endpoint at `/api/plugins/my-plugin/custom`.
 - Router prefix should be `/api/plugins/{plugin-id}` (unversioned)
 - The router is registered directly on the app (not under the versioned api_v1 router)
 - Plugin routes are unversioned and independent of the main API versioning
-- Plugin routes are excluded from the generated API client (`api-client-v1.js`)
+- Plugin routes have no methods in the API client (`api-client-v1.js`)
 
 **Frontend Access:**
 
 Plugin routes should be called using the `callPluginApi` method from `BackendPluginsPlugin`, not the main `callApi` function:
 
 ```javascript
-// In a plugin or component that has access to BackendPluginsPlugin
-const backendPluginsPlugin = /* get BackendPluginsPlugin instance */;
+// In a frontend plugin or extension
+const backendPluginsPlugin = this.getDependency('backend-plugins');
 
 // GET request with query params
 const response = await backendPluginsPlugin.callPluginApi(
@@ -508,8 +508,8 @@ The `callPluginApi` method:
 - [fastapi_app/lib/plugins/plugin_base.py](../../fastapi_app/lib/plugins/plugin_base.py) - Base classes
 - [fastapi_app/lib/plugins/plugin_registry.py](../../fastapi_app/lib/plugins/plugin_registry.py) - Discovery
 - [fastapi_app/lib/plugins/plugin_manager.py](../../fastapi_app/lib/plugins/plugin_manager.py) - Lifecycle
-- [fastapi_app/routes/plugins.py](../../fastapi_app/routes/plugins.py) - API routes
-- [app/src/plugins/backend-plugins.js](../../app/src/plugins/backend-plugins.js) - Frontend integration
+- [fastapi_app/routers/plugins.py](../../fastapi_app/routers/plugins.py) - API routes
+- [app/src/plugins/backend-plugins/plugin.js](../../app/src/plugins/backend-plugins/plugin.js) - Frontend integration
 
 ## Plugin Response Formats
 
@@ -900,7 +900,7 @@ The sandbox can update any field from `ApplicationState` (see [app/src/state.js]
 
 ### Utility Functions
 
-The `fastapi_app.lib.plugin_tools` module provides utilities for generating plugin content:
+The `fastapi_app.lib.plugins.plugin_tools` module (re-exported by `fastapi_app.plugin_api`) provides utilities for generating plugin content:
 
 **`generate_datatable_page()`** - Generate complete HTML page with sortable DataTables table:
 

@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 from fastapi_app.lib.secrets.encryption import ENCRYPTION_KEY_ENV_VAR, reset_fernet_cache
-from fastapi_app.lib.utils.config_utils import Config, get_config_metadata
+from fastapi_app.lib.utils.config_utils import Config, get_config_metadata, validate_config_format
 
 
 class TestConfigUtils(unittest.TestCase):
@@ -93,6 +93,41 @@ class TestConfigUtils(unittest.TestCase):
         success, msg = self.config.set('mode', 'staging')
         self.assertFalse(success)
         self.assertIn('validation', msg.lower())
+
+    def test_validate_config_format_regex_list(self):
+        """regex-list accepts comma-separated patterns, quoted or not; rejects broken quoting, empty items and bad regexes."""
+        for value in ('', '  ', 'flash', '^fasdf, 21asfs', '"flash"', '"flash", "^gpt-4"', '"a","b" , "c"',
+                      '"a", b', '"a{1,3}", flash', '""'):
+            self.assertIsNone(validate_config_format('regex-list', value), repr(value))
+        for value in ('".fasdf', '"a" "b"', 'a"b"', '"a",', 'a,,b', ',a', '"(unclosed"', '[', 'a{1,3}x, (', 42, None):
+            self.assertIsNotNone(validate_config_format('regex-list', value), repr(value))
+        self.assertIsNotNone(validate_config_format('no-such-format', 'x'))
+
+    def test_set_validates_declared_format(self):
+        """A key with a .format entry rejects values that do not match it."""
+        success, _ = self.config.set('filter.include', '', value_format='regex-list')
+        self.assertTrue(success)
+        self.assertEqual(self.config.load()['filter.include.format'], 'regex-list')
+        self.assertEqual(get_config_metadata('filter.include', self.db_dir)['format'], 'regex-list')
+
+        success, _ = self.config.set('filter.include', '"flash", "pro"')
+        self.assertTrue(success)
+        success, msg = self.config.set('filter.include', '".fasdf')
+        self.assertFalse(success)
+        self.assertIn('quote', msg)
+        self.assertEqual(self.config.get('filter.include'), '"flash", "pro"')
+
+    def test_format_key_validation(self):
+        """A .format entry must name a known format."""
+        success, _ = self.config.set('x.format', 'regex-list')
+        self.assertTrue(success)
+        success, _ = self.config.set('x.format', 'no-such-format')
+        self.assertFalse(success)
+
+    def test_delete_with_metadata_removes_format(self):
+        self.config.set('plugin.x.filter', '"a"', value_format='regex-list')
+        self.config.delete('plugin.x.filter', with_metadata=True)
+        self.assertNotIn('plugin.x.filter.format', self.config.load())
 
     def test_delete(self):
         """Test deleting a config value."""

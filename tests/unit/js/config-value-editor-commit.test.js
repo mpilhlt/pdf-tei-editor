@@ -7,7 +7,7 @@
  * (`sl-change`: blur or Enter), not on `sl-input`.
  *
  * @testCovers app/src/modules/config-value-editor.js
- * @testCovers app/src/plugins/rbac-manager.js
+ * @testCovers app/src/plugins/rbac-manager/plugin.js
  */
 
 import { describe, it } from 'node:test';

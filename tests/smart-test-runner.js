@@ -5,9 +5,13 @@ import { readFileSync, existsSync } from 'fs';
 import { join, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
 import { Command } from 'commander';
-import madge from 'madge';
 import { logger } from './api/helpers/test-logger.js';
-import { STAGED_PREFIX, isPluginTestFile, listPluginTests, stagedPathOf } from './lib/plugin-tests.js';
+import { isPluginTestFile, stagedPathOf } from './lib/plugin-tests.js';
+import { discoverAllTests } from './lib/test-discovery.js';
+import { buildImportGraph, importsOfFile } from './lib/import-graph.js';
+import { collectPluginDeps, DEP_KINDS } from '../scripts/build/lib/plugin-deps.js';
+
+/** @import { ImportGraph } from './lib/import-graph.js' */
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = dirname(__dirname); // Go up from tests to project root
@@ -37,10 +41,9 @@ const MAX_PYTHON_JOBS = 4;
 
 /**
  * @typedef {Object} SmartTestRunnerOptions
- * @property {string[]} [baseDirs=['app/src', 'fastapi_app']] - Base directories to analyze
- * @property {RegExp[]} [excludeRegExp=[/node_modules/, /\.husky/]] - Patterns to exclude from analysis
- * @property {string[]} [fileExtensions=['js']] - File extensions to analyze
+ * @property {string[]} [pluginTestDirs=[]] - Additional plugin test directories (like `--plugin-tests` of the runners)
  * @property {(string|RegExp)[]} [ignoreChanges=[]] - Files or patterns to ignore from change detection (e.g., auto-generated files)
+ * @property {string} [root] - Project root whose sources and plugin declarations are analyzed (default: this checkout; tests pass a fixture tree)
  */
 
 /**
@@ -56,13 +59,15 @@ class SmartTestRunner {
    */
   constructor(options = {}) {
     this.options = {
-      baseDirs: options.baseDirs || ['app/src', 'fastapi_app'],
-      excludeRegExp: options.excludeRegExp || [/node_modules/, /\.husky/],
-      fileExtensions: options.fileExtensions || ['js'],
+      pluginTestDirs: options.pluginTestDirs || [],
       ignoreChanges: options.ignoreChanges || []
     };
-    /** @type {Map<string, Set<string>> | null} */
-    this.reverseDepsCache = null;
+    /** Project root of the analyzed sources */
+    this.root = options.root ?? projectRoot;
+    /** @type {ImportGraph | null} */
+    this.importGraphCache = null;
+    /** @type {Map<string, Set<string>>} Changed file -> files affected by the change */
+    this.affectedCache = new Map();
   }
 
   /**
@@ -70,45 +75,23 @@ class SmartTestRunner {
    * @returns {Promise<Map<string, Set<string>>>} Map from file to set of files that import it
    */
   async buildReverseDependencyGraph() {
-    if (this.reverseDepsCache) {
-      return this.reverseDepsCache;
+    return (await this.getImportGraph()).importers;
+  }
+
+  /**
+   * The import graph of the frontend sources, the tests and the backend plugins' JavaScript
+   * (extensions, tests), including the extra plugin test directories. Resolves `#` subpath
+   * imports (see tests/lib/import-graph.js).
+   * @returns {Promise<ImportGraph>}
+   */
+  async getImportGraph() {
+    if (!this.importGraphCache) {
+      const dirs = ['app/src', 'tests', 'fastapi_app/plugins', ...this.options.pluginTestDirs];
+      debugLog('Building import graph for:', dirs);
+      this.importGraphCache = await buildImportGraph(dirs, { root: this.root });
+      debugLog(`Built import graph with ${this.importGraphCache.imports.size} files`);
     }
-
-    debugLog('Building reverse dependency graph for:', this.options.baseDirs);
-    /** @type {Map<string, Set<string>>} */
-    const reverseDeps = new Map();
-
-    // Build graph for JavaScript files
-    if (this.options.baseDirs.includes('app/src')) {
-      const result = await madge('app/src', {
-        baseDir: projectRoot,
-        fileExtensions: this.options.fileExtensions,
-        excludeRegExp: this.options.excludeRegExp
-      });
-
-      const tree = result.obj();
-
-      for (const [file, deps] of Object.entries(tree)) {
-        // Normalize file path to full format
-        const normalizedFile = file.startsWith('app/src/') ? file : `app/src/${file}`;
-
-        for (const dep of deps) {
-          // Normalize dep path to full format
-          const normalizedDep = dep.startsWith('app/src/') ? dep : `app/src/${dep}`;
-
-          if (!reverseDeps.has(normalizedDep)) {
-            reverseDeps.set(normalizedDep, new Set());
-          }
-          reverseDeps.get(normalizedDep).add(normalizedFile);
-        }
-      }
-    }
-
-    // TODO: Add Python dependency analysis if needed in the future
-
-    this.reverseDepsCache = reverseDeps;
-    debugLog(`Built reverse dependency graph with ${reverseDeps.size} entries`);
-    return reverseDeps;
+    return this.importGraphCache;
   }
 
   /**
@@ -118,7 +101,10 @@ class SmartTestRunner {
    * @returns {Set<string>} All files affected by the change
    */
   getTransitivelyAffectedFiles(changedFile, reverseDeps) {
+    const cached = this.affectedCache.get(changedFile);
+    if (cached) return cached;
     const affected = new Set([changedFile]);
+    this.affectedCache.set(changedFile, affected);
     const queue = [changedFile];
 
     while (queue.length > 0) {
@@ -136,77 +122,54 @@ class SmartTestRunner {
     return affected;
   }
 
+  /**
+   * Add the files of the dependent plugins of changed plugins: a change in plugin P selects the
+   * tests of every plugin and backend plugin extension that lists P in `deps`, `lazyDeps` or
+   * `optionalDeps` (read from the declarations, see scripts/build/lib/plugin-deps.js), because a
+   * dependent may break without importing P's files. A change in a plugin's directory
+   * (`app/src/plugins/<name>/`) counts as a change of the plugin. Not transitive.
+   * @param {string[]} changedFiles
+   * @returns {string[]} The changed files and the files of the dependents
+   */
+  addDependentPlugins(changedFiles) {
+    let pluginDeps;
+    try {
+      pluginDeps = collectPluginDeps({ root: this.root, extraDirs: this.options.pluginTestDirs });
+    } catch (error) {
+      logger.warn(`Cannot read the plugin dependencies: ${error instanceof Error ? error.message : String(error)}`);
+      return changedFiles;
+    }
+    const declarations = [...Object.values(pluginDeps.plugins), ...Object.values(pluginDeps.extensions)];
+    /** @type {Map<string, string>} */
+    const nameOfFile = new Map(declarations.map(d => [d.file, d.name]));
+    const result = new Set(changedFiles);
+    for (const changed of changedFiles) {
+      const dir = /^app\/src\/plugins\/([^/]+)\//.exec(changed)?.[1];
+      const name = nameOfFile.get(changed) ?? (dir && pluginDeps.plugins[dir] ? dir : null);
+      if (!name) continue;
+      for (const d of declarations) {
+        if (DEP_KINDS.some(kind => d[kind].includes(name)) && !result.has(d.file)) {
+          debugLog(`${d.file} depends on changed plugin '${name}'`);
+          result.add(d.file);
+        }
+      }
+    }
+    return [...result];
+  }
+
+  /**
+   * Find all test files by suffix in all test locations (see tests/lib/test-discovery.js).
+   * Backend plugin API and E2E tests are listed by their source path; they are staged into
+   * the core test directories when they run (see tests/lib/plugin-tests.js).
+   * @returns {Promise<{js: string[], py: string[], api: string[], e2e: string[]}>}
+   */
   async discoverTestFiles() {
-    const testsDir = join(projectRoot, 'tests');
-    const pluginsDir = join(projectRoot, 'fastapi_app', 'plugins');
-
-    const { glob } = await import('glob');
-
-    // Helper to normalize paths for glob (use forward slashes even on Windows)
-    const normalizeGlobPattern = (path) => path.replace(/\\/g, '/');
-
-    // Helper to convert absolute paths to relative and normalize to forward slashes
-    const makeRelative = (file) => relative(projectRoot, file).replace(/\\/g, '/');
-
-    // Discover JS unit tests in tests/unit/ (recursively)
-    const jsTests = [];
-    if (existsSync(testsDir)) {
-      const unitDir = join(testsDir, 'unit');
-      if (existsSync(unitDir)) {
-        const jsPattern = normalizeGlobPattern(join(unitDir, '**/*.test.js'));
-        const jsFiles = await glob(jsPattern);
-        jsTests.push(...jsFiles.map(makeRelative));
-      }
-    }
-
-    // Discover Python unit tests in tests/unit/ (recursively)
-    const pyTests = [];
-    if (existsSync(testsDir)) {
-      const unitDir = join(testsDir, 'unit');
-      if (existsSync(unitDir)) {
-        const pyPattern = normalizeGlobPattern(join(unitDir, '**/test_*.py'));
-        const pyFiles = await glob(pyPattern);
-        pyTests.push(...pyFiles.map(makeRelative));
-      }
-    }
-
-    // Discover Python unit tests in plugin directories
-    if (existsSync(pluginsDir)) {
-      const pluginPyPattern = normalizeGlobPattern(join(pluginsDir, '**/tests/**/test_*.py'));
-      const pluginPyFiles = await glob(pluginPyPattern);
-      pyTests.push(...pluginPyFiles.map(makeRelative));
-    }
-
-    // Discover API tests in tests/api/ (backend API integration tests) and in the
-    // plugins' tests/api/ directories (see tests/lib/plugin-tests.js)
-    // NOTE: Other plugin integration tests (*.test.js directly in fastapi_app/plugins/**/tests/) are NOT included
-    // because they require custom .env.test configuration and should be run manually
-    const apiTests = [...listPluginTests('api')];
-    if (existsSync(testsDir)) {
-      const apiDir = join(testsDir, 'api');
-      if (existsSync(apiDir)) {
-        const apiPattern = normalizeGlobPattern(join(apiDir, '**/*.test.js'));
-        const apiFiles = await glob(apiPattern);
-        apiTests.push(...apiFiles.map(makeRelative).filter(f => !f.split('/').at(-1).startsWith(STAGED_PREFIX)));
-      }
-    }
-
-    // Discover E2E tests in tests/e2e/ (Playwright frontend E2E tests) and in the
-    // plugins' tests/e2e/ directories (see tests/lib/plugin-tests.js)
-    const e2eTests = [...listPluginTests('e2e')];
-    if (existsSync(testsDir)) {
-      const e2eDir = join(testsDir, 'e2e');
-      if (existsSync(e2eDir)) {
-        const e2ePattern = normalizeGlobPattern(join(e2eDir, '**/*.spec.js'));
-        const e2eFiles = await glob(e2ePattern);
-        e2eTests.push(...e2eFiles.map(makeRelative).filter(f => !f.split('/').at(-1).startsWith(STAGED_PREFIX)));
-      }
-    }
-
+    const found = discoverAllTests(this.options.pluginTestDirs);
+    const tests = { js: found.unit, py: found.py, api: found.api, e2e: found.e2e };
     if (!process.argv.includes('--tap') && !process.argv.includes('--names-only')) {
-      logger.info(`Discovered ${jsTests.length} JS unit tests, ${pyTests.length} Python unit tests, ${apiTests.length} API tests, ${e2eTests.length} E2E tests`);
+      logger.info(`Discovered ${tests.js.length} JS unit tests, ${tests.py.length} Python unit tests, ${tests.api.length} API tests, ${tests.e2e.length} E2E tests`);
     }
-    return { js: jsTests, py: pyTests, api: apiTests, e2e: e2eTests };
+    return tests;
   }
 
   /**
@@ -295,6 +258,19 @@ class SmartTestRunner {
   }
 
   /**
+   * The files a test depends on through imports: the test file itself and the project files it
+   * imports directly, including shared helpers imported through `#` aliases. Files imported
+   * indirectly are matched through the reverse graph in {@link SmartTestRunner#shouldRunTest}.
+   * @param {string} testFile - Path relative to the project root
+   * @returns {Promise<string[]>}
+   */
+  async importDependenciesOf(testFile) {
+    const graph = await this.getImportGraph();
+    const imports = graph.imports.get(testFile) ?? await importsOfFile(join(this.root, testFile), this.root);
+    return [testFile, ...imports];
+  }
+
+  /**
    * @param {string[]} testFiles
    */
   async analyzeJSDependencies(testFiles) {
@@ -305,7 +281,7 @@ class SmartTestRunner {
     const alwaysRunTests = [];
 
     for (const testFile of testFiles) {
-      const fullPath = join(projectRoot, testFile);
+      const fullPath = join(this.root, testFile);
       if (!existsSync(fullPath)) continue;
 
       try {
@@ -316,30 +292,11 @@ class SmartTestRunner {
           alwaysRunTests.push(testFile);
         }
         
-        // Use madge to analyze imports with correct API
-        const result = await madge(testFile, {
-          baseDir: projectRoot,
-          fileExtensions: ['js'],
-          excludeRegExp: [/node_modules/, /\.husky/]
-        });
-        
-        // Get the dependency tree using the correct method
-        const dependencyTree = result.obj();
-        
-        const dependencies = dependencyTree[testFile] || [];
-        
-        
-        const filteredDeps = dependencies
-          .map(dep => {
-            // paths are now relative to project root, so no need for complex mapping
-            return dep;
-          })
-          .filter(dep => dep.startsWith('app/') || dep.startsWith('server/'))
-          .map(dep => dep.replace(/^\.\//, ''));
+        const importDeps = await this.importDependenciesOf(testFile);
 
         // Combine explicit and discovered dependencies
         jsDeps[testFile] = {
-          dependencies: [...new Set([...explicitDeps, ...filteredDeps])],
+          dependencies: [...new Set([...explicitDeps, ...importDeps])],
           alwaysRun,
           envVars
         };
@@ -368,7 +325,7 @@ class SmartTestRunner {
     const alwaysRunTests = [];
 
     for (const testFile of testFiles) {
-      const fullPath = join(projectRoot, testFile);
+      const fullPath = join(this.root, testFile);
       if (!existsSync(fullPath)) continue;
 
       try {
@@ -425,7 +382,7 @@ class SmartTestRunner {
 
     for (const testFile of testFiles) {
       try {
-        const testPath = join(projectRoot, testFile);
+        const testPath = join(this.root, testFile);
         const parseResult = this.parseTestAnnotations(testPath);
 
         const { dependencies: explicitDeps, alwaysRun, envVars } = parseResult;
@@ -434,8 +391,9 @@ class SmartTestRunner {
           alwaysRunTests.push(testFile);
         }
 
-        // E2E tests typically cover frontend files by default
-        const dependencies = [...explicitDeps];
+        // E2E and API tests are selected by their @testCovers annotations, and by changes to
+        // the files they import (shared helpers, fixtures)
+        const dependencies = [...explicitDeps, ...await this.importDependenciesOf(testFile)];
 
         e2eDeps[testFile] = {
           dependencies: [...new Set(dependencies)],
@@ -584,8 +542,14 @@ class SmartTestRunner {
       return testDeps.some((/** @type {string} */ dep) => {
         let match = false;
 
+        // Support wildcard matches (containing *, which matches any characters including /)
+        if (dep.includes('*')) {
+          const pattern = dep.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+          const regex = new RegExp(`^${pattern}`);
+          match = regex.test(changedFile) || Array.from(affectedFiles).some(f => regex.test(f));
+        }
         // Support directory matches (ending with /)
-        if (dep.endsWith('/')) {
+        else if (dep.endsWith('/')) {
           // Check if any affected file starts with this directory
           match = changedFile.startsWith(dep) || Array.from(affectedFiles).some(f => f.startsWith(dep));
         }
@@ -593,18 +557,9 @@ class SmartTestRunner {
         else if (dep.endsWith('-')) {
           match = changedFile.startsWith(dep) || Array.from(affectedFiles).some(f => f.startsWith(dep));
         }
-        // Support wildcard matches (containing *)
-        else if (dep.includes('*')) {
-          const pattern = dep.replace(/\*/g, '.*');
-          const regex = new RegExp(`^${pattern}`);
-          match = regex.test(changedFile) || Array.from(affectedFiles).some(f => regex.test(f));
-        }
         // Exact file match - check both changed file and all affected files
         else {
-          match = changedFile === dep ||
-                  changedFile.startsWith(dep.replace(/\.js$/, '')) ||
-                  affectedFiles.has(dep) ||
-                  Array.from(affectedFiles).some(f => f.startsWith(dep.replace(/\.js$/, '')));
+          match = changedFile === dep || affectedFiles.has(dep);
         }
 
         if (match) {
@@ -628,7 +583,7 @@ class SmartTestRunner {
       return { tests: testFiles, analysisResult };
     }
 
-    const changedFiles = this.getChangedFiles(options.changedFiles);
+    let changedFiles = this.getChangedFiles(options.changedFiles);
     if (!options.tap && !options.namesOnly) logger.info('Changed files:', changedFiles.length > 0 ? changedFiles.join(', ') : 'none');
 
     const fullSuiteTrigger = changedFiles.find(f => FULL_SUITE_TRIGGERS.includes(f));
@@ -640,6 +595,13 @@ class SmartTestRunner {
 
     const analysisResult = await this.analyzeDependencies(options);
     debugLog('Analysis result:', JSON.stringify(analysisResult, null, 2));
+
+    // A change of a plugin also selects the tests of the plugins that depend on it
+    const directlyChanged = changedFiles;
+    changedFiles = this.addDependentPlugins(changedFiles);
+    if (changedFiles.length > directlyChanged.length && !options.tap && !options.namesOnly) {
+      logger.info('Dependent plugins:', changedFiles.filter(f => !directlyChanged.includes(f)).join(', '));
+    }
 
     // Build reverse dependency graph for transitive matching
     const reverseDeps = await this.buildReverseDependencyGraph();
@@ -768,7 +730,7 @@ class SmartTestRunner {
     if (testsToRun.api && testsToRun.api.length > 0) {
       // Convert test file paths to grep pattern
       const testNames = testsToRun.api.map(f =>
-        (isPluginTestFile(f, 'api') ? stagedPathOf(f, 'api') : f).replace('tests/api/v1/', '').replace('.test.js', '')
+        (isPluginTestFile(f, 'api') ? stagedPathOf(f, 'api') : f).replace('tests/api/v1/', '').replace(/(\.api)?\.test\.js$/, '')
       ).join('|');
       const grepArg = `--grep "${testNames}"`;
 
@@ -972,7 +934,7 @@ Arguments:
 Examples:
   node tests/smart-test-runner.js
   node tests/smart-test-runner.js --all
-  node tests/smart-test-runner.js app/src/ui.js server/api/auth.py
+  node tests/smart-test-runner.js app/src/ui.js fastapi_app/routers/auth.py
   node tests/smart-test-runner.js app/src/ui.js --dry-run --debug
   node tests/smart-test-runner.js --names-only  # Output only test file names
   node tests/smart-test-runner.js --tap

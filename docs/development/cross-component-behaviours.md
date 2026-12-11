@@ -2,7 +2,7 @@
 
 A cross-component behaviour is a rule of the form "when *this* happens, and the application is in *that* state, do *something*", where the event, the state and the effect belong to different plugins. Example: when the user pages through the PDF, the "Locate in PDF" toggle is on and the node navigation steps through `<pb/>` elements, the `<pb/>` of the new page becomes the current node.
 
-Such rules need no framework of their own. They are built from the three mechanisms of the plugin system (see [Inter-Plugin Communication](../code-assistant/plugin-communication.md)): application state propagation, extension points and, for core plugins only, `getDependency()`. This page describes how to combine them so that the plugins involved stay decoupled and every rule can be found.
+Such rules need no framework of their own. They are built from the three mechanisms of the plugin system (see [Inter-Plugin Communication](../code-assistant/plugin-communication.md)): application state propagation, extension points and `getDependency()` for plugins that many others already depend on (each use declared in `deps`, `lazyDeps` or `optionalDeps`, see [Plugin Isolation](plugin-isolation.md)). This page describes how to combine them so that the plugins involved stay decoupled and every rule can be found.
 
 ## Anatomy of a behaviour
 
@@ -19,6 +19,10 @@ Every behaviour has three parts, and each part has exactly one mechanism.
 Use an extension point for something that happens without leaving a value behind: the PDF page was scrolled (`pdfViewer.pageChanged`), a node is to be looked up in the PDF (`pdfSearch.searchNode`). Use a state key for a value that persists and that other plugins may want to read later: the current document (`xml`), the current node (`xpath`), whether the editor is read-only (`editorReadOnly`).
 
 If a plugin has an event that a behaviour needs and no extension point for it yet, add one: invoke it from the plugin, document it in `app/src/extension-points.js` with its caller, handlers and signature. The source plugin does not learn which plugins react to it.
+
+### Startup behaviours: a lifecycle phase is the trigger
+
+A behaviour that runs once when the application starts uses a startup phase as its trigger (`authenticated` or `documentsLoaded`, see `app/src/extension-points.js` and [Plugin System](plugin-system-frontend.md#startup-lifecycle)). It implements the phase as a method of its plugin and reads its conditions from the state like any other behaviour. It must not detect the startup from a state change such as "the first change of `xml`": that trigger fires again on later loads.
 
 ### Conditions: publish what others depend on
 
@@ -42,7 +46,7 @@ The behaviour changes the state that the target plugin already observes, or invo
 
 ## Where a behaviour lives
 
-- In the plugin that owns the **feature** the behaviour is part of. The synchronisation of the PDF viewer and the XML editor is `EditorSyncPlugin` (`app/src/plugins/editor-sync.js`), so behaviours that connect the two live there.
+- In the plugin that owns the **feature** the behaviour is part of. The synchronisation of the PDF viewer and the XML editor is `EditorSyncPlugin` (`app/src/plugins/editor-sync/plugin.js`), so behaviours that connect the two live there.
 - In a small plugin of its own if it belongs to no existing feature. It can then be removed without touching anything else.
 - Never in one of the components it connects. `PdfViewerPlugin` does not know about the node navigation, and `XpathNavigationPlugin` does not know about the PDF.
 
@@ -80,7 +84,7 @@ Trigger, conditions and effect of the example from the beginning of the page (is
 | Effect | `dispatchStateChange({ xpath: '(path)[m]' })` with the position `m` of that `<pb/>` |
 
 ```javascript
-// app/src/plugins/editor-sync.js
+// app/src/plugins/editor-sync/plugin.js
 async onPdfPageChanged(page, { userInitiated }) {
   if (!userInitiated || !this.isEnabled()) return        // loop guard, own condition
   const pb = await this.#findPageBreakForPage(this.#xmlEditor.getXmlTree(), page)
@@ -108,7 +112,7 @@ Nothing else is needed, because the other plugins react to the state change as u
 
 The opposite direction is the same mechanism without a state change: when the user steps through the `<pb/>` elements with ‹ › or the arrow keys, the selection changes, and `EditorSyncPlugin` shows the page of the selected `<pb/>`. The resulting `pdfViewer.pageChanged` is not user-initiated, so it does not change the current node again.
 
-No plugin gains a dependency: `EditorSyncPlugin` already depends on the core plugins `xmleditor` and `pdfviewer`.
+No plugin gains a dependency: `EditorSyncPlugin` already depends on `xmleditor` and `pdfviewer` (`deps`).
 
 ## Behaviours
 
@@ -118,3 +122,7 @@ No plugin gains a dependency: `EditorSyncPlugin` already depends on the core plu
 | XML editor selection changed, e.g. stepping through a `<pb/>` navigation with ‹ › or the arrow keys | "Locate in PDF" on, selected node is a `<pb/>` | PDF shows the page of the `<pb/>` (by its `n` or position, verified by the text that follows it) | `EditorSyncPlugin` |
 | `pdfViewer.pageChanged`, user-initiated | "Locate in PDF" on, `xpath` selects the `<pb/>` of the page | `xpath` set to that `<pb/>` | `EditorSyncPlugin` |
 | `pdfViewer.pageChanged`, user-initiated | "Locate in PDF" on, otherwise | XML editor scrolled to the `<pb/>` of the page | `EditorSyncPlugin` |
+| Startup phase `authenticated` | `state.pdf` or `state.xml` set (session or URL hash) | Documents loaded, with the node of `state.xpath` or the `xpath` URL hash parameter selected | `ServicesPlugin` |
+| Startup phase `documentsLoaded` | `state.diff` set and different from `state.xml` | Merge view shown | `MergeViewPlugin` |
+| Startup phase `start`, then `documentsLoaded` | No merge view at startup (`state.diff` unset or equal to `state.xml`) | Validation off during the load; then the document is validated, and validation stays off if that took longer than 3 seconds | `TeiValidationPlugin` |
+| Startup phase `documentsLoaded` | No merge view at startup | Files synchronized in the background (`ep.sync.syncFiles`), file list refreshed if the sync changed files | `FiledataPlugin` |

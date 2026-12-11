@@ -33,7 +33,7 @@ function walk(dir) {
 const EXPECTED_BIN = [
   'start-dev', 'start-prod', 'manage.py', 'manage-remote.js', 'import_files.py',
   'export_files.py', 'batch-extract.js', 'cli_storage_gc.py', 'cleanup-orphaned-xml.py',
-  'user-secrets.py',
+  'user-secrets.py', 'upload-images.py',
   'lib' // modules shared by the scripts (e.g. lib/api-auth.js)
 ];
 const EXPECTED_BIN_MIGRATIONS = [
@@ -77,7 +77,7 @@ describe('bin/ and scripts/ layout', () => {
 
   test('every script resolving its own root lands on the project root', () => {
     // depth = directories between ROOT and the script. Python `Path(__file__).parent`
-    // chain needs depth + 1 hops (the first hop leaves the file); JS `join(__dirname, '..')`, `new URL('./..', import.meta.url)` and shell `$SCRIPT_DIR/..` need depth.
+    // chain needs depth + 1 hops (the first hop leaves the file); JS `join(__dirname, '..')`, `new URL('..', import.meta.url)` and shell `$SCRIPT_DIR/..` need depth.
     const scripts = [...walk(join(ROOT, 'bin')), ...walk(join(ROOT, 'scripts'))].filter(f => !f.endsWith('.pyc') && !f.endsWith('.md'));
     const problems = [];
     for (const f of scripts) {

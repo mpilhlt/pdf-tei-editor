@@ -93,8 +93,7 @@ RUN uv sync --frozen $(extras="$(echo "$PTE_PLUGIN_EXTRAS" | tr ',' ' ')"; \
 COPY . .
 
 # Run the build and cleanup in one layer
-RUN uv run python scripts/build/compile-sl-icons.py \
-    && node scripts/build/build.js --steps=plugins,modules,highlight,templates,version,pdfjs,bundle \
+RUN node scripts/build/build.js --steps=clean,plugins,boundaries,modules,highlight,css,icons,templates,version,vendor,bundle \
     && uv run python scripts/build/generate-sandbox-client-script.py \
     # Remove dev dependencies immediately after build
     && npm prune --omit=dev \
@@ -121,7 +120,8 @@ FROM base AS production
 
 # Copy only production files from builder
 COPY --from=builder /app/.venv /app/.venv
-COPY --from=builder /app/app/web /app/app/web
+COPY --from=builder /app/app/public /app/app/public
+COPY --from=builder /app/app/dist /app/app/dist
 COPY --from=builder /app/fastapi_app /app/fastapi_app
 COPY --from=builder /app/config /app/config
 COPY --from=builder /app/docs /app/docs
@@ -167,8 +167,14 @@ RUN uv sync --frozen --all-extras && npm install --ignore-scripts --no-audit --n
 # Copy source code and tests
 COPY . .
 
-# Build the application (needed for some tests)
-RUN node scripts/build/build.js
+# Isolation check (#1113, scripts/build/remove-plugins.js): "--all" deletes all removable frontend
+# plugins, one or more plugin names delete those; empty (the default) keeps all
+ARG REMOVE_PLUGINS=
+RUN if [ -n "$REMOVE_PLUGINS" ]; then node scripts/build/remove-plugins.js $REMOVE_PLUGINS --yes; fi
+
+# Build the application (needed for some tests). Without the `layout` step, so that the unit-api job
+# of pr-tests.yml can compare the committed docs/development/frontend-layout.md with a fresh one
+RUN node scripts/build/build.js --skip=layout
 
 # Set environment for unbuffered output (critical for streaming)
 ENV PYTHONUNBUFFERED=1 \

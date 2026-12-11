@@ -10,11 +10,13 @@ The frontend calls the FastAPI backend through a hand-maintained JavaScript clie
 
 ## Quick Start
 
+The `client` plugin (`app/src/plugins/client/plugin.js`) creates the instance (`new ApiClientV1(callApi)`) and exposes it as `apiClient`. In a plugin:
+
 ```javascript
-import { apiClient } from './client.js';
+const apiClient = this.getDependency('client').apiClient;
 
 // Use typed methods
-const files = await apiClient.filesList({ collection: 'corpus1' });
+const files = await apiClient.filesList({ variant: 'grobid' });
 const status = await apiClient.authStatus();
 ```
 
@@ -35,12 +37,16 @@ export class ApiClientV1 {
   }
 
   async authLogin(requestBody) {
-    return this.callApi('/api/v1/auth/login', 'POST', requestBody);
+    const endpoint = `/auth/login`
+    return this.callApi(endpoint, 'POST', requestBody);
   }
 }
 ```
 
+Endpoints are relative to `/api/v1`; `callApi` in the `client` plugin adds the prefix.
+
 **Benefits:**
+
 - Framework-agnostic (no fetch/axios dependency)
 - Transport handles retries, authentication, errors
 - Easy to mock for testing
@@ -52,13 +58,15 @@ Every method includes complete JSDoc annotations:
 
 ```javascript
 /**
- * List all files with optional collection filter
- * @param {Object} [params]
- * @param {string} [params.collection] - Filter by collection name
- * @returns {Promise<FileMetadata[]>}
+ * List files
+ * @param {Object=} params - Query parameters
+ * @param {(string | null)=} params.variant
+ * @param {boolean=} params.refresh
+ * @returns {Promise<FileListResponseModel>}
  */
 async filesList(params) {
-  return this.callApi('/api/v1/files', 'GET', params);
+  const endpoint = `/files/list`
+  return this.callApi(endpoint, 'GET', params);
 }
 ```
 
@@ -76,120 +84,101 @@ await apiClient.authStatus();
 
 ```javascript
 // List and retrieve
-await apiClient.filesList({ collection: 'corpus1' });
-await apiClient.filesGet({ document_id: 'abc123' });
+await apiClient.filesList({ variant: 'grobid' });
+await apiClient.filesGetMetadata(stableId);
 
 // Save TEI content
 await apiClient.filesSave({
-  document_id: 'doc123',
-  content: '<TEI>...</TEI>',
-  label: 'v2',
-  variant: 'edited',
-  version: 2
+  xml_string: '<TEI>...</TEI>',
+  file_id: stableId,
+  new_version: false
 });
 
 // File operations
-await apiClient.filesDelete({ document_ids: ['doc1', 'doc2'] });
-await apiClient.filesMove({ document_ids: ['doc1'], target_collection: 'archive' });
-await apiClient.filesCopy({ document_ids: ['doc1'], target_collection: 'backup' });
+await apiClient.filesDelete({ files: [stableId1, stableId2] });
+await apiClient.filesMove({ pdf_id: pdfStableId, destination_collection: 'archive' });
+await apiClient.filesCopy({ pdf_id: pdfStableId, destination_collection: 'backup' });
 
 // Lock management
-await apiClient.filesAcquireLock({ document_id: 'doc123' });
-await apiClient.filesReleaseLock({ document_id: 'doc123' });
-await apiClient.filesCheckLock({ document_id: 'doc123' });
-await apiClient.filesHeartbeat({ document_id: 'doc123' });
+await apiClient.filesAcquireLock({ file_id: stableId });
+await apiClient.filesReleaseLock({ file_id: stableId });
+await apiClient.filesCheckLock({ file_id: stableId });
+await apiClient.filesHeartbeat({ file_id: stableId });
 ```
 
 ### Configuration
 
 ```javascript
 await apiClient.configList();
-await apiClient.configGet({ key: 'some_key' });
+await apiClient.configGet('some_key');
 await apiClient.configSet({ key: 'some_key', value: 'value' });
-await apiClient.configDelete({ key: 'some_key' });
+await apiClient.configDelete('some_key');
 ```
 
 ### Validation
 
 ```javascript
-await apiClient.validationValidate({
-  content: '<TEI>...</TEI>',
-  schema_type: 'tei'
-});
+await apiClient.validate({ xml_string: '<TEI>...</TEI>' });
 
-await apiClient.validationAutocomplete({ schema_type: 'tei' });
+await apiClient.validateAutocompleteData({ xml_string: '<TEI>...</TEI>', invalidate_cache: false });
 ```
+
+## URLs, Raw Content and Downloads
+
+The client is the only place where REST routes are written out. Plugins never build `/api/v1/...` URLs or call `fetch()` on them. `callApi` parses every response as JSON, so routes that return files, binary data or event streams have helpers in the `client` plugin (`app/src/plugins/client/plugin.js`):
+
+| Helper | Use |
+| --- | --- |
+| `getFileUrl(stableId)` | URL of a file's content, for consumers that load from a URL themselves: the PDF viewer (PDF.js uses range requests), the XML editor |
+| `downloadFile(stableId, {print})` | Content of a file as a `Blob` for a download (`URL.createObjectURL()` + `<a download>`); `print` gets the copy of a PDF for printing. Links to `getFileUrl()` cannot be downloaded: navigations send no `X-Session-ID` header |
+| `getFileContent(stableId)` | Text content of a file, bypassing the HTTP cache |
+| `downloadExport(params)` | Zip archive of `GET /export` as a `Blob`; `apiClient.export(params)` returns the statistics |
+| `getEventStreamUrl(sessionId)` | URL for `EventSource` (which cannot send headers) |
+
+```javascript
+const client = this.getDependency('client');
+await pdfViewer.load(client.getFileUrl(stableId));
+const xml = await client.getFileContent(stableId);
+```
+
+When a route has no method yet, add it: a JSON route to `api-client-v1.js`, a URL, raw-content or binary helper to the `client` plugin.
 
 ## Excluded Endpoints (Manual Implementation Required)
 
 ### File Uploads
 
-Upload endpoints use `multipart/form-data` and must be handled manually:
-
-```javascript
-async function uploadFile(file, metadata) {
-  const formData = new FormData();
-  formData.append('file', file);
-  Object.entries(metadata).forEach(([k, v]) =>
-    formData.append(k, v)
-  );
-  return callApi('/api/v1/files/upload', 'POST', formData);
-}
-```
+Upload endpoints use `multipart/form-data` and are handled by `uploadFile()` in `app/src/plugins/client/plugin.js`, not by a client method.
 
 **Excluded upload endpoints:**
+
 - `POST /api/v1/files/upload`
-- `POST /api/v1/files/create-version`
-- `POST /api/v1/files/upload-rng`
+
+`POST /api/v1/import` (zip archive) is `apiClient.import(file, params)`: `callApi` sends `FormData` bodies as they are.
 
 ### Server-Sent Events
 
 SSE endpoints use `text/event-stream` and require EventSource:
 
+The `sse` plugin (`app/src/plugins/sse/plugin.js`) opens the stream; EventSource cannot send headers, so the session id goes into the query string of the URL that `getEventStreamUrl()` returns:
+
 ```javascript
-function subscribeToSSE(clientId) {
-  const url = `/api/v1/sse/subscribe?client_id=${clientId}`;
-  const eventSource = new EventSource(url);
-
-  eventSource.onmessage = (event) => {
-    const data = JSON.parse(event.data);
-    // Handle SSE message
-  };
-
-  return eventSource;
-}
+const eventSource = new EventSource(client.getEventStreamUrl(sessionId));
+eventSource.addEventListener('syncProgress', (event) => {
+  // Handle SSE message
+});
 ```
 
 **Excluded SSE endpoints:**
+
 - `GET /api/v1/sse/subscribe`
-- `POST /api/v1/sse/test-message`
 
 ### Server-Supplied Dynamic URLs
 
-Some backend plugins report progress over SSE and include a `cancelUrl` chosen by that plugin (e.g. `/api/plugins/grobid/cancel/{progress_id}`, `/api/plugins/update-metadata/cancel/{progress_id}`). This is not one fixed OpenAPI operation — the URL varies per plugin and per run — so it cannot be a generated method. The consumer (`progress.js`) calls `callApi(cancelUrl, 'POST')` directly. Do not try to replace this with a named client method; there is no single route to name.
+Some backend plugins report progress over SSE and include a `cancelUrl` chosen by that plugin (e.g. `/api/plugins/grobid/cancel/{progress_id}`, `/api/plugins/update-metadata/cancel/{progress_id}`). This is not one fixed OpenAPI operation — the URL varies per plugin and per run — so it cannot be a generated method. The consumer (`app/src/plugins/progress/plugin.js`) calls `callApi(cancelUrl, 'POST')` directly. Do not try to replace this with a named client method; there is no single route to name.
 
 ## Key Type Definitions
 
-### FileMetadata
-
-```javascript
-/**
- * @typedef {Object} FileMetadata
- * @property {string} document_id - Stable document identifier
- * @property {string} file_hash - Content hash
- * @property {string} file_type - 'pdf' | 'tei' | 'rng'
- * @property {number} file_size - Size in bytes
- * @property {string} created_at - ISO timestamp
- * @property {string} updated_at - ISO timestamp
- * @property {string[]} doc_collections - Collections containing document
- * @property {Object} doc_metadata - Document metadata (title, author, etc.)
- * @property {string} [label] - Optional version label
- * @property {string} [variant] - Variant identifier (TEI only)
- * @property {number} [version] - Version number
- * @property {boolean} [is_gold_standard] - Gold standard flag
- * @property {Object} [file_metadata] - Extraction metadata
- */
-```
+The typedefs at the top of `app/src/modules/api-client-v1.js` mirror the Pydantic models of the routers (e.g. `FileListResponseModel`, `SaveFileResponse`). Read them there; do not copy them into documentation.
 
 ## Adding New Endpoints
 
@@ -198,7 +187,7 @@ When you add new FastAPI endpoints:
 1. **Define router endpoint** in `fastapi_app/routers/*.py`
 2. **Add Pydantic models** for request/response validation
 3. **Add the matching method** to `api-client-v1.js` by hand, in the same change: JSDoc typedefs for any new request/response models, path/query/body handling matching an existing method's pattern (see [Common Patterns](#common-patterns)), and skip it entirely for upload/SSE endpoints (see [Excluded Endpoints](#excluded-endpoints-manual-implementation-required))
-4. **Add shim in client.js** if needed for backward compatibility
+4. **Call it as `apiClient.<method>()`**: the `client` plugin has no wrappers of JSON routes. It only has helpers for what `callApi` cannot do (URLs, raw or binary responses, uploads), see [URLs, Raw Content and Downloads](#urls-raw-content-and-downloads)
 
 ## Common Patterns
 
@@ -221,8 +210,8 @@ try {
 GET requests with parameters become query strings:
 
 ```javascript
-await apiClient.filesList({ collection: 'corpus1' });
-// → GET /api/v1/files?collection=corpus1
+await apiClient.filesList({ variant: 'grobid' });
+// → GET /api/v1/files/list?variant=grobid
 ```
 
 ### Request Bodies (POST/PUT/PATCH)
@@ -231,8 +220,8 @@ Request bodies are sent as JSON:
 
 ```javascript
 await apiClient.filesSave({
-  document_id: 'doc123',
-  content: '<TEI>...</TEI>'
+  xml_string: '<TEI>...</TEI>',
+  file_id: stableId
 });
 // → POST /api/v1/files/save
 // → Content-Type: application/json
@@ -249,7 +238,7 @@ import assert from 'node:assert';
 
 test('auth login calls correct endpoint', async () => {
   const mockCallApi = async (endpoint, method, body) => {
-    assert.strictEqual(endpoint, '/api/v1/auth/login');
+    assert.strictEqual(endpoint, '/auth/login');
     assert.strictEqual(method, 'POST');
     return { session_id: 'abc', message: 'ok' };
   };
@@ -282,7 +271,7 @@ API_BASE_URL=http://localhost:8000
 
 ```javascript
 import dotenv from 'dotenv';
-import { loginWithToken, resolveToken } from './lib/api-auth.js';
+import { loginWithToken, resolveToken } from './lib/api-auth.js'; // from bin/
 
 // Load .env file
 dotenv.config({ path: envPath });
@@ -311,18 +300,18 @@ await fetch(`${baseUrl}/api/v1/files/list`, {
 
 ## Best Practices
 
-### DO ✅
+### Do
 
 - **Update the client in the same change as the router**: add/edit the matching method by hand when you touch `fastapi_app/routers/*.py`
 - **Use typed parameters**: Let IDE autocomplete guide you
 - **Handle errors at transport layer**: Let `callApi` manage retries
-- **Add JSDoc to shims**: Type annotations in wrapper functions
 - **Support standard env vars in CLI scripts**: Use API_TOKEN and API_BASE_URL (via `bin/lib/api-auth.js`); never add username/password login
 
-### DON'T ❌
+### Don't
 
 - **Don't bypass the client**: Use `apiClient.<method>()` instead of raw `callApi` for any fixed `/api/v1/...` route — raw `callApi` is only for uploads, SSE, and server-supplied dynamic URLs (see [Excluded Endpoints](#excluded-endpoints-manual-implementation-required))
 - **Don't hand-write uploads/SSE as client methods**: keep those manual implementations
+- **Don't add wrappers of JSON routes to the `client` plugin**: callers shape the request and pick fields of the response themselves (e.g. `(await apiClient.validate({ xml_string })).errors`)
 
 ## Troubleshooting
 

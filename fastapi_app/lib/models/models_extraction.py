@@ -107,6 +107,14 @@ class VariantInfo(BaseModel):
     icon: Optional[str] = Field(None, description="Name of a Shoelace/Bootstrap icon shown before the label")
 
 
+class ExtractorInference(BaseModel):
+    """What an extractor that runs on an LLM needs of the model."""
+    capabilities: List[str] = Field(
+        default_factory=lambda: ["chat"],
+        description="Capabilities the model must have (see LLMModel.capabilities), e.g. ['chat', 'vision']; the extraction dialog offers only models that have all of them"
+    )
+
+
 class ExtractorInfo(BaseModel):
     """Information about an available extractor."""
     id: str = Field(
@@ -133,9 +141,13 @@ class ExtractorInfo(BaseModel):
         ...,
         description="Whether the extractor is currently available"
     )
+    inference: Optional[ExtractorInference] = Field(
+        None,
+        description="Set if the extractor runs on an LLM: the capabilities the model must have. The client offers the models that have them and sends the chosen one as the provider_id/model_id options"
+    )
     uses_inference_model: bool = Field(
         False,
-        description="Whether the extractor runs on the LLM model chosen under AI tools > Model; the client then sends it as the provider_id/model_id options"
+        description="Alias of `inference`: true if `inference` is set. An extractor that only sets this flag gets `inference: {capabilities: ['chat']}`"
     )
     options: Optional[Dict[str, Any]] = Field(
         None,

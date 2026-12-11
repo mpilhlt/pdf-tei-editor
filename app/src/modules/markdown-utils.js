@@ -10,7 +10,7 @@ import markdownit from 'markdown-it'
 import markdownItContainer from 'markdown-it-container'
 
 // highlight.js is loaded separately via highlight.js bundle
-// Access it from window.hljs (set by app/web/highlight.js)
+// Access it from window.hljs (set by the highlight.js bundle of app/src/highlight-bundle.js, loaded by app/public/bootstrap.js)
 const hljs = typeof window !== 'undefined' ? window.hljs : null
 
 /**

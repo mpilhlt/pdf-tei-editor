@@ -104,6 +104,39 @@ class TestDbInit:
             assert config["key2"] == "value2"     # Missing added
             assert config["server"]["port"] == 8000  # Nested added
 
+    def test_merge_config_defaults_overwrites_metadata_not_values(self, temp_dirs):
+        """Metadata that differs from the template is overwritten; values and other metadata are kept."""
+        config_dir, db_dir = temp_dirs
+        template_path = config_dir / "config.json"
+        template_path.write_text(json.dumps({
+            "filter": "",
+            "filter.description": "New description",
+            "filter.type": "string",
+            "filter.format": "regex-list",
+            "mode": "a",
+            "mode.values": ["a", "b", "c"],
+        }))
+        db_config_path = db_dir / "config.json"
+        db_config_path.write_text(json.dumps({
+            "filter": "custom, value",
+            "filter.description": "Old description",
+            "filter.type": "string",
+            "mode": "b",
+            "mode.values": ["a", "b"],
+            "plugin.x": 1,
+            "plugin.x.description": "Plugin setting",
+        }))
+
+        _merge_config_defaults(template_path, db_config_path)
+
+        config = json.loads(db_config_path.read_text())
+        assert config["filter"] == "custom, value"
+        assert config["filter.description"] == "New description"
+        assert config["filter.format"] == "regex-list"
+        assert config["mode"] == "b"
+        assert config["mode.values"] == ["a", "b", "c"]
+        assert config["plugin.x.description"] == "Plugin setting"
+
     def test_clean_db_directory_removes_files(self, temp_dirs):
         """Test that clean removes JSON and SQLite files."""
         config_dir, db_dir = temp_dirs

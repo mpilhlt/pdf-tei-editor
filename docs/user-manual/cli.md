@@ -91,10 +91,10 @@ Runs the `xmlTagSync` CodeMirror extension tests in all three browser engines (C
 npm run test:e2e:xmleditor-browsers
 
 # Single browser for faster iteration
-node tests/e2e-runner.js tests/e2e/tests/xmleditor-cross-browser.spec.js --browser firefox
+node tests/e2e-runner.js app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js --browser firefox
 
 # Headed mode to observe behaviour
-node tests/e2e-runner.js tests/e2e/tests/xmleditor-cross-browser.spec.js --browser chromium --headed
+node tests/e2e-runner.js app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js --browser chromium --headed
 ```
 
 ### test:container
@@ -123,6 +123,43 @@ npm run batch-extract -- <directory> --extractor <id> [options]
 | `--option <key=value>` | Extractor option (repeatable) |
 | `--variant <id>` | Extractor variant ID (repeatable; each file is extracted once per variant) |
 | `--token <token>` | Personal access token (default: `API_TOKEN` in `.env`) |
+
+### upload-images
+
+Creates documents from directories of images (photographs, scans): one PDF per directory, with the page labels and the metadata of a `description.json`, and optionally the TEI document extracted from it. It is the batch counterpart of the "Document from images" dialog, whose "Save draft" writes the `description.json`.
+
+```bash
+python bin/upload-images.py <directory>... [options]
+```
+
+A directory either contains the images of one document or subdirectories that each do. `description.json` is optional:
+
+```json
+{
+  "variant": "archival-edition",
+  "doc_id": "NL-Meyer-0042",
+  "collection": "meyer",
+  "fields": {"archival.doc_type": "letter", "archival.date": "[1962-03?]"},
+  "pages": [{"file": "IMG_0231.jpg", "label": "1r"}, {"file": "IMG_0232.jpg", "label": "1v", "rotation": 90}],
+  "extractor": "archival-edition-embedded",
+  "extractor_options": {"transcribe": "yes"}
+}
+```
+
+`fields` holds the values of the variant's metadata fields by field id. Without `pages`, all images are uploaded in the natural order of their names and numbered 1, 2, ...; a directory with a single ZIP file uploads the ZIP. Without `doc_id`, the document ID is the value of the `--doc-id-field`, else the directory name. Existing document IDs are reported (`EXISTS`) and skipped.
+
+| Option | Description |
+| --- | --- |
+| `--url <url>` | Base URL of the editor (default: `API_BASE_URL` or `http://localhost:8000`) |
+| `--token <token>` | Personal access token (default: `API_TOKEN` in the environment or `.env`) |
+| `--collection <id>` | Collection, unless a description names one |
+| `--variant <id>` | Variant whose metadata fields the descriptions use, unless a description names one |
+| `--extractor <id>` | Extractor that creates the TEI document from each PDF, unless a description names one |
+| `--option <key=value>` | Extractor option (repeatable) |
+| `--doc-id-field <id>` | Metadata field that holds the document ID |
+| `--defaults <file>` | JSON file of the same form with values shared by all documents |
+| `--no-wait` | Submit the jobs without waiting for them |
+| `--dry-run` | Only check the directories and list what would be uploaded |
 
 ### manage-remote maintenance repopulate
 

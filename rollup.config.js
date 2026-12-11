@@ -2,12 +2,12 @@ import { nodeResolve } from '@rollup/plugin-node-resolve';
 import commonjs from '@rollup/plugin-commonjs';
 
 /**
- * @param {string} name - Entry point in app/src, bundled to app/web/<name>.js
+ * @param {string} name - Entry point in app/src, bundled to app/dist/<name>.js
  */
 const bundle = (name) => ({
   input: `app/src/${name}.js`,
   output: {
-    file: `app/web/${name}.js`,
+    file: `app/dist/${name}.js`,
     format: 'es',
     inlineDynamicImports: true
   },
@@ -25,5 +25,5 @@ const bundle = (name) => ({
   }
 })
 
-// the application, the standalone user manual window (app/web/manual.html) and annotation guide window (app/web/guide.html)
+// the application, the standalone user manual window (app/public/manual.html) and annotation guide window (app/public/guide.html)
 export default [bundle('app'), bundle('manual'), bundle('guide')];

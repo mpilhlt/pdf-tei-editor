@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <title>PDF-TEI Editor</title>
+    <!-- The app stylesheet, in cascade layers, with the third-party CSS (Shoelace theme, PDF.js viewer,
+         markdown and syntax highlighting) in its vendor layer; bootstrap.js sets the URL -->
+    <link rel="stylesheet" data-stylesheet="app">
+    <!-- Own overrides of third-party CSS, unlayered -->
+    <link rel="stylesheet" href="css/github-markdown-light.css">
+    <!-- bootstraps the application in development or production mode, loads highlight.js -->
+    <script src="./bootstrap.js"></script>
+  </head>
+  <body>
+    <div id="container">
+      <tool-bar id="toolbar" name="toolbar" smart-overflow="off"></tool-bar>
+      <sl-split-panel id="editors" position="50">
+        <div slot="start" id="pdf-viewer" name="pdfViewer">
+          <status-bar id="pdf-headerbar" name="headerbar"></status-bar>
+          <tool-bar id="pdf-toolbar" name="toolbar"></tool-bar>
+          <!-- PDF viewer container will be inserted here  -->
+          <status-bar id="pdf-statusbar" name="statusbar"></status-bar>
+        </div>
+        <div slot="end" id="xml-editor" name="xmlEditor">
+          <status-bar id="xml-headerbar" name="headerbar"></status-bar>
+          <tool-bar id="xml-toolbar" name="toolbar"></tool-bar>
+          <div id="codemirror-container"></div>
+          <status-bar id="xml-statusbar" name="statusbar"></status-bar>
+        </div>
+      </sl-split-panel>
+    </div>
+  </body>
+</html>

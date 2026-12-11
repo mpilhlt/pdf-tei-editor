@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 
 /**
- * Generate app/src/module-registry.js from annotated source files.
+ * Generate app/src/generated/module-registry.js from annotated source files.
  *
- * Scans app/src/modules/*.js and app/src/ui.js for files that contain a
- * `@registerModule` JSDoc tag and generates a registerModules() function
+ * Scans app/src/modules/*.js, app/src/*.js (e.g. ui.js) and the files in plugin folders
+ * (app/src/plugins/<name>/**, except plugin.js and tests) for files that contain a
+ * `@registerModule` JSDoc tag (scripts/build/lib/plugin-files.js) and generates a registerModules() function
  * that pre-registers each as a thin plugin object in the PluginManager.
  *
  * Import style is determined from the source:
@@ -14,56 +15,33 @@
  * The module name is the filename without extension (e.g. `sl-utils`).
  */
 
-import { readFileSync, readdirSync, writeFileSync } from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { listRegisteredModules } from './lib/plugin-files.js';
+import { ensureParent, generatedDir, projectRoot, srcDir } from './lib/paths.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const projectRoot = path.join(__dirname, '..', '..');
-const modulesDir = path.join(projectRoot, 'app', 'src', 'modules');
-const srcDir = path.join(projectRoot, 'app', 'src');
-const outputPath = path.join(srcDir, 'module-registry.js');
+const outputPath = ensureParent(path.join(generatedDir, 'module-registry.js'));
 
 /**
  * @typedef {{ name: string, relPath: string, isDefault: boolean }} ModuleEntry
  */
 
+// app/src/modules/*.js, app/src/*.js (e.g. ui.js) and the files in plugin folders
+let modules;
+try {
+  modules = listRegisteredModules(srcDir);
+} catch (error) {
+  console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
+
 /** @type {ModuleEntry[]} */
-const discovered = [];
-
-/**
- * Inspect a source file and return a ModuleEntry if it carries @registerModule.
- * @param {string} absPath - Absolute path to the file
- * @param {string} relFromSrc - Path relative to app/src/ (used in import statements)
- * @returns {ModuleEntry | null}
- */
-function inspect(absPath, relFromSrc) {
-  const source = readFileSync(absPath, 'utf-8');
-  if (!source.includes('@registerModule')) return null;
-  const name = path.basename(absPath, '.js');
-  const isDefault = /^export\s+default\b/m.test(source);
-  return { name, relPath: relFromSrc, isDefault };
-}
-
-// Scan app/src/modules/*.js
-for (const filename of readdirSync(modulesDir).filter(f => f.endsWith('.js') && !f.includes('/')).sort()) {
-  const entry = inspect(
-    path.join(modulesDir, filename),
-    `./modules/${filename}`
-  );
-  if (entry) discovered.push(entry);
-}
-
-// Also scan top-level app/src/*.js (e.g. ui.js)
-for (const filename of readdirSync(srcDir).filter(f => f.endsWith('.js') && !f.includes('/')).sort()) {
-  // Skip files in subdirectories and the output file itself
-  if (filename === 'module-registry.js') continue;
-  const entry = inspect(
-    path.join(srcDir, filename),
-    `./${filename}`
-  );
-  if (entry) discovered.push(entry);
-}
+const discovered = modules.map(({ name, file }) => ({
+  name,
+  // path relative to app/src/generated/, used in the import statements
+  relPath: path.relative(generatedDir, file).replace(/\\/g, '/'),
+  isDefault: /^export\s+default\b/m.test(readFileSync(file, 'utf-8')),
+}));
 
 // Sort by name for stable output
 discovered.sort((a, b) => a.name.localeCompare(b.name));
@@ -100,7 +78,7 @@ const output = [
   '/**',
   ' * Register utility modules with the given PluginManager.',
   ' * Must be called before plugin installation so that dependencies are available.',
-  ' * @param {import(\'./modules/plugin-manager.js\').default} pluginManager',
+  ' * @param {import(\'../modules/plugin-manager.js\').default} pluginManager',
   ' */',
   'export function registerModules(pluginManager) {',
   '  /** @type {Record<string, unknown>} */',

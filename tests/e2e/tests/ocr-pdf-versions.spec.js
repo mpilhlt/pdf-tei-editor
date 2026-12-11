@@ -5,11 +5,12 @@
  *
  * Requires an available OCR engine (Tesseract installed); skipped otherwise.
  *
- * @testCovers app/src/plugins/services.js
+ * @testCovers app/src/plugins/services/plugin.js
  * @testCovers app/src/modules/file-data-utils.js
- * @testCovers app/src/plugins/file-selection-drawer.js
+ * @testCovers app/src/plugins/file-selection-drawer/plugin.js
  * @testCovers fastapi_app/routers/ocr.py
  * @testCovers fastapi_app/lib/repository/file_repository.py
+ * @requiresPlugins file-selection-drawer
  */
 
 import fs from 'fs';

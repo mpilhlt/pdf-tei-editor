@@ -4,7 +4,7 @@ Admin-configurable include/exclude filter for LLM models.
 Not owned by any single provider plugin - it applies uniformly across every
 registered provider (see registry.py), filtered against the same
 "<Provider label>/<Model label>" string the frontend's default-model picker
-shows (app/src/plugins/inference-settings.js), letting an admin block
+shows (app/src/plugins/inference-settings/plugin.js), letting an admin block
 expensive/premium models or restrict usage to e.g. only "flash" models
 without needing to know each provider's internal model ids. It protects the
 operator's shared API keys and is therefore not applied to providers running
@@ -19,7 +19,7 @@ from for that reason.
 import re
 
 from fastapi_app.lib.plugins.plugin_tools import get_plugin_config
-from fastapi_app.lib.utils.config_utils import get_config
+from fastapi_app.lib.utils.config_utils import get_config, split_pattern_list
 
 INCLUDE_CONFIG_KEY = "llm.model-filter.include"
 EXCLUDE_CONFIG_KEY = "llm.model-filter.exclude"
@@ -27,7 +27,7 @@ INCLUDE_ENV_VAR = "LLM_MODEL_FILTER_INCLUDE"
 EXCLUDE_ENV_VAR = "LLM_MODEL_FILTER_EXCLUDE"
 
 PATTERN_SYNTAX = (
-    'Comma-separated, double-quoted regular expressions matched (substring search) against '
+    'Comma-separated regular expressions (enclose a pattern containing a comma in double quotes) matched (substring search) against '
     'each model\'s "<Provider>/<Model>" label (as shown in the frontend default-model picker). '
 )
 
@@ -49,12 +49,14 @@ def _ensure_registered() -> None:
             INCLUDE_CONFIG_KEY,
             INCLUDE_ENV_VAR,
             default="",
+            value_format="regex-list",
             description=PATTERN_SYNTAX + "If non-empty, only models matching at least one pattern are listed or usable with the shared API keys (models of providers running on a user's own key are not filtered); empty means no include filtering.",
         )
         get_plugin_config(
             EXCLUDE_CONFIG_KEY,
             EXCLUDE_ENV_VAR,
             default="",
+            value_format="regex-list",
             description=PATTERN_SYNTAX + "Models matching at least one pattern are neither listed nor usable with the shared API keys, even if they match an include pattern (models of providers running on a user's own key are not filtered); empty means nothing is excluded.",
         )
         _registered = True
@@ -68,13 +70,11 @@ def reset_registration() -> None:
 
 def parse_patterns(raw: str) -> list[re.Pattern[str]]:
     """
-    Extract each double-quoted regex from a comma-separated, quoted list. A
-    non-empty value without any double quotes is taken as one single pattern,
-    so a plain `[Ff]lash` does not silently disable the filter.
+    Compile the regexes of a comma-separated list, the `regex-list` value format
+    (see config_utils.split_pattern_list()): `flash, ^gpt-4`, with a pattern that
+    contains a comma enclosed in double quotes (`"a{1,3}"`).
     """
-    raw = (raw or "").strip()
-    quoted = re.findall(r'"([^"]*)"', raw)
-    patterns = quoted if quoted else ([raw] if raw else [])
+    patterns, _ = split_pattern_list(raw)
     return [re.compile(pattern) for pattern in patterns]
 
 

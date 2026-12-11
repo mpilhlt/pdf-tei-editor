@@ -90,12 +90,14 @@ def initialize_db_from_config(
 
 def _merge_config_defaults(template_path: Path, db_path: Path) -> None:
     """
-    Merge missing config values from template into database config.
+    Merge config defaults from the template into the database config.
 
-    This allows:
-    - Adding new config keys without overwriting user customizations
-    - Keeping defaults in sync with config template
-    - Preserving user modifications
+    Values are only added when missing, so user modifications are preserved. Metadata entries
+    (`key.type`, `key.values`, `key.description`, `key.masked`, `key.format`, see METADATA_SUFFIXES)
+    describe the setting rather than hold a user choice: they are overwritten when they differ from
+    the template, so that changed descriptions, allowed values or formats reach existing installations.
+    Metadata that the template does not contain (e.g. of plugin settings) is kept. A masked flag that
+    changes encrypts or decrypts the stored value accordingly.
 
     Args:
         template_path: Path to config/config.json (defaults)
@@ -108,18 +110,29 @@ def _merge_config_defaults(template_path: Path, db_path: Path) -> None:
         with open(db_path, 'r') as f:
             db_config: Dict = json.load(f)
 
-        # Track if we added anything
-        added_keys = []
+        from fastapi_app.lib.utils.config_utils import METADATA_SUFFIXES, _encrypt_masked_entries
 
-        # Add missing top-level keys from template
+        added_keys = []
+        updated_metadata = []
+
+        # Add missing keys from template, overwrite metadata that differs from it
         for key, value in template_config.items():
             if key not in db_config:
                 db_config[key] = value
                 added_keys.append(key)
                 logger.info(f"Added missing default config value for '{key}'")
+            elif key.endswith(METADATA_SUFFIXES) and db_config[key] != value:
+                db_config[key] = value
+                updated_metadata.append(key)
+                logger.info(f"Updated config metadata '{key}' from defaults")
+
+        # Bring stored values in line with masked flags that were added or changed
+        for key in added_keys + updated_metadata:
+            if key.endswith('.masked'):
+                _encrypt_masked_entries(db_config, key, db_path.parent)
 
         # Write back atomically if we made changes
-        if added_keys:
+        if added_keys or updated_metadata:
             import os
             import tempfile
             tmp_fd, tmp_path = tempfile.mkstemp(dir=db_path.parent, suffix='.tmp')
@@ -135,9 +148,9 @@ def _merge_config_defaults(template_path: Path, db_path: Path) -> None:
                 except OSError:
                     pass
                 raise
-            logger.info(f"Merged {len(added_keys)} missing config keys into {db_path}")
+            logger.info(f"Merged {len(added_keys)} missing config keys and {len(updated_metadata)} changed metadata entries into {db_path}")
         else:
-            logger.debug("No missing config keys to merge")
+            logger.debug("No config defaults to merge")
 
     except Exception as e:
         logger.error(f"Failed to merge config defaults: {e}")

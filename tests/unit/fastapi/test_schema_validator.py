@@ -255,6 +255,31 @@ class TestExtractSchemaLocationsSchemaRef(unittest.TestCase):
         xml = '<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader/></TEI>'
         self.assertEqual(extract_schema_locations(xml), [])
 
+    def test_xml_model_pi_of_another_schema_language_is_skipped(self):
+        xml = """<?xml version="1.0"?>
+<?xml-model href="https://example.com/schema/rules.sch" schematypens="http://purl.oclc.org/dsdl/schematron"?>
+<?xml-model schematypens="http://relaxng.org/ns/structure/1.0" href="https://example.com/schema/pi.rng" type="application/xml"?>
+<doc xmlns="http://example.com/ns"/>
+"""
+        results = extract_schema_locations(xml)
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["schemaLocation"], "https://example.com/schema/pi.rng")
+        self.assertEqual(results[0]["namespace"], "http://example.com/ns")
+
+    def test_adversarial_input_is_scanned_in_linear_time(self):
+        """Inputs that made the earlier regular expressions backtrack polynomially (CodeQL py/polynomial-redos)."""
+        import time
+        inputs = [
+            '<?xml-model href="!"' * 20000,
+            '<schemaRef ' + ' ' * 100000,
+            '<0' + '0' * 100000,
+            '<TEI' + ' ' * 100000 + 'xmlns="x"',
+        ]
+        start = time.monotonic()
+        for xml in inputs:
+            extract_schema_locations(xml)
+        self.assertLess(time.monotonic() - start, 1.0)
+
 
 class TestSchemaCacheInfoTraversal(unittest.TestCase):
     def test_rejects_location_outside_cache_root(self):

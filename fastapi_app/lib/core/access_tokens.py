@@ -364,3 +364,6 @@ def register_access_token_gc_task() -> None:
         return GcResult(items_deleted=count, details={"tokens_removed": count})
 
     register_gc_task("access-tokens", "Revoked and expired access tokens", collect, order=700)
+
+
+register_access_token_gc_task()

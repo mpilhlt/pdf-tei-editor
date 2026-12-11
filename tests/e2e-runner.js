@@ -22,13 +22,15 @@
 
 import { spawn, execSync } from 'child_process';
 import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
+import { existsSync, statSync } from 'fs';
+import { dirname, relative, resolve, sep } from 'path';
 import { Option } from 'commander';
 import { LocalServerManager } from './lib/local-server-manager.js';
 // import { ContainerServerManager } from './lib/container-server-manager.js'; // Removed - not used in new container approach
 import { createTestRunnerCommand, processEnvArgs, resolveMode, validateFixture } from './lib/cli-builder.js';
 import { loadEnvFile } from './lib/env-loader.js';
 import { isPluginTestFile, removeStagedPluginTests, stagePluginTests, stagedPathOf } from './lib/plugin-tests.js';
+import { discoverTests, partitionByRequiredPlugins, reportSkipped } from './lib/test-discovery.js';
 import { loadFixture, importFixtureFiles } from './lib/fixture-loader.js';
 import { logger } from './api/helpers/test-logger.js';
 
@@ -115,6 +117,7 @@ const testFiles = program.args;
  * @property {boolean} bail - Abort on first failure
  * @property {string|null} shard - Shard to run, e.g. `2/4`
  * @property {string[]} testFiles - Specific test files to run
+ * @property {string[]} [ignoredFiles] - Absolute paths of spec files to skip (missing @requiresPlugins plugins)
  */
 
 /**
@@ -152,7 +155,7 @@ class PlaywrightRunner {
    */
   async ensureApplicationBuilt() {
     const { existsSync, statSync } = await import('fs');
-    const appJsPath = resolve(projectRoot, 'app/web/app.js');
+    const appJsPath = resolve(projectRoot, 'app/dist/app.js');
     const srcDir = resolve(projectRoot, 'app/src');
 
     logger.info('Checking if application is built...');
@@ -171,10 +174,11 @@ class PlaywrightRunner {
 
     // Check if any source files are newer than the build
     try {
-      // templates (*.html) are bundled as well
-      const srcFiles = execSync(`find "${srcDir}" -type f \\( -name "*.js" -o -name "*.html" \\)`, { encoding: 'utf-8' })
-        .split('\n')
-        .filter(f => f.trim());
+      // templates (*.html) are bundled as well; the generated files are written by every `npm run generate`
+      const { readdirSync } = await import('fs');
+      const srcFiles = readdirSync(srcDir, { recursive: true, encoding: 'utf-8' })
+        .filter(f => /\.(js|html)$/.test(f) && !f.startsWith(`generated${sep}`))
+        .map(f => resolve(srcDir, f));
 
       for (const srcFile of srcFiles) {
         if (existsSync(srcFile)) {
@@ -353,6 +357,8 @@ class PlaywrightRunner {
         E2E_DEBUG_ON_FAILURE: options.debugOnFailure ? 'true' : 'false',
         // Shards split by file, so that the tests of a file keep running in order (playwright.config.js)
         ...(options.shard ? { E2E_SHARD: options.shard } : {}),
+        // Specs whose @requiresPlugins plugins are missing (playwright.config.js)
+        ...(options.ignoredFiles?.length ? { E2E_IGNORE: JSON.stringify(options.ignoredFiles) } : {}),
       },
     });
 
@@ -448,10 +454,34 @@ class PlaywrightRunner {
 
       // Stage plugin E2E tests next to the core ones; plugin test files given as
       // arguments are run from their staged copies
-      stagePluginTests('e2e', cliOptions.pluginTests || []);
-      playwrightOptions.testFiles = playwrightOptions.testFiles.map(
-        file => isPluginTestFile(file, 'e2e') ? stagedPathOf(file, 'e2e') : file
-      );
+      const pluginTestDirs = cliOptions.pluginTests || [];
+      stagePluginTests('e2e', pluginTestDirs);
+      const runPath = (/** @type {string} */ file) => isPluginTestFile(file, 'e2e') ? stagedPathOf(file, 'e2e') : file;
+
+      // Skip specs whose @requiresPlugins plugins are missing. A directory argument stands for the
+      // specs below it, so that their annotations are read too
+      const discovered = discoverTests('e2e', pluginTestDirs);
+      const expand = (/** @type {string} */ file) => {
+        const abs = resolve(projectRoot, file);
+        if (!existsSync(abs) || !statSync(abs).isDirectory()) return [file];
+        return discovered.filter(spec => resolve(projectRoot, spec).startsWith(abs + sep))
+          .map(spec => relative(projectRoot, resolve(projectRoot, spec)));
+      };
+      const candidates = playwrightOptions.testFiles.length > 0
+        ? playwrightOptions.testFiles.flatMap(expand)
+        : discovered;
+      const { runnable, skipped } = partitionByRequiredPlugins(candidates, pluginTestDirs);
+      reportSkipped(skipped);
+      if (playwrightOptions.testFiles.length > 0) {
+        if (runnable.length === 0) {
+          logger.info('All test files were skipped');
+          await this.stopServer({ noCleanup: cliOptions.cleanup === false });
+          removeStagedPluginTests('e2e');
+          return 0;
+        }
+        playwrightOptions.testFiles = runnable.map(runPath);
+      }
+      playwrightOptions.ignoredFiles = skipped.map(({ file }) => resolve(projectRoot, runPath(file)));
 
       // Run tests
       try {

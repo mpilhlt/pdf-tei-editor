@@ -81,6 +81,41 @@ from fastapi_app.lib.llm import (
     report_usage,
     report_usage_from_json,
 )
+from fastapi_app.lib.metadata import (
+    FieldWarning,
+    check_field_values,
+    normalize_values,
+    CHILD_ORDER,
+    ChildOrder,
+    PathStep,
+    ensure_path,
+    find_path,
+    get_header,
+    insert_child,
+    new_element,
+    parse_write_path,
+    prune_empty,
+    FieldValue,
+    MetadataField,
+    MetadataSyncMode,
+    PersNameMapping,
+    PersonName,
+    TeiMapping,
+    WriteResult,
+    XmpProperty,
+    XPathMapping,
+    build_xmp,
+    embed_xmp,
+    get_metadata_fields,
+    merge_pdf_metadata,
+    read_pdf_xmp,
+    read_tei,
+    read_xmp,
+    register_metadata_fields,
+    to_doc_metadata,
+    unregister_metadata_fields,
+    write_tei,
+)
 from fastapi_app.lib.plugins.frontend_extension_registry import FrontendExtensionRegistry
 from fastapi_app.lib.plugins.plugin_base import Plugin, PluginContext
 from fastapi_app.lib.plugins.plugin_manifest import PLUGIN_API_VERSION
@@ -118,6 +153,33 @@ from fastapi_app.lib.tei.layout import (
     unregister_layout_provider,
 )
 from fastapi_app.lib.utils.config_utils import get_config
+
+# PDFs from images and extraction as a step of a plugin's job (plugin API 1.16)
+from fastapi_app.lib.extraction.job_types import ExtractJobError, extract_in_job
+from fastapi_app.lib.pdf_from_images import (
+    FROM_IMAGES_JOB_TYPE,
+    BuildResult,
+    FromImagesError,
+    FromImagesParams,
+    ImageError,
+    ImagePage,
+    PageImage,
+    StagedFile,
+    build_pdf,
+    check_new_doc_id,
+    new_staging_dir,
+    read_page_images,
+    stamp_pdf,
+    store_new_pdf,
+    submit_from_images_job,
+)
+from fastapi_app.lib.pdf_from_images.metadata import MetadataError, apply_metadata
+from fastapi_app.lib.pdf_from_images.service import ExtractAfter
+
+# Model of an inference task from its options (plugin API 1.17)
+from fastapi_app.lib.llm.model_access import ModelAccessDenied
+from fastapi_app.lib.llm.resolve import resolve_inference_model
+from fastapi_app.lib.secrets.services import MissingSecretError
 
 __all__ = [
     "PLUGIN_API_VERSION",
@@ -213,4 +275,64 @@ __all__ = [
     "zone_lines",
     "unregister_schema_config",
     "unregister_schema_redirect",
+    "FieldValue",
+    "MetadataField",
+    "MetadataSyncMode",
+    "PersNameMapping",
+    "PersonName",
+    "TeiMapping",
+    "WriteResult",
+    "XmpProperty",
+    "XPathMapping",
+    "build_xmp",
+    "embed_xmp",
+    "get_metadata_fields",
+    "merge_pdf_metadata",
+    "read_pdf_xmp",
+    "read_tei",
+    "read_xmp",
+    "register_metadata_fields",
+    "to_doc_metadata",
+    "unregister_metadata_fields",
+    "write_tei",
+    # Model of an inference task (plugin API 1.17)
+    "MissingSecretError",
+    "ModelAccessDenied",
+    "resolve_inference_model",
+    # Form attributes of metadata fields (plugin API 1.17)
+    "FieldWarning",
+    "check_field_values",
+    "normalize_values",
+    # TEI header paths for metadata mappings (plugin API 1.17)
+    "CHILD_ORDER",
+    "ChildOrder",
+    "PathStep",
+    "ensure_path",
+    "find_path",
+    "get_header",
+    "insert_child",
+    "new_element",
+    "parse_write_path",
+    "prune_empty",
+    # PDFs from images, extraction in a job
+    "BuildResult",
+    "ExtractAfter",
+    "ExtractJobError",
+    "FROM_IMAGES_JOB_TYPE",
+    "FromImagesError",
+    "FromImagesParams",
+    "ImageError",
+    "ImagePage",
+    "PageImage",
+    "read_page_images",
+    "MetadataError",
+    "StagedFile",
+    "apply_metadata",
+    "build_pdf",
+    "check_new_doc_id",
+    "extract_in_job",
+    "new_staging_dir",
+    "stamp_pdf",
+    "store_new_pdf",
+    "submit_from_images_job",
 ]

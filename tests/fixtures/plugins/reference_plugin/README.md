@@ -20,7 +20,7 @@ reference_plugin/
 ## What It Shows
 
 - `this.createSingleFromTemplate('dialog', document.body, { title: ... })`: a template with a `${title}` parameter, appended to a parent node, so its named elements are reachable as `getDependency('ui').referencePluginDialog`.
-- `this.createSingleFromTemplate('toolbar-button')`: a template created without a parent and inserted by the extension, followed by `getDependency('ui-system').updateUi()`.
+- `this.createSingleFromTemplate('toolbar-button')`: a template created without a parent and contributed through the `toolbar.contentItems` extension point with `section` and `order`; the toolbar inserts it and updates the `ui` tree. An element that an extension inserts itself needs `getDependency('ui-system').updateUi()` afterwards.
 - Top-level element names start with the plugin id in camelCase (`referencePlugin...`), since all named elements share the global `ui` tree.
 - The stylesheet selects by the plugin's own class names.
 - Extension point `reference-plugin.show` (`app.invokePluginEndpoint('reference-plugin.show', [message])`) opens the dialog with a message.
@@ -28,5 +28,5 @@ reference_plugin/
 ## Tests
 
 - `tests/unit/fastapi/test_extension_templates.py` (collector, validation)
-- `tests/api/v1/plugins_extensions.test.js` (bundle)
+- `tests/api/v1/plugins_extensions.api.test.js` (bundle)
 - `tests/e2e/tests/frontend-extension.spec.js` (rendering in the app)

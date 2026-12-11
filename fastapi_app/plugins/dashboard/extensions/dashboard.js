@@ -19,7 +19,8 @@
  * @property {HTMLElement} element - Box content; scrolls if it overflows the box
  * @property {1|2} [cols=1] - Number of columns the box occupies
  * @property {number} [rows=1] - Number of rows the box occupies
- * @property {number} [priority=0] - Higher priorities are placed first
+ * @property {number} [order] - Position, ascending (default 0); boxes with the same order are sorted by id
+ * @property {number} [priority] - Deprecated, use `order`; taken as order `100 - priority`
  * @property {DashboardAction} [action] - Link shown at the right of the title bar, e.g. "See all"
  */
 
@@ -67,9 +68,22 @@ const MIN_ROW_HEIGHT = 90;
 const PREFERRED_ROW_HEIGHT = 150;
 
 /**
+ * The position of a box: its `order`, or `100 - priority` for contributions that still use the
+ * deprecated `priority` (so that priority 100 comes first, as before).
+ * @param {DashboardContribution} item
+ * @returns {number}
+ */
+export function effectiveOrder(item) {
+  if (item.order !== undefined) return Number(item.order) || 0;
+  if (item.priority !== undefined) return 100 - (Number(item.priority) || 0);
+  return 0;
+}
+
+/**
  * Packs contributions into a two-column grid without empty cells.
  *
- * Boxes are taken in priority order (highest first, stable). A one-column box goes into
+ * Boxes are taken by ascending order, then id ({@link effectiveOrder}), independent of the
+ * order of the plugins. A one-column box goes into
  * the shorter column. Before a two-column box, the columns are levelled: the gap is filled
  * with the first remaining one-column box of exactly the gap's height, otherwise the last
  * box of the shorter column is stretched. If the shorter column has no box above the gap
@@ -86,9 +100,9 @@ export function packDashboard(items) {
       index,
       cols: item.cols === 2 ? 2 : 1,
       rows: Math.max(1, Math.round(Number(item.rows) || 1)),
-      priority: Number(item.priority) || 0
+      order: effectiveOrder(item)
     }))
-    .sort((a, b) => b.priority - a.priority || a.index - b.index);
+    .sort((a, b) => a.order - b.order || String(a.item.id).localeCompare(String(b.item.id)) || a.index - b.index);
 
   /** @type {DashboardPlacement[]} */
   const placements = [];
@@ -181,7 +195,7 @@ export function isValidContribution(item) {
 
 export default class DashboardExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'dashboard', deps: ['config'] });
+    super(context, { name: 'dashboard', deps: ['config'], lazyDeps: ['services'] });
     const hashParams = new URLSearchParams(window.location.hash.slice(1));
     this.#openedWithPluginLink = hashParams.has('plugin');
     this.#openedWithDocumentLink = hashParams.has('pdf') || hashParams.has('xml');
@@ -238,19 +252,19 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
   /**
    * Extension point handler for `toolbar.contentItems`.
    * Called by ToolbarPlugin during start() to collect the dashboard button, which goes into the
-   * left zone right after the file drawer button (priority 10).
+   * left section right after the file drawer button (order 90).
    * Delegates to {@link DashboardExtension#getToolbarItems}.
-   * @returns {Array<{element: HTMLElement, priority: number, position: string}>}
+   * @returns {Array<{element: HTMLElement, section: 'left', order: number, priority: number}>}
    */
   ['toolbar.contentItems']() {
     return this.getToolbarItems();
   }
 
   /**
-   * @returns {Array<{element: HTMLElement, priority: number, position: string}>}
+   * @returns {Array<{element: HTMLElement, section: 'left', order: number, priority: number}>}
    */
   getToolbarItems() {
-    return [{ element: this.#toolbarButton, priority: 9.5, position: 'left' }];
+    return [{ element: this.#toolbarButton, section: 'left', order: 90.5, priority: 9.5 }];
   }
 
   /**
@@ -340,7 +354,8 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
    * that list documents.
    * @param {string} xml - Stable id of the TEI file
    * @param {string|null} [pdf] - Stable id of the PDF file, if any
-   * @param {string|null} [collection] - Collection to select in the file selection
+   * @param {string|null} [collection] - Collection to select in the file selection. Omit it to keep the
+   *   current collection if it contains the document (`services.load()` switches otherwise)
    * @returns {Promise<void>}
    */
   async openDocument(xml, pdf = null, collection = null) {

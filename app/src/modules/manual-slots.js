@@ -3,7 +3,7 @@
  *
  * A core manual page declares a slot with an HTML comment, e.g. `<!-- plugin-docs: tutorials -->`,
  * optionally followed by `hide-heading` to remove the heading directly before the slot when no
- * page is contributed to it. The manual drawer (`app/src/plugins/info.js`) replaces the comment with a
+ * page is contributed to it. The manual drawer (`app/src/plugins/info/plugin.js`) replaces the comment with a
  * list of links to the contributed pages, which it gets from `GET /api/v1/manual/contributions`.
  * Contributed pages are shown under the virtual path `plugins/<plugin id>/<file>` and fetched from
  * `/api/v1/manual/plugins/<plugin id>/<file>`; a page can open at a heading (`anchors`). See docs/code-assistant/backend-plugins.md#manual-pages.

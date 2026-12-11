@@ -5,16 +5,37 @@ Guide for creating and working with **frontend plugins** in the PDF-TEI Editor.
 **Note**: This guide covers **frontend plugins** (JavaScript/TypeScript code running in the browser). For **backend plugins** (Python code running on the server), see [backend-plugins.md](./backend-plugins.md).
 
 **Key Differences**:
-- **Frontend plugins**: JavaScript classes in `app/src/plugins/` that extend the UI and handle client-side logic
+
+- **Frontend plugins**: JavaScript classes in `app/src/plugins/<name>/plugin.js` that extend the UI and handle client-side logic
 - **Backend plugins**: Python modules in `fastapi_app/plugins/` that provide server-side functionality and API endpoints
 
 For detailed frontend plugin architecture, see [../development/plugin-system-frontend.md](../development/plugin-system-frontend.md).
 
 ## Creating New Plugin Classes
 
+Every plugin has its own folder, named after the plugin (kebab-case):
+
+```text
+app/src/plugins/my-plugin/
+  plugin.js                 entry point: default-exports the Plugin subclass
+  *.html, *.types.js        templates of this plugin and their generated typedefs
+  *.js                      modules only this plugin uses
+  *.css                     stylesheets of this plugin (`plugins` cascade layer)
+  tests/
+    *.test.js               unit tests (node:test)
+    e2e/*.spec.js           Playwright tests
+    e2e/helpers/            helpers only this plugin's specs use
+```
+
+Templates used by several plugins or by modules stay in `app/src/templates/`. Which modules belong into the plugin folder and which stay in `app/src/modules/` is described in [Plugin Isolation - Plugin folders](../development/plugin-isolation.md#plugin-folders). Tests import the plugin with `../plugin.js` and the shared test helpers through the `#` aliases (see [testing-guide.md](testing-guide.md)).
+
 ```javascript
-import Plugin from '../modules/plugin-base.js';
-import { registerTemplate, createSingleFromTemplate } from '../ui.js';
+import Plugin from '../../modules/plugin-base.js';
+import ep from '../../extension-points.js';
+import { registerTemplate, createSingleFromTemplate } from '../../ui.js';
+
+// Register templates at module level; a template in the plugin folder is a module-relative URL
+await registerTemplate('my-template', new URL('./my-template.html', import.meta.url));
 
 class MyPlugin extends Plugin {
   constructor(context) {
@@ -28,8 +49,6 @@ class MyPlugin extends Plugin {
     // Call parent to set initial state
     await super.install(state);
 
-    // Register templates at install time
-    await registerTemplate('my-template', 'my-template.html');
     const element = createSingleFromTemplate('my-template');
     document.body.appendChild(element);
 
@@ -59,37 +78,35 @@ class MyPlugin extends Plugin {
     this.updateUI();
   }
 
-  // Register a custom extension point via static declaration
-  static extensionPoints = ['custom.action'];
+  // Implement an extension point: static declaration + computed method delegating to a named method
+  static extensionPoints = [ep.validation.validate];
 
-  async action() { /* ... */ }
+  /**
+   * Extension point handler for `ep.validation.validate`.
+   * Called when a validation is triggered.
+   * Delegates to {@link MyPlugin#validate}.
+   * @param {{type: string, text: string}} options
+   * @returns {Promise<Diagnostic[]>}
+   */
+  [ep.validation.validate](...args) { return this.validate(...args) }
+
+  async validate(options) { /* ... */ }
 }
 
 export default MyPlugin;
 ```
 
+## Startup Phases
+
+The application starts in phases, each invoked on all plugins in dependency order: `start` (own UI setup, before the login), the login gate, `authenticated` (`state.user` set: load data that needs a login), `documentsLoaded({ restored })` (the restored documents are loaded) and `ready` (deferred work). Implement a phase as a method of the same name. A handler that throws is logged and skipped. No plugin runs last: a step that needs another plugin's step goes into a later phase or declares a dependency. Startup behaviours that connect plugins use a phase as their trigger, never a first state change. See [Plugin System](../development/plugin-system-frontend.md#startup-lifecycle) and [Cross-Component Behaviours](../development/cross-component-behaviours.md#startup-behaviours-a-lifecycle-phase-is-the-trigger).
+
 ## Plugin Registration
 
-After creating a plugin class:
+Plugins are registered automatically. `npm run generate` (also run by `npm install`, `npm run start:dev` and `npm run build`) finds every `app/src/plugins/<name>/plugin.js` and writes `app/src/generated/plugins.js`, the list that `app.js` registers, sorted by name, and `app/src/generated/plugin-registry.js`, which types `getDependency()`. Both are generated and not under version control. After adding or removing a plugin while the dev server runs, run `npm run generate`.
 
-1. Run `npm run generate` — this adds the class to `app/src/plugin-registry.js` (generated, not under version control; `npm install` and `npm run start:dev` also generate it)
-2. In `app/src/plugins.js`, import the class from `./plugin-registry.js` and add it to the `plugins` array
+The order of the list does not matter: plugins start in dependency order, and shared containers place contributions by `section` and `order`. A plugin that must not be registered automatically (experimental, test-only) sets `static autoRegister = false`. Enabling and disabling plugins at runtime is done in configuration.
 
-```javascript
-// app/src/plugins.js
-import { MyPlugin } from './plugin-registry.js';
-
-const plugins = [
-  MyPlugin,  // Plugin class — instantiated automatically
-  // ...
-];
-```
-
-If the plugin's API needs to be accessible to other modules, also export the singleton from `plugins.js`:
-
-```javascript
-export const myPlugin = MyPlugin.getInstance();
-```
+Other code reaches a plugin through `getDependency()`, state or extension points, never by importing it (see [Plugin Isolation](../development/plugin-isolation.md)).
 
 ## State Management in Plugins
 
@@ -135,7 +152,7 @@ The naming convention: `on` + state key with first letter uppercased + `Change`.
 
 Per-key handlers receive `(newValue, prevValue)` — not `changedKeys` and the full state. Use `this.state` to access other state properties.
 
-`onStateUpdate(changedKeys, state)` remains available as the catch-all and runs in parallel with per-key handlers. Both can coexist in the same class.
+`onStateUpdate(changedKeys, state)` remains available as the catch-all; it runs before the per-key handlers of the same update. Both can coexist in the same class.
 
 ## Extension Points
 
@@ -143,13 +160,14 @@ See [plugin-communication.md](./plugin-communication.md) for the full extension 
 
 Auto-discovered without any declaration:
 
-- **Lifecycle methods**: `install`, `ready`, `start`, `shutdown`, `onStateUpdate` — just define the method
-- **Per-key state handlers**: `on<Key>Change` — follow the naming convention (see below)
+- **Lifecycle methods**: `install`, `start`, `authenticated`, `documentsLoaded`, `ready`, `shutdown`, `updateInternalState`, `onStateUpdate` — just define the method
+- **Per-key state handlers**: `on<Key>Change` — follow the naming convention (see above)
 
 All other extension points: declare in `static extensionPoints` and implement a computed method that delegates to a named method:
 
 ```javascript
-import ep from '../extension-points.js'
+import ep from '../../extension-points.js'
+/** @import { PanelContribution } from '../../modules/panels/base-panel.js' */
 
 class MyPlugin extends Plugin {
   static extensionPoints = [ep.toolbar.contentItems];
@@ -163,10 +181,12 @@ class MyPlugin extends Plugin {
   [ep.toolbar.contentItems](...args) { return this.getToolbarContentItems(...args) }
 
   getToolbarContentItems() {
-    return [{ element: this.#ui, priority: 5, position: 'center' }]
+    return [{ element: this.#ui, section: 'center', order: 95 }]
   }
 }
 ```
+
+Contributions to shared containers are placed by `section` and ascending `order` (`app/src/modules/contributions.js`); `priority` only decides what is hidden first on overflow. The in-repo orders are listed at each extension point in `app/src/extension-points.js`.
 
 Always document the computed handler method with JSDoc (see the CLAUDE.md rule).
 
@@ -177,24 +197,29 @@ See [plugin-communication.md](./plugin-communication.md) for when to use `getDep
 Use private getter properties — resolved lazily at call time, avoiding initialization-order and circular-dependency issues:
 
 ```javascript
-class DocumentActionsPlugin extends Plugin {
+class MyPlugin extends Plugin {
+  constructor(context) {
+    super(context, { name: 'my-plugin', deps: ['logger', 'xmleditor'], lazyDeps: ['filedata'] })
+  }
+
   get #logger()    { return this.getDependency('logger') }
   get #xmlEditor() { return this.getDependency('xmleditor') }
-  get #client()    { return this.getDependency('client') }
+  get #filedata()  { return this.getDependency('filedata') }
 
-  async saveRevision() {
+  async save() {
     this.#logger.debug('saving...')
-    const xmlDoc = this.#xmlEditor.getXmlTree()
-    await this.#client.saveXml(xmlDoc)
+    await this.#filedata.saveXml(this.state.xml)
   }
 }
 ```
 
-Only add a plugin to `deps` when it must be fully installed before this plugin's own `install()` runs. Plugins only needed at action time don't need a `deps` entry.
+Only add a plugin to `deps` when it must be installed before this plugin's own `install()` or `start()` runs. Declare plugins only needed at action time in `lazyDeps`, and plugins used only if present in `optionalDeps`, see [Plugin Communication](plugin-communication.md).
+
+Every `getDependency()` call needs a matching declaration, the lists must be literal arrays, and plugins must not import each other at runtime. `npm run generate` checks this (the `boundaries` step); see [Plugin Isolation](../development/plugin-isolation.md) for the full contract.
 
 ## Adding Buttons to the XML Editor
 
-The `xmleditor` dependency adds widgets to the editor's bars: `addToolbarWidget(widget, priority, section, order)`, `addStatusbarWidget(widget, position, priority)` and `addHeaderbarWidget(widget, position, priority)`. The priority decides which widgets stay visible longest when the bar runs out of space.
+The `xmleditor` dependency adds widgets to the editor's bars: `addToolbarWidget(widget, priority, section, order)`, `addStatusbarWidget(widget, position, priority, order)` and `addHeaderbarWidget(widget, position, priority, order)`. The priority decides which widgets stay visible longest when the bar runs out of space; the order decides the position, so that it does not depend on the order in which plugins are installed. In the status bar and header bar, widgets are sorted by ascending order (the editor's own widgets have order 0); in the toolbar sections, the highest order is leftmost. Widgets added to a container that another plugin owns without such an API (e.g. `ui.xmlEditor.toolbar.headerGroup`) use `insertByOrder(container, element, order)` from `app/src/modules/contributions.js`.
 
 The toolbar has a group of sections at its start and one on its right-hand side (ToolBar sections, see `app/src/modules/panels/README.md`), separated by separators that are only shown while both neighbouring sections have a visible button:
 
@@ -247,39 +272,12 @@ get preferences() {
 
 ## Plugin Objects
 
-Plugin objects are plain JavaScript objects that can also serve as plugins. The class-based `Plugin` class is implemented on top of this primitive pattern. If you need to understand the lower-level mechanics or work with object-based plugins directly, see [Object-Based Plugin Pattern](../development/plugin-system-object-based.md).
-
-```javascript
-import { updateState } from '../app.js';
-
-let currentState;
-
-async function onStateUpdate(changedKeys, state) {
-  currentState = state;
-  if (changedKeys.includes('user')) {
-    // React to user changes
-  }
-}
-
-async function someAction() {
-  // Use currentState, not installation-time state
-  await updateState({ pdf: 'new.pdf' });
-}
-
-export default {
-  name: 'my-plugin',
-  deps: ['dependency1'],
-  api: { someAction },
-  install: async (state) => { /* setup */ },
-  onStateUpdate
-};
-```
+Plugin objects are plain JavaScript objects that can also serve as plugins. The class-based `Plugin` class is implemented on top of this primitive pattern. All plugins in the repository are classes; object plugins get no plugin context, so they cannot dispatch state changes or call `getDependency()`. For the lower-level mechanics see [Object-Based Plugin Pattern](../development/plugin-system-object-based.md).
 
 ## Memory Management
 
-- State history is automatically limited to 10 entries to prevent memory leaks
-- Older states are garbage collected when the limit is exceeded
-- The `previousState` chain is properly broken to allow garbage collection
+- Each state is linked to its predecessor in a `WeakMap` (`StateManager`), so old states are garbage collected once nothing references them
+- Use `this.context.getPreviousState(this.state)` to read the previous state; the `previousState` property of the state object is not set
 
 ## Anti-Patterns to Avoid
 

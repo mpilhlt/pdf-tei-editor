@@ -5,7 +5,7 @@ token login, the session link and the cleanup on user removal.
 @testCovers fastapi_app/lib/core/access_tokens.py
 @testCovers fastapi_app/lib/permissions/access_token_permissions.py
 @testCovers fastapi_app/routers/access_tokens.py
-@testCovers fastapi_app/api/auth.py
+@testCovers fastapi_app/routers/auth.py
 @testCovers fastapi_app/lib/core/sessions.py
 @testCovers fastapi_app/lib/core/login_rate_limit.py
 @testCovers fastapi_app/lib/core/migrations/versions/m012_sessions_token_columns.py
@@ -26,7 +26,7 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from fastapi_app.api import auth as auth_api
+from fastapi_app.routers import auth as auth_api
 from fastapi_app.config import get_settings
 from fastapi_app.lib.core.access_tokens import (
     AccessTokenStore,

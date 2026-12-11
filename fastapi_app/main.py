@@ -24,6 +24,7 @@ logger = get_logger(__name__)
 from .lib.core.data_restore import apply_pending_restore
 from .lib.core.request_cancellation import CancelledRequestMiddleware
 from .lib.plugins.plugin_window_auth import PluginWindowAuthMiddleware
+from .lib.utils.static_files import LayeredStaticFiles
 _data_was_restored = apply_pending_restore(get_settings().data_root, logger)
 
 
@@ -113,21 +114,6 @@ async def lifespan(app: FastAPI):
         docs_from_github = config_data.get("docs.from-github", False)
         logger.info(f"Documentation source from config: {'GitHub' if docs_from_github else 'local'}")
 
-    # Merge missing .description keys from default config into live config
-    try:
-        import json as _json
-        default_config_path = settings.project_root_dir / 'config' / 'config.json'
-        if default_config_path.exists():
-            with open(default_config_path, 'r', encoding='utf-8') as _f:
-                default_config_data = _json.load(_f)
-            live_config_data = config.load()
-            for _k, _v in default_config_data.items():
-                if _k.endswith('.description') and _k not in live_config_data:
-                    config.set(_k, _v)
-            logger.info("Merged missing config descriptions from defaults")
-    except Exception as _e:
-        logger.warning(f"Could not merge config descriptions: {_e}")
-
     # Ensure directories exist
     settings.data_root.mkdir(parents=True, exist_ok=True)
     settings.db_dir.mkdir(parents=True, exist_ok=True)
@@ -178,10 +164,6 @@ async def lifespan(app: FastAPI):
                 logger.error(f"Could not build the message index: {e}")
 
         asyncio.create_task(_build_message_index())
-
-    # Garbage-collection tasks of the core components (plugins register theirs in initialize())
-    from .lib.core.gc_tasks import register_core_gc_tasks
-    register_core_gc_tasks()
 
     # Auto-migrate existing groups to projects on first run
     from .lib.utils.project_utils import migrate_groups_to_projects
@@ -280,14 +262,16 @@ app.add_middleware(PluginWindowAuthMiddleware)
 app.add_middleware(CancelledRequestMiddleware)
 
 # Import API routers
-from .api import auth, config
 from .routers import (
+    auth,
+    config,
     access_tokens,
     plugins,
     plugins_admin,
     files_list,
     files_serve,
     files_upload,
+    files_from_images,
     files_save,
     files_delete,
     files_gc,
@@ -299,6 +283,7 @@ from .routers import (
     files_export,
     files_import,
     files_metadata,
+    metadata,
     files_layout,
     files_permissions,
     validation,
@@ -330,7 +315,6 @@ from .lib.jobs.routes import include_job_routes
 set_job_manager(create_job_manager())
 
 # Versioned API router (v1)
-# Note: No unversioned compatibility routes - frontend uses client shim (app/src/plugins/client.js)
 api_v1 = APIRouter(prefix="/api/v1", tags=["v1"])
 api_v1.include_router(auth.router)
 api_v1.include_router(access_tokens.router)  # Personal access tokens (/auth/tokens)
@@ -349,6 +333,7 @@ api_v1.include_router(llm.router)  # LLM provider registry
 api_v1.include_router(secrets.router)  # Per-user API keys
 api_v1.include_router(files_list.router)
 api_v1.include_router(files_upload.router)
+api_v1.include_router(files_from_images.router)  # PDFs from images, printed copies; before files_serve (catch-all)
 api_v1.include_router(files_save.router)
 api_v1.include_router(files_delete.router)
 api_v1.include_router(files_gc.router)
@@ -360,6 +345,7 @@ api_v1.include_router(files_heartbeat.router)  # Before files_serve (catch-all)
 api_v1.include_router(files_export.router)  # Export endpoint
 api_v1.include_router(files_import.router)  # Import endpoint
 api_v1.include_router(files_metadata.router)  # Metadata update endpoint
+api_v1.include_router(metadata.router)  # Metadata fields of a variant, header editor read/apply
 api_v1.include_router(files_layout.router)  # Line layout of zone documents; before files_serve (catch-all)
 api_v1.include_router(files_permissions.router)  # Document permissions (granular mode)
 api_v1.include_router(files_comments.router)  # Replies to comment threads; before files_serve (catch-all)
@@ -393,17 +379,12 @@ plugin_manager.discover_plugins()
 plugin_manager.register_plugin_routes(app)
 logger.info("Plugin routes registered")
 
-# Backwards compatibility: Mount files_serve at /api/files for legacy frontend code
-# This is mounted AFTER plugin routes to ensure /api/plugins/* routes take precedence
-# over the catch-all /{document_id} route
-api_compat = APIRouter(prefix="/api")
-api_compat.include_router(files_serve.router)
-app.include_router(api_compat)
-
 # Static file serving
 # These must be mounted AFTER API routes to avoid conflicts
 project_root = get_settings().project_root_dir
-web_root = project_root / 'app' / 'web'
+# The build output (npm run build) is served over the committed static files
+public_root = project_root / 'app' / 'public'
+dist_root = project_root / 'app' / 'dist'
 
 # Development mode routes (conditionally mounted)
 # In development, serve source files, node_modules, and tests
@@ -473,7 +454,7 @@ async def manual_window_root(request: Request) -> RedirectResponse:
 @app.api_route("/manual/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
 async def manual_window(path: str) -> FileResponse:
     """The page of the standalone user manual window, for any manual path."""
-    return FileResponse(web_root / 'manual.html', media_type="text/html", headers={"Cache-Control": "no-cache"})
+    return FileResponse(public_root / 'manual.html', media_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
 # Standalone annotation guide window: /guide/<guide id>#<heading>, resolved in the browser by app/src/guide.js
@@ -488,7 +469,7 @@ async def guide_window_root(request: Request) -> RedirectResponse:
 @app.api_route("/guide/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
 async def guide_window(path: str) -> FileResponse:
     """The page of the standalone annotation guide window, for any guide id."""
-    return FileResponse(web_root / 'guide.html', media_type="text/html", headers={"Cache-Control": "no-cache"})
+    return FileResponse(public_root / 'guide.html', media_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
 # Mount docs
@@ -496,6 +477,6 @@ docs_root = project_root / 'docs'
 if docs_root.exists():
     app.mount("/docs", StaticFiles(directory=str(docs_root)), name="docs")
 
-# Mount web root for all other static files (must be last - catch-all)
+# Mount app/dist over app/public for all other static files (must be last - catch-all)
 # html=True enables serving index.html for directory requests
-app.mount("/", StaticFiles(directory=str(web_root), html=True), name="static")
+app.mount("/", LayeredStaticFiles([dist_root, public_root], html=True), name="static")

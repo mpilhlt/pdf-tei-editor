@@ -9,7 +9,7 @@ The project maintains multiple types of API documentation:
 1. **FastAPI REST Endpoints** - HTTP API for client-server communication
 2. **Frontend JavaScript Modules** - Client-side application code
 3. **Backend Python Modules** - Server-side business logic and utilities
-4. **Auto-generated OpenAPI Client** - Type-safe JavaScript client for REST endpoints
+4. **Hand-maintained API Client** - Typed JavaScript client for the REST endpoints
 
 ## 1. FastAPI REST API
 
@@ -33,9 +33,9 @@ The complete OpenAPI 3.0 schema is available at:
 
 - **JSON**: [http://localhost:8000/openapi.json](http://localhost:8000/openapi.json)
 
-This schema is used to auto-generate the frontend API client.
-
 ### REST Endpoint Categories
+
+Core routers are in `fastapi_app/routers/` and are mounted under `/api/v1` in `fastapi_app/main.py`. Backend plugins add routes under `/api/plugins/<plugin id>/`; synchronization (e.g. WebDAV) is provided by plugins, not by core routes. The list below is an overview; the OpenAPI schema is complete.
 
 **Authentication**
 
@@ -43,22 +43,24 @@ This schema is used to auto-generate the frontend API client.
 - `/api/v1/auth/token-login` - Exchange a personal access token (`Authorization: Bearer pte_...`) for a session
 - `/api/v1/auth/tokens` - List, create (`POST`) and revoke (`DELETE /{token_id}`) personal access tokens; `/eligible-users` lists the users the caller may create tokens for
 - `/api/v1/auth/logout` - User logout
-- `/api/v1/auth/session` - Session validation
+- `/api/v1/auth/status` - Session status and current user
 
-**Collections**
+**Collections and Projects**
 
-- `/api/v1/collections` - List, create, update, delete collections
-- `/api/v1/collections/{id}` - Get, update, delete specific collection
+- `/api/v1/collections` - List, create collections
+- `/api/v1/collections/{id}` - Get, update, delete a collection; `/rename`, `/files`
+- `/api/v1/projects` - Project management
 
 **Files**
 
 - `/api/v1/files/list` - List accessible files
-- `/api/v1/files/{doc_id}` - Serve file content (PDF/XML)
+- `/api/v1/files/{document_id}` - Serve file content (PDF/XML)
 - `/api/v1/files/save` - Save TEI XML content
 - `/api/v1/files/upload` - Upload new PDF
 - `/api/v1/files/copy` - Copy files between collections
 - `/api/v1/files/move` - Move files between collections
 - `/api/v1/files/delete` - Soft-delete files
+- `/api/v1/files/garbage_collect` - Run the registered garbage-collection tasks
 
 **File Locks**
 
@@ -68,38 +70,41 @@ This schema is used to auto-generate the frontend API client.
 - `/api/v1/files/release_lock` - Release editing lock
 - `/api/v1/files/heartbeat` - Extend lock expiration
 
-**Extraction**
+**Extraction and OCR**
 
 - `/api/v1/extract/list` - List available extractors
+- `/api/v1/extract/check` - Check whether an extraction can run now
 - `/api/v1/extract` - Extract TEI from PDF or XML (synchronous)
 - `/api/v1/extract/job` - Extract as a job (type `extract`, optionally with text recognition first)
+- `/api/v1/ocr/...` - Text recognition, text quality, text corrections, LLM review
 
 **Validation**
 
-- `/api/v1/validation` - Validate TEI XML
-- `/api/v1/validation/autocomplete-data` - Get autocomplete suggestions
+- `/api/v1/validate` - Validate TEI XML
+- `/api/v1/validate/autocomplete-data` - Get autocomplete data
+- `/api/v1/validate/teiheader-structure` - teiHeader structure
 
-**Schema**
+**Jobs**
 
-- `/api/v1/schema/{type}/{variant}` - Get XSD/RelaxNG schemas
-
-**Sync**
-
-- `/api/v1/sync/status` - Get WebDAV sync status
-- `/api/v1/sync` - Trigger sync operation
-- `/api/v1/sync/conflicts` - List sync conflicts
-- `/api/v1/sync/resolve-conflict` - Resolve conflict
+- `/api/v1/jobs/...` - Job queue (`fastapi_app/lib/jobs/routes.py`, see [Long-Running Jobs](../code-assistant/jobs.md))
 
 **SSE (Server-Sent Events)**
 
 - `/api/v1/sse/subscribe` - Subscribe to real-time events
-- `/api/v1/sse/test/echo` - Test event broadcast
+- `/api/v1/sse/test/echo`, `/test/broadcast`, `/test/progress` - Test routes
 
 **Users & RBAC**
 
 - `/api/v1/users` - User management
 - `/api/v1/groups` - Group management
 - `/api/v1/roles` - Role management
+
+**Other**
+
+- `/api/v1/config/...` - Configuration (see [Configuration](configuration.md))
+- `/api/v1/plugins/...` - Backend plugins and plugin administration
+- `/api/v1/llm/...` - LLM providers and default model (see [LLM Provider Registry](llm-registry.md))
+- `/api/v1/document-rules/...`, `/api/v1/messages/...`, `/api/v1/bookmarks`, `/api/v1/secrets`, `/api/v1/navigation-xpath`, `/api/v1/maintenance/...`, `/api/v1/manual/...`
 
 ## 2. Frontend JavaScript API
 
@@ -142,7 +147,7 @@ npm run docs:serve
 
 **RBAC**
 
-- `rbac/entity-manager.js` - Role-based access control entities
+- `rbac/entity-schemas.js` - Schemas of the RBAC entities
 - `acl-utils.js` - Access control utilities
 
 **Editors**
@@ -159,7 +164,7 @@ npm run docs:serve
 
 **API Client**
 
-- `api-client-v1.js` - Auto-generated FastAPI client (DO NOT EDIT)
+- `api-client-v1.js` - Hand-maintained FastAPI client (see [API Client](../code-assistant/api-client.md))
 
 ## 3. Backend Python API
 
@@ -192,44 +197,40 @@ Machine-readable JSON documentation for AI code assistants.
 npm run docs:backend:json
 ```
 
-**Location:** `docs/api/backend-api.json` (git-ignored, ~980KB)
+**Location:** `docs/api/backend-api.json` (git-ignored)
 
 **Usage:** This JSON file contains complete class/function signatures with type annotations and docstrings. Use it to verify API existence and signatures before writing code that calls backend methods.
 
 ### Module Categories
 
-**Core Libraries (`fastapi_app/lib/`)**
+**Core Libraries (`fastapi_app/lib/`)** — see [Backend Architecture](../code-assistant/architecture-backend.md) for the full list
 
-- `access_control.py` - Document permission checking
-- `auth.py` - User authentication
-- `database.py` - SQLite database operations
-- `file_repository.py` - File metadata CRUD
-- `file_storage.py` - Physical file storage
-- `locking.py` - File editing locks
-- `sessions.py` - Session management
-- `tei_utils.py` - TEI XML processing utilities
-- `user_utils.py` - User/group/collection utilities
-- `xml_utils.py` - XML validation and processing
-- `migrations/` - Database migration infrastructure
+- `permissions/access_control.py` - Document permission checking
+- `utils/auth.py` - User authentication
+- `core/database.py` - SQLite database operations
+- `repository/file_repository.py` - File metadata CRUD
+- `storage/file_storage.py` - Physical file storage
+- `core/locking.py` - File editing locks
+- `core/sessions.py` - Session management
+- `utils/tei_utils.py` - TEI XML processing utilities
+- `permissions/user_utils.py` - User and collection access utilities
+- `utils/xml_utils.py` - XML processing
+- `core/migrations/` - Database migration infrastructure
 
-**Plugin System (`fastapi_app/plugins/`)**
+**Built-in Plugins (`fastapi_app/plugins/`)**
 
-- `edit_history/` - Edit history tracking
-- `iaa_analyzer/` - Inter-annotator agreement analysis
-- `sample_analyzer/` - Sample data analysis
-- `annotation_versions_analyzer/` - Version comparison
+`active_sessions`, `backup_restore`, `dashboard`, `document_search`, `inference_usage`, `log_viewer`, `ocrmypdf`, `recent_documents`, `review_queue`, `tei_wizard`, `xslt_export`. The first-party plugins (GROBID, edit history, IAA analyzer, ...) are packages in [pte-plugins](https://github.com/mpilhlt/pte-plugins).
 
-**API Routes (`fastapi_app/routers/`)**
+**API Routes**
 
-- `auth.py` - Authentication endpoints
-- `collections.py` - Collection management
-- `files_*.py` - File operations (list, serve, save, upload, locks)
-- `extraction.py` - TEI extraction
-- `validation.py` - XML validation
-- `sync.py` - WebDAV sync
-- `sse.py` - Server-sent events
+- `fastapi_app/routers/auth.py`, `config.py` - Authentication and configuration endpoints
+- `fastapi_app/routers/collections.py`, `projects.py` - Collection and project management
+- `fastapi_app/routers/files_*.py` - File operations (list, serve, save, upload, locks, ...)
+- `fastapi_app/routers/extraction.py`, `ocr.py` - TEI extraction, text recognition
+- `fastapi_app/routers/validation.py` - XML validation
+- `fastapi_app/routers/sse.py` - Server-sent events
 - `fastapi_app/lib/jobs/routes.py` - Job queue routes under `/api/v1/jobs` (see [Long-Running Jobs](../code-assistant/jobs.md))
-- `users.py`, `groups.py`, `roles.py` - RBAC management
+- `fastapi_app/routers/users.py`, `groups.py`, `roles.py` - RBAC management
 
 ## 4. Hand-maintained API Client
 
@@ -241,18 +242,16 @@ The frontend API client mirrors the FastAPI routes by hand; see [docs/code-assis
 
 ### Usage
 
+The `client` plugin creates the instance with its transport function (`new ApiClientV1(callApi)`); plugins use it through `getDependency('client').apiClient`:
+
 ```javascript
-import { ApiClientV1 } from './modules/api-client-v1.js';
+const apiClient = this.getDependency('client').apiClient;
 
-const client = new ApiClientV1({ baseUrl: '/api/v1', sessionId });
-
-// Type-safe method calls
-const files = await client.files.list({ collection: 'manuscripts' });
-const content = await client.files.serve({ doc_id: 'doc-123', type: 'xml' });
-await client.files.save({ doc_id: 'doc-123', content: '<TEI>...</TEI>' });
+const files = await apiClient.filesList({ variant: 'grobid' });
+await apiClient.filesSave({ xml_string: '<TEI>...</TEI>', file_id: stableId });
 ```
 
-All methods are strongly typed based on the OpenAPI schema.
+Methods carry JSDoc types that mirror the Pydantic models of the routes.
 
 ## Documentation Commands
 
@@ -397,13 +396,15 @@ node bin/batch-extract.js /path/to/pdfs \
 ```
 
 **CLI scripts should:**
+
 - Accept optional `--env <path>` parameter (default: `./.env`)
 - Support `--token` and `--base-url` CLI parameters that override env vars
 - Log in with the shared helper in `bin/lib/api-auth.js`, which exchanges the token for a session at `/api/v1/auth/token-login`; CLI scripts do not support username/password login
 - Make authenticated requests with `X-Session-ID` header
 
 **Example implementations:**
-- [bin/batch-extract.js](bin/batch-extract.js) - Batch PDF metadata extraction
+
+- [bin/batch-extract.js](../../bin/batch-extract.js) - Batch PDF metadata extraction
 
 ## Best Practices
 

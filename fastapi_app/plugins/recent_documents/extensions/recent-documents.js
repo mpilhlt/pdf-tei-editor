@@ -42,7 +42,7 @@ export function rowsForLines(lines) {
 
 export default class RecentDocumentsExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'recent-documents' });
+    super(context, { name: 'recent-documents', lazyDeps: ['dashboard'] });
   }
 
   static extensionPoints = ['dashboard.contributions'];
@@ -80,7 +80,7 @@ export default class RecentDocumentsExtension extends FrontendExtensionPlugin {
         status: doc.status,
         time: doc.edited_at,
         testId: `recent-documents-item-${doc.stable_id}`,
-        onClick: () => dashboard.openDocument(doc.stable_id, doc.pdf_stable_id, doc.collections[0] || null)
+        onClick: () => dashboard.openDocument(doc.stable_id, doc.pdf_stable_id)
       }))
     }));
     const lines = projects.reduce((sum, project) => sum + 1 + project.documents.length, 0);
@@ -92,7 +92,7 @@ export default class RecentDocumentsExtension extends FrontendExtensionPlugin {
       element: dashboard.renderDocumentList(groups),
       cols: 1,
       rows: rowsForLines(lines),
-      priority: 100
+      order: 0
     }];
   }
 }

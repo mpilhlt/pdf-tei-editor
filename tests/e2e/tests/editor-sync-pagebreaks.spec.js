@@ -12,11 +12,12 @@
  * scrolling the editor back). If the node navigation steps through the `<pb/>` elements,
  * paging through the PDF makes the `<pb/>` of the page the current node instead (#1007).
  *
- * @testCovers app/src/plugins/editor-sync.js
- * @testCovers app/src/plugins/pdfviewer.js
+ * @testCovers app/src/plugins/editor-sync/plugin.js
+ * @testCovers app/src/plugins/pdfviewer/plugin.js
  * @testCovers app/src/modules/pdfviewer.js
  * @testCovers app/src/modules/tei-utils.js
- * @testCovers app/src/plugins/xpath-navigation.js
+ * @testCovers app/src/plugins/xpath-navigation/plugin.js
+ * @requiresPlugins editor-sync xpath-navigation
  */
 
 /**

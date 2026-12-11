@@ -17,7 +17,7 @@ import { createNavigableElement } from './navigable-element.js';
 /**
  * @typedef {object} Template
  * @property {string} id,
- * @property {string} pathOrHtml,
+ * @property {string|URL} pathOrHtml,
  * @property {boolean} cached,
  * @property {string} html
  */
@@ -34,9 +34,19 @@ let templatesJson;
  * Registers a template with the system. In development mode, this loads
  * and caches the template immediately. In production mode, this loads
  * from the bundled JSON.
- * 
+ *
+ * The template is given as
+ * - a URL relative to the calling module: `new URL('./popup.html', import.meta.url)`.
+ *   This is the form for templates that live in a plugin folder.
+ * - a path: a bare file name is resolved in `app/src/templates/`, a path that starts
+ *   with `/` is a URL path on the server.
+ * - literal HTML, starting with `<`.
+ *
+ * `npm run build` finds the calls by static analysis and bundles the templates into
+ * `templates.json` by ID, so the arguments must be literals and the IDs unique.
+ *
  * @param {string} id - Unique template identifier
- * @param {string} pathOrHtml - Template file path (dev) or HTML content
+ * @param {string|URL} pathOrHtml - Template URL, file path or HTML content
  * @returns {Promise<void>}
  */
 export async function registerTemplate(id, pathOrHtml) {
@@ -142,14 +152,18 @@ async function getTemplateHtml(id, template) {
   
   if (isDev) {
     // Development mode: load from file system
-    if (template.pathOrHtml.trim()[0] === '<') {
+    const { pathOrHtml } = template;
+    if (typeof pathOrHtml === 'string' && pathOrHtml.trim()[0] === '<') {
       // Literal HTML
-      html = template.pathOrHtml.trim();
+      html = pathOrHtml.trim();
     } else {
-      // File path - add /src/templates/ prefix if not absolute
-      const path = template.pathOrHtml.startsWith('/') 
-        ? template.pathOrHtml 
-        : '/src/templates/' + template.pathOrHtml;
+      // A URL relative to the registering module is fetched by its path. A file path
+      // gets the /src/templates/ prefix if not absolute
+      const path = pathOrHtml instanceof URL
+        ? pathOrHtml.pathname
+        : pathOrHtml.startsWith('/')
+          ? pathOrHtml
+          : '/src/templates/' + pathOrHtml;
       
       console.log('Loading template from', path);
       const response = await fetch(path);

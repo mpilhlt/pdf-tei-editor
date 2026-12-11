@@ -1,0 +1,1466 @@
+/**
+ * The XML Editor plugin
+ */
+
+/**
+ * @import { ApplicationState } from '../../state.js'
+ * @import { StatusText } from '../../modules/panels/widgets/status-text.js'
+ * @import { StatusButton } from '../../modules/panels/widgets/status-button.js'
+ * @import { StatusToggleButton } from '../../modules/panels/widgets/status-toggle-button.js'
+ * @import { UIPart, SlDropdown, SlMenu, SlMenuItem } from '../../ui.js'
+ * @import { StatusBar } from '../../modules/panels/status-bar.js'
+ * @import { ToolBar } from '../../modules/panels/tool-bar.js'
+ * @import { PluginContext } from '../../modules/plugin-context.js'
+ * @import { EditorTheme } from '../../modules/codemirror/editor-themes.js'
+ */
+
+import ui, { updateUi } from '../../ui.js'
+import { testLog } from '../../modules/test-log.js'
+import { PanelUtils } from '../../modules/panels/index.js'
+import { NavXmlEditor, XMLEditor } from '../../modules/navigatable-xmleditor.js'
+import { setDiagnostics } from '@codemirror/lint'
+import { undoDepth, redoDepth } from '@codemirror/commands'
+import { undoIgnoringCommandReadOnly, redoIgnoringCommandReadOnly } from '../../modules/codemirror/command-read-only.js'
+import { detectXmlIndentation } from '../../modules/codemirror/codemirror-utils.js'
+import { getFileDataById } from '../../modules/file-data-utils.js'
+import { isGoldFile, standOffContributions, userHasRole, userIsAnnotatorOnly } from '../../modules/acl-utils.js'
+import { registerTemplate, createFromTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { THEMES, getTheme } from '../../modules/codemirror/editor-themes.js'
+import { notify } from '../../modules/sl-utils.js'
+import * as tei_utils from '../../modules/tei-utils.js'
+import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
+import Plugin from '../../modules/plugin-base.js'
+import ep from '../../extension-points.js'
+import { sortContributions, warnDeprecatedField } from '../../modules/contributions.js'
+import XmlEditorDraftStore from './xml-editor-draft-store.js'
+import { XmlEditorContextMenu } from './xml-editor-context-menu.js'
+
+/**
+ * Adaptive draft save throttle (ms): well-formed typing is flushed less often, malformed
+ * typing is flushed more aggressively so no keystroke is lost before the save can complete.
+ */
+const DRAFT_THROTTLE_MS_WELL_FORMED = 500;
+const DRAFT_THROTTLE_MS_MALFORMED = 200;
+
+// Register templates
+await registerTemplate('xmleditor-headerbar', new URL('./xmleditor-headerbar.html', import.meta.url))
+await registerTemplate('xmleditor-headerbar-right', new URL('./xmleditor-headerbar-right.html', import.meta.url))
+await registerTemplate('xmleditor-toolbar', new URL('./xmleditor-toolbar.html', import.meta.url))
+await registerTemplate('xmleditor-tei-buttons', new URL('./xmleditor-tei-buttons.html', import.meta.url))
+await registerTemplate('xmleditor-import-export-buttons', new URL('./xmleditor-import-export-buttons.html', import.meta.url))
+await registerTemplate('xmleditor-statusbar', new URL('./xmleditor-statusbar.html', import.meta.url))
+await registerTemplate('xmleditor-statusbar-right', new URL('./xmleditor-statusbar-right.html', import.meta.url))
+await registerTemplate('xmleditor-theme-button', new URL('./xmleditor-theme-button.html', import.meta.url))
+
+//
+// UI
+//
+
+/**
+ * XML editor headerbar navigation properties
+ * @typedef {object} xmlEditorHeaderbarPart
+ * @property {StatusText} titlePrefixWidget - The artifact type prefix widget (e.g. "Gold:" / "Version:")
+ * @property {StatusText} titleWidget - The artifact label widget (editable by reviewers)
+ * @property {StatusText} documentStatusWidget - The lifecycle status of the artifact (e.g. "Status: draft")
+ * @property {StatusText} lastUpdatedWidget - The last updated widget
+ * @property {StatusText} [readOnlyStatusWidget] - Read-only indicator (present when editor is read-only)
+ */
+
+/**
+ * Container of the fused header buttons in the XML editor toolbar, which other plugins fill
+ * (`insertByOrder`); their widgets are not part of this typedef (plugin-local UI parts)
+ * @typedef {HTMLElement} headerGroupPart
+ */
+
+/**
+ * The XML editor toolbar widgets of the XML editor plugin itself. Widgets that other plugins add
+ * are typed and referenced in those plugins (plugin-local UI parts).
+ * @typedef {object} xmlEditorToolbarPart
+ * @property {StatusToggleButton} wrapToggle - Line wrapping toggle
+ * @property {headerGroupPart} headerGroup - Container for the fused header toggle/edit buttons
+ * @property {StatusButton} validateBtn - Validate XML button
+ * @property {StatusButton} undoBtn - Undo button
+ * @property {StatusButton} redoBtn - Redo button
+ * @property {StatusButton} uploadBtn - Upload document button
+ * @property {StatusButton} downloadBtn - Download document button
+ */
+
+/**
+ * The statusbar widgets of the XML editor plugin itself. Widgets that other plugins add (e.g. the
+ * node navigation of the xpath-navigation plugin) are typed in those plugins.
+ * @typedef {object} xmlEditorStatusbarPart
+ * @property {StatusText} indentationStatusWidget - The indentation status widget
+ * @property {StatusText} cursorPositionWidget - The cursor position widget
+ * @property {SlDropdown} themeDropdown - Editor theme picker dropdown
+ * @property {SlMenu} themeMenu - Editor theme picker menu
+ */
+
+/**
+ * The XML editor panel with the widgets of this plugin
+ * @typedef {object} xmlEditorPart
+ * @property {UIPart<StatusBar, xmlEditorHeaderbarPart>} headerbar - The XML editor headerbar
+ * @property {UIPart<ToolBar, xmlEditorToolbarPart>} toolbar - The XML editor toolbar
+ * @property {UIPart<StatusBar, xmlEditorStatusbarPart>} statusbar - The XML editor statusbar
+ */
+
+/**
+ * Section of the XML editor toolbar that a widget is added to: `'left'` at the start of the toolbar
+ * (e.g. the merge view buttons), the others on its right-hand side
+ * @typedef {'left'|'review'|'import-export'|'plugins'} ToolbarSection
+ */
+
+/** Reasons of `fileDataChanged` events after which a read-only document is reloaded */
+const FOLLOWED_SAVES = ['file_saved', 'standoff', 'comment_reply', 'people'];
+
+/** Delay before a read-only document follows a save, so that a series of autosaves reloads it once */
+const FOLLOW_DELAY_MS = 2000;
+
+/**
+ * Sections of the context menu, from top to bottom: `top` above the editor's own items, `rows` above
+ * the "History" row, `bottom` after the editor's own items
+ */
+const CONTEXT_MENU_SECTIONS = /** @type {const} */ (['top', 'rows', 'bottom']);
+
+/**
+ * A contribution to the XML editor context menu (`ep.xmlEditor.contextMenuItems`)
+ * @typedef {object} ContextMenuContribution
+ * @property {HTMLElement} element - An `<sl-menu-item>`, `<sl-divider>` or, in `rows`, a row element
+ * @property {'top'|'rows'|'bottom'} [section='bottom']
+ * @property {number} [order=0] - Position within the section, ascending
+ * @property {(ctx: {readOnly: boolean, pos: number}) => void} [onBeforeShow] - Called before the menu opens
+ * @property {boolean} [prepend] - Deprecated, use `section: 'top'`
+ * @property {boolean} [row] - Deprecated, use `section: 'rows'`
+ */
+
+class XmlEditorPlugin extends Plugin {
+  static extensionPoints = [ep.validation.inProgress];
+
+  /**
+   * Extension point handler for `ep.validation.inProgress`.
+   * Called when a validation cycle begins so the editor can defer save operations
+   * until the in-flight validation promise settles.
+   * Delegates to {@link XmlEditorPlugin#inProgress}.
+   * @param {Promise<import('@codemirror/lint').Diagnostic[]>} promise
+   */
+  [ep.validation.inProgress](...args) { return this.inProgress(...args) }
+
+  /** @param {PluginContext} context */
+  constructor(context) {
+    super(context, {
+      name: 'xmleditor',
+      deps: ['logger', 'client', 'sse'],
+      // filedata lists xmleditor in deps, so deps would be a cycle; used only in handlers
+      lazyDeps: ['filedata', 'file-selection', 'services', 'tei-validation']
+    });
+    this.#xmlEditor = new NavXmlEditor('codemirror-container');
+    this.#draftStore = new XmlEditorDraftStore({ logger: console });
+  }
+
+  get #logger() { return this.getDependency('logger') }
+  get #client() { return this.getDependency('client') }
+
+  // The NavXmlEditor instance
+  /** @type {NavXmlEditor} */
+  #xmlEditor;
+
+  // Panel references (captured early in install())
+  /** @type {UIPart<import('../../modules/panels/status-bar.js').StatusBar, xmlEditorHeaderbarPart>} */
+  #headerbar;
+  /** @type {UIPart<import('../../modules/panels/tool-bar.js').ToolBar, xmlEditorToolbarPart>} */
+  #toolbar;
+  /** @type {UIPart<import('../../modules/panels/status-bar.js').StatusBar, xmlEditorStatusbarPart>} */
+  #statusbar;
+  /** @type {HTMLElement} */
+  #xmlEditorEl;
+
+  // Toolbar widget references
+  /** @type {StatusButton} */
+  #validateBtn;
+  /** @type {StatusButton} */
+  #undoBtn;
+  /** @type {StatusButton} */
+  #redoBtn;
+  /** @type {StatusButton} */
+  #uploadBtn;
+  /** @type {StatusButton} */
+  #downloadBtn;
+  /** @type {SlDropdown|null} */
+  #themeDropdown = null;
+  /** @type {SlMenu|null} */
+  #themeMenu = null;
+
+  // Statusbar widget references
+  /** @type {StatusToggleButton} */
+  #wrapToggle;
+
+  // Status widgets
+  /** @type {StatusText} */
+  #titlePrefixWidget;
+  /** @type {StatusText} */
+  #titleWidget;
+  /** @type {StatusText} */
+  #lastUpdatedWidget;
+  /** @type {StatusText} */
+  #documentStatusWidget;
+  /**
+   * The lifecycle status shown in the headerbar and the file it belongs to
+   * @type {{fileId: string|null, status: string|null}}
+   */
+  #documentStatus = { fileId: null, status: null };
+  /** @type {StatusText|null} */
+  #readOnlyStatusWidget = null;
+
+  /** Text of the read-only indicator, set by the access control plugin */
+  #readOnlyContext = 'Read-only';
+  /** @type {StatusText} */
+  #cursorPositionWidget;
+  /** @type {StatusText} */
+  #indentationStatusWidget;
+
+  /** @type {ReturnType<typeof setTimeout>|undefined} Pending reload after another user's save */
+  #followTimer = undefined;
+
+  /** @type {string|null} */
+  #hashBeingSaved = null;
+  /** Set when a save is requested while another one is in flight, so it runs once that one ends */
+  #saveRequestedWhileSaving = false;
+  /** @type {Promise<void>|null} Resolves when the save in flight ends */
+  #saveInFlight = null;
+
+  // Draft persistence and save-status reporting
+  /** @type {XmlEditorDraftStore} */
+  #draftStore;
+
+  /** @type {XmlEditorContextMenu} */
+  #contextMenu;
+  /** @type {ReturnType<typeof setTimeout>|null} */
+  #draftSaveTimeout = null;
+  /** @type {StatusText|null} */
+  #saveStatusWidget = null;
+  /** @type {boolean} */
+  #saveBlockedShownToUser = false;
+  /** @type {boolean} */
+  #syncErrorShownToUser = false;
+  /** @type {string|null} */
+  #lastLoadedStableId = null;
+  /** @type {boolean} */
+  /** @type {'text-only'|'no-standoff'|null} The active edit guard */
+  #editGuard = null;
+
+  /**
+   * Returns a proxy that exposes plugin-level methods alongside the NavXmlEditor API.
+   * Plugin methods take precedence; all other property accesses fall through to the inner editor.
+   * TODO: Add a dedciated accessor and refactor consuming plugins's calls accordingly
+   * @returns {NavXmlEditor}
+   */
+  getApi() {
+    const plugin = this;
+    const inner = this.#xmlEditor;
+    const pluginMethods = new Set(['addStatusbarWidget', 'removeStatusbarWidget', 'addHeaderbarWidget', 'removeHeaderbarWidget', 'setReadOnlyContext', 'addToolbarWidget', 'appendToEditor', 'saveIfDirty', 'openDocumentAtLine', 'inProgress', 'addContextMenuItem', 'wrapLinesTransiently']);
+    return /** @type {NavXmlEditor} */ (new Proxy(inner, {
+      get(_target, prop) {
+        if (pluginMethods.has(String(prop))) {
+          return /** @type {any} */ (plugin)[prop].bind(plugin);
+        }
+        const val = inner[/** @type {keyof NavXmlEditor} */ (prop)];
+        return typeof val === 'function' ? val.bind(inner) : val;
+      }
+    }));
+  }
+
+  /** @param {ApplicationState} initialState */
+  async install(initialState) {
+    await super.install(initialState);
+    this.#logger.debug(`Installing plugin "${this.name}"`);
+
+    // Capture panel references (panels are pre-existing DOM elements)
+    // the panel's bars are core containers; their widgets of this plugin are typed locally
+    this.#headerbar = /** @type {UIPart<StatusBar, xmlEditorHeaderbarPart>} */ (ui.xmlEditor.headerbar);
+    this.#toolbar = /** @type {UIPart<ToolBar, xmlEditorToolbarPart>} */ (ui.xmlEditor.toolbar);
+    this.#statusbar = /** @type {UIPart<StatusBar, xmlEditorStatusbarPart>} */ (ui.xmlEditor.statusbar);
+    this.#xmlEditorEl = ui.xmlEditor;
+
+    // Create headerbar widgets from templates and add to headerbar
+    const headerbarLeftWidgets = createFromTemplate('xmleditor-headerbar');
+    headerbarLeftWidgets.forEach(widget => {
+      if (widget instanceof HTMLElement) {
+        this.#headerbar.add(widget, 'left', 1);
+      }
+    });
+
+    const headerbarRightWidgets = createFromTemplate('xmleditor-headerbar-right');
+    headerbarRightWidgets.forEach(widget => {
+      if (widget instanceof HTMLElement) {
+        this.#headerbar.add(widget, 'right', 1);
+      }
+    });
+
+    // Create statusbar widgets from templates and add to statusbar
+    const statusbarLeftWidgets = createFromTemplate('xmleditor-statusbar');
+    statusbarLeftWidgets.forEach(widget => {
+      if (widget instanceof HTMLElement) {
+        this.#statusbar.add(widget, 'left', 1);
+      }
+    });
+
+    // Cursor position goes first when space is short, then indentation (and its separator),
+    // before the review meter (4), the centre navigation (5) and the comment meter (6)
+    const statusbarRightWidgets = /** @type {HTMLElement[]} */ (createFromTemplate('xmleditor-statusbar-right')
+      .filter(widget => widget instanceof HTMLElement));
+    const statusbarRightPriorities = [-2, -2, -10]; // indentation, separator, cursor position
+    statusbarRightWidgets.forEach((widget, index) => {
+      this.#statusbar.add(widget, 'right', statusbarRightPriorities[index] ?? 0);
+    });
+
+    // Left-hand toolbar sections: [plugin additions, e.g. the merge view buttons] | [view options].
+    // The separator between them has priority 96, so that it goes before the merge view buttons (97-103).
+    this.#toolbar.defineSections(['left', 'view'], 96);
+    const viewWidgets = /** @type {HTMLElement[]} */ (createFromTemplate('xmleditor-toolbar')
+      .filter(widget => widget instanceof HTMLElement));
+    const viewPriorities = [95, 94]; // wrap, header group
+    viewWidgets.forEach((widget, index) => {
+      this.#toolbar.addToSection('view', widget, viewPriorities[index] ?? 1);
+    });
+
+    // Create TEI action buttons and add to toolbar (to the left of upload/download)
+    const teiButtons = createFromTemplate('xmleditor-tei-buttons');
+    const teiButtonsPriorities = [54, 53, 52, 51]; // separator, validateBtn, undoBtn, redoBtn
+    teiButtons.forEach((widget, index) => {
+      if (widget instanceof HTMLElement) {
+        this.#toolbar.add(widget, teiButtonsPriorities[index] || 1);
+      }
+    });
+
+    // Right-hand toolbar sections: [history & review] | [import & export] | [plugin additions].
+    // The spacer and the section separators carry priority 50; upload/download go first when space is short.
+    const importExportButtons = /** @type {HTMLElement[]} */ (createFromTemplate('xmleditor-import-export-buttons')
+      .filter(widget => widget instanceof HTMLElement));
+    const [spacer, ...transferButtons] = importExportButtons;
+    this.#toolbar.add(spacer, 50);
+    this.#toolbar.defineSections(['review', 'import-export', 'plugins'], 50);
+    const transferPriorities = [3, 2]; // upload, download
+    transferButtons.forEach((widget, index) => {
+      this.#toolbar.addToSection('import-export', widget, transferPriorities[index] ?? 1, -index);
+    });
+
+    // Theme selector: rightmost item of the statusbar, the first one to go when space is short
+    const themeButtonEl = createSingleFromTemplate('xmleditor-theme-button');
+    themeButtonEl.style.order = '1';
+    this.#statusbar.add(themeButtonEl, 'right', -3);
+
+    const themeDropdown = /** @type {SlDropdown} */ (themeButtonEl);
+    this.#themeDropdown = themeDropdown;
+    this.#themeMenu = /** @type {SlMenu} */ (themeButtonEl.querySelector('[name="themeMenu"]'));
+
+    // Build theme menu items from saved preference
+    const savedThemeId = this.uiStorage.get('editorTheme', 'default');
+    for (const theme of THEMES) {
+      const item = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'));
+      item.textContent = theme.label;
+      item.dataset.themeId = theme.id;
+      item.type = 'checkbox';
+      item.checked = theme.id === savedThemeId;
+      this.#themeMenu.appendChild(item);
+    }
+
+    // Apply saved theme to the editor
+    this.#xmlEditor.setTheme(getTheme(savedThemeId));
+
+    // Theme selection handler
+    this.#themeMenu.addEventListener('sl-select', (event) => {
+      const item = /** @type {SlMenuItem} */ (event.detail.item);
+      const themeId = item.dataset.themeId;
+      if (!themeId) return;
+      this.#xmlEditor.setTheme(getTheme(themeId));
+      this.uiStorage.set('editorTheme', themeId);
+      this.#themeMenu.querySelectorAll('sl-menu-item').forEach(el => {
+        /** @type {SlMenuItem} */ (el).checked = el.dataset.themeId === themeId;
+      });
+    });
+
+    // Read-only status widget (added dynamically when needed)
+    this.#readOnlyStatusWidget = PanelUtils.createText({
+      text: 'Read-only',
+      icon: 'lock-fill',
+      variant: 'warning',
+      name: 'readOnlyStatus'
+    });
+
+    // Save status widget (persistent visible indicator when auto-save cannot reach the server).
+    // It is added to the headerbar (right) whenever auto-save is blocked (malformed XML, network
+    // failure, save still in flight after long malformed edits, etc.) and removed once a
+    // successful server save occurs. It replaces the earlier silent debug-level "Not saving" log.
+    this.#saveStatusWidget = PanelUtils.createText({
+      text: 'Unsaved changes',
+      icon: 'exclamation-triangle-fill',
+      variant: 'warning',
+      name: 'saveStatus'
+    });
+    // Make it clickable so the user can see a concise explanation if they ask.
+    this.#saveStatusWidget.clickable = true;
+    this.#saveStatusWidget.tooltip = 'Auto-save is blocked. Click for details.';
+    this.#saveStatusWidget.addEventListener('widget-click', () => {
+      notify(
+        'Auto-save is currently blocked, usually because the XML is not well-formed. ' +
+        'Your edits are buffered locally (draft). Fix the XML errors or use File → Download ' +
+        'to export a copy.',
+        'warning',
+        'exclamation-triangle'
+      );
+    });
+
+    // Update UI to register named widgets (kept for cross-plugin ui access in access-control.js)
+    updateUi();
+
+    // Store headerbar widget references
+    this.#titlePrefixWidget = this.#headerbar.titlePrefixWidget;
+    this.#titleWidget = this.#headerbar.titleWidget;
+    this.#lastUpdatedWidget = this.#headerbar.lastUpdatedWidget;
+    this.#documentStatusWidget = this.#headerbar.documentStatusWidget;
+
+    // Keep the status widget in sync with the last revisionDesc/change of the loaded document
+    this.#xmlEditor.on('editorAfterLoad', () => this.#updateDocumentStatusFromXml());
+    this.#xmlEditor.on('editorUpdateDelayed', () => this.#updateDocumentStatusFromXml());
+
+    // Make title widget clickable/dblclickable for copy and edit
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      this.#titleWidget.clickable = true;
+      this.#titleWidget.dblclickable = true;
+      this.#titleWidget.tooltip = 'Click to copy, doubleclick to edit';
+      this.#titleWidget.addEventListener('widget-click', () => {
+        const label = this.#titleWidget.text;
+        if (label) {
+          navigator.clipboard.writeText(label).then(() => {
+            notify(`Artifact label copied to clipboard`, 'success', 'clipboard-check');
+          }).catch(err => {
+            this.#logger.error('Failed to copy to clipboard: ' + String(err));
+            notify('Failed to copy to clipboard', 'danger', 'exclamation-triangle');
+          });
+        }
+      });
+      this.#titleWidget.addEventListener('widget-dblclick', () => this.#editArtifactLabel());
+    }
+    this.#indentationStatusWidget = this.#statusbar.indentationStatusWidget;
+    this.#cursorPositionWidget = this.#statusbar.cursorPositionWidget;
+    this.#wrapToggle = this.#toolbar.wrapToggle;
+
+    // Store toolbar widget references
+    this.#validateBtn = this.#toolbar.validateBtn;
+    this.#undoBtn = this.#toolbar.undoBtn;
+    this.#redoBtn = this.#toolbar.redoBtn;
+    this.#uploadBtn = this.#toolbar.uploadBtn;
+    this.#downloadBtn = this.#toolbar.downloadBtn;
+
+    // Initialize line wrapping switch from stored preference
+    const lineWrappingEnabled = this.#getLineWrappingPreference();
+    this.#wrapToggle.checked = lineWrappingEnabled;
+
+
+    // Attach event listeners to import/export buttons
+    this.#uploadBtn.addEventListener('widget-click', () => {
+      if (this.state) this.getDependency('services').uploadXml(this.state);
+    });
+    this.#downloadBtn.addEventListener('widget-click', () => {
+      if (this.state) this.getDependency('services').downloadXml(this.state);
+    });
+
+    // Attach event listeners to undo/redo buttons (initially disabled; enabled by history depth)
+    this.#undoBtn.disabled = true;
+    this.#redoBtn.disabled = true;
+    // the visual annotation mode makes the editing commands read-only, but not undo and redo (#824)
+    this.#undoBtn.addEventListener('widget-click', () => {
+      const view = this.#xmlEditor.getView();
+      if (view) undoIgnoringCommandReadOnly(view);
+    });
+    this.#redoBtn.addEventListener('widget-click', () => {
+      const view = this.#xmlEditor.getView();
+      if (view) redoIgnoringCommandReadOnly(view);
+    });
+
+    // Attach event listener to validate button
+    this.#validateBtn.addEventListener('widget-click', async () => {
+      this.#validateBtn.disabled = true;
+      const diagnostics = await this.getDependency('tei-validation').validate();
+      notify(`The document contains ${diagnostics.length} validation error${diagnostics.length === 1 ? '' : 's'}.`);
+    });
+
+    this.#xmlEditor.on('selectionChanged', _data => this.#updateCursorPosition());
+
+    // manually show diagnostics if validation is disabled
+    this.#xmlEditor.on('editorXmlNotWellFormed', diagnostics => {
+      if (this.getDependency('tei-validation').isDisabled()) {
+        let view = this.#xmlEditor.getView();
+        try {
+          const validDiagnostics = diagnostics.filter(d => {
+            return d.from >= 0 && d.to > d.from && d.to <= view.state.doc.length;
+          });
+          view.dispatch(setDiagnostics(view.state, validDiagnostics));
+        } catch (error) {
+          this.#logger.warn('Error setting diagnostics: ' + String(error));
+          try {
+            view.dispatch(setDiagnostics(view.state, []));
+          } catch (clearError) {
+            this.#logger.warn('Error clearing diagnostics: ' + String(clearError));
+          }
+        }
+      }
+    });
+
+    // Update cursor position when editor is ready
+    this.#xmlEditor.on('editorReady', () => this.#updateCursorPosition());
+
+    // Update cursor position on editor updates (typing, etc.)
+    this.#xmlEditor.on('editorUpdate', () => this.#updateCursorPosition());
+
+    // Sync undo/redo button enabled state with the CodeMirror history
+    this.#xmlEditor.on('editorUpdate', () => this.#updateUndoRedoButtons());
+
+    // Schedule a local-draft save on every editor update so no typed content is lost
+    // even while the server save is blocked (e.g. malformed XML, connection lost).
+    this.#xmlEditor.on('editorUpdate', () => this.#scheduleDraftSave());
+
+    // Handle indentation detection before loading XML
+    this.#xmlEditor.on('editorBeforeLoad', (xml) => {
+      const indentUnit = detectXmlIndentation(xml);
+      this.#logger.debug(`Detected indentation unit: ${JSON.stringify(indentUnit)}`);
+      this.#xmlEditor.configureIntenation(indentUnit, 4);
+      this.#updateIndentationStatus(indentUnit);
+      // Give a newly loaded document a fresh chance to warn about sync errors.
+      this.#syncErrorShownToUser = false;
+    });
+
+    // The editor's internal DOM/syntax-tree link step failed even though the XML
+    // itself is well-formed (see XmlEditorDomSync). This is a bug in the editor,
+    // not a problem with the user's document, so it must not block saving or show
+    // "invalid XML" UI (handled by treating it as well-formed in XMLEditor#sync).
+    // Warn the user once per document load so they can report it, without spamming
+    // a toast on every debounced sync while the underlying issue persists.
+    this.#xmlEditor.on('editorXmlSyncError', (error) => {
+      this.#logger.error('XML editor DOM/syntax sync error: ' + String(error));
+      if (!this.#syncErrorShownToUser) {
+        this.#syncErrorShownToUser = true;
+        notify(
+          'An internal error occurred while synchronizing the editor view. Your document is still ' +
+          'valid and is being saved normally, but some editor features (e.g. tag renaming, the ' +
+          'context menu) may not work correctly. Please notify the administrator.',
+          'danger',
+          'bug'
+        );
+      }
+    });
+
+    // Reset undo/redo buttons on document load (history is cleared)
+    this.#xmlEditor.on('editorAfterLoad', () => {
+      this.#undoBtn.disabled = true;
+      this.#redoBtn.disabled = true;
+    });
+
+    // Restore line wrapping after XML is loaded
+    this.#xmlEditor.on('editorAfterLoad', () => {
+      testLog('XML_EDITOR_DOCUMENT_LOADED', { isReady: true });
+
+      this.#xmlEditor.whenReady().then(async () => {
+        // Re-derive both the actual CodeMirror wrapping state and the toggle's
+        // checked state from the same preference read, every time a document
+        // loads - not just once at install() - so a preference change made in
+        // another tab (uiStorage is backed by localStorage) is picked up
+        // instead of leaving the toggle showing a stale state.
+        const lineWrappingPreference = this.#getLineWrappingPreference();
+        this.#xmlEditor.setLineWrapping(lineWrappingPreference);
+        this.#wrapToggle.checked = lineWrappingPreference;
+
+        // Offer to restore a local draft if one exists for this stable id and differs from
+        // the freshly loaded server content. Drafts arise when a previous session ended while
+        // auto-save was blocked (typically because the XML was malformed).
+        const currentStableId = this.state?.xml ?? null;
+        this.#lastLoadedStableId = currentStableId;
+        if (currentStableId) {
+          await this.#maybeRestoreDraft(currentStableId);
+        }
+      });
+    });
+
+    // Add change handler for line wrapping toggle
+    this.#wrapToggle.addEventListener('widget-change', (e) => {
+      const enabled = e.detail.checked;
+      this.#setLineWrappingPreference(enabled);
+      this.#xmlEditor.setLineWrapping(enabled);
+      this.#logger.debug(`Line wrapping ${enabled ? 'enabled' : 'disabled'}`);
+      if (this.state?.xpath) {
+        try {
+          this.#xmlEditor.selectByXpath(this.state.xpath);
+        } catch (err) {
+          this.#logger.debug(`Could not restore scroll position after wrap toggle: ${err.message}`);
+        }
+      }
+    });
+
+    // Capture Ctrl/Cmd+S to trigger XML download instead of browser save
+    const xmlEditorContainer = document.getElementById('codemirror-container');
+    if (xmlEditorContainer) {
+      xmlEditorContainer.addEventListener('keydown', (evt) => {
+        if ((evt.ctrlKey || evt.metaKey) && evt.key === 's') {
+          evt.preventDefault();
+          evt.stopPropagation();
+          if (this.state) {
+            this.getDependency('services').downloadXml(this.state);
+          }
+        }
+      });
+    }
+
+    // Guard navigation when the editor has unsaved work or a buffered draft. This shows the
+    // browser's built-in "Leave site?" confirmation. The actual wording is controlled by the
+    // browser; we only need to assign a non-empty returnValue and preventDefault().
+    window.addEventListener('beforeunload', (evt) => {
+      const dirty = this.#xmlEditor.isDirty();
+      const blocked = this.#saveStatusWidget?.isConnected;
+      // Only prompt when there is risk of losing unsaved work. A clean editor never prompts.
+      if (!dirty && !blocked) return;
+      // Flush the draft synchronously so whatever is in the editor is recoverable on reload
+      // even if the user chooses to leave. This is best-effort; localStorage writes are fast.
+      this.#flushDraftNow();
+      evt.preventDefault();
+      // Legacy browsers require returnValue to be set to a non-empty string.
+      evt.returnValue = 'You have unsaved changes in the XML editor.';
+    });
+
+    // Context menu — self-contained, mounts to the editor panel
+    // The visual annotation mode makes the editor read-only for typing, but the document stays
+    // editable for menu commands such as "Split <tag>".
+    this.#contextMenu = new XmlEditorContextMenu(this.#xmlEditor, {
+      isDocumentEditable: () => !!this.state && !this.state.editorReadOnly
+    });
+    this.#contextMenu.mount(this.#xmlEditorEl);
+  }
+
+  /**
+   * Runs after all plugins are installed to configure xmleditor event handlers
+   */
+  async start() {
+    this.#logger.debug(`Starting plugin "${this.name}" - configuring additional event handlers`);
+
+    const validationStatusWidget = PanelUtils.createText({
+      text: 'XML not valid',
+      icon: 'exclamation-triangle-fill',
+      variant: 'danger',
+      name: 'validationStatus'
+    });
+
+    // save dirty editor content after an update
+    this.#xmlEditor.on('editorUpdateDelayed', async () => await this.#saveIfDirty());
+
+    // a document the user cannot edit follows the saves of other users
+    this.getDependency('sse').addEventListener('fileDataChanged', (/** @type {MessageEvent} */ event) => {
+      try {
+        this.#onFileDataChanged(JSON.parse(event.data));
+      } catch (error) {
+        this.#logger.warn('Cannot handle fileDataChanged: ' + String(error));
+      }
+    });
+
+    // xml validation events - consolidated from start.js
+    this.#xmlEditor.on('editorXmlNotWellFormed', diagnostics => {
+      this.#logger.debug('XML is not well-formed', diagnostics);
+
+      let view = this.#xmlEditor.getView();
+      try {
+        const validDiagnostics = diagnostics.filter(d => {
+          return d.from >= 0 && d.to > d.from && d.to <= view.state.doc.length;
+        });
+        view.dispatch(setDiagnostics(view.state, validDiagnostics));
+      } catch (error) {
+        this.#logger.warn('Error setting XML not well-formed diagnostics: ' + String(error));
+        try {
+          view.dispatch(setDiagnostics(view.state, []));
+        } catch (clearError) {
+          this.#logger.warn('Error clearing diagnostics: ' + String(clearError));
+        }
+      }
+
+      if (validationStatusWidget && !validationStatusWidget.isConnected) {
+        this.#headerbar.add(validationStatusWidget, 'right', 2);
+      }
+      // @ts-ignore
+      this.#xmlEditorEl.querySelector('.cm-content').classList.add('invalid-xml');
+    });
+
+    this.#xmlEditor.on('editorXmlWellFormed', async () => {
+      // @ts-ignore
+      this.#xmlEditorEl.querySelector('.cm-content').classList.remove('invalid-xml');
+      try {
+        this.#xmlEditor.getView().dispatch(setDiagnostics(this.#xmlEditor.getView().state, []));
+      } catch (error) {
+        this.#logger.warn('Error clearing diagnostics on well-formed XML: ' + String(error));
+      }
+      if (validationStatusWidget && validationStatusWidget.isConnected) {
+        this.#headerbar.removeById(validationStatusWidget.id);
+      }
+    });
+
+    // Collect context menu contributions from all plugins that declare ep.xmlEditor.contextMenuItems
+    const contributions = await this.context.invokePluginEndpoint(
+      ep.xmlEditor.contextMenuItems, [], { throws: false, result: 'values' }
+    );
+    /** @type {ContextMenuContribution[]} */
+    const items = (contributions || [])
+      .flatMap(results => Array.isArray(results) ? results : [])
+      .filter(item => item?.element instanceof HTMLElement)
+      .map(item => {
+        if (item.section || (!item.row && !item.prepend)) return item;
+        warnDeprecatedField(ep.xmlEditor.contextMenuItems, item.row ? 'row' : 'prepend', `section: '${item.row ? 'rows' : 'top'}'`, item);
+        return { ...item, section: item.row ? 'rows' : 'top' };
+      });
+    const sorted = sortContributions(items, CONTEXT_MENU_SECTIONS, 'bottom');
+    /** @param {ContextMenuContribution} item */
+    const options = item => item.onBeforeShow ? { onBeforeShow: item.onBeforeShow } : undefined;
+    // prepended in reverse, so that they appear in ascending order
+    for (const item of sorted.filter(i => i.section === 'rows').reverse()) {
+      this.#contextMenu.prependRow(item.element, options(item));
+    }
+    for (const item of sorted.filter(i => i.section === 'top').reverse()) {
+      this.#contextMenu.prependItem(item.element, options(item));
+    }
+    for (const item of sorted.filter(i => (i.section ?? 'bottom') === 'bottom')) {
+      this.#contextMenu.addItem(item.element, options(item));
+    }
+  }
+
+  /**
+   * @param {string[]} changedKeys
+   * @param {ApplicationState} state
+   */
+  async onStateUpdate(changedKeys, state) {
+    // Track the currently loaded document so draft-save knows which key to write to.
+    // We explicitly avoid clearing this on a null state.xml because `clear()` is called
+    // during the transition — keep the last id until editorAfterLoad for the next document
+    // reassigns it. The draft of the departed document remains on disk for later restore.
+    if (state.xml && state.xml !== this.#lastLoadedStableId) {
+      // Will be re-set in editorAfterLoad once load completes; defensively update here too.
+      this.#lastLoadedStableId = state.xml;
+    }
+
+    // Keep line wrapping switch always visible but disable when no document
+    this.#wrapToggle.disabled = !state.xml;
+    // Without a document, the toolbar buttons (including those of other plugins) have nothing to act on (#1056)
+    this.#toolbar.inert = !state.xml;
+
+    // Hide other statusbar widgets when no document
+    ;[this.#cursorPositionWidget, this.#indentationStatusWidget]
+      .forEach(widget => widget.style.display = state.xml ? 'inline-flex' : 'none');
+
+    // Update title widgets with artifact type prefix and label
+    const fileData = getFileDataById(state.xml);
+    if (fileData?.item) {
+      const versionType = isGoldFile(state.xml) ? 'Gold' : 'Version';
+      this.#titlePrefixWidget.text = `${versionType}:`;
+      this.#titleWidget.text = fileData.item.version_name || fileData.item.label || '';
+    } else {
+      this.#titlePrefixWidget.text = '';
+      this.#titleWidget.text = '';
+    }
+    // On a file change, show the status from the file list until the document is loaded
+    if (state.xml !== this.#documentStatus.fileId) {
+      this.#setDocumentStatus(state.xml, fileData?.item?.status ?? null);
+    }
+    if (fileData?.item && fileData.item.last_update && fileData.item.last_updated_by) {
+      const updateDate = new Date(fileData.item.last_update).toLocaleDateString();
+      const updateTime = new Date(fileData.item.last_update).toLocaleTimeString();
+      const lastUpdatedBy = fileData.item.last_updated_by?.replace('#', '');
+      this.#lastUpdatedWidget.text = `Last revision: ${updateDate}, ${updateTime} by ${lastUpdatedBy}`;
+    } else {
+      this.#lastUpdatedWidget.text = '';
+    }
+
+    if (!state.xml) {
+      // Clear the editor only when the document goes. services.load() sets state.xml only after
+      // the editor has loaded the document, so other state changes in the meantime (e.g. the
+      // xpath navigation selecting the stored xpath on editorAfterLoad) must not clear it (#893)
+      if (changedKeys.includes('xml')) {
+        // end a merge view before the document goes (the merge-view plugin, if active, resets the diff state)
+        await this.#xmlEditor.hideMergeView();
+        this.#xmlEditor.clear();
+      }
+      this.#xmlEditor.setReadOnly(true);
+      this.#xmlEditorEl.classList.remove('editor-readonly');
+      if (this.#readOnlyStatusWidget && this.#readOnlyStatusWidget.isConnected) {
+        this.#headerbar.removeById(this.#readOnlyStatusWidget.id);
+      }
+      return;
+    }
+
+    // update the editor read-only state
+    // users who cannot edit a document may still review and comment it: keep the cursor
+    const contributions = standOffContributions(state.user, state.xml);
+    const allowCursor = state.editorReadOnly && !state.connectionLost && (contributions.reviews || contributions.comments);
+    if (state.editorReadOnly !== this.#xmlEditor.isReadOnly() || allowCursor !== this.#xmlEditor.isCursorAllowed()) {
+      this.#xmlEditor.setReadOnly(state.editorReadOnly, { allowCursor });
+      this.#logger.debug(`Setting editor read-only state to ${state.editorReadOnly} (cursor: ${allowCursor})`);
+    }
+
+    // Soft, UI-only guard restricting pure annotators to editing <text>'s content
+    // (docs/superpowers/specs/2026-09-28-annotator-teiheader-safeguard.md): whitelisting
+    // <text> (rather than blacklisting teiHeader) also covers the TEI root tag and any
+    // leading processing instructions; contentOnly further excludes <text>'s own tags
+    // (e.g. its xml:lang attribute), so only its children are editable. Does not affect
+    // the whole-document read-only state above and never blocks programmatic writes.
+    // Users other than admins may not edit TEI/standOff by hand: it holds machine data
+    // (e.g. unit review marks), written by plugins through programmatic transactions, which the
+    // guard never blocks; undo and redo of those stay possible (for annotators too, who add unit
+    // comments to the standOff and the respStmt to the header).
+    const editGuard = userIsAnnotatorOnly(state.user)
+      ? 'text-only'
+      : (state.user && !userHasRole(state.user, ['admin']) ? 'no-standoff' : null);
+    if (editGuard !== this.#editGuard) {
+      if (editGuard === 'text-only') {
+        this.#xmlEditor.setEditGuardXpath('//tei:text', { mode: 'whitelist', contentOnly: true, allowUndo: true });
+      } else if (editGuard === 'no-standoff') {
+        this.#xmlEditor.setEditGuardXpath('/tei:TEI/tei:standOff', { mode: 'blacklist', allowUndo: true });
+      } else {
+        this.#xmlEditor.setEditGuardXpath(null);
+      }
+      this.#editGuard = editGuard;
+    }
+
+    // Update visual indicators based on state
+    if (state.editorReadOnly) {
+      this.#xmlEditor.setReadOnlyBackground(true);
+      if (!this.#xmlEditorEl.classList.contains('editor-readonly')) {
+        this.#xmlEditorEl.classList.add('editor-readonly');
+      }
+      if (this.#readOnlyStatusWidget) {
+        this.#readOnlyStatusWidget.text = state.connectionLost ? 'Connection lost' : this.#readOnlyContext;
+        this.#readOnlyStatusWidget.icon = state.connectionLost ? 'wifi-off' : 'lock-fill';
+        if (!this.#readOnlyStatusWidget.isConnected) {
+          this.#headerbar.add(this.#readOnlyStatusWidget, 'right', 5);
+        }
+      }
+    } else {
+      this.#xmlEditor.setReadOnlyBackground(false);
+      if (this.#xmlEditorEl.classList.contains('editor-readonly')) {
+        this.#xmlEditorEl.classList.remove('editor-readonly');
+      }
+      if (this.#readOnlyStatusWidget && this.#readOnlyStatusWidget.isConnected) {
+        this.#headerbar.removeById(this.#readOnlyStatusWidget.id);
+      }
+    }
+
+    // Update import/export button states based on user role and state
+    const isAnnotator = userHasRole(state.user, ['admin', 'reviewer', 'annotator']);
+    if (isAnnotator) {
+      this.#downloadBtn.disabled = !Boolean(state.xml);
+      this.#uploadBtn.disabled = state.editorReadOnly || state.offline;
+    } else {
+      this.#downloadBtn.disabled = true;
+      this.#uploadBtn.disabled = true;
+    }
+  }
+
+  /**
+   * Invoked when a plugin starts a validation to disable the validate button
+   * @param {Promise<any>} validationPromise
+   */
+  async inProgress(validationPromise) {
+    this.#validateBtn.disabled = true;
+    await validationPromise;
+    this.#validateBtn.disabled = false;
+  }
+
+  //
+  // Public methods (used by external plugins/sandbox)
+  //
+
+  /**
+   * Save the current XML file if the editor is "dirty". Waits for a save in flight, so that the
+   * editor content is saved when the returned promise resolves.
+   * @returns {Promise<void>}
+   */
+  async saveIfDirty() {
+    // wait for a save in flight (e.g. the auto-save), so that the content is saved on return
+    while (this.#saveInFlight) await this.#saveInFlight;
+    await this.#saveIfDirty();
+    while (this.#saveInFlight) await this.#saveInFlight;
+  }
+
+  /**
+   * Add a widget to the XML editor statusbar.
+   * @param {HTMLElement} widget
+   * @param {'left'|'center'|'right'} position
+   * @param {number} priority - Higher priority widgets stay visible longer when space is short
+   * @param {number} [order=0] - Position within `position`, ascending; the editor's own widgets have order 0
+   */
+  addStatusbarWidget(widget, position, priority, order = 0) {
+    this.#statusbar.add(widget, position, priority, order)
+  }
+
+  /**
+   * Remove a widget from the XML editor statusbar by ID.
+   * @param {string} widgetId
+   */
+  removeStatusbarWidget(widgetId) {
+    this.#statusbar.removeById(widgetId)
+  }
+
+  /**
+   * Add a widget to the XML editor headerbar.
+   * @param {HTMLElement} widget
+   * @param {'left'|'center'|'right'} position
+   * @param {number} priority - Higher priority widgets stay visible longer when space is short
+   * @param {number} [order=0] - Position within `position`, ascending; the editor's own widgets have order 0
+   */
+  addHeaderbarWidget(widget, position, priority, order = 0) {
+    this.#headerbar.add(widget, position, priority, order)
+  }
+
+  /**
+   * Remove a widget from the XML editor headerbar by ID.
+   * @param {string} widgetId
+   */
+  removeHeaderbarWidget(widgetId) {
+    this.#headerbar.removeById(widgetId)
+  }
+
+  /**
+   * Set the text of the read-only indicator, e.g. the reason why the document is read-only. It is shown
+   * whenever the editor is read-only, until it is set again.
+   * @param {string} text
+   */
+  setReadOnlyContext(text) {
+    this.#readOnlyContext = text
+    if (this.#readOnlyStatusWidget && !this.state?.connectionLost) {
+      this.#readOnlyStatusWidget.text = text
+    }
+  }
+
+  /**
+   * Add a widget to one of the sections of the XML editor toolbar: `'left'` at its start (e.g. the merge
+   * view buttons), and on its right `'review'` (document history and review) `|` `'import-export'` `|`
+   * `'plugins'` (other additions).
+   * @param {HTMLElement} widget
+   * @param {number} priority - Higher priority widgets stay visible longer when the toolbar runs out of space
+   * @param {ToolbarSection} [section] - Defaults to `'plugins'`
+   * @param {number} [order] - Position in the section, highest leftmost. Defaults to the priority
+   */
+  addToolbarWidget(widget, priority, section = 'plugins', order = priority) {
+    this.#toolbar.addToSection(section, widget, priority, order)
+  }
+
+  /**
+   * Append an element as a direct child of the XML editor panel (e.g. overlays).
+   * @param {HTMLElement} element
+   */
+  appendToEditor(element) {
+    this.#xmlEditorEl.appendChild(element)
+  }
+
+  /**
+   * Turns on line wrapping without changing the stored wrapping preference, e.g. for focus mode. The
+   * line wrapping toggle shows the change; the preference applies again when the next document is loaded.
+   */
+  wrapLinesTransiently() {
+    if (this.#wrapToggle.checked) return
+    this.#wrapToggle.checked = true
+    this.#xmlEditor.setLineWrapping(true)
+  }
+
+  /**
+   * Add a contributed item to the XML editor right-click context menu.
+   * @param {HTMLElement} element - An <sl-menu-item> or <sl-divider>
+   * @param {string} [_group] - Reserved for future group-label support
+   */
+  addContextMenuItem(element, _group) {
+    this.#contextMenu.addItem(element);
+  }
+
+  /**
+   * Open document and scroll to line
+   * @param {string} stableId - Document stable ID
+   * @param {number} lineNumber - Line number (1-based)
+   * @param {number} [column=0] - Optional column position (0-based)
+   */
+  async openDocumentAtLine(stableId, lineNumber, column = 0) {
+    await this.#xmlEditor.hideMergeView();
+    await this.getDependency('services').load({ xml: stableId });
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    this.#xmlEditor.scrollToLine(lineNumber, column);
+  }
+
+  //
+  // Private methods
+  //
+
+  /**
+   * @returns {boolean}
+   */
+  #getLineWrappingPreference() {
+    return this.uiStorage.get('lineWrapping', true);
+  }
+
+  /**
+   * @param {boolean} enabled
+   */
+  #setLineWrappingPreference(enabled) {
+    this.uiStorage.set('lineWrapping', enabled);
+  }
+
+  /**
+   * Save the current XML file if the editor is "dirty".
+   *
+   * The method is guarded against several failure modes that previously caused silent data
+   * loss (see issue #358):
+   *   - If the editor has no valid XML tree (malformed content), the server save is SKIPPED
+   *     but the user is informed via a persistent headerbar widget, and the current editor
+   *     content is still buffered to localStorage as a draft.
+   *   - If the editor was mutated while a save was in flight (documentVersion changed), the
+   *     editor is NOT marked clean, so the next delayed-update cycle will save again.
+   *   - On save errors the user is notified via toast AND the persistent widget.
+   */
+  /**
+   * Schedules an update of the open document when another user saved it while it is read-only for
+   * this user, e.g. when an annotator changed the text in response to a review.
+   * @param {{reason?: string, stable_id?: string}} data - Payload of the `fileDataChanged` event
+   */
+  #onFileDataChanged(data) {
+    if (!data.stable_id || !FOLLOWED_SAVES.includes(data.reason ?? '')) return;
+    if (data.stable_id !== this.state?.xml || !this.state.editorReadOnly) return;
+    clearTimeout(this.#followTimer);
+    const stableId = data.stable_id;
+    this.#followTimer = setTimeout(() => this.#followSave(stableId), FOLLOW_DELAY_MS);
+  }
+
+  /**
+   * Updates the open read-only document from the server: applies the changed ranges, or reloads it
+   * keeping the cursor line and the scroll position. The user's own reviews and comments are saved
+   * first; the server keeps them.
+   * @param {string} stableId
+   */
+  async #followSave(stableId) {
+    if (stableId !== this.state?.xml || !this.state.editorReadOnly || this.#xmlEditor.isMergeViewActive()) return;
+    // not while the user types into a field, e.g. a review comment: it would be closed
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.matches('input, textarea') && !active.closest('.cm-editor')) {
+      this.#followTimer = setTimeout(() => this.#followSave(stableId), FOLLOW_DELAY_MS);
+      return;
+    }
+    await this.#saveIfDirty();
+    if (stableId !== this.state?.xml || this.#xmlEditor.isDirty()) return;
+    let xml;
+    try {
+      xml = await this.#client.getFileContent(stableId);
+    } catch (error) {
+      this.#logger.warn('Cannot reload the document: ' + String(error));
+      return;
+    }
+    if (stableId !== this.state?.xml || this.#xmlEditor.isDirty() || xml === this.#xmlEditor.getEditorContent()) return;
+    clearTimeout(this.#draftSaveTimeout ?? undefined);
+    this.#draftSaveTimeout = null;
+    this.#draftStore.clearDraft(stableId);
+    // only the changed ranges, so that folds, popovers and the scroll position stay
+    if (await this.#xmlEditor.applyRemoteContent(xml)) {
+      notify('The document was updated by another user.', 'primary', 'arrow-clockwise');
+      testLog('XML_EDITOR_FOLLOWED_SAVE', { stableId, incremental: true });
+      return;
+    }
+    const view = this.#xmlEditor.getView();
+    const line = view.state.doc.lineAt(view.state.selection.main.head).number;
+    const scrollTop = view.scrollDOM.scrollTop;
+    await this.#xmlEditor.loadXml(xml);
+    const target = view.state.doc.line(Math.min(line, view.state.doc.lines));
+    view.dispatch({ selection: { anchor: target.from } });
+    view.scrollDOM.scrollTop = scrollTop;
+    notify('The document was updated by another user.', 'primary', 'arrow-clockwise');
+    testLog('XML_EDITOR_FOLLOWED_SAVE', { stableId, incremental: false });
+  }
+
+  async #saveIfDirty() {
+    // the DOM tree, which is saved, lags behind the editor content by up to 1 s. Synced before the
+    // file is determined: another save (e.g. of a new version) may change it in the meantime
+    if (this.#xmlEditor.isDirty() && this.state?.xml !== this.#hashBeingSaved) await this.#xmlEditor.syncIfChanged();
+    const fileHash = this.state?.xml;
+    const isHashBeingSaved = fileHash === this.#hashBeingSaved;
+    const hasXmlTree = !!this.#xmlEditor.getXmlTree();
+    const isDirty = this.#xmlEditor.isDirty();
+
+    if (!fileHash) {
+      // No document loaded – nothing to save, nothing to warn about.
+      this.#setSaveBlocked(false);
+      return;
+    }
+    if (isHashBeingSaved) {
+      // A save is already in flight for this file hash; it saves again when it ends if the
+      // editor is still dirty then. This is not a user-visible problem.
+      this.#logger.debug('Not saving: Already saving document');
+      this.#saveRequestedWhileSaving = true;
+      return;
+    }
+    if (!isDirty) {
+      this.#logger.debug("Not saving: Document hasn't changed");
+      // Anything previously flagged blocked was user-facing; clear it on a clean state.
+      this.#setSaveBlocked(false);
+      return;
+    }
+    if (!hasXmlTree) {
+      // This is the CRITICAL path for issue #358: the editor content is malformed so the
+      // server cannot be reached without risking data corruption. The local draft save
+      // (scheduled from editorUpdate) keeps the typed content safe. Tell the user.
+      this.#logger.warn('Not saving to server: XML is not well-formed. ' +
+        'Edits are buffered as a local draft until the XML can be parsed again.');
+      this.#setSaveBlocked(true,
+        'Unsaved – fix XML errors', 'exclamation-triangle-fill', 'warning');
+      // Force a synchronous draft flush so nothing is in limbo if the tab is closed now.
+      this.#flushDraftNow();
+      return;
+    }
+
+    // Capture the change count BEFORE the save so we can detect edits that happened during the
+    // await and avoid the race where we would otherwise mark a dirty editor clean (dropping
+    // unsaved keystrokes). The content was synced above, so only a change counted after this
+    // point is unsaved. The document version is not compared: it advances 1 s after a change
+    // that is already counted.
+    const changesAtStart = this.#xmlEditor.getChangeCount();
+
+    /** @type {() => void} */
+    let endSave = () => {};
+    this.#saveInFlight = new Promise(resolve => { endSave = resolve; });
+    try {
+      this.#hashBeingSaved = fileHash;
+      const filedata = this.getDependency('filedata');
+      const result = await filedata.saveXml(fileHash);
+      if (!result || typeof result != 'object' || !result.status) {
+        this.#logger.warn('Invalid result from filedata.saveXml: ' + result);
+        this.#setSaveBlocked(true, 'Unsaved – server error', 'exclamation-octagon-fill', 'danger');
+        return;
+      }
+      if (result.status == 'unchanged') {
+        this.#logger.debug(`File has not changed`);
+      } else {
+        this.#logger.debug(`Saved file with file_id ${result.file_id}`);
+        if (result.file_id && result.file_id !== fileHash) {
+          await this.dispatchStateChange({ xml: result.file_id });
+        }
+      }
+
+      if (this.#xmlEditor.getChangeCount() === changesAtStart) {
+        // No edits happened during the save — safe to mark clean.
+        this.#xmlEditor.markAsClean();
+        // Server has an authoritative copy; drop the local draft to avoid stale restore prompts.
+        if (this.#lastLoadedStableId) {
+          this.#draftStore.clearDraft(this.#lastLoadedStableId);
+        }
+      } else {
+        // Something was typed while saving; the next save covers the new edits.
+        this.#logger.debug('Document changed during save; leaving dirty flag set so the next save covers the new edits.');
+      }
+      // Successful server save clears any previously shown warning.
+      this.#setSaveBlocked(false);
+    } catch (error) {
+      this.#logger.error(error);
+      notify(`Save failed: ${String(error)}`, 'danger', 'exclamation-octagon');
+      this.#setSaveBlocked(true, 'Unsaved – save failed', 'exclamation-octagon-fill', 'danger');
+      // Make sure a local draft exists in case the user reloads before the next retry.
+      this.#flushDraftNow();
+    } finally {
+      this.#hashBeingSaved = null;
+      this.#saveInFlight = null;
+      endSave();
+    }
+    // A save requested during this one was dropped: without this, edits made while saving stay
+    // unsaved until the next change, and the dirty editor blocks reloading the page.
+    if (this.#saveRequestedWhileSaving) {
+      this.#saveRequestedWhileSaving = false;
+      await this.#saveIfDirty();
+    }
+  }
+
+  /**
+   * Toggle the persistent "unsaved" headerbar widget.
+   * @param {boolean} blocked
+   * @param {string} [text]
+   * @param {string} [icon]
+   * @param {'default'|'warning'|'danger'|'success'} [variant]
+   */
+  #setSaveBlocked(blocked, text = 'Unsaved changes', icon = 'exclamation-triangle-fill', variant = 'warning') {
+    if (!this.#saveStatusWidget) return;
+    if (blocked) {
+      this.#saveStatusWidget.text = text;
+      this.#saveStatusWidget.icon = icon;
+      // StatusText variant attribute drives the CSS colour. Typed as string at runtime.
+      /** @type {any} */ (this.#saveStatusWidget).variant = variant;
+      if (!this.#saveStatusWidget.isConnected) {
+        this.#headerbar.add(this.#saveStatusWidget, 'right', 1);
+      }
+      if (!this.#saveBlockedShownToUser) {
+        this.#saveBlockedShownToUser = true;
+        notify(
+          'Auto-save is blocked. Your recent edits are buffered locally but not saved to the server. ' +
+          'Fix XML errors or use File → Download to export a copy.',
+          'warning',
+          'exclamation-triangle'
+        );
+      }
+    } else {
+      if (this.#saveStatusWidget.isConnected) {
+        this.#headerbar.removeById(this.#saveStatusWidget.id);
+      }
+      this.#saveBlockedShownToUser = false;
+    }
+    this.#updateBrowserTitle();
+  }
+
+  /**
+   * Schedules a local-draft save with adaptive throttle: malformed content is flushed more
+   * eagerly so no keystroke is lost before the next save can complete.
+   */
+  #scheduleDraftSave() {
+    const stableId = this.#lastLoadedStableId ?? this.state?.xml ?? null;
+    if (!stableId) return;
+    const wellFormed = !!this.#xmlEditor.getXmlTree();
+    const delay = wellFormed ? DRAFT_THROTTLE_MS_WELL_FORMED : DRAFT_THROTTLE_MS_MALFORMED;
+    if (this.#draftSaveTimeout) clearTimeout(this.#draftSaveTimeout);
+    this.#draftSaveTimeout = setTimeout(() => {
+      this.#draftSaveTimeout = null;
+      this.#flushDraftNow();
+    }, delay);
+    // Keep the tab title in sync with the dirty state.
+    this.#updateBrowserTitle();
+  }
+
+  /**
+   * Persists the current editor content to localStorage immediately. Safe to call at any time;
+   * silently no-ops when there is no loaded document.
+   */
+  #flushDraftNow() {
+    const stableId = this.#lastLoadedStableId ?? this.state?.xml ?? null;
+    // only unsaved work, not a document that is still loading (the editor counts as dirty until
+    // it is ready): a draft of the loaded content would be offered for restore when the server
+    // content changes, e.g. when a read-only document follows another user's save
+    if (!stableId || !this.#xmlEditor.isReady() || !this.#xmlEditor.isDirty()) return;
+    try {
+      const content = this.#xmlEditor.getEditorContent();
+      if (!content) return;
+      const wellFormed = !!this.#xmlEditor.getXmlTree();
+      this.#draftStore.saveDraft(
+        stableId,
+        content,
+        this.#xmlEditor.getDocumentVersion(),
+        wellFormed
+      );
+    } catch (error) {
+      this.#logger.warn('Failed to write local draft: ' + String(error));
+    }
+  }
+
+  /**
+   * If a local draft exists for the freshly loaded document and differs from the server
+   * content, offer the user a chance to restore it. Declined drafts are discarded.
+   * @param {string} stableId
+   */
+  async #maybeRestoreDraft(stableId) {
+    let record;
+    try {
+      record = this.#draftStore.loadDraft(stableId);
+    } catch (error) {
+      this.#logger.warn('Failed to read local draft: ' + String(error));
+      return;
+    }
+    if (!record) return;
+
+    const serverContent = this.#xmlEditor.getEditorContent();
+    if (record.content === serverContent) {
+      // Draft matches server state – nothing to restore, clear the record.
+      this.#draftStore.clearDraft(stableId);
+      return;
+    }
+
+    const savedAt = new Date(record.savedAt).toLocaleString();
+    const wellFormedTag = record.wellFormed ? 'well-formed' : 'MALFORMED';
+    const shouldRestore = confirm(
+      `A locally-buffered draft of this document was found from ${savedAt} (${wellFormedTag}).\n\n` +
+      'This draft was created because auto-save could not reach the server. ' +
+      'Restore the draft into the editor?\n\n' +
+      'OK = restore draft (you can still save to the server once the XML is valid).\n' +
+      'Cancel = discard draft and use the server version.'
+    );
+
+    if (!shouldRestore) {
+      this.#draftStore.clearDraft(stableId);
+      return;
+    }
+
+    try {
+      await this.#xmlEditor.loadXml(record.content);
+      notify('Local draft restored. Fix any XML errors and the document will auto-save.',
+        'primary', 'info-circle');
+      // The editor will re-emit editorUpdate events once the user types again; mark dirty
+      // so the save cycle kicks in if the restored draft is itself well-formed.
+      if (record.wellFormed) {
+        // loadXml resets dirty to false; force a dirty save cycle by scheduling a draft flush.
+        this.#scheduleDraftSave();
+      } else {
+        this.#setSaveBlocked(true, 'Unsaved – fix XML errors', 'exclamation-triangle-fill', 'warning');
+      }
+    } catch (error) {
+      this.#logger.error('Failed to restore draft: ' + String(error));
+      notify('Failed to restore draft: ' + String(error), 'danger', 'exclamation-octagon');
+    }
+  }
+
+  /**
+   * Updates the browser tab title to reflect unsaved/error state. Reports "● " when there
+   * is unsaved work, or "⚠ " when auto-save is actively blocked, so users can notice from
+   * other tabs.
+   */
+  #updateBrowserTitle() {
+    const dirty = this.#xmlEditor.isDirty();
+    const blocked = this.#saveStatusWidget?.isConnected;
+    let status = '';
+    if (blocked) status = '⚠ ';
+    else if (dirty) status = '● ';
+    this.context.invokePluginEndpoint(ep.title.updateSlots, { status });
+  }
+
+  /**
+   * Reads the lifecycle status from the last teiHeader/revisionDesc/change of the document in
+   * the editor and shows it in the headerbar. Does nothing while the XML is not well-formed.
+   */
+  #updateDocumentStatusFromXml() {
+    const fileId = this.state?.xml ?? null;
+    if (!fileId) return;
+    const xmlDoc = this.#xmlEditor.getXmlTree();
+    if (!xmlDoc) return;
+    this.#setDocumentStatus(fileId, tei_utils.getRevisionStatus(xmlDoc));
+  }
+
+  /**
+   * Shows the lifecycle status of the given file in the headerbar, or hides the widget if there is
+   * no file or the file has no status.
+   * @param {string|null} fileId
+   * @param {string|null} status
+   */
+  #setDocumentStatus(fileId, status) {
+    const changed = fileId !== this.#documentStatus.fileId || status !== this.#documentStatus.status;
+    this.#documentStatus = { fileId, status };
+    if (changed && fileId) testLog('DOCUMENT_STATUS_SHOWN', { fileId, status });
+    if (!this.#documentStatusWidget) return;
+    const visible = Boolean(fileId && status);
+    this.#documentStatusWidget.text = visible ? `Status: ${status}` : '';
+    this.#documentStatusWidget.style.display = visible ? '' : 'none';
+  }
+
+  /**
+   * Prompt the reviewer to rename the artifact label, add a TEI revision entry, and save.
+   */
+  async #editArtifactLabel() {
+    if (!this.state?.xml) return;
+    if (this.state.editorReadOnly) {
+      notify('You are not allowed to edit this artifact', 'warning', 'exclamation-triangle');
+      return;
+    }
+    // Refuse to mutate the in-memory DOM when it is stale relative to the editor buffer.
+    // Overwriting the editor from a stale DOM tree would silently discard the user's
+    // latest keystrokes (one of the root causes traced in issue #358).
+    if (!this.#xmlEditor.isSynced()) {
+      notify(
+        'Cannot rename the artifact right now because the XML in the editor is not well-formed. ' +
+        'Please fix the XML errors and try again.',
+        'warning',
+        'exclamation-triangle'
+      );
+      return;
+    }
+    const currentLabel = this.#titleWidget.text;
+    const newLabel = prompt('Edit artifact label:', currentLabel);
+    if (newLabel === null || newLabel.trim() === currentLabel) return;
+    const trimmedLabel = newLabel.trim();
+
+    try {
+      const xmlDoc = this.#xmlEditor.getXmlTree();
+      if (xmlDoc) {
+        const fileData = getFileDataById(this.state.xml);
+        const status = fileData?.file?.last_status || 'draft';
+        tei_utils.addRevisionChange(xmlDoc, {
+          status,
+          persId: this.state.user.username,
+          fullName: this.state.user.fullname,
+          desc: `Renamed to ${trimmedLabel}`,
+          label: trimmedLabel
+        });
+        prettyPrintXmlDom(xmlDoc, 'teiHeader');
+        await this.#xmlEditor.updateEditorFromXmlTree();
+        this.#xmlEditor.markAsClean();
+        const filedata = this.getDependency('filedata');
+        await filedata.saveXml(this.state.xml);
+      }
+
+      await this.#client.apiClient.filesPatchMetadata(this.state.xml, { label: trimmedLabel });
+      notify(`Artifact label updated to '${trimmedLabel}'`, 'success', 'check-circle');
+
+      await this.getDependency('file-selection').reload({ refresh: true });
+      await this.getDependency('services').load({ xml: this.state.xml });
+    } catch (error) {
+      this.#logger.error('Failed to update artifact label: ' + String(error));
+      notify('Failed to update artifact label: ' + String(error), 'danger', 'exclamation-octagon');
+    }
+  }
+
+  /**
+   * Updates the undo/redo toolbar buttons based on the current CodeMirror history depth.
+   */
+  #updateUndoRedoButtons() {
+    if (!this.#xmlEditor.isReady()) return;
+    const state = this.#xmlEditor.getView().state;
+    this.#undoBtn.disabled = undoDepth(state) === 0;
+    this.#redoBtn.disabled = redoDepth(state) === 0;
+  }
+
+  /**
+   * Updates the cursor position widget with current line and column
+   */
+  #updateCursorPosition() {
+    if (!this.#xmlEditor.isReady() || !this.#cursorPositionWidget) return;
+    const view = this.#xmlEditor.getView();
+    const selection = view.state.selection.main;
+    const line = view.state.doc.lineAt(selection.head);
+    const lineNumber = line.number;
+    const columnNumber = selection.head - line.from + 1;
+    this.#cursorPositionWidget.text = `Ln ${lineNumber}, Col ${columnNumber}`;
+  }
+
+  /**
+   * Updates the indentation status widget
+   * @param {string} indentUnit
+   */
+  #updateIndentationStatus(indentUnit) {
+    if (!this.#indentationStatusWidget) return;
+    let displayText;
+    if (indentUnit === '\t') {
+      displayText = 'Indent: Tabs';
+    } else {
+      const spaceCount = indentUnit.length;
+      displayText = `Indent: ${spaceCount} spaces`;
+    }
+    this.#indentationStatusWidget.text = displayText;
+  }
+}
+
+export default XmlEditorPlugin;
+
+/** @deprecated Use XmlEditorPlugin class directly */
+export const plugin = XmlEditorPlugin;
+
+
+// Re-export XMLEditor class (used by external code)
+export { XMLEditor };
+
+// Wrapper functions for external use (backend-plugin-sandbox.js etc.)
+export async function saveIfDirty() {
+  return XmlEditorPlugin.getInstance().saveIfDirty();
+}
+
+export async function openDocumentAtLine(stableId, lineNumber, column = 0) {
+  return XmlEditorPlugin.getInstance().openDocumentAtLine(stableId, lineNumber, column);
+}
+
+export async function inProgress(validationPromise) {
+  return XmlEditorPlugin.getInstance().inProgress(validationPromise);
+}

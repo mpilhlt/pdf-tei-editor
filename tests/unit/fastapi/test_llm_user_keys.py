@@ -53,7 +53,10 @@ class TestPerUserProviderKeys(unittest.TestCase):
         shared = make_provider("shared")
         registry.register(shared)
         with patch("fastapi_app.lib.llm.registry.require_user_secret", return_value="user-key"):
-            resolved = unwrap(registry.get_provider_for_user("test", "alice"))
+            metered = registry.get_provider_for_user("test", "alice")
+            resolved = unwrap(metered)
+        self.assertEqual(metered.key_source(), "user_key")
+        self.assertEqual(shared.key_source(), "shared")
         self.assertIsNot(resolved, shared)
         assert isinstance(resolved, OpenAICompatibleProvider)
         self.assertEqual(resolved._api_key, "user-key")

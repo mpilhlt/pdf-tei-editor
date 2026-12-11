@@ -12,18 +12,57 @@ const extensionPoints = {
   install: "install",
 
   /**
-   * Invoked when the program starts. Called after all plugins are installed.
-   * Function signature: (state: ApplicationState) => void
+   * Startup lifecycle. `app.js` passes the phases to `Application.start()`, which runs them one
+   * after the other: `start`, `authenticated`, `documentsLoaded` and `ready`. Each phase is
+   * invoked on all plugins in dependency order, sequentially: a handler that throws is logged and
+   * skipped, and the phase goes on with the next plugin. Between `start` and `authenticated`, the
+   * login gate (`authentication.loginGate`) is awaited; only its failure aborts the startup.
+   * No plugin needs to run last: a step that depends on another plugin's step goes into a later
+   * phase, or declares a dependency on that plugin.
+   */
+
+  /**
+   * First phase, after all plugins are installed.
+   * Guarantees: DOM and templates are ready. No server data that needs a login; the user may not
+   * be logged in yet. Typical handlers: own UI setup, collecting contributions of other plugins.
+   * Function signature: () => void|Promise<void>
    */
   start: "start",
 
   /**
-   * Invoked when the application startup is complete and ready for user interaction.
-   * This fires after start() has finished, allowing plugins to defer non-critical
-   * initialization that would otherwise block the initial page load.
-   * Function signature: () => void
+   * Second phase, after the login gate has resolved.
+   * Guarantees: `state.user` is set. Typical handlers: `config` loads the configuration,
+   * `filedata` loads the file list, `services` restores the documents from the state or the URL hash.
+   * Function signature: () => void|Promise<void>
+   */
+  authenticated: "authenticated",
+
+  /**
+   * Third phase, after `authenticated`.
+   * Guarantees: the documents restored in `authenticated` are loaded. Typical handlers: merge view,
+   * validation timing, background sync, heartbeat.
+   * Function signature: ({ restored }: { restored: boolean }) => void|Promise<void>, where
+   * `restored` tells whether a document is open
+   */
+  documentsLoaded: "documentsLoaded",
+
+  /**
+   * Last phase: the startup is complete and the application is ready for user interaction.
+   * Allows plugins to defer non-critical initialization that would otherwise delay the initial
+   * page load. After this phase, the core calls `setAppReady()`.
+   * Function signature: () => void|Promise<void>
    */
   ready: "ready",
+
+  /**
+   * The login gate, awaited by the core between the `start` and `authenticated` phases. Exactly
+   * one plugin implements it (`authentication`). It resolves once a user is logged in, showing a
+   * login dialog if needed, and sets `state.user`. If it rejects, the startup is aborted.
+   * Function signature: () => Promise<UserData>
+   */
+  authentication: {
+    loginGate: "authentication.loginGate"
+  },
 
   /**
    * Invoked when the application is shutting down (beforeunload).
@@ -118,18 +157,55 @@ const extensionPoints = {
     /** Execute a backend plugin by ID. Function signature: (pluginId, endpointName, params) => void */
     execute: 'backend-plugins.execute'
   },
+  help: {
+    /**
+     * Contribute topics to the help menu (the radial menu of the help icon).
+     * Called once by HelpPlugin.start(), after all plugins are installed.
+     * Function signature: () => Array<{label: string, icon: string, callback: () => void, order?: number}>
+     * Topics are sorted by ascending `order` (default 0), then label. Topics that come and go at
+     * runtime use HelpPlugin#registerTopic/unregisterTopic. In-repo orders: 10 user manual (info),
+     * 20 annotation guide.
+     */
+    topics: "help.topics",
+  },
+  tools: {
+    /**
+     * Contribute items to the task menus of the toolbar (AI tools, Tools, Reports, Admin).
+     * Called once by ToolsPlugin.start(), after all plugins are installed and possibly before the
+     * contributor's own start(), so the handler returns elements created in install() or creates
+     * them itself. Entries that change at runtime use ToolsPlugin#addMenuItems/removeMenuItems.
+     * Function signature: () => Array<{element: HTMLElement, section: string, order?: number, menu?: 'ai'|'tools'|'reports'|'admin', label?: string}>
+     * The section key decides the menu (see SECTIONS in app/src/plugins/tools/plugin.js); items are
+     * sorted by ascending `order`, then `name`. In-repo orders: inference 0 default model;
+     * ocr 10 find errors, 20 correct without review; document-rules 10 edit, 20 refresh;
+     * text-layer 10 text corrections; admin-access 10 access & projects; admin-system 10
+     * configuration, 20 plugins, 30 jobs; admin-data 10 garbage collection; endpoints of backend
+     * plugins 100 (added at runtime with ToolsPlugin#addMenuItems).
+     */
+    menuItems: "tools.menuItems",
+  },
   toolbar: {
     /**
      * Contribute static items to the main toolbar.
      * Called by ToolbarPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, priority?: number, position?: 'left'|'center'|'right'}>
+     * Function signature: () => Array<{element: HTMLElement, section?: 'left'|'center'|'right', order?: number, priority?: number}>
+     * Sorted by section (default 'center'), then ascending `order`, then element name
+     * (app/src/modules/contributions.js). `priority` only decides what is hidden first on overflow.
+     * In-repo orders: left 90 file drawer, 90.5 dashboard, 91 search; center 86-89 file selects,
+     * 90 compare-with, 92 document actions, 93 extraction; right 0 tools, 1 admin.
+     * Deprecated: `position` (use `section`) and `priority` as order; such contributions are sorted
+     * as before, with order `100 - priority` in the left and center sections.
      */
     contentItems: "toolbar.contentItems",
     /**
      * Contribute static items to the main toolbar dropdown menu.
      * Called by ToolbarPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, after?: string}>
-     * `after` is the `name` of a menu item to insert the element after (appended if not found).
+     * Function signature: () => Array<{element: HTMLElement, section?: 'user'|'account'|'session', order?: number}>
+     * Sorted by section, then ascending `order`, then element name (app/src/modules/contributions.js),
+     * with a divider between sections. In-repo orders: user 0 name, 10 messages, 20 bookmarks;
+     * account 0 profile, 10 API keys, 20 access tokens, 30 inference usage; session 0 logout.
+     * Deprecated: `after` (the `name` of an item to insert the element after); such items, and
+     * items without a section, are placed after the others.
      */
     menuItems: "toolbar.menuItems",
   },
@@ -137,8 +213,12 @@ const extensionPoints = {
     /**
      * Contribute items to the XML editor right-click context menu.
      * Called by XmlEditorPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, prepend?: boolean, row?: boolean, onBeforeShow?: (ctx: {readOnly: boolean, pos: number}) => void}>
-     * `row: true` adds the element as a row above the "History" row (see XmlEditorContextMenu.prependRow)
+     * Function signature: () => Array<{element: HTMLElement, section?: 'top'|'rows'|'bottom', order?: number, onBeforeShow?: (ctx: {readOnly: boolean, pos: number}) => void}>
+     * Sections: `top` above the editor's own items, `rows` above the "History" row (see
+     * XmlEditorContextMenu.prependRow), `bottom` (default) after the editor's own items. Within a
+     * section, items are sorted by ascending `order`, then element name, independent of the plugin
+     * order. Deprecated: `prepend: true` (= `section: 'top'`), `row: true` (= `section: 'rows'`).
+     * In-repo orders: top 10 bookmark, 20 add comment, 21 its divider; rows 10 unit review.
      */
     contextMenuItems: "xmlEditor.contextMenuItems",
   },
@@ -161,8 +241,10 @@ const extensionPoints = {
     /**
      * Contribute widgets to the statusbar (footer) of the PDF viewer.
      * Called by PdfViewerPlugin.start() on all plugins that declare this extension point.
-     * Function signature: () => Array<{element: HTMLElement, position?: 'left'|'center'|'right', priority?: number}>
-     * `priority` (default 0) also decides the order within the position: higher comes first.
+     * Function signature: () => Array<{element: HTMLElement, section?: 'left'|'center'|'right', order?: number, priority?: number}>
+     * Within a section, widgets are sorted by ascending `order` (default 0), independent of the
+     * plugin order; `priority` (default 0) decides which widgets stay visible when space is short.
+     * `position` is a deprecated alias of `section`. In-repo orders: left 10 "Locate in PDF" (editor-sync).
      */
     statusbarItems: "pdfViewer.statusbarItems",
     /**
@@ -234,7 +316,7 @@ const extensionPoints = {
      * those of this browser tab without asking, others after the user confirmed. Jobs of a type
      * without a contribution are cancelled.
      * Function signature: () => JobResumeContribution | JobResumeContribution[], where a contribution
-     * is `{ type: string, resume: (job: Job) => Promise<void> }` (see app/src/plugins/jobs.js)
+     * is `{ type: string, resume: (job: Job) => Promise<void> }` (see app/src/plugins/jobs/plugin.js)
      */
     resume: "jobs.resume"
   },
@@ -242,7 +324,7 @@ const extensionPoints = {
     /**
      * Merges the given slot values into the browser tab title (see `state.titleTemplate`)
      * and re-renders `document.title`. Slot names not present in the current template are
-     * ignored. Handled by StartPlugin.
+     * ignored. Handled by PageTitlePlugin.
      * Function signature: (slots: Record<string, string>) => void
      */
     updateSlots: "title.updateSlots"

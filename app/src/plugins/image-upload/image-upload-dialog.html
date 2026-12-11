@@ -1,0 +1,70 @@
+<sl-dialog name="imageUploadDialog" label="Document from images" class="image-upload-dialog">
+  <div class="image-upload">
+    <nav class="image-upload-sidebar" aria-label="Parts of the form">
+      <div name="steps" class="image-upload-steps"></div>
+      <p class="image-upload-sidebar-note">Required fields are marked <span class="image-upload-required">*</span>. Parts that do not apply to the document type are hidden.</p>
+    </nav>
+    <div name="main" class="image-upload-main">
+      <div name="editView">
+        <p name="intro" class="image-upload-intro"></p>
+        <section class="image-upload-card" data-step="photographs">
+          <header class="image-upload-card-header">
+            <h3>Photographs</h3>
+            <span name="photographsSummary" class="image-upload-card-meta"></span>
+          </header>
+          <div name="photographsSlot"></div>
+        </section>
+        <div name="formSlot"></div>
+      </div>
+      <div name="checkView" hidden>
+        <section class="image-upload-card">
+          <header class="image-upload-card-header">
+            <h3>The PDF that will be created</h3>
+            <span name="pdfSummary" class="image-upload-card-meta"></span>
+          </header>
+          <div name="pdfPages" class="image-upload-pdf-pages"></div>
+        </section>
+        <div class="image-upload-check-row">
+          <section class="image-upload-card">
+            <header class="image-upload-card-header"><h3>Summary</h3></header>
+            <dl name="summary" class="image-upload-summary"></dl>
+            <ul name="warnings" class="image-upload-warnings"></ul>
+          </section>
+          <section class="image-upload-card image-upload-create">
+            <header class="image-upload-card-header"><h3>Create</h3></header>
+            <sl-select name="collection" label="Collection" hoist></sl-select>
+            <sl-input name="docId" label="Document ID" help-text="ID of the new document; it must not exist yet"></sl-input>
+            <sl-alert name="createInfo" variant="primary" open>
+              <sl-icon slot="icon" name="info-circle"></sl-icon>
+              <span name="createInfoText"></span>
+            </sl-alert>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div slot="footer" class="image-upload-footer">
+    <sl-button name="loadDraft" size="small" title="Load a description saved with Save draft">
+      <sl-icon slot="prefix" name="folder2-open"></sl-icon>
+      Load draft…
+    </sl-button>
+    <sl-button name="saveDraft" size="small" title="Download the description and the page labels as a JSON file (the photographs are not included)">
+      <sl-icon slot="prefix" name="download"></sl-icon>
+      Save draft
+    </sl-button>
+    <sl-button name="newFromThis" size="small" title="Keep the fields shared by a batch of documents and clear the rest">New document from this one</sl-button>
+    <input type="file" name="draftFile" accept="application/json,.json" hidden>
+    <span name="status" class="image-upload-status"></span>
+    <span name="missing" class="image-upload-missing"></span>
+    <sl-button name="cancel">Cancel</sl-button>
+    <sl-button name="back" hidden>
+      <sl-icon slot="prefix" name="chevron-left"></sl-icon>
+      Back
+    </sl-button>
+    <sl-button name="next" variant="primary">
+      Check and create
+      <sl-icon slot="suffix" name="chevron-right"></sl-icon>
+    </sl-button>
+    <sl-button name="create" variant="primary" hidden>Create</sl-button>
+  </div>
+</sl-dialog>

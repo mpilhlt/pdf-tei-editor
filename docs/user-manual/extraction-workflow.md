@@ -31,9 +31,21 @@ Choose the extractor, which in most cases will be "Grobid" or "Llamore". This wi
 
 - The "Grobid" extractor has different extraction models ("segmentation", "reference", etc.), which each constitute a variant. You can also select a custom "flavour", tied to a particular type of training data.
 - the "LLamore" extractor lets you select "Instructions" which are added to th prompt and can be edited by clicking on the third button in the button group. 
-- The "LLamore" extractor uses the LLM model shown in the dialog, which is the one selected under AI tools > Model (see [Choosing a language model](language-models.md)). Administrators set the default model for everyone (the app asks them to confirm this); other users can pick another permitted model for their session. Administrators also see a clipboard button next to each model, which copies its full id (`<provider>/<model>`, e.g. `kisski/llama-3.3-70b-instruct`) for use in scripts such as the auto-annotation model probe (`--model`).
+- Extractors that run on a language model, such as "LLamore", show a "Model" field. It lists the models of all configured providers that the extractor can use: an extractor that reads page images only lists models that accept images. The models are grouped by provider, and each group says whose access the model runs on: "your key" (the API key you stored, billed to you), "your account" (an endpoint you started with your own account) or "shared key" (the key of the installation). The field preselects the model chosen under AI tools > Model (see [Choosing a language model](language-models.md)) if the extractor can use it, else the first model in the list. Administrators set the default model for everyone (the app asks them to confirm this); other users can pick another permitted model for their session. Administrators also see a clipboard button next to each model under AI tools > Model, which copies its full id (`<provider>/<model>`, e.g. `kisski/llama-3.3-70b-instruct`) for use in scripts such as the auto-annotation model probe (`--model`).
+
+![The Model field of the Extraction options for an extractor that reads page images: the open list shows only models that accept images, grouped under "Anthropic (your key)", "KISSKI (shared key)" and "MPCDF (your account)", with the KISSKI model selected](../images/extraction-workflow-model-choice.png)
+
+*The models an extractor that reads page images can use, grouped by provider.*
 
 Then, click on "Extract", this starts the extraction and produces a first version of the "gold" file, which refers to the "gold standard" dataset with the corrected and reviewed annotation data.
+
+#### Other upload methods
+
+Plugins can offer other ways to create a document, for example from photographs or scans of an archival document. The first button then has an arrow next to it, which opens a menu: "TEI extraction from PDF" is the upload described here, the other entries come from the plugins. Their pages are described in the documentation of the plugin. Photographs are combined into a PDF in the order and with the page labels (such as 1r, 1v) chosen at the upload; the images are put into the PDF without loss of quality, and the document ID is written into its metadata. A document ID that exists already is refused.
+
+![The Extraction button group with the menu of upload methods open: "TEI extraction from PDF" and "Archival document from images…"](../images/extraction-upload-methods.png)
+
+*The menu of upload methods, with an entry of a plugin.*
 
 #### Text recognition (OCR)
 

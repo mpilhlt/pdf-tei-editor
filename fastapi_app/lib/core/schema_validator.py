@@ -13,7 +13,7 @@ import json
 import subprocess
 import tempfile
 import logging
-from typing import Any, List, Dict, Optional, Tuple
+from typing import Any, Iterator, List, Dict, Optional, Tuple
 from pathlib import Path
 from lxml import etree  # type: ignore
 from lxml.etree import XMLSyntaxError
@@ -297,6 +297,43 @@ def validate_with_timeout(
             pass  # Ignore cleanup errors
 
 
+
+def _markup_spans(xml_string: str, start: str, end: str) -> Iterator[str]:
+    """Yield each markup span of ``xml_string`` that begins with ``start``, up to and including ``end``.
+
+    Plain string scanning, so the time is linear in the length of the document.
+    """
+    pos = xml_string.find(start)
+    while pos != -1:
+        close = xml_string.find(end, pos + len(start))
+        if close == -1:
+            return
+        yield xml_string[pos:close + len(end)]
+        pos = xml_string.find(start, close + len(end))
+
+
+def _attribute(tag: str, name: str) -> str | None:
+    """Return the value of the double-quoted attribute ``name`` in a start tag or processing instruction."""
+    match = re.search(r'\s' + re.escape(name) + r'="([^"]*)"', tag)
+    return match.group(1) if match else None
+
+
+def _root_namespace(xml_string: str) -> str | None:
+    """Return the default namespace declared on the first element that declares one."""
+    pos = xml_string.find('<')
+    while pos != -1:
+        close = xml_string.find('>', pos)
+        if close == -1:
+            return None
+        tag = xml_string[pos:close + 1]
+        if len(tag) > 1 and (tag[1].isalpha() or tag[1] == '_'):
+            namespace = _attribute(tag, 'xmlns')
+            if namespace:
+                return namespace
+        pos = xml_string.find('<', close + 1)
+    return None
+
+
 def extract_schema_locations(xml_string: str) -> List[Dict[str, str]]:
     """
     Extract schema locations from XML document.
@@ -329,19 +366,21 @@ def extract_schema_locations(xml_string: str) -> List[Dict[str, str]]:
     # Then try RelaxNG-style xml-model processing instruction; fall back to
     # the standard TEI schemaRef element only if no PI is present, so an
     # existing PI stays authoritative when both are declared.
-    xml_model_match = re.search(
-        r'<\?xml-model\s+href="([^"]+)"[^>]*schematypens="http://relaxng\.org/ns/structure/1\.0"[^>]*\?>',
-        xml_string
-    )
-    schema_location = xml_model_match.group(1) if xml_model_match else None
+    schema_location = None
+    for pi in _markup_spans(xml_string, '<?xml-model', '?>'):
+        if _attribute(pi, 'schematypens') == RELAXNG_NAMESPACE:
+            schema_location = _attribute(pi, 'href')
+            if schema_location:
+                break
     if schema_location is None:
-        schema_ref_match = re.search(r'<schemaRef\s+[^>]*target="([^"]+)"', xml_string)
-        schema_location = schema_ref_match.group(1) if schema_ref_match else None
+        for tag in _markup_spans(xml_string, '<schemaRef', '>'):
+            schema_location = _attribute(tag, 'target')
+            if schema_location:
+                break
 
     if schema_location:
         # Extract namespace from root element (assuming TEI)
-        namespace_match = re.search(r'<\w+[^>]*xmlns="([^"]+)"', xml_string)
-        namespace = namespace_match.group(1) if namespace_match else "http://www.tei-c.org/ns/1.0"
+        namespace = _root_namespace(xml_string) or "http://www.tei-c.org/ns/1.0"
         results.append({
             "namespace": namespace,
             "schemaLocation": schema_location,
@@ -572,8 +611,7 @@ def validate(
             # Prepare XML document for validation based on schema type
             if root_namespace == RELAXNG_NAMESPACE:
                 # For RelaxNG, remove schemaLocation attribute if present to avoid validation errors
-                validation_xml = re.sub(r'\s+xmlns:xsi="[^"]*"', '', xml_string)
-                validation_xml = re.sub(r'\s+xsi:schemaLocation="[^"]*"', '', validation_xml)
+                validation_xml = re.sub(r'\s(?:xmlns:xsi|xsi:schemaLocation)="[^"]*"', '', xml_string)
                 validation_xml_bytes = validation_xml.encode('utf-8') if isinstance(validation_xml, str) else validation_xml
             else:
                 # For XSD, use original XML
@@ -620,3 +658,12 @@ def validate(
     return errors
 
 
+def register_schema_cache_gc_task() -> None:
+    """Register the task that empties the schema cache (downloaded schemas are re-fetched on demand)."""
+    from fastapi_app.config import get_settings
+    from fastapi_app.lib.core.gc_registry import register_directory_gc_task
+
+    register_directory_gc_task("schema-cache", "Schema cache", lambda: get_settings().schema_cache_dir, order=800)
+
+
+register_schema_cache_gc_task()

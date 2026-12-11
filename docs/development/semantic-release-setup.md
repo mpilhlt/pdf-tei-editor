@@ -52,8 +52,9 @@ it is safe to re-run once fixed.
 - Settings -> General -> "Pull Requests":
   - **Allow merge commits** - ON (required; `devel -> main` must be a merge commit).
   - **Allow auto-merge** - ON (lets the back-merge PR merge itself once checks pass).
-  - "Allow squash merging" may stay on for feature -> `devel` PRs, but
-    **`devel -> main` PRs must never be squashed**.
+  - **Allow squash merging** - ON: feature -> `devel` PRs and the plugin pin bump
+    PRs (`merge-plugin-bumps.yml`) are squash-merged. **`devel -> main` PRs must
+    never be squashed**.
 - The `back-merge` job tries an immediate merge of its PR first, which works
   while `devel` has no required status checks. If `devel` later gains a required
   check, the job falls back to `--auto` (needs **Allow auto-merge** ON); if that
@@ -68,16 +69,3 @@ it is safe to re-run once fixed.
   `release.yml` grants it `contents` / `issues` / `pull-requests` write. Still
   used by the `release-notes-footer` job for the Release API.
 - No `NPM_TOKEN` - `@semantic-release/npm` runs with `npmPublish: false`.
-
-## 4. First release after migration
-
-The first `devel -> main` PR after this migration must contain at least one
-`feat:` or `fix:` commit for a release to be produced; a PR of only `chore:` /
-`docs:` commits is a valid no-op.
-
-Also confirm tag reachability once the migration PR is merged: run
-`git fetch origin && git describe --tags origin/main`. It must report `v0.57.2`
-(the current latest tag). If it reports an older tag, an earlier release PR was
-squash-merged and `semantic-release` will recompute the next version from that
-older baseline - re-point/re-tag `v0.57.2` onto `origin/main` HEAD's release
-commit before relying on the first automated release.

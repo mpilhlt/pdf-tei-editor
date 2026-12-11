@@ -1,14 +1,15 @@
 /**
  * Authentication workflow end-to-end tests
  *
- * @testCovers app/src/plugins/authentication.js
- * @testCovers server/api/auth.py
+ * @testCovers app/src/plugins/authentication/plugin.js
+ * @testCovers fastapi_app/routers/auth.py
  *
  */
 
 /** @import { namedElementsTree } from '../../app/src/ui.js' */
 
 import { test, expect } from '../fixtures/debug-on-failure.js';
+import { skipWithoutPlugins } from './helpers/plugin-helper.js';
 
 test.describe('Authentication Workflow', () => {
 
@@ -32,6 +33,9 @@ test.describe('Authentication Workflow', () => {
 
     // Wait for application to load and show login dialog
     await page.waitForSelector('sl-dialog[name="loginDialog"][open]', { timeout: 10000 });
+
+    // the user name in the tab title and the logout menu item come from removable plugins
+    await skipWithoutPlugins(page, 'page-title', 'user-account');
 
     // Verify login dialog is visible using UI navigation system
     const loginDialogVisible = await page.evaluate(() => {

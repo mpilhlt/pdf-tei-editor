@@ -7,7 +7,7 @@ This document provides a comprehensive technical overview of the frontend plugin
 The PDF-TEI Editor uses a plugin-based architecture that supports both class-based plugins and object-based plugins. The system provides:
 
 - **Dependency resolution** - Automatic topological sorting ensures plugins load in correct order
-- **Dual architecture** - Supports both Plugin classes and object-based plugin descriptors
+- **Dual architecture** - Supports both Plugin classes and object-based plugin descriptors (all plugins in the repository are classes)
 - **Endpoint system** - Flexible extension points for plugin communication
 - **Centralized management** - `PluginManager` handles registration and invocation
 - **State orchestration** - `Application` class coordinates plugins with immutable state management
@@ -19,7 +19,8 @@ The PDF-TEI Editor uses a plugin-based architecture that supports both class-bas
 The `PluginManager` ([app/src/modules/plugin-manager.js](../../app/src/modules/plugin-manager.js)) is responsible for:
 
 - **Plugin registration** - Maintains registry of all plugins and their dependencies
-- **Dependency resolution** - Uses topological sorting to determine load order
+- **Dependency resolution** - Uses topological sorting to determine load order (`deps` and present `optionalDeps`; `lazyDeps` do not affect the order, see [Plugin Isolation](plugin-isolation.md#dependency-kinds))
+- **Missing dependencies** - Plugins whose `deps` or `lazyDeps` are missing are not loaded (`getMissingDependencies()`)
 - **Endpoint invocation** - Orchestrates calls to plugin extension points
 - **Cache management** - Optimizes endpoint lookups via caching
 
@@ -72,7 +73,7 @@ The manager supports flexible invocation patterns through flags and options:
 
 **Plugin Class Conversion:**
 
-The manager automatically converts Plugin class instances into plugin configuration objects using the `getEndpoints()` method, allowing both patterns to coexist seamlessly.
+The manager converts Plugin class instances into plugin configuration objects using their `getExtensionPoints()` method (`convertPluginInstance()`), allowing both patterns to coexist.
 
 ### Plugin Base Class
 
@@ -80,7 +81,7 @@ The `Plugin` base class ([app/src/modules/plugin-base.js](../../app/src/modules/
 
 **Auto-mounted extension points** — methods recognized by name convention, no declaration needed:
 
-- Lifecycle methods: `install`, `ready`, `start`, `shutdown`, `updateInternalState`, `onStateUpdate`
+- Lifecycle methods: `install`, `start`, `authenticated`, `documentsLoaded`, `ready`, `shutdown`, `updateInternalState`, `onStateUpdate`
 - Per-key state handlers: any method matching `on<Key>Change` (e.g. `onXmlChange` → `onStateUpdate.xml`)
 
 **Manually mounted extension points** — require explicit registration:
@@ -94,14 +95,18 @@ Additional features:
 - **Singleton pattern** — `createInstance()` and `getInstance()` ensure one instance per class
 - **State management** — `this.state` (read-only), `this.dispatchStateChange()`, `this.hasStateChanged()`
 - **Context access** — `PluginContext` provides controlled access to application services
-- **Dependency injection** — `getDependency(name)` returns another plugin's public API
+- **Dependency injection** — `getDependency(name)` returns another plugin's public API, `hasDependency(name)` tells whether it is present
+- **UI preferences** — `this.uiStorage` (see [UI Storage](../code-assistant/ui-storage.md))
 
-Use private getter properties to access dependencies lazily rather than assigning them in the constructor. This avoids circular dependency issues and keeps `deps` declarations minimal:
+Use private getter properties to access dependencies lazily rather than assigning them in the constructor. Every plugin reached through `getDependency()` must be declared (rule 5 of the [isolation contract](plugin-isolation.md#the-isolation-contract)):
 
 ```javascript
 class MyPlugin extends Plugin {
-  // Resolved at call time — no constructor assignment, no deps entry needed
-  // unless the dependency must be installed before this plugin's install() runs
+  constructor(context) {
+    // logger is used in install(), xmleditor only later in handlers
+    super(context, { name: 'my-plugin', deps: ['logger'], lazyDeps: ['xmleditor'] })
+  }
+
   get #logger()    { return this.getDependency('logger') }
   get #xmlEditor() { return this.getDependency('xmleditor') }
 
@@ -112,25 +117,36 @@ class MyPlugin extends Plugin {
 }
 ```
 
-Only add a plugin to `deps` when it must be fully installed before this plugin's own `install()` runs.
+Use `deps` when the dependency must be installed before this plugin's `install()` or `start()` runs, `lazyDeps` when it is used only later, and `optionalDeps` when the plugin works without it.
 
 #### Lifecycle Methods
 
 ```javascript
 class MyPlugin extends Plugin {
-  async install(initialState) {
-    // Called during plugin registration
-    // Setup UI, register templates
-  }
-
   async initialize() {
-    // Called after registration
+    // Called synchronously by PluginManager.register(), before install
     // Optional initialization logic
   }
 
+  async install(initialState) {
+    await super.install(initialState)
+    // Called once, in dependency order: create the UI from templates
+  }
+
   async start() {
-    // Called when app starts
-    // Begin plugin operations
+    // Startup phase 1: own UI setup, before the login
+  }
+
+  async authenticated() {
+    // Startup phase 2: state.user is set, load data that needs a login
+  }
+
+  async documentsLoaded({ restored }) {
+    // Startup phase 3: the documents restored at startup are loaded
+  }
+
+  async ready() {
+    // Startup phase 4: deferred, non-critical work
   }
 
   async shutdown() {
@@ -139,6 +155,20 @@ class MyPlugin extends Plugin {
   }
 }
 ```
+
+#### Startup lifecycle
+
+`app.js` defines the startup phases and passes them to `app.start(startupPhases)`; `Application` itself knows no phase names. Each phase is an extension point invoked on all plugins sequentially in dependency order. A handler that throws is logged and skipped; the phase goes on with the next plugin.
+
+| Phase | Runs after | Guarantees to handlers | Typical handlers |
+| --- | --- | --- | --- |
+| `start` | `install` | DOM and templates ready, no server data that needs a login | own UI setup, collecting contributions |
+| login gate | `start` | none | `authentication.loginGate`: shows the login dialog if needed; its failure aborts the startup |
+| `authenticated` | the login gate | `state.user` set | `config` loads, `filedata` loads the file list, `services` restores the documents |
+| `documentsLoaded`, with `{ restored }` | `authenticated` | restored documents are loaded | merge view, validation timing, background sync, heartbeat |
+| `ready` | `documentsLoaded` | startup complete | deferred, non-critical work; afterwards the core calls `setAppReady()` |
+
+No plugin needs to run last. A step that needs another plugin's step goes into a later phase, or its plugin declares a dependency on the other plugin. Startup steps that connect plugins are [cross-component behaviours](cross-component-behaviours.md) with a phase as their trigger. Frontend extensions take part in the phases like other plugins.
 
 #### State Management in Plugin Classes
 
@@ -189,7 +219,8 @@ Per-key handlers receive `(newValue, prevValue)`. Use `this.state` to access oth
 Declare `static extensionPoints` and implement a computed method that delegates to a named method:
 
 ```javascript
-import ep from '../extension-points.js'
+import ep from '../../extension-points.js'
+/** @import { Contribution } from '../../modules/contributions.js' */
 
 class MyPlugin extends Plugin {
   static extensionPoints = [ep.toolbar.contentItems];
@@ -198,12 +229,12 @@ class MyPlugin extends Plugin {
    * Extension point handler for `ep.toolbar.contentItems`.
    * Called by ToolbarPlugin during start() to collect this plugin's toolbar contributions.
    * Delegates to {@link MyPlugin#getToolbarContentItems}.
-   * @returns {Array<{element: HTMLElement, priority: number, position: string}>}
+   * @returns {Contribution[]}
    */
   [ep.toolbar.contentItems](...args) { return this.getToolbarContentItems(...args) }
 
   getToolbarContentItems() {
-    return [{ element: this.#ui, priority: 5, position: 'center' }]
+    return [{ element: this.#ui, section: 'center', order: 95 }]
   }
 }
 ```
@@ -214,45 +245,23 @@ See [plugin-communication.md](../code-assistant/plugin-communication.md) for the
 
 The `PluginContext` ([app/src/modules/plugin-context.js](../../app/src/modules/plugin-context.js)) provides Plugin classes with controlled access to application services:
 
-- `updateState(changes)` - Dispatch state changes
-- `hasStateChanged(state, ...keys)` - Check if keys changed
-- `getChangedStateKeys(state)` - Get all changed keys
+- `updateState(changes)`, `scheduleStateChange(changes)` - Dispatch state changes
+- `hasStateChanged(state, ...keys)`, `getChangedStateKeys(state)`, `getPreviousState(state)` - Inspect changes
+- `getDependency(name)`, `hasDependency(name)` - Access other plugins
+- `invokePluginEndpoint(endpoint, args, options)` - Invoke an extension point on all plugins
+- `getUIStorage(namespace)` - UI preference storage
 
 This abstraction prevents direct access to the Application instance and enforces proper encapsulation.
 
 ### Application Orchestrator
 
-The `Application` class ([app/src/app.js](../../app/src/app.js)) coordinates between plugins and state management:
+The `Application` class ([app/src/modules/application.js](../../app/src/modules/application.js)) coordinates between plugins and state management. `app/src/app.js` creates one instance and runs the bootstrap (see [Architecture - Application Bootstrap](architecture.md#application-bootstrap)):
 
-- **Plugin registration** - Registers plugins with the PluginManager
-- **State updates** - Orchestrates state changes through StateManager
-- **Plugin notifications** - Notifies plugins of state changes via endpoints
-- **Singleton API** - Exports singleton instance and plugin APIs
-
-```javascript
-// app.js simplified structure
-export class Application {
-  constructor() {
-    this.pluginManager = new PluginManager();
-    this.stateManager = new StateManager();
-  }
-
-  async updateState(changes) {
-    // Update state immutably
-    const newState = await this.stateManager.updateState(changes);
-
-    // Notify plugins
-    await this.pluginManager.invoke('updateInternalState', newState);
-    const changedKeys = this.stateManager.getChangedKeys();
-    await this.pluginManager.invoke('onStateUpdate', [changedKeys, newState]);
-
-    return newState;
-  }
-}
-
-// Export singleton API
-export const app = Application.getInstance();
-```
+- **Plugin registration** - `registerPlugins()` instantiates Plugin classes via `createInstance()` and registers them with the PluginManager
+- **Installation and startup** - `installPlugins(state)` and `start()`
+- **State updates** - `updateState(changes)` creates the new state through the StateManager; dispatches arriving during a notification cycle wait for it to end
+- **Plugin notifications** - invokes `updateInternalState`, `onStateUpdate` and the per-key handlers with the new state
+- **Dependency access** - `getDependency()`, `hasDependency()`
 
 ## Plugin Types
 
@@ -261,9 +270,12 @@ export const app = Application.getInstance();
 Plugin classes extend the `Plugin` base class and receive automatic state management:
 
 ```javascript
-import Plugin from '../modules/plugin-base.js';
+import Plugin from '../../modules/plugin-base.js';
+import ep from '../../extension-points.js';
 
 class MyPlugin extends Plugin {
+  static extensionPoints = [ep.validation.validate];
+
   constructor(context) {
     super(context, {
       name: 'my-plugin',
@@ -295,12 +307,14 @@ class MyPlugin extends Plugin {
     });
   }
 
-  getEndpoints() {
-    return {
-      ...super.getEndpoints(),
-      'custom.action': this.handleCustomAction.bind(this)
-    };
-  }
+  /**
+   * Extension point handler for `ep.validation.validate`.
+   * Called when a validation is triggered.
+   * Delegates to {@link MyPlugin#validate}.
+   * @param {{type: string, text: string}} options
+   * @returns {Promise<Diagnostic[]>}
+   */
+  [ep.validation.validate](...args) { return this.validate(...args) }
 }
 
 export default MyPlugin;
@@ -316,11 +330,9 @@ export default MyPlugin;
 
 ### Plugin Objects
 
-Plugin objects are plain JavaScript descriptors that the system uses directly. The class-based `Plugin` class is implemented on top of this primitive pattern. If you need to understand the lower-level mechanics or work with object-based plugins directly, see [Object-Based Plugin Pattern](plugin-system-object-based.md).
+Plugin objects are plain JavaScript descriptors that the system uses directly. The class-based `Plugin` class is implemented on top of this primitive pattern. No plugin in the repository uses it any more; for the lower-level mechanics, see [Object-Based Plugin Pattern](plugin-system-object-based.md).
 
 ```javascript
-import { updateState } from '../app.js';
-
 let currentState;
 
 /**
@@ -332,10 +344,6 @@ async function onStateUpdate(changedKeys, state) {
   if (changedKeys.includes('user')) {
     // React to changes
   }
-}
-
-async function handleAction() {
-  await updateState({ customProperty: 'new value' });
 }
 
 export const api = { handleAction };
@@ -359,13 +367,13 @@ export default plugin;
 
 ## Endpoint System
 
-Endpoints are extension points where plugins can provide functionality. Defined in [app/src/endpoints.js](../../app/src/endpoints.js).
+Endpoints are extension points where plugins can provide functionality. Defined in [app/src/extension-points.js](../../app/src/extension-points.js) (`app/src/endpoints.js` is a deprecated re-export).
 
 ### Standard Lifecycle Endpoints
 
 - `install` - Plugin initialization, receives initial state
-- `start` - Application startup after all plugins installed
-- `ready` - Deferred initialization after page load
+- `start`, `authenticated`, `documentsLoaded`, `ready` - The [startup lifecycle](#startup-lifecycle) phases
+- `authentication.loginGate` - The login gate between `start` and `authenticated`
 - `shutdown` - Cleanup on application exit
 
 ### State Management Endpoints
@@ -378,8 +386,8 @@ Endpoints are extension points where plugins can provide functionality. Defined 
 Plugins can define custom endpoints for specialized functionality:
 
 ```javascript
-// endpoints.js
-const endpoints = {
+// extension-points.js
+const extensionPoints = {
   validation: {
     validate: "validation.validate",
     configure: "validation.configure",
@@ -393,62 +401,38 @@ const endpoints = {
 }
 ```
 
-Plugins expose custom endpoints via `getEndpoints()`:
+Plugins implement endpoints with `static extensionPoints` and computed methods (see [Custom Extension Points](#custom-extension-points)). Other plugins invoke them through the plugin context:
 
 ```javascript
-class ValidationPlugin extends Plugin {
-  getEndpoints() {
-    return {
-      ...super.getEndpoints(),
-      'validation.validate': this.validate.bind(this),
-      'validation.configure': this.configure.bind(this)
-    };
-  }
-}
-```
-
-Other plugins can invoke these endpoints:
-
-```javascript
-// Invoke validation from another plugin
-await app.pluginManager.invoke('validation.validate', {
-  type: 'xml',
-  text: xmlContent
-});
+// Invoke validation on all plugins that implement it
+await this.context.invokePluginEndpoint(ep.validation.validate, [{ type: 'xml', text: xmlContent }]);
 ```
 
 ## Plugin Registration and Loading
 
 ### Registration Flow
 
-Plugins are collected in `app/src/plugins.js`, which is the central registry:
+`npm run generate` (also run by `npm install`, `npm run start:dev` and `npm run build`) writes the plugin list `app/src/generated/plugins.js` from the plugin folders (`scripts/build/generate-plugins.js`). `app.js` registers it:
 
 ```javascript
-// app/src/plugins.js
-
-// Class-based plugins — imported from plugin-registry.js (auto-generated)
-import { MyPlugin } from './plugin-registry.js';
-
-// Object-based plugins — imported directly
-import myObjectPlugin from './plugins/my-object-plugin.js';
+// app/src/generated/plugins.js (generated, not under version control)
+import { AccessControlPlugin, /* ... */ XslViewerPlugin } from './plugin-registry.js'
 
 const plugins = [
-  MyPlugin,          // Plugin class — instantiated automatically
-  myObjectPlugin,    // Plugin object — used as-is
-  // ...
-];
+  AccessControlPlugin,
+  // ... all plugins, sorted by name
+  XslViewerPlugin,
+]
 
-export default plugins;
-
-// Export singleton APIs for cross-plugin access
-export const myPlugin = MyPlugin.getInstance();
+export default plugins
 ```
 
-To add a new class-based plugin:
+The list is sorted by name; its order does not matter, because plugins start in dependency order and shared containers place contributions by `section` and `order`. A plugin class with `static autoRegister = false` is left out (experimental or test-only plugins). Object-based plugins are listed by their `plugin` export.
 
-1. Create `app/src/plugins/my-plugin.js` with the class
-2. Run `npm run generate` to add it to `plugin-registry.js` (generated, not under version control; `npm install` and `npm run start:dev` also generate it)
-3. Import from `./plugin-registry.js` and add to the `plugins` array in `plugins.js`
+To add a new plugin:
+
+1. Create `app/src/plugins/my-plugin/plugin.js` with the class; its templates and tests go into the same folder (see [plugin-development.md](../code-assistant/plugin-development.md#creating-new-plugin-classes))
+2. Run `npm run generate` if the dev server is running
 
 ### Loading Process
 
@@ -456,23 +440,20 @@ To add a new class-based plugin:
 2. **Dependency resolution** - Topological sort determines load order
 3. **Instantiation** - Plugin classes instantiated via `createInstance()`
 4. **Installation** - `install` endpoint invoked sequentially in dependency order
-5. **Startup** - `start` endpoint invoked after all installations complete
-6. **Ready** - `ready` endpoint invoked after initial page load
+5. **Startup** - the [startup lifecycle](#startup-lifecycle) phases `start`, login gate, `authenticated`, `documentsLoaded` and `ready`
 
 ### Dependency Order Example
 
 ```javascript
-const plugins = [
-  configPlugin,        // No dependencies - loads first
-  urlHashStatePlugin,  // deps: ['config']
-  clientPlugin,        // deps: ['config']
-  dialogPlugin,        // deps: ['config']
-  validationPlugin,    // deps: ['dialog']
-  // ...
-];
+// deps of some plugins:
+// logger:         []
+// client:         ['logger']
+// dialog:         ['logger']
+// config:         ['client', 'logger']
+// url-hash-state: ['config', 'logger']
 
 // Resolved order:
-// config → urlHashState, client, dialog → validation → ...
+// logger → client, dialog → config → url-hash-state → ...
 ```
 
 ## State Management Integration
@@ -483,7 +464,7 @@ The plugin system is tightly integrated with immutable state management. See [st
 
 - `onStateUpdate` and `on<Key>Change` handlers are **observers** — they react to state but never call `dispatchStateChange` themselves (creates infinite loops)
 - State changes only from event handlers or async operations (API responses, timers)
-- Use `dispatchStateChange()` in Plugin classes, `updateState()` in object-based plugins
+- Use `dispatchStateChange()` in Plugin classes
 - Store plugin-specific data in `state.ext[this.name]` to avoid key collisions
 
 ### State Update Flow
@@ -507,14 +488,14 @@ Plugins use a template registration system supporting both development and produ
 ### Usage in Plugins
 
 ```javascript
-import { registerTemplate, createSingleFromTemplate } from '../ui.js';
+import { registerTemplate, createSingleFromTemplate } from '../../ui.js';
+
+// Register the template (async, done once), from the plugin folder
+await registerTemplate('my-template', new URL('./my-template.html', import.meta.url));
 
 class MyPlugin extends Plugin {
   async install(state) {
     await super.install(state);
-
-    // Register template (async, done once)
-    await registerTemplate('my-template', 'my-template.html');
 
     // Create elements (synchronous)
     const element = createSingleFromTemplate('my-template');
@@ -525,7 +506,7 @@ class MyPlugin extends Plugin {
 
 **Key Points:**
 
-- `registerTemplate()` is async, called during install
+- `registerTemplate()` is async, called at module level
 - `createSingleFromTemplate()` is synchronous, fast
 - Templates support parameter substitution via `${param}` syntax
 - Development mode loads from files, production from bundled JSON
@@ -534,9 +515,9 @@ class MyPlugin extends Plugin {
 
 The plugin system implements several memory management strategies:
 
-- **State history limit** - StateManager keeps only last 10 states
+- **State history** - StateManager links each state to its predecessor in a `WeakMap`
 - **Endpoint cache** - PluginManager caches endpoint lookups, cleared on registration changes
-- **Singleton instances** - Plugin class instances stored in WeakMap-style registry
+- **Singleton instances** - `createInstance()` keeps one instance per Plugin class
 - **Proper cleanup** - `shutdown` endpoint allows plugins to clean up resources
 
 ## Best Practices
@@ -545,20 +526,20 @@ The plugin system implements several memory management strategies:
 
 - **Single responsibility** - Each plugin handles one feature or concern
 - **Minimal dependencies** - Only depend on truly required plugins
-- **Explicit endpoints** - Use `getEndpoints()` to document plugin capabilities
+- **Explicit endpoints** - Declare implemented extension points in `static extensionPoints`
 - **State extensions** - Use `state.ext[pluginName]` for plugin-specific state
 
 ### State Management
 
 See [plugin-communication.md](../code-assistant/plugin-communication.md) for the full state propagation pattern and decision guide.
 
-- Never mutate — use `dispatchStateChange()` or `updateState()`
+- Never mutate — use `dispatchStateChange()`
 - Never call state updates inside `onStateUpdate` — use `on<Key>Change` handlers for reactive UI updates
 - Use `changedKeys.includes()` in catch-all `onStateUpdate` to avoid unnecessary work
 
 ### Performance
 
-- **Template registration** - Register templates during `install`, create during runtime
+- **Template registration** - Register templates at module level, create elements in `install`
 - **Conditional updates** - Only update UI for relevant state changes
 - **Endpoint caching** - Trust the PluginManager's cache
 - **Parallel invocation** - Default parallel mode is fastest for independent operations
@@ -596,32 +577,26 @@ To convert an object-based plugin to a Plugin class:
 4. **Update state changes**
 
    ```javascript
-   // Before: await updateState({ ... });
+   // Before: await context.updateState({ ... });
    // After: await this.dispatchStateChange({ ... });
    ```
 
-5. **Implement getEndpoints() for custom endpoints**
+5. **Declare custom extension points**
 
    ```javascript
-   getEndpoints() {
-     return {
-       ...super.getEndpoints(),
-       'custom.action': this.handleAction.bind(this)
-     };
-   }
+   static extensionPoints = [ep.myPlugin.action];
+
+   [ep.myPlugin.action](...args) { return this.handleAction(...args) }
    ```
 
-6. **Export class and update registration**
+6. **Export the class**
 
    ```javascript
-   // plugins/my-plugin.js
+   // plugins/my-plugin/plugin.js
    export default MyPlugin;
-
-   // Run build step, then update plugins.js:
-   import { MyPlugin } from './plugin-registry.js';
-   const plugins = [MyPlugin, ...];
-   export const myPlugin = MyPlugin.getInstance();
    ```
+
+   `npm run generate` adds it to the generated plugin list.
 
 ## Related Documentation
 
@@ -629,6 +604,7 @@ To convert an object-based plugin to a Plugin class:
 - [Object-Based Plugin Pattern](plugin-system-object-based.md) - Underlying primitive pattern
 - [Backend Plugin System](plugin-system-backend.md) - Backend plugin architecture
 - [Architecture Overview](architecture.md) - Complete system architecture
+- [Plugin Isolation](plugin-isolation.md) - Dependency kinds, isolation contract, plugin folders
 - [Plugin Development Guide](../code-assistant/plugin-development.md) - Practical plugin development
 - [Inter-Plugin Communication](../code-assistant/plugin-communication.md) - State, extension points, getDependency — when to use each
 - [State Management](state-management.md) - Immutable state architecture

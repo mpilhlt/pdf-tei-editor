@@ -58,6 +58,8 @@ value = custom_config.get('key')
 
 - **Type validation**: If `<key>.type` exists, validates value matches required JSON type
 - **Values constraints**: If `<key>.values` exists, validates value is in allowed values
+- **Value formats**: If `<key>.format` exists, validates the value against that format (`validate_config_format()` in `config_utils.py`, mirrored by `validateConfigFormat()` in `app/src/modules/config-value-editor.js`). The only format is `regex-list`: regular expressions separated by commas, such as `flash, ^gpt-4`; a pattern that contains a comma is enclosed in double quotes (`"a{1,3}"`), an empty value has no pattern. Unbalanced quotes, empty items and quotes that do not enclose a whole pattern are rejected. Parsers use `split_pattern_list()` (frontend: `splitPatternList()` in `app/src/modules/pattern-list.js`). The server compiles the patterns with Python's `re`, the config editor with JavaScript's `RegExp`. Set the format with `value_format=` in `Config.set()`, `set_config_value()` and `get_plugin_config()`, or as a `<key>.format` entry in `config/config.json`
+- **Metadata keys**: `.type`, `.values`, `.description`, `.masked` and `.format` (`METADATA_SUFFIXES`, frontend: `CONFIG_METADATA_KEY_RE`) describe another key and are not shown as settings
 - **Auto-typing**: New keys automatically get a `.type` constraint based on value's JSON type
 - **Thread-safe**: Uses cross-platform file locking (fcntl on Unix, msvcrt on Windows)
 - **Dot notation**: Supports keys like `session.timeout` and `session.cookie.name`
@@ -103,8 +105,8 @@ db_dir = settings.db_dir        # Path property
 
 **Settings Properties**:
 
-- Environment variables: `HOST`, `PORT`, `DATA_ROOT`, `WEBDAV_ENABLED`, `LOG_LEVEL`, etc.
-- Path properties: `data_root`, `db_dir`, `upload_dir`, `config_dir`
+- Environment variables: `HOST`, `PORT`, `DATA_ROOT`, `LOG_LEVEL`, `LOG_DIR`, etc.
+- Path properties: `data_root`, `db_dir`, `upload_dir`, `config_dir`, `schema_cache_dir`, `log_dir`, `project_root_dir`, `app_root_dir`, `plugins_code_dir`, `plugins_data_dir`
 - Dynamic properties: `session_timeout` (checks environment, then config.json, then default)
 - The Settings class is cached via `@lru_cache`, so `get_settings()` returns the same instance
 
@@ -128,18 +130,20 @@ async def set_custom(key: str, value: str):
     return {"result": message}
 ```
 
-#### `fastapi_app/api/config.py`
+#### `fastapi_app/routers/config.py`
 
 REST API endpoints for configuration access:
 
-- **`GET /api/v1/config/list`**: Returns complete configuration object
+- **`GET /api/v1/config/list`**: Returns complete configuration object (masked values hidden); with `?project=<id>`, merged with the project's overrides
 - **`GET /api/v1/config/get/{key}`**: Returns specific configuration value by key
+- **`GET /api/v1/config/metadata/{key}`**: Returns the metadata entries of a key
+- **`GET /api/v1/config/state`**: Returns internet connectivity and the non-sensitive config values (`publicConfig`)
 - **`POST /api/v1/config/set`**: Sets a configuration value (requires the admin role)
   - Request body: `{"key": "config.key", "value": <json_value>}`
   - Validates user authentication via session
   - Calls `set_config_value()` which performs validation
   - Logs the configuration change with username
-- **`DELETE /api/v1/config/{key}`**: Deletes a plugin setting together with its `.type`, `.values` and `.description` entries (requires the admin role)
+- **`DELETE /api/v1/config/{key}`**: Deletes a plugin setting together with its `.type`, `.values`, `.description` and `.format` entries (requires the admin role)
   - Only keys starting with `plugin.` can be deleted (400 otherwise); metadata keys cannot be deleted separately
   - The `.masked` flag is kept, so a secret registered again later stays hidden
   - The plugin registers the key again with its default (or environment variable) at the next server start, through `get_plugin_config()`
@@ -151,11 +155,15 @@ Keys with `{key}.masked = True` hold credentials. The API never returns their va
 - `get_config_value()` / `Config.get()` decrypt; `load_full_config()` / `Config.load()` return the tokens, since their callers discard masked values. With `apply_masks=True`, nothing is decrypted.
 - `check_config_secrets(db_dir)` decrypts every encrypted value; the server calls it at startup and does not start if one fails (`ConfigSecretError`).
 - `bin/migrations/encrypt-masked-config-values.py` encrypts masked values stored as plain text.
-- Project config overrides (`projects.json`) are not encrypted.
+- Project config overrides (`projects.json`) are not encrypted, so masked keys cannot be overridden per project.
+
+#### Project config overrides
+
+`POST /api/v1/projects/{id}/config` checks an override with `validate_project_config_override()` (`project_utils.py`): the key must be a non-masked value key of the global config, and the value must have the key's type (`.type`, or the type of the global value), be one of its `.values` and match its `.format`. The RBAC manager runs the same checks with `validateConfigOverride()` before saving.
 
 ### Frontend Integration
 
-#### `app/src/plugins/config.js`
+#### `app/src/plugins/config/plugin.js`
 
 The config plugin provides client-side access to configuration:
 
@@ -168,7 +176,7 @@ The config plugin provides client-side access to configuration:
 - **Usage Pattern**:
 
   ```javascript
-  import { api as config } from './plugins/config.js';
+  const config = this.getDependency('config');
 
   // Get a value (uses cached data)
   const mode = await config.get('application.mode');
@@ -184,10 +192,10 @@ The config plugin provides client-side access to configuration:
   ```
 
 - **Internal State**:
-  - Maintains a local `configMap` object cached from server
+  - Maintains a local `_configMap` object cached from server
   - Automatically loads config on first `get()` call if not already loaded
-  - Uses `client.getConfigData()` to fetch from `/api/v1/config/list`
-  - Uses `client.setConfigValue(key, value)` to update via `/api/v1/config/set`
+  - Uses `apiClient.configList({ project })` to fetch from `/api/v1/config/list`
+  - Uses `apiClient.configSet({ key, value })` to update via `/api/v1/config/set`
 
 ### Configuration Flow
 
@@ -195,7 +203,7 @@ The config plugin provides client-side access to configuration:
    - Frontend calls `config.get()` for the first time
    - Plugin fetches complete config via `GET /api/v1/config/list`
    - Backend calls `config.load()` to read `data/db/config.json`
-   - Data is cached in `configMap` object
+   - Data is cached in `_configMap`
 
 2. **Reading Values**:
    - Frontend calls `config.get(key)` using cached data

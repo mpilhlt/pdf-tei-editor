@@ -101,7 +101,7 @@ test.describe('Container Infrastructure', () => {
     test.setTimeout(10000);
 
     // Check that files API endpoint exists
-    const response = await request.get('/api/files');
+    const response = await request.get('/api/v1/files/list');
     // Should return 401 (unauthorized) or 200, not 404 or 500
     expect([200, 401]).toContain(response.status());
   });

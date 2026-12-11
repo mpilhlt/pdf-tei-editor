@@ -3,26 +3,31 @@
 Quick reference for understanding the frontend application structure.
 
 For backend architecture, see [architecture-backend.md](./architecture-backend.md).
-For comprehensive architecture details, see [development/architecture.md](../development/architecture.md).
+For comprehensive architecture details, see [development/architecture.md](../development/architecture.md). The generated [Frontend Layout](../development/frontend-layout.md) lists the directories, the plugins with their dependents and the build step of each generated file; the rules that keep plugins removable are in [Plugin Isolation](../development/plugin-isolation.md).
 
 ## Frontend (JavaScript/ES Modules)
 
-- **Plugin architecture**: All functionality implemented as plugins in `app/src/plugins/`
+- **Plugin architecture**: All functionality implemented as plugins, one folder per plugin: `app/src/plugins/<name>/plugin.js` with its templates, private modules, CSS and tests (`tests/`, E2E specs in `tests/e2e/`)
 - **Core files**:
-  - `app/src/app.js` - Main application bootstrap and plugin registration
-  - `app/src/endpoints.js` - Defines plugin extension points
-  - `app/src/ui.js` - UI element management and DOM structure
+  - `app/src/app.js` - Application bootstrap: registers the generated plugin list, composes the initial state, installs the plugins and runs the startup lifecycle
+  - `app/src/extension-points.js` - Defines plugin extension points (`app/src/endpoints.js` is a deprecated re-export)
+  - `app/src/ui.js` - The global `ui` tree; types only the core containers, re-exports the template functions and Shoelace classes
   - `app/src/state.js` - Application state object definition
-- **Templates**: `app/src/templates/` - HTML templates for UI components
-- **Build output**: `app/web/` - Compiled/bundled frontend assets
+  - `app/src/modules/application.js`, `plugin-manager.js`, `plugin-base.js`, `state-manager.js` - Plugin and state orchestration
+- **Templates**: in the plugin folder of the plugin that registers them (`app/src/plugins/<name>/*.html`); `app/src/templates/` holds templates shared by several plugins or used by modules
+- **Static files**: `app/public/` - committed files served as they are: `index.html`, `manual.html`, `guide.html`, `bootstrap.js`, favicons, `empty.pdf` and stylesheets in `css/` (`pdfjs-viewer.css` is imported into the `vendor` layer, the others are linked by the pages, unlayered). The app stylesheet is assembled from `app/src/css/` and `app/src/plugins/<name>/*.css` by the `css` build step (see [Stylesheets](../development/plugin-isolation.md#stylesheets))
+- **Generated files**: `app/src/generated/` - written by `npm run generate`, gitignored: plugin list `plugins.js`, plugin and module registries, `plugin-deps.json`, importmap, highlight.js bundle, `styles.css`
+- **Build output**: `app/dist/` - written by `npm run build`, gitignored: bundles, `templates.json`, `version.js`, icons, third-party files in `third-party/`. The server serves it over `app/public/` at `/`
+
+`app/public/bootstrap.js` decides between development (`?dev`) and production mode and chooses the URLs: sources from `/src/`, generated files from `/src/generated/` and third-party files from `/node_modules/` in development; bundles from `/` and third-party files from `/third-party/` in production. Pages declare the app stylesheet as `<link rel="stylesheet" data-stylesheet="app">`; `bootstrap.js` sets its URL to `/src/generated/styles.css` in development and `/app.css` in production. Both import the third-party CSS into the `vendor` cascade layer.
 
 ## Long-Running Jobs
 
-Long-running server work is shown and controlled by the `jobs` plugin (`app/src/plugins/jobs.js`), which wraps `JobClient` (`app/src/modules/job-client.js`), receives job events as SSE event `job` and shows one progress widget per unfinished job. Plugins submit jobs through it and resume client jobs after a reload through the `jobs.resume` extension point; they do not create progress widgets for jobs. `jobs-admin.js` adds the admin dialog. See [Long-Running Jobs](jobs.md).
+Long-running server work is shown and controlled by the `jobs` plugin (`app/src/plugins/jobs/plugin.js`), which wraps `JobClient` (`app/src/modules/job-client.js`), receives job events as SSE event `job` and shows one progress widget per unfinished job. Plugins submit jobs through it and resume client jobs after a reload through the `jobs.resume` extension point; they do not create progress widgets for jobs. The `jobs-admin` plugin adds the admin dialog. See [Long-Running Jobs](jobs.md).
 
 ## LLM Findings Display
 
-`app/src/modules/llm-findings.js` is the editor-side display of LLM findings `{id, old, new, rationale}`, shared by the `annotation-review` plugin extension and `app/src/plugins/ocr-review.js`. `FindingsDisplay` shows the findings as CodeMirror diagnostics via `lint-utils` (with "Propose fix"/Apply actions), caches them per document in the session (`FindingsCache`) and restores them when a document is reopened. `locateFinding()` finds the exact, unique place of `old` in the document text; `buildModifiedText()` applies a finding. Pass the source name, `getXmleditor`, `getLintUtils`, a `proposeFix` callback and `getDocId` to the constructor.
+`app/src/modules/llm-findings.js` is the editor-side display of LLM findings `{id, old, new, rationale}`, shared by the `annotation-review` plugin extension and `app/src/plugins/ocr-review/plugin.js`. `FindingsDisplay` shows the findings as CodeMirror diagnostics via `lint-utils` (with "Propose fix"/Apply actions), caches them per document in the session (`FindingsCache`) and restores them when a document is reopened. `locateFinding()` finds the exact, unique place of `old` in the document text; `buildModifiedText()` applies a finding. Pass the source name, `getXmleditor`, `getLintUtils`, a `proposeFix` callback and `getDocId` to the constructor.
 
 ## Plugin System
 
@@ -33,6 +38,7 @@ The application uses two independent plugin systems - one for frontend (JavaScri
 Frontend plugins extend the browser UI using a class or object-based architecture with dependency resolution, state management, and lifecycle hooks.
 
 For detailed information:
+
 - [Frontend Plugin System Architecture](../development/plugin-system-frontend.md)
 - [Frontend Plugin Development Guide](./plugin-development.md)
 
@@ -41,6 +47,7 @@ For detailed information:
 Backend plugins provide server-side functionality and API endpoints with role-based access control.
 
 For detailed information:
+
 - [Backend Plugin System Architecture](../development/plugin-system-backend.md)
 - [Backend Plugin Development Guide](./backend-plugins.md)
 
@@ -56,7 +63,9 @@ The application uses a typed UI hierarchy system:
 
 ### UI Part Location and Documentation
 
-- UI parts are defined in the plugin that uses/creates them
+- UI parts are defined in the plugin that uses/creates them, and are local to it: the plugin types them from the `*.types.js` of its templates and keeps references to them (e.g. the return value of `createSingleFromTemplate()` in a private field)
+- The global `ui` tree in `app/src/ui.js` types only the core containers (`toolbar`, the `pdfViewer` and `xmlEditor` panels with their bars, `spinner`). A container's typedef lists only its own widgets, not those that other plugins add
+- A plugin does not navigate into another plugin's parts through the global `ui` tree unless it declares a dependency on that plugin. A plugin that has to give access to part of its UI exposes a method or an extension point. The boundary check fails on such accesses (rule 6 in [Plugin Isolation](../development/plugin-isolation.md))
 - Each part documents the named element hierarchy from its HTML templates
 - UI parts use the `UIPart<T, N>` generic type that combines DOM element type `T` with navigation properties type `N`
 
@@ -77,15 +86,18 @@ The application uses a typed UI hierarchy system:
  * @property {SlButton} closeBtn - Direct DOM element (no navigation)
  */
 
-// Usage in parent part
-/**
- * @typedef {object} namedElementsTree
- * @property {UIPart<SlDialog, dialogPart>} dialog - Dialog with navigation properties
- */
+// Reference kept by the plugin that creates the part
+/** @type {UIPart<SlDialog, dialogPart>} */
+#ui = null
+
+async install(state) {
+  await super.install(state)
+  this.#ui = this.createUi(createSingleFromTemplate('dialog-template', document.body))
+}
 
 // Usage in code
-ui.dialog.show()                    // Call DOM method directly
-ui.dialog.message.innerHTML = text  // Access child element
+this.#ui.show()                    // Call DOM method directly
+this.#ui.message.innerHTML = text  // Access child element
 ```
 
 ## Template Registration System
@@ -102,15 +114,15 @@ The application uses a modern template registration system supporting both devel
 ### Basic Usage
 
 ```javascript
-// In plugin files - register templates at module level
-import { registerTemplate, createFromTemplate, createSingleFromTemplate } from '../ui.js';
+// In app/src/plugins/<name>/plugin.js - register templates at module level
+import { registerTemplate, createFromTemplate, createSingleFromTemplate } from '../../modules/ui-system.js';
 
 // Register templates (async, happens at module load)
-await registerTemplate('dialog-template', 'dialog.html');
-await registerTemplate('button-template', 'button.html');
+await registerTemplate('dialog-template', new URL('./dialog.html', import.meta.url));
+await registerTemplate('button-template', new URL('./button.html', import.meta.url));
 
-// Create elements in install() function (synchronous)
-async function install(state) {
+// Create elements in the plugin's install() method (synchronous)
+async install(state) {
   // Create multiple elements
   const elements = createFromTemplate('dialog-template', document.body);
 
@@ -127,16 +139,27 @@ async function install(state) {
 
 ### Template Registration Rules
 
-1. **Import from ui.js**: Always import template functions from `../ui.js` (not ui-system.js directly)
+1. **Import**: Import the template functions from `app/src/modules/ui-system.js` (most plugins) or `app/src/ui.js`, which re-exports them
 2. **Register at module level**: Use `await registerTemplate()` at the top level of plugin files
-3. **Synchronous creation**: Use `createFromTemplate()` or `createSingleFromTemplate()` in install functions
+3. **Synchronous creation**: Use `createFromTemplate()` or `createSingleFromTemplate()` in `install()`
 4. **Call updateUi() when needed**: If elements aren't automatically added to DOM with parent node
+
+### Template Locations
+
+The second argument of `registerTemplate()` is one of:
+
+- a file name, resolved in `app/src/templates/`: `registerTemplate('dialog-template', 'dialog.html')`
+- a URL relative to the registering module, for templates in a plugin folder (`app/src/plugins/<name>/`): `registerTemplate('my-popup', new URL('./popup.html', import.meta.url))`
+- literal HTML, starting with `<`
+
+Template IDs are global and must be unique; the build fails on a duplicate. The arguments must be literals, because the build finds the calls by static analysis.
 
 ### Build System Integration
 
-- **Development**: Templates loaded via fetch from `app/src/templates/`
-- **Production**: `scripts/build/bundle-templates.js` analyzes code and generates `templates.json`
+- **Development**: Templates loaded via fetch: a file name from `/src/templates/`, a URL by its path (e.g. `/src/plugins/<name>/popup.html`)
+- **Production**: `scripts/build/bundle-templates.js` analyzes the code in `app/src` (without `app/src/generated` and the `tests/` folders of plugins) and generates `templates.json`; templates are looked up there by ID, so the URL is not used
 - **Build process**: Template bundling runs automatically during `npm run build`
+- **Types**: `npm run build:ui-types` writes a `<template>.types.js` next to each template in `app/src/templates/` and `app/src/plugins/<name>/`; `--check` fails when one is out of date
 
 ## Links to the User Manual
 
@@ -150,18 +173,18 @@ Manual pages can contain slots (`<!-- plugin-docs: <slot> -->`) that the drawer 
 
 ## User Manual Window and Search
 
-The manual is rendered by `ManualViewer` (`app/src/modules/manual-viewer.js`, a subclass of `MarkdownPageViewer` in `app/src/modules/markdown-page-viewer.js`), which the drawer (`app/src/plugins/info.js`) and the standalone manual window share. The viewer fetches core pages from `docs/` (the drawer also from GitHub with `docs.from-github`) and plugin pages from `/api/v1/manual/plugins/...`, renders them, fills the slots and turns links to other manual pages into `onNavigate` calls.
+The manual is rendered by `ManualViewer` (`app/src/modules/manual-viewer.js`, a subclass of `MarkdownPageViewer` in `app/src/modules/markdown-page-viewer.js`), which the drawer (`app/src/plugins/info/plugin.js`) and the standalone manual window share. The viewer fetches core pages from `docs/` (the drawer also from GitHub with `docs.from-github`) and plugin pages from `/api/v1/manual/plugins/...`, renders them, fills the slots and turns links to other manual pages into `onNavigate` calls.
 
-- **Window**: the backend serves `app/web/manual.html` for every path below `/manual/` (`fastapi_app/main.py`), without authentication. `app/web/bootstrap.js` loads the entry point named by `data-entry="manual"`: `app/src/manual.js` (`?dev`) or the bundle `app/web/manual.js` (second input in `rollup.config.js`; `manual.js` is also an entry point of the importmap generator). The window does not start the application. URLs: `/manual/<path below docs/ without .md>#<anchor>`, `/manual/plugins/<plugin id>/<file without .md>`, `?lang=<code>` for the language of plugin pages (`manualWindowUrl()` / `parseManualWindowUrl()`). Navigation uses `history.pushState`. The window lists plugin pages with `GET /api/v1/manual/contributions?all_roles=true`: roles only keep the drawer free of pages that do not concern the user.
+- **Window**: the backend serves `app/public/manual.html` for every path below `/manual/` (`fastapi_app/main.py`), without authentication. `app/public/bootstrap.js` loads the entry point named by `data-entry="manual"`: `app/src/manual.js` (`?dev`) or the bundle `app/dist/manual.js` (second input in `rollup.config.js`; `manual.js` is also an entry point of the importmap generator). The window does not start the application. URLs: `/manual/<path below docs/ without .md>#<anchor>`, `/manual/plugins/<plugin id>/<file without .md>`, `?lang=<code>` for the language of plugin pages (`manualWindowUrl()` / `parseManualWindowUrl()`). Navigation uses `history.pushState`. The window lists plugin pages with `GET /api/v1/manual/contributions?all_roles=true`: roles only keep the drawer free of pages that do not concern the user.
 - **Search**: `app/src/modules/manual-search.js` builds a full-text index with one entry per section (heading and text up to the next heading) and ranks matches by field: page title 8, heading 5, plugin page description 3, body 1 per query word, plus bonuses for exact words and phrases. `app/src/modules/manual-search-box.js` has the search field and result list (`ManualSearchBox`), loads the index on first use (`loadManualIndex()`: core pages from `GET /api/v1/manual/pages`, plugin pages from the contributions, fetched through the viewer) and highlights the query words in the opened section (`markSectionMatches()`). The core page list (`fastapi_app/lib/utils/manual_pages.py`) is `index.md`, `about.md` and `user-manual/**`, in link order from `index.md`; developer documentation is not searched.
 
 `attachDrawerSearch()` in `manual-search-box.js` connects a drawer's search button, `Ctrl+K` and `Esc` to its search field; both the manual and the annotation guide drawer use it.
 
 ## Annotation Guide Window and Search
 
-The annotation guide drawer (`app/src/plugins/annotation-guide.js`) and the standalone guide window (`app/src/guide.js`, `app/web/guide.html`, third Rollup bundle and importmap entry point, `data-entry="guide"`) render the guide with `GuideViewer` (`app/src/modules/guide-viewer.js`, also a `MarkdownPageViewer`). The viewer fetches the guide as raw text (`blobUrlToRawUrl()`), resolves images against the raw URL, sanitizes the HTML with DOMPurify (`sanitizeHtml()`; the guide comes from another site, and a document's editorialDecl can point anywhere) and opens links to other files on the forge.
+The annotation guide drawer (`app/src/plugins/annotation-guide/plugin.js`) and the standalone guide window (`app/src/guide.js`, `app/public/guide.html`, third Rollup bundle and importmap entry point, `data-entry="guide"`) render the guide with `GuideViewer` (`app/src/modules/guide-viewer.js`, also a `MarkdownPageViewer`). The viewer fetches the guide as raw text (`blobUrlToRawUrl()`), resolves images against the raw URL, sanitizes the HTML with DOMPurify (`sanitizeHtml()`; the guide comes from another site, and a document's editorialDecl can point anywhere) and opens links to other files on the forge.
 
-- **Window**: the backend serves `app/web/guide.html` for every path below `/guide/`, without authentication. URLs: `/guide/<guide id>?ref=<commit>#<anchor>` (`guideWindowUrl()` / `parseGuideWindowUrl()` in `app/src/modules/guide-links.js`); `/guide/` lists the guides. The window renders only the Markdown guide files that the extractors declare, listed by `GET /api/v1/annotation-guides` (`fastapi_app/lib/utils/annotation_guides.py`): one entry per file with a readable id (repository and file name, e.g. `fossil-guidelines`) and a `url_template` with `{ref}` in place of the branch. `ref` must be a commit SHA, since documents pin their guide refs to commits; `findGuide()` maps a document's ref URL to the guide and commit. The window shows no personal versions (overrides need a session); the drawer does.
+- **Window**: the backend serves `app/public/guide.html` for every path below `/guide/`, without authentication. URLs: `/guide/<guide id>?ref=<commit>#<anchor>` (`guideWindowUrl()` / `parseGuideWindowUrl()` in `app/src/modules/guide-links.js`); `/guide/` lists the guides. The window renders only the Markdown guide files that the extractors declare, listed by `GET /api/v1/annotation-guides` (`fastapi_app/lib/utils/annotation_guides.py`): one entry per file with a readable id (repository and file name, e.g. `fossil-guidelines`) and a `url_template` with `{ref}` in place of the branch. `ref` must be a commit SHA, since documents pin their guide refs to commits; `findGuide()` maps a document's ref URL to the guide and commit. The window shows no personal versions (overrides need a session); the drawer does.
 - **Search**: the drawer and the window build the index from the one guide shown (`buildIndex()` with a single page) and use `ManualSearchBox` with `groupByPage: false` and `subject: 'the guide'`.
 
 The table of contents drop-up and the heading link buttons of the user manual and the annotation guide drawers come from `app/src/modules/markdown-toc.js`.

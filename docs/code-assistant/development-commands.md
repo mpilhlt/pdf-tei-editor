@@ -9,10 +9,10 @@ Script layout: see [bin/README.md](../../bin/README.md), [bin/migrations/README.
 ```bash
 # Start development server (FastAPI backend + JS frontend)
 npm run start:dev
-# Access at http://localhost:3001
+# Access at http://localhost:8000 (HOST/PORT in .env)
 
 # Development mode with source files (append ?dev to URL)
-# http://localhost:3001?dev
+# http://localhost:8000?dev
 
 # Kill running server and restart
 npm run start:dev -- --restart
@@ -35,7 +35,7 @@ FASTAPI_ALLOW_ANONYMOUS_ACCESS=true npm run start:dev
 # Full build process
 npm run build
 
-# Generate the plugin and module registries, the importmap and the highlight.js bundle
+# Write the files in app/src/generated/ needed to load the frontend from source
 # (run by npm install and npm run start:dev; npm install also runs npm run build)
 npm run generate
 ```
@@ -55,13 +55,13 @@ npm run test:unit             # Both JS and Python units
 
 # API integration tests (local server, fast)
 npm run test:api
-npm run test:api -- --grep "save"  # Filter by test name
+npm run test:api -- --grep "save"  # Filter by test file path
 
 # E2E tests (Playwright)
 npm run test:e2e              # Run E2E tests with local server
 npm run test:e2e:headed       # Show browser UI
 npm run test:e2e:debug        # Step-through debugging
-npm run test:e2e:container    # Run in container
+npm run test:container        # Smart runner in the CI container (-- --all for all tests)
 
 # Run all tests
 npm run test:all
@@ -90,15 +90,15 @@ npm run manage-remote -- config set <key> <json_value>
 1. **Frontend changes**: Edit files in `app/src/`, test with `?dev` URL parameter
 2. **DO NOT rebuild after frontend changes** - The importmap loads source files directly in development mode
 3. **Backend changes**: Server auto-reloads automatically (FastAPI dev server detects changes), including changes to plugins installed as editable packages from a pte-plugins checkout (`npm run dev:install` there) and to `FASTAPI_PLUGIN_PATHS` plugins
-4. **Schema updates**: Delete `schema/cache/` to refresh XSD cache
-5. `npm run generate` vs. `npm run build`. `generate` creates the files needed to load the frontend from source (`?dev` URL parameter): `app/src/plugin-registry.js`, `app/src/module-registry.js`, `app/web/importmap.json`, `app/web/highlight.js`. They are not under version control. `npm run start:dev` and `npm install` (`prepare` hook) run it. After adding or removing a frontend plugin, a `@registerModule` module or an npm dependency while the dev server runs, run `npm run generate`. `build` runs these steps plus the production bundle (templates, version file, PDF.js, Rollup bundle `app/web/app.js`, icons). Without `?dev`, even the dev server serves this bundle, so `npm install` also runs `build` (`postinstall` hook) to make a fresh checkout usable; the bundle is then only updated by running `npm run build` again (the E2E runner rebuilds it when sources are newer). The Docker image installs with `--ignore-scripts` and runs `build` itself.
+4. **Schema updates**: cached schemas in `data/schema/cache/` refresh after 1 hour; `npm run dev:clear-caches` deletes them
+5. `npm run generate` vs. `npm run build`. `generate` creates the files needed to load the frontend from source (`?dev` URL parameter) and writes them only to `app/src/generated/`: `plugins.js`, `plugin-registry.js`, `plugin-deps.json`, `module-registry.js`, `importmap.json`, `highlight.js`, `styles.css`. `npm run start:dev` and `npm install` (`prepare` hook) run it. After adding or removing a frontend plugin, a `@registerModule` module or an npm dependency while the dev server runs, run `npm run generate`. `build` deletes `app/dist/` and `app/src/generated/`, runs these steps and writes the production build to `app/dist/` (templates, version file, third-party files in `app/dist/third-party/`, Rollup bundle `app/dist/app.js`, stylesheet `app/dist/app.css`, icons) and regenerates `docs/development/frontend-layout.md` (`layout` step; commit it when it changes, CI checks it). Both directories are gitignored. The server serves `app/dist/` over the committed static files in `app/public/` (`index.html`, `bootstrap.js`, CSS, favicons) at `/`. Without `?dev`, even the dev server serves this bundle, so `npm install` also runs `build` (`postinstall` hook) to make a fresh checkout usable; the bundle is then only updated by running `npm run build` again (the E2E runner rebuilds it when sources are newer). The Docker image installs with `--ignore-scripts` and runs `build` itself.
 
 ## Critical Reminders
 
 - **ALWAYS use `uv run python`** for Python commands
 - **NEVER restart the dev server manually** - It auto-restarts on changes
 - Backend changes auto-reload - watch terminal for reload confirmation
-- Tests should use containerized server or local test runner, not the dev server
+- Tests use the test runners, which start their own server, not the dev server
 - The `?dev` URL parameter enables source file loading for faster frontend iteration
 
 ## Common NPM Scripts Reference

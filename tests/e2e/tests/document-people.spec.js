@@ -8,12 +8,13 @@
  * reviewer adds a person to a document that is read-only for them (the server writes it), and the
  * user who edits the document takes the person over (issue #1055).
  *
- * @testCovers app/src/plugins/document-people.js
- * @testCovers app/src/modules/document-people.js
- * @testCovers app/src/templates/document-people-dialog.html
- * @testCovers app/src/plugins/messages.js
+ * @testCovers app/src/plugins/document-people/plugin.js
+ * @testCovers app/src/plugins/document-people/document-people.js
+ * @testCovers app/src/plugins/document-people/document-people-dialog.html
+ * @testCovers app/src/plugins/messages/plugin.js
  * @testCovers fastapi_app/routers/messages.py
  * @testCovers fastapi_app/routers/files_comments.py
+ * @requiresPlugins document-people messages
  */
 
 /**

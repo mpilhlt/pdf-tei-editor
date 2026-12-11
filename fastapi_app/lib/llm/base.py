@@ -20,6 +20,9 @@ logger = logging.getLogger(__name__)
 VISION_CAPABILITY = "vision"
 """The capability of a model (`LLMModel.capabilities`) that accepts images along with the prompt."""
 
+KeySource = Literal["shared", "user_key", "user_account"]
+"""Whose credentials a provider runs on for a user (see `LLMProvider.key_source()`)."""
+
 
 class LLMImage(TypedDict):
     """An image sent to a model along with the prompt.
@@ -85,6 +88,18 @@ class LLMProvider(ABC):
     #: returns when the provider authenticates with the requesting user's own key.
     #: Usage is then billed to that user, so model_access lets them use any model.
     uses_user_key: bool = False
+
+    #: True on the per-request copy that runs on the requesting user's stored API key
+    #: (set by LLMProviderRegistry.get_provider_for_user(), see key_source()).
+    uses_user_api_key: bool = False
+
+    def key_source(self) -> KeySource:
+        """Whose credentials this provider runs on: "user_key" (the user's own API key),
+        "user_account" (an endpoint of the user's own account, see for_user()) or "shared"
+        (the installation's key, or no key)."""
+        if self.uses_user_api_key:
+            return "user_key"
+        return "user_account" if self.uses_user_key else "shared"
 
     def for_user(self, username: str | None) -> "LLMProvider | None":
         """The provider to use on behalf of `username`, or None if it offers nothing to that user.

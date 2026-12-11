@@ -836,12 +836,13 @@ export class XMLEditor extends EventEmitter {
 
   /**
    * Returns the number of the first line visible at the top of the editor, without changing the
-   * selection.
+   * selection. A line of which less than one pixel shows counts as scrolled out, matching the
+   * tolerance of {@link scrollLineToTop}, which leaves offsets below one pixel uncorrected.
    * @returns {number} 1-based line number
    */
   getTopVisibleLine() {
     const view = this.#view
-    const block = view.lineBlockAtHeight(Math.max(0, this.#visibleTop() - view.documentTop))
+    const block = view.lineBlockAtHeight(Math.max(0, this.#visibleTop() - view.documentTop + 1))
     return view.state.doc.lineAt(block.from).number
   }
 

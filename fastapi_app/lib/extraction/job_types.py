@@ -26,9 +26,10 @@ from fastapi_app.config import Settings, get_settings
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
 from fastapi_app.lib.extraction.run import _run_extraction, _validate_extraction, _ValidatedExtraction
 from fastapi_app.lib.jobs import job_type, job_user
-from fastapi_app.lib.llm import LLMProviderRegistry
+from fastapi_app.lib.extraction.inference import CAPABILITY_LABELS, required_capabilities
+from fastapi_app.lib.llm import LLMProvider, LLMProviderRegistry
 from fastapi_app.lib.llm.default_model import get_default_model
-from fastapi_app.lib.models.models_extraction import ExtractJobRequest, ExtractJobResult, ExtractRequest
+from fastapi_app.lib.models.models_extraction import ExtractJobRequest, ExtractJobResult, ExtractRequest, ExtractResponse
 from fastapi_app.lib.models.models_ocr import OcrResponse
 from fastapi_app.lib.ocr.job_types import (
     OcrJobParams,
@@ -113,28 +114,53 @@ def checked_ocr_params(request: ExtractJobRequest, validated: _ValidatedExtracti
 
 def check_inference_key(validated: _ValidatedExtraction, request: ExtractRequest, user: dict[str, Any]) -> None:
     """
-    For an extractor that runs on an LLM (`uses_inference_model`), check that the provider it will
+    For an extractor that runs on an LLM (`inference` in its info), check that the provider it will
     use (`provider_id` of the options, else the default model's) has a key for the user, so that
-    the client can ask for a missing key before the job starts. Other problems with the provider
-    are left to the extraction, which reports them.
+    the client can ask for a missing key before the job starts, and that the model has the
+    capabilities the extractor requires. Other problems with the provider are left to the
+    extraction, which reports them.
 
     Raises:
-        HTTPException: 428 (`secret_required`) if the provider needs a key the user has not stored
+        HTTPException: 428 (`secret_required`) if the provider needs a key the user has not stored,
+            400 if the model lacks a required capability
     """
-    if not validated.extractor_info.get("uses_inference_model"):
+    capabilities = required_capabilities(validated.extractor_info)
+    if capabilities is None:
         return
-    provider_id = (request.options or {}).get("provider_id")
+    options = request.options or {}
+    provider_id = options.get("provider_id")
+    model_id = options.get("model_id")
     if not provider_id:
         default = get_default_model()
-        provider_id = default[0] if default else None
+        provider_id, model_id = default if default else (None, None)
     if not provider_id:
         return
     try:
-        LLMProviderRegistry.get_instance().get_provider_for_user(str(provider_id), user.get("username"))
+        provider = LLMProviderRegistry.get_instance().get_provider_for_user(str(provider_id), user.get("username"))
     except MissingSecretError as e:
         raise HTTPException(status_code=428, detail=secret_required_detail(e)) from e
     except KeyError:
-        pass  # reported by the extraction
+        return  # reported by the extraction
+    if model_id:
+        _check_model_capabilities(provider, str(model_id), capabilities, validated.name)
+
+
+def _check_model_capabilities(provider: LLMProvider, model_id: str, capabilities: list[str], extractor_name: str) -> None:
+    """
+    Raise 400 if the provider lists the model without one of the capabilities. A model the
+    provider does not list, or a provider whose models cannot be listed, is left to the extraction.
+    """
+    try:
+        models = provider.list_models()
+    except Exception as e:
+        logger.warning(f"Cannot check the capabilities of {provider.id}/{model_id}: {e}")
+        return
+    model = next((m for m in models if m["id"] == model_id), None)
+    if model is None:
+        return
+    missing = [c for c in capabilities if c not in model["capabilities"]]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"{extractor_name} needs a model with {', '.join(CAPABILITY_LABELS.get(c, c) for c in missing)}, which {model['label']} does not offer. Choose another model in the extraction options.")
 
 
 async def submit_extract_job(manager: JobManager, params: ExtractJobParams, source: _ValidatedExtraction, user: dict[str, Any]) -> Job:
@@ -228,6 +254,48 @@ async def run_extract(ctx: JobContext, params: ExtractJobParams) -> dict[str, Js
     except JobCancelled:
         pass  # the result is saved: a cancel no longer applies
     return ExtractJobResult(id=response.id, pdf=response.pdf, xml=response.xml, language_conflict=response.language_conflict, ocr=ocr_result).model_dump(mode="json")
+
+
+async def extract_in_job(
+    ctx: JobContext,
+    extractor: str,
+    file_id: str,
+    options: dict[str, Any],
+    user: dict[str, Any],
+    *,
+    base_url: str = "",
+    step: str = "extract",
+) -> ExtractResponse:
+    """
+    Run an extraction as a step of another job (plugin API), e.g. after a job stored a new PDF: the
+    extraction of `POST /api/v1/extract` with the job's progress reports and cancel, its result
+    saved as the step `step`. When the job runs again after a worker restart, the saved result is
+    returned without extracting again.
+
+    Args:
+        ctx: The context of the running job
+        extractor: Extractor id
+        file_id: stable_id of the file to extract from
+        options: Extractor options (e.g. `collection`, `variant_id`)
+        user: The user the extraction runs for (`job_user(ctx.job)`)
+        base_url: Base URL of the server, for extractors that put URLs into the result
+        step: Name of the job step that holds the result
+
+    Raises:
+        ExtractJobError: with the HTTP status of a failed check or extraction (400, 404, 428, ...)
+        JobCancelled: if the job was cancelled before the result was saved
+    """
+    if ctx.has_step(step):
+        return ExtractResponse.model_validate(ctx.step(step))
+    request = ExtractRequest(extractor=extractor, file_id=file_id, options=options)
+    with _job_errors():
+        validated = _validate_extraction(request, _file_repository(), user)
+        response = await _run_extraction(validated, request, _file_repository(), _file_storage(), user, _settings(), ctx.report, base_url=base_url)
+    try:
+        await ctx.save_step(step, response.model_dump(mode="json"))
+    except JobCancelled:
+        pass  # the result is saved: a cancel no longer applies
+    return response
 
 
 def _ocr_only(ocr_result: OcrResponse) -> ExtractJobResult:

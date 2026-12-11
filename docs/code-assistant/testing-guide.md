@@ -4,15 +4,54 @@ Essential testing information for code assistants. For comprehensive testing doc
 
 ## Test Structure
 
-```
+The file name suffix states the type of a test, independent of its directory (`tests/lib/test-discovery.js`):
+
+| Suffix | Type | Runner |
+| --- | --- | --- |
+| `*.test.js` | JS unit test (node:test, no server) | `tests/unit-test-runner.js` |
+| `*.api.test.js` | API test, needs a running backend; always in a `tests/api/` directory | `tests/backend-test-runner.js` |
+| `*.integration.test.js` | Manual test with its own `.env.test`, not run in CI | none |
+| `*.spec.js` | Playwright E2E test | `tests/e2e-runner.js` |
+| `test_*.py` | Python unit test | `tests/unit-test-runner.py` |
+
+The runners find tests by suffix in all test locations:
+
+```text
 tests/
-├── unit/{js,fastapi}/         # Unit tests
-├── api/v1/                     # API integration tests (*.test.js)
-├── e2e/tests/                  # E2E Playwright tests (*.spec.js)
+├── unit/{js,fastapi}/          # Core unit tests
+├── api/v1/                     # Core API tests (*.api.test.js)
+├── e2e/tests/                  # Core E2E tests (*.spec.js)
+├── lib/                        # Runner libraries (test discovery, import graph, plugin test staging)
 ├── backend-test-runner.js      # API test runner
-├── e2e-runner.js              # E2E test runner
-└── smart-test-runner.js       # Intelligent test selection
+├── e2e-runner.js               # E2E test runner
+└── smart-test-runner.js        # Selects the tests affected by a change
+app/src/plugins/<name>/tests/   # Frontend plugin tests (*.test.js, e2e/*.spec.js)
+fastapi_app/plugins/<name>/tests/  # Backend plugin tests, see below
 ```
+
+`npm run check:test-names` fails on test files whose names break the scheme, e.g. a plain `*.test.js` in a `tests/api/` directory or a `foo_test.js` that no runner picks up; `tests/unit/js/test-names.test.js` runs the check in CI. Pass `--plugin-tests <dir>` to check an external plugin directory too.
+
+**Shared helpers without relative paths.** Tests outside `tests/` import shared helpers and fixtures through the Node subpath imports declared in `package.json`, which Node and Playwright resolve:
+
+| Alias | Directory |
+| --- | --- |
+| `#test-helpers/*` | `tests/lib/*` |
+| `#api-helpers/*` | `tests/api/helpers/*` |
+| `#e2e-helpers/*` | `tests/e2e/tests/helpers/*` |
+| `#e2e-fixtures/*` | `tests/e2e/fixtures/*` |
+| `#unit-fixtures/*` | `tests/unit/fixtures/*` |
+
+```javascript
+// app/src/plugins/inference-settings/tests/e2e/inference-settings.spec.js
+import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { navigateAndLogin } from '#e2e-helpers/login-helper.js';
+```
+
+The code under test is imported with a short relative path (`../plugin.js` from `tests/`, `../../plugin.js` from `tests/e2e/`).
+
+**Which tests go where.** A test of one frontend plugin goes into `app/src/plugins/<name>/tests/` (unit) or `tests/e2e/` below it (Playwright), with helpers only its specs use in `tests/e2e/helpers/`. A test of plugin `A` together with plugins that `A` depends on belongs to `A`. Tests of modules and core code, and tests that need several plugins without a dependency between them, stay in `tests/` (the latter with `@requiresPlugins`). The boundary check (rule 4 in [plugin-isolation.md](../development/plugin-isolation.md#the-isolation-contract)) fails on a test outside a plugin folder that imports a plugin without `@requiresPlugins`.
+
+**`@requiresPlugins`.** A test that needs plugins it does not belong to lists them in a JSDoc comment (JS) or the module docstring (Python): `@requiresPlugins bookmarks, dashboard`. The runners skip the test, and report it as skipped, when one of the plugins does not exist (`app/src/plugins/<name>.js`, `app/src/plugins/<name>/plugin.js`, `fastapi_app/plugins/<name>/plugin.py` or a plugin in a `--plugin-tests` directory). The `isolation` CI job runs the core E2E specs without the removable frontend plugins, so a core spec that uses a removable plugin needs the annotation, or, for the single test that needs it, a call to `skipWithoutPlugins(page, ...names)` from `#e2e-helpers/plugin-helper.js` (see [Verifying isolation](../development/plugin-isolation.md#verifying-isolation)).
 
 ## Quick Commands
 
@@ -64,7 +103,8 @@ npm run test:container -- --browser chromium,firefox,webkit  # Test multiple bro
 
 ### Unit Tests
 
-- **Location**: `tests/unit/{js,fastapi}/`
+- **Location**: `tests/unit/{js,fastapi}/`, `app/src/plugins/<name>/tests/`, `fastapi_app/plugins/<name>/tests/`
+- **Naming**: `*.test.js`, `test_*.py`
 - **Purpose**: Test isolated functions/classes
 - **Run**: `npm run test:unit`
 
@@ -246,8 +286,8 @@ response = self.client.get(
 
 ### API Integration Tests
 
-- **Location**: `tests/api/v1/`
-- **Naming**: `*.test.js`
+- **Location**: `tests/api/v1/`, `fastapi_app/plugins/<name>/tests/api/`
+- **Naming**: `*.api.test.js`
 - **Purpose**: Test backend endpoints without browser
 - **Run**: `npm run test:api`
 - **Features**: Local server, auto-cleanup, fixtures from `tests/api/fixtures/`
@@ -310,7 +350,7 @@ describe('SSE Tests', () => {
 });
 ```
 
-**See Also:** [tests/api/v1/sse.test.js](../../tests/api/v1/sse.test.js) for complete SSE testing patterns.
+**See Also:** [tests/api/v1/sse.api.test.js](../../tests/api/v1/sse.api.test.js) for complete SSE testing patterns.
 
 #### Fixture System
 
@@ -348,17 +388,18 @@ API tests use a two-phase fixture loading system:
 
 ### E2E Tests
 
-- **Location**: `tests/e2e/tests/`
+- **Location**: `tests/e2e/tests/`, `app/src/plugins/<name>/tests/e2e/`, `fastapi_app/plugins/<name>/tests/e2e/`
 - **Naming**: `*.spec.js`
 - **Purpose**: Test full workflows in browser
 - **Run**: `npm run test:e2e`
 - **Features**: Playwright, `window.ui` navigation, `testLog()` for state verification
 - **Login**: `performLogin()` / `navigateAndLogin()` (`tests/e2e/tests/helpers/login-helper.js`) return once the application marks itself ready (`data-app-ready` on `<body>`, set by `setAppReady()` in `app/src/modules/test-log.js` after startup and after a re-login, removed on logout). Use `waitForAppReady(page)` after other ways of logging in or reloading. Do not add fixed sleeps after a login.
-- **Independence**: CI runs the suite in 4 shards, split by file, each on its own server. Tests within a file run in order, but a spec file must not depend on another spec file having run before it. A test that creates versions of a fixture document must delete them, or the fixture stays frozen (read-only) for later spec files: take `listVersionIds(page)` before and call `deleteVersionsCreatedSince(page, before)` in `finally` (`tests/e2e/tests/helpers/version-cleanup.js`), which also deletes versions the application created during the test, copies first.
+- **Independence**: CI runs the suite in 4 shards, split by file, each on its own server. Tests within a file run in order, but a spec file must not depend on another spec file having run before it. A test that creates versions of a fixture document must delete them, or the fixture stays frozen (read-only) for later spec files: take `listVersionIds(page)` before and call `deleteVersionsCreatedSince(page, before)` in `finally` (`app/src/plugins/sync-prompt/tests/e2e/helpers/version-cleanup.js`), which also deletes versions the application created during the test, copies first.
+- **Plugin order**: `#shufflePlugins=<seed>` in the URL registers the plugins and frontend extensions in a shuffled order (dependency order kept). `tests/e2e/tests/plugin-order.spec.js` loads the application with several seeds and compares the order of the contributions in all shared containers with an unshuffled load; startup errors that only occur in another start order (e.g. a state handler running before the plugin's own `start()`) fail it as well. Use the parameter to reproduce such failures by hand.
 
 #### Isolated Component Harness Tests
 
-Some specs test individual components in isolation using a standalone HTML harness page rather than the full application. The harness is served by the dev server and loads only the dependencies needed for the component under test (via the importmap from `app/web/importmap.json`, rebased to absolute paths). No login, no fixture loading, no application state required.
+Some specs test individual components in isolation using a standalone HTML harness page rather than the full application. The harness is served by the dev server and loads only the dependencies needed for the component under test (via the importmap from `app/src/generated/importmap.json`, rebased to absolute paths). No login, no fixture loading, no application state required.
 
 Use this approach when:
 
@@ -369,8 +410,8 @@ Use this approach when:
 **Available harnesses:**
 
 | Harness HTML | Spec | Tests |
-|---|---|---|
-| `tests/e2e/harness/xmleditor-harness.html` | `tests/e2e/tests/xmleditor-cross-browser.spec.js` | `xmlTagSync` CodeMirror extension |
+| --- | --- | --- |
+| `tests/e2e/harness/xmleditor-harness.html` | `app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js` | `xmlTagSync` CodeMirror extension |
 
 **Running:**
 
@@ -379,17 +420,17 @@ Use this approach when:
 npm run test:e2e:xmleditor-browsers
 
 # Single browser for fast iteration
-node tests/e2e-runner.js tests/e2e/tests/xmleditor-cross-browser.spec.js --browser firefox
+node tests/e2e-runner.js app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js --browser firefox
 
 # Headed to observe behaviour
-node tests/e2e-runner.js tests/e2e/tests/xmleditor-cross-browser.spec.js --browser chromium --headed
+node tests/e2e-runner.js app/src/plugins/xmleditor/tests/e2e/xmleditor-cross-browser.spec.js --browser chromium --headed
 ```
 
 **Adding a new harness:**
 
 1. Create `tests/e2e/harness/<name>-harness.html` — use `xmleditor-harness.html` as the template (contains the importmap rebasing logic).
 2. Create `tests/e2e/harness/<name>-harness.js` — import the component under test, expose helpers on `window`, and emit `window.testLog('HARNESS_READY', {})` when ready.
-3. Create `tests/e2e/tests/<name>-cross-browser.spec.js` — call `setupTestConsoleCapture` + `waitForTestMessage(logs, 'HARNESS_READY')` before each test.
+3. Create `tests/e2e/tests/<name>-cross-browser.spec.js` (or, for a plugin component, `app/src/plugins/<name>/tests/e2e/`) — call `setupTestConsoleCapture` + `waitForTestMessage(logs, 'HARNESS_READY')` before each test.
 4. Add an npm script in `package.json` following the `test:e2e:xmleditor-browsers` pattern.
 
 #### Container Testing
@@ -419,7 +460,7 @@ npm run test:container
 npm run test:container -- --no-cache
 
 # Test specific files
-npm run test:container -- app/src/plugins/authentication.js
+npm run test:container -- app/src/plugins/authentication/plugin.js
 
 # Run E2E tests with specific browser
 npm run test:container -- --browser firefox
@@ -451,11 +492,11 @@ npm run test:container -- --all
 ```bash
 # Matches files containing "save" in the path
 npm run test:api -- --grep "save"
-# → Runs: tests/api/v1/files_save.test.js
+# → Runs: tests/api/v1/files_save.api.test.js
 
 # Matches specific test file
 npm run test:api -- --grep "files_serve_caching"
-# → Runs: tests/api/v1/files_serve_caching.test.js
+# → Runs: tests/api/v1/files_serve_caching.api.test.js
 
 # Matches multiple files with common pattern
 npm run test:api -- --grep "files_"
@@ -504,7 +545,7 @@ node tests/e2e-runner.js --headed tests/e2e/tests/auth-workflow.spec.js
 - **Debugging API tests**: Use file name patterns → `--grep "files_save"`
 - **Debugging E2E tests**: Use test name patterns → `--grep "should upload"` OR pass file paths directly
 - **When in doubt**: Check test file extension:
-  - `*.test.js` → API test → grep by file path
+  - `*.api.test.js` → API test → grep by file path
   - `*.spec.js` → E2E test → grep by test name OR pass file paths
 
 ### Smart Test Runner Behavior
@@ -514,6 +555,10 @@ The `smart-test-runner.js` automatically uses the correct approach:
 - **API tests**: Constructs `--grep` patterns with file paths
 - **E2E tests**: Passes test file paths as positional arguments (NOT via --grep)
 
+It selects a test when a changed file is the test itself, a file named by one of its `@testCovers` annotations, or a file the test imports, directly or indirectly. The import graph (`tests/lib/import-graph.js`) covers `app/src`, `tests/` and the JavaScript of the backend plugins, and resolves `#` aliases, so a change to a shared helper selects every test that uses it. `@testCovers` targets are exact file paths, directories (trailing `/`), prefixes (trailing `-`) or patterns with `*` (any characters, including `/`).
+
+A change of a frontend plugin (its file, or a file in `app/src/plugins/<name>/`) also counts as a change of every plugin and backend plugin extension that lists it in `deps`, `lazyDeps` or `optionalDeps`, so their tests are selected too: a dependent can break without importing the plugin's files. The declarations come from `scripts/build/lib/plugin-deps.js` (see [Plugin Isolation](../development/plugin-isolation.md)).
+
 ## Writing Tests
 
 ### Always Add Coverage Annotations
@@ -521,7 +566,7 @@ The `smart-test-runner.js` automatically uses the correct approach:
 ```javascript
 /**
  * @testCovers fastapi_app/routers/files_save.py
- * @testCovers app/src/plugins/filedata.js
+ * @testCovers app/src/plugins/filedata/plugin.js
  */
 test('should save file', async () => {
   // Test code
@@ -599,9 +644,11 @@ Plugin tests that need the shared server setup go into two subdirectories, which
 
 ```text
 fastapi_app/plugins/my_plugin/tests/
-├── test_*.py        # Python unit tests (smart test runner)
-├── api/*.test.js    # API tests, run by tests/backend-test-runner.js
-└── e2e/*.spec.js    # Playwright tests, run by tests/e2e-runner.js
+├── test_*.py               # Python unit tests, run by tests/unit-test-runner.py
+├── *.test.js               # JS unit tests, run by tests/unit-test-runner.js
+├── *.integration.test.js   # Manual tests, see below
+├── api/*.api.test.js       # API tests, run by tests/backend-test-runner.js
+└── e2e/*.spec.js           # Playwright tests, run by tests/e2e-runner.js
 ```
 
 Files in `api/` and `e2e/` are written as if they were located in `tests/api/v1/` resp. `tests/e2e/tests/` (same relative imports of helpers and fixtures). The runners copy them there as `plugin--<plugin>--<file>` before a run and delete the copies afterwards (`tests/lib/plugin-tests.js`; the copies are git-ignored). `--plugin-tests <dir>` adds the plugins below another directory, e.g. a checkout of the plugin monorepo. A plugin test file passed as argument (`node tests/e2e-runner.js fastapi_app/plugins/dashboard/tests/e2e/dashboard.spec.js`) runs from its staged copy.
@@ -612,15 +659,15 @@ Plugin integration tests verify backend plugin functionality by testing custom r
 
 #### Location and Structure
 
-```
+```text
 fastapi_app/plugins/
 └── my-plugin/
     ├── __init__.py
     ├── plugin.py
     ├── routes.py
     └── tests/
-        ├── .env.test          # Plugin-specific environment config
-        └── test_*.test.js     # Integration tests
+        ├── .env.test                  # Plugin-specific environment config
+        └── *.integration.test.js      # Integration tests
 ```
 
 #### Running Plugin Tests
@@ -654,14 +701,14 @@ PLUGIN_MY_PLUGIN_OPTION=value
 - `DATA_ROOT`, `DB_DIR`, `LOG_DIR` - Tell the server to use test directories instead of production paths
 - Plugin config vars - Enable and configure the plugin for testing
 
-Without these paths, the server will try to use production directories (`fastapi_app/db`, etc.) which may not exist in the test environment.
+Without these paths, the server will try to use production directories (`data/files`, `data/db`, etc.) which may not exist in the test environment.
 
 #### Authentication in Plugin Tests
 
 Plugin routes often require authentication. The `login()` helper returns an **object** with `sessionId` and `user` properties:
 
 ```javascript
-import { login, authenticatedApiCall } from '../../../../tests/api/helpers/test-auth.js';
+import { login, authenticatedApiCall } from '#api-helpers/test-auth.js';
 
 // CORRECT - Destructure the session ID
 const { sessionId } = await login('admin', 'admin', BASE_URL);
@@ -695,8 +742,8 @@ Backend plugins typically expose custom routes (not just plugin endpoints). Test
 ```javascript
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
-import { login, authenticatedApiCall } from '../../../../tests/api/helpers/test-auth.js';
-import { logger } from '../../../../tests/api/helpers/test-logger.js';
+import { login, authenticatedApiCall } from '#api-helpers/test-auth.js';
+import { logger } from '#api-helpers/test-logger.js';
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 
@@ -886,7 +933,7 @@ The page break fixtures are generated by `tests/e2e/fixtures/make-pagebreak-fixt
 ### E2E Test Template
 
 ```javascript
-/** @import { namedElementsTree } from '../../app/src/ui.js' */
+/** @import { namedElementsTree } from '../../../app/src/ui.js' */
 import { test, expect } from '../fixtures/debug-on-failure.js';
 
 test('should do something', async ({ page }) => {
@@ -911,11 +958,11 @@ test('should do something', async ({ page }) => {
 
 ```javascript
 /**
- * @import { api as Client } from '../../../app/src/plugins/client.js'
+ * @import ClientPlugin from '../../../app/src/plugins/client/plugin.js'
  */
 
 const result = await page.evaluate(async () => {
-  /** @type {Client} */
+  /** @type {ClientPlugin} */
   const client = /** @type {any} */(window).client;
 
   // Use typed API methods
@@ -1341,36 +1388,36 @@ For code that heavily depends on browser-specific APIs, consider E2E tests with 
 ## Important Notes
 
 - **API tests run against local server** - No containers needed, faster iteration
-- **E2E tests use local server by default** - Containerized mode available but slower
+- **E2E tests start their own local server** - `--container` runs it in a container instead
 - **Use `--keep-db`** - When debugging to preserve state between runs
 - **Clean up locks** - Always release locks in test cleanup
 - **Fixtures auto-load** - Defined in `tests/api/fixtures/` and `tests/e2e/fixtures/`
-- **Check helpers first** - Look in `tests/*/helpers/` before implementing utilities
+- **Check helpers first** - Look in `tests/api/helpers/`, `tests/e2e/tests/helpers/` and `tests/lib/` before implementing utilities
 
 ## Backend Authentication Requirements
 
-When implementing FastAPI endpoints that require authentication:
+Endpoints that require authentication use the dependencies in `fastapi_app/lib/core/dependencies.py`:
 
 ```python
-from ..lib.dependencies import get_current_user
-from fastapi import Depends, HTTPException
+from fastapi import APIRouter, Depends
+from fastapi_app.lib.core.dependencies import require_admin_user, require_authenticated_user
 
-def require_admin(current_user: Optional[dict] = Depends(get_current_user)) -> dict:
-    if not current_user:
-        raise HTTPException(status_code=401, detail="Authentication required")
-    # ... check admin role ...
-    return current_user
+router = APIRouter()
 
 @router.get("/endpoint")
-def endpoint(current_user: dict = Depends(require_admin)):
-    # Endpoint implementation
+def endpoint(current_user: dict = Depends(require_authenticated_user)):
+    ...
+
+@router.post("/admin-endpoint")
+def admin_endpoint(current_user: dict = Depends(require_admin_user)):
+    ...
 ```
 
 **Key Points**:
 
-- Use `Depends(get_current_user)` to inject authentication
-- FastAPI automatically handles session extraction from `X-Session-Id` header
-- Session header is case-sensitive: `X-Session-Id`
+- `require_authenticated_user` raises 401 without a valid session; `require_admin_user`, `require_reviewer_or_admin` and `require_annotator_reviewer_or_admin` also check the role. `get_current_user` returns `None` instead of raising
+- The session ID is read from the `X-Session-Id` header (HTTP header names are case-insensitive), then from the `sessionId` query parameter (EventSource/SSE), then from the `sessionId` cookie
+- `FASTAPI_ALLOW_ANONYMOUS_ACCESS=true` makes `require_authenticated_user` return an anonymous admin user
 
 ## PDF Text Lookup Pipeline (pdf-match)
 

@@ -4,41 +4,47 @@ This document describes the help system in the PDF-TEI Editor, which consists of
 
 ## Help Plugin
 
-The help plugin (`app/src/plugins/help.js`) provides an interactive help widget that displays contextual help topics in a vertical menu.
+The help plugin (`app/src/plugins/help/plugin.js`) provides an interactive help widget that displays contextual help topics in a vertical menu.
 
 ### Features
 
-- **Contextual Help Icon**: A question-mark icon appears at the bottom-right of the editor area when help topics are registered
+- **Contextual Help Icon**: A question-mark icon appears at the bottom-right of the window when help topics are registered
 - **Topic Menu**: Clicking the icon shows registered help topics stacked vertically above the icon
-- **Plugin Integration**: Other plugins can register help topics that appear in the menu
-- **Smart Visibility**: The help icon automatically hides when drawers are open to prevent z-index conflicts
+- **Plugin Integration**: Other plugins contribute help topics that appear in the menu
+- **Smart Visibility**: The help icon is hidden while a page-level drawer is open (CSS in `help-widget.html`)
 
-### Registering Help Topics
+### Contributing Help Topics
 
-Plugins can register help topics using the `helpPlugin` singleton exported from `app/src/app.js`:
+Topics that exist from the start are contributed through the `help.topics` extension point. `HelpPlugin.start()` collects them once, after all plugins are installed. The contributing plugin needs no dependency on `help`, so it keeps working when the help plugin is removed:
 
 ```javascript
-import { helpPlugin } from '../app.js';
+import ep from '../../extension-points.js'
+/** @import { HelpTopicContribution } from '../../modules/contributions.js' */
 
-async function install(state) {
-  // Register a help topic
-  const topicId = helpPlugin.registerTopic(
-    'Topic Name',        // Display label
-    'icon-name',         // Shoelace icon name
-    () => {              // Callback when topic is clicked
-      // Handle topic selection
-      showHelpContent();
-    }
-  );
+class MyPlugin extends Plugin {
+  static extensionPoints = [ep.help.topics];
 
-  // Optional: Unregister later
-  helpPlugin.unregisterTopic(topicId);
+  /**
+   * Extension point handler for `ep.help.topics`.
+   * Called once by HelpPlugin.start() to collect this plugin's help topics.
+   * Delegates to {@link MyPlugin#getHelpTopics}.
+   * @returns {HelpTopicContribution[]}
+   */
+  [ep.help.topics]() { return this.getHelpTopics() }
+
+  getHelpTopics() {
+    return [{ label: 'Topic Name', icon: 'question-circle', order: 30, callback: () => this.showHelp() }]
+  }
 }
 ```
 
-### Topic Registration API
+Topics are sorted by ascending `order` (default 0), then label. In-repo orders: 10 user manual (`info`), 20 annotation guide (`annotation-guide`).
 
-**`registerTopic(label, icon, callback)`**
+### Runtime Topic API
+
+Topics that come and go at runtime use the methods of the help plugin. Declare `help` in `optionalDeps` and guard the calls with `this.hasDependency('help')`:
+
+**`registerTopic(label, icon, callback, { order })`**
 
 Registers a help topic that appears in the help menu.
 
@@ -46,6 +52,7 @@ Registers a help topic that appears in the help menu.
   - `label` (string): Display name shown in the menu
   - `icon` (string): Shoelace icon name (e.g., 'book', 'gear', 'question-circle')
   - `callback` (function): Handler executed when the topic is clicked
+  - `order` (number, optional): Position in the menu, ascending (default 0)
 - **Returns**: `string` - Topic ID for later removal
 
 **`unregisterTopic(topicId)`**
@@ -55,10 +62,9 @@ Removes a previously registered help topic.
 - **Parameters**:
   - `topicId` (string): ID returned from `registerTopic()`
 
-
 ## Info Plugin
 
-The info plugin (`app/src/plugins/info.js`) displays the user manual from markdown files in the `docs` directory. It provides both a menu item in the toolbar and a help topic registered with the help plugin.
+The info plugin (`app/src/plugins/info/plugin.js`) displays the user manual from markdown files in the `docs` directory in a drawer. It provides a menu item in the toolbar, an "About" button in the login dialog and a "User Manual" help topic. The pages are rendered by `app/src/modules/manual-viewer.js`, which is shared with the standalone manual window (`app/src/manual.js`, URL `/manual/<page>#<heading>`).
 
 ### Features
 
@@ -72,20 +78,23 @@ The info plugin (`app/src/plugins/info.js`) displays the user manual from markdo
   - Images load from local or remote sources based on connectivity
 - **Offline Support**: Falls back to local documentation when offline
 - **Caching**: Optional browser caching for documentation (can be disabled for development)
+- **Search**: Full-text search in the drawer header (`app/src/modules/manual-search-box.js`)
+- **Table of contents**: Drop-up in the footer; each heading has a button that copies the manual window URL of its section
+- **Plugin pages**: Pages contributed by plugins, listed in slots of the manual pages (`<!-- plugin-docs: <slot> -->`, see `app/src/modules/manual-slots.js`)
 
 ### Accessing the User Manual
 
 Users can access the documentation in three ways:
 
 1. **Help Menu**: Click the help icon (?) and select "User Manual"
-2. **Toolbar Menu**: Select "About/User Manual" from the toolbar menu
+2. **Toolbar Menu**: Select "User Manual" from the toolbar menu
 3. **Login Dialog**: Click "About" button in the login dialog
 
 ### Documentation Structure
 
 Documentation files are stored in the `docs` directory at the repository root:
 
-```
+```text
 docs/
   index.md           # Main documentation index
   user-manual/       # User-facing documentation
@@ -97,7 +106,7 @@ docs/
 
 The info plugin supports two documentation sources:
 
-1. **Local Files**: Loaded from `app/web/../../docs` (development)
+1. **Local Files**: Loaded from `/docs/`, served from the `docs` directory (development)
 2. **GitHub**: Loaded from GitHub repository (production)
 
 The source is controlled by the `docs.from-github` configuration setting. When using GitHub docs, the plugin:
@@ -109,18 +118,9 @@ The source is controlled by the `docs.from-github` configuration setting. When u
 
 ### Markdown Rendering
 
-The info plugin uses [markdown-it](https://github.com/markdown-it/markdown-it) to render markdown to HTML:
+The manual viewer uses [markdown-it](https://github.com/markdown-it/markdown-it), through `createMarkdownRenderer()` in `app/src/modules/markdown-utils.js` (with `linkify` and `typographer`; pages contributed by plugins are rendered without raw HTML).
 
-```javascript
-const options = {
-  html: true,        // Allow HTML tags in markdown
-  linkify: true,     // Auto-convert URLs to links
-  typographer: true  // Enable typographic replacements
-};
-md = markdownit(options);
-```
-
-After rendering, the plugin processes the HTML to:
+After rendering, the viewer processes the HTML to:
 
 - Replace local documentation links with JavaScript calls to `load()`
 - Prefix image paths with correct base URL (local or remote)
@@ -129,13 +129,7 @@ After rendering, the plugin processes the HTML to:
 
 ### Navigation History
 
-The info plugin maintains navigation history for back/forward buttons:
-
-```javascript
-let navigationHistory = [];  // Pages visited (back stack)
-let forwardHistory = [];     // Pages for forward navigation
-let currentPage = 'index.md'; // Currently displayed page
-```
+The info plugin maintains a navigation history (back and forward stacks) for the back/forward buttons.
 
 Navigation behavior:
 
@@ -149,7 +143,7 @@ Navigation behavior:
 The "Edit on GitHub" button opens the current page in GitHub's web editor on the `devel` branch:
 
 ```javascript
-const githubUrl = `${githubEditBasePath}/${currentPage}`;
+const githubUrl = `${this.#githubEditBasePath}/${this.#currentPage}`;
 // Example: https://github.com/mpilhlt/pdf-tei-editor/edit/devel/docs/index.md
 ```
 
@@ -159,17 +153,11 @@ This allows users to contribute documentation improvements directly through GitH
 
 ### Help Topic Registration
 
-The info plugin registers itself with the help plugin during installation:
+The info plugin contributes its topic through the `help.topics` extension point:
 
 ```javascript
-async function install(state) {
-  // ...
-
-  helpPlugin.registerTopic(
-    'User Manual',
-    'book',
-    () => api.open()
-  );
+getHelpTopics() {
+  return [{ label: 'User Manual', icon: 'book', order: 10, callback: () => this.open() }]
 }
 ```
 
@@ -177,9 +165,13 @@ This creates a "User Manual" topic with a book icon that opens the info drawer w
 
 ### API Reference
 
-**`open()`**
+**`open(page)`**
 
-Opens the info drawer and loads the index page if not already loaded.
+Opens the info drawer at the given page (path relative to `docs/`, optionally with `#anchor`), otherwise at the page shown last (the index page the first time).
+
+**`openUrl(url)`**, **`linkTo(anchor)`**, **`openInWindow()`**
+
+Open a manual URL in the drawer, link to a section, and show the current section in the manual window.
 
 **`load(mdPath, addToHistory = true)`**
 
@@ -220,10 +212,4 @@ window.appInfo.setEnableCache(false);
 
 ### Plugin Dependencies
 
-The info plugin depends on:
-
-- `authentication`: For user session management
-- `toolbar`: For menu item placement
-- `help`: For registering help topic
-
-These dependencies ensure the plugin loads after its required components are available.
+The info plugin declares `deps: ['authentication', 'client', 'toolbar', 'logger', 'config', 'dialog']`: `authentication` for the "About" button in the login dialog, `toolbar` for the menu item, `config` for `docs.from-github`. It does not depend on `help`.

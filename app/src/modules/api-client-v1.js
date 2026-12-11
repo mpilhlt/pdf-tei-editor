@@ -258,12 +258,28 @@
  */
 
 /**
+ * @typedef {Object} CollectionDeleteResponse
+ * @property {boolean} success - Whether deletion was successful
+ * @property {string} collection_id - ID of the deleted collection
+ * @property {number} files_updated - Number of files updated (collection removed)
+ * @property {number} files_deleted - Number of files marked as deleted
+ */
+
+/**
+ * @typedef {Object} ImportResponse
+ * @property {number} files_imported - Number of imported files
+ * @property {number} files_skipped - Number of skipped files
+ * @property {Array<any>=} errors - Errors of files that could not be imported
+ */
+
+/**
  * @typedef {Object} ConfigMetadataResponse
  * @property {string} key
  * @property {string=} type
  * @property {Array<any>=} values
  * @property {string=} description
  * @property {boolean=} masked
+ * @property {string=} format
  */
 
 /**
@@ -274,6 +290,7 @@
  * @property {Array<any>=} allowed_values
  * @property {string=} description
  * @property {boolean=} masked
+ * @property {string=} value_format
  */
 
 /**
@@ -614,7 +631,8 @@
  * @property {Array<string>} input - Supported input types (e.g., ['pdf'], ['xml'])
  * @property {Array<string>} output - Supported output types (e.g., ['xml'])
  * @property {boolean} available - Whether the extractor is currently available
- * @property {boolean=} uses_inference_model - Whether the extractor runs on the LLM model chosen under AI tools > Model; the client then sends it as the provider_id/model_id options
+ * @property {ExtractorInference|null=} inference - Set if the extractor runs on an LLM: the capabilities the model must have; the client offers the models that have them and sends the chosen one as the provider_id/model_id options
+ * @property {boolean=} uses_inference_model - Alias of `inference`: true if `inference` is set
  * @property {Object<string, any>=} options - Configuration options supported by the extractor
  * @property {Array<string>=} variants - List of supported variant identifiers
  * @property {Object<string, VariantInfo>=} variantInfo - Display metadata of the variants, keyed by variant_id; variants without an entry are shown by their id
@@ -624,6 +642,11 @@
  * @property {Object<string, any>=} annotationTagsCutoff - Per-variant count of top-level menu items; tags beyond this go in 'More...' submenu
  * @property {Object<string, string>=} reviewUnits - Per-variant path of the review units below TEI/text for unit review mode, keyed by variant_id; `pages` for the page units of zone documents
  * @property {Object<string, Array<ZoneLabelDef>>=} zoneLabels - Per-variant zone labels of zone documents (the children of `<text>` partition the text), keyed by variant_id
+ */
+
+/**
+ * @typedef {Object} ExtractorInference
+ * @property {Array<string>} capabilities - Capabilities the model must have, e.g. ['chat', 'vision']
  */
 
 /**
@@ -1039,6 +1062,7 @@
  * @property {boolean=} key_required - True if the user has to store their own API key before the provider's models can be listed
  * @property {string|null=} secret_service - Id of the secret service holding the provider's API key
  * @property {string|null=} error - Why the provider's models could not be listed (models is then empty)
+ * @property {('shared'|'user_key'|'user_account')=} key_source - Whose credentials the provider runs on for the user: the installation's key, the user's own API key, or an endpoint of the user's own account
  */
 
 /**
@@ -1155,6 +1179,59 @@
  * @typedef {Object} NavigationXpathInput
  * @property {string} value - XPath expression
  * @property {string=} label - Plain-text label; empty to show the expression
+ */
+
+/**
+ * @typedef {string|Array<string>|Array<{given?: string, family?: string}>} MetadataFieldValue
+ */
+
+/**
+ * @typedef {Object} MetadataFieldInfo
+ * @property {string} id - Field id, e.g. `core.title`
+ * @property {string} label
+ * @property {string} kind - `text`, `textarea`, `date`, `names`, `choice`, `languages`, `keywords`, `identifier` or `url`
+ * @property {string} help
+ * @property {string} section
+ * @property {number} order
+ * @property {boolean} required
+ * @property {boolean} repeatable
+ * @property {Array<string>} choices
+ * @property {string|null} xmp - Prefixed XMP property, e.g. `dc:title`
+ * @property {string|null} tei - Path relative to teiHeader where the value is written
+ * @property {{field: string, values: Array<string>}|null} [visible_when] - Shown in forms only while another field has one of the values (case-insensitive)
+ * @property {boolean} [derived] - Follows from other fields: not shown in forms, not edited
+ * @property {boolean} [read_only] - Shown, but not edited
+ * @property {boolean} [shared] - Kept by "New document from this one" of the upload form
+ */
+
+/**
+ * @typedef {Object} MetadataWarning
+ * @property {string} field - Field id
+ * @property {string} label
+ * @property {string} message
+ */
+
+/**
+ * @typedef {Object} MetadataFieldState
+ * @property {MetadataFieldInfo} field
+ * @property {MetadataFieldValue|null} value
+ * @property {boolean} structured - The element holds markup the field cannot write; shown read-only
+ * @property {string} display - Text content of a structured field
+ * @property {Array<Array<number>>} sources - Element-child index paths, relative to teiHeader, of the elements the value was read from
+ * @property {MetadataFieldValue|null} pdf_value - Value in the PDF's XMP, if it differs
+ */
+
+/**
+ * @typedef {Object} ReadMetadataResponse
+ * @property {string|null} variant
+ * @property {Array<MetadataFieldState>} fields
+ */
+
+/**
+ * @typedef {Object} ApplyMetadataResponse
+ * @property {string} header - The changed teiHeader element as XML
+ * @property {Array<string>} changed
+ * @property {Array<string>} skipped - Fields not written because their element holds markup
  */
 
 /**
@@ -2205,6 +2282,18 @@ export class ApiClientV1 {
   }
 
   /**
+   * Delete a collection and clean up file metadata: the collection is removed from the
+   * collections of its files, and files without other collections are marked as deleted.
+   *
+   * @param {string} collection_id
+   * @returns {Promise<CollectionDeleteResponse>}
+   */
+  async collectionsDelete(collection_id) {
+    const endpoint = `/collections/${encodeURIComponent(collection_id)}`
+    return this.callApi(endpoint, 'DELETE');
+  }
+
+  /**
    * List all users.
    * Requires authentication.
    * Returns:
@@ -3141,6 +3230,65 @@ export class ApiClientV1 {
   }
 
   /**
+   * The metadata fields of a variant (the core base set without a variant).
+   *
+   * @param {{variant?: string}} [params]
+   * @returns {Promise<Array<MetadataFieldInfo>>}
+   */
+  async metadataFields(params = {}) {
+    const endpoint = `/metadata/fields`
+    return this.callApi(endpoint, 'GET', params);
+  }
+
+  /**
+   * Builds a PDF from images (or ZIP archives of images) as a new document, as a job of type
+   * `files.from-images` (see docs/code-assistant/pdf-from-images.md for the form fields).
+   *
+   * @param {FormData} formData - `files` (repeated), `doc_id`, `collection`, `order`, `labels`,
+   *   `rotations`, `title`, `variant`, `metadata`, `extractor`, `extractor_options`
+   * @returns {Promise<Job>}
+   */
+  async filesFromImages(formData) {
+    const endpoint = `/files/from-images`
+    return this.callApi(endpoint, 'POST', formData);
+  }
+
+  /**
+   * Warnings about metadata values before a document is created from them: empty required fields
+   * and the checks of the fields. Fields hidden by their `visible_when` condition are not checked.
+   *
+   * @param {{variant?: string|null, values: Object<string, MetadataFieldValue|null>}} requestBody
+   * @returns {Promise<Array<MetadataWarning>>}
+   */
+  async metadataCheck(requestBody) {
+    const endpoint = `/metadata/check`
+    return this.callApi(endpoint, 'POST', requestBody);
+  }
+
+  /**
+   * The metadata fields of a document's variant with their values in its teiHeader, for the header editor.
+   *
+   * @param {{header: string, pdf_id?: string|null}} requestBody - `header`: the teiHeader as XML; `pdf_id`:
+   *   stable_id of a PDF whose XMP values are compared
+   * @returns {Promise<ReadMetadataResponse>}
+   */
+  async metadataRead(requestBody) {
+    const endpoint = `/metadata/read`
+    return this.callApi(endpoint, 'POST', requestBody);
+  }
+
+  /**
+   * Writes changed metadata field values into a teiHeader and returns the changed header (nothing is saved).
+   *
+   * @param {{header: string, values: Object<string, MetadataFieldValue|null>}} requestBody
+   * @returns {Promise<ApplyMetadataResponse>}
+   */
+  async metadataApply(requestBody) {
+    const endpoint = `/metadata/apply`
+    return this.callApi(endpoint, 'POST', requestBody);
+  }
+
+  /**
    * The navigation XPath entries of all variants: the defaults of the extractors first, then the user entries.
    *
    * @returns {Promise<NavigationXpathResponse>}
@@ -3662,6 +3810,27 @@ export class ApiClientV1 {
   async export(params) {
     const endpoint = `/export`
     return this.callApi(endpoint, 'GET', params);
+  }
+
+  /**
+   * Import files from an uploaded zip archive.
+   *
+   * @param {File|Blob} file - Zip archive containing the files to import
+   * @param {Object=} params - Query parameters
+   * @param {(string | null)=} params.collection - Collection name for all imported files
+   * @param {boolean=} params.recursive_collections - Use subdirectory names as collection names
+   * @returns {Promise<ImportResponse>}
+   */
+  async import(file, params = {}) {
+    const query = new URLSearchParams()
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== null && value !== undefined) query.append(key, String(value))
+    }
+    const queryString = query.toString()
+    const endpoint = `/import${queryString ? '?' + queryString : ''}`
+    const formData = new FormData()
+    formData.append('file', file)
+    return this.callApi(endpoint, 'POST', formData);
   }
 
   /**

@@ -35,19 +35,19 @@ export default class DocumentSearchExtension extends FrontendExtensionPlugin {
   /**
    * Extension point handler for `toolbar.contentItems`.
    * Called by ToolbarPlugin during start() to collect the search button, which goes into the
-   * left zone after the file drawer button (priority 10) and the dashboard button (9.5).
+   * left zone after the file drawer button (order 90) and the dashboard button (90.5).
    * Delegates to {@link DocumentSearchExtension#getToolbarItems}.
-   * @returns {Array<{element: HTMLElement, priority: number, position: string}>}
+   * @returns {Array<{element: HTMLElement, section: 'left', order: number, priority: number}>}
    */
   ['toolbar.contentItems']() {
     return this.getToolbarItems();
   }
 
   /**
-   * @returns {Array<{element: HTMLElement, priority: number, position: string}>}
+   * @returns {Array<{element: HTMLElement, section: 'left', order: number, priority: number}>}
    */
   getToolbarItems() {
-    return [{ element: this._searchButton, priority: 9, position: 'left' }];
+    return [{ element: this._searchButton, section: 'left', order: 91, priority: 9 }];
   }
 
   async onUserChange(newUser) {

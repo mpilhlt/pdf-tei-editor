@@ -80,8 +80,9 @@ class TestEventBus(unittest.TestCase):
         # Should not raise exception, but will log the error
         with self.assertLogs("fastapi_app.lib.sse.event_bus", level="ERROR"):
             await self.bus.emit("test.event", arg="value")
-            # Allow background tasks to complete (emit is fire-and-forget)
-            await asyncio.sleep(0.01)
+            # emit() is fire-and-forget: wait for the handler task it started
+            pending = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
+            await asyncio.gather(*pending)
 
         # All handlers should have been called despite handler1 failing
         handler1.assert_called_once_with(arg="value")

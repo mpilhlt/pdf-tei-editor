@@ -247,3 +247,6 @@ _hooks_registered = threading.Event()
 def message_index_exists(db_dir: Path | None = None) -> bool:
     """Whether `messages.db` exists (before the store is first opened)."""
     return (Path(db_dir or get_settings().db_dir) / DB_FILE_NAME).exists()
+
+
+register_message_gc_task()

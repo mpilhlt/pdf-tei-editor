@@ -269,3 +269,6 @@ def register_bookmark_hooks() -> None:
         return
     get_event_bus().on("file.deleted", on_file_deleted)
     _hooks_registered.set()
+
+
+register_bookmark_gc_task()

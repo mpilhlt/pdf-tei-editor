@@ -15,7 +15,9 @@ export class Plugin {
    * @param {PluginContext} context - Plugin context providing controlled access to application services
    * @param {object} [config] - Plugin configuration
    * @param {string} [config.name] - Plugin name
-   * @param {string[]} [config.deps] - Plugin dependencies
+   * @param {string[]} [config.deps] - Plugins needed during install/start; installed before this one
+   * @param {string[]} [config.lazyDeps] - Plugins needed only after startup (e.g. in handlers); no effect on the order
+   * @param {string[]} [config.optionalDeps] - Plugins used if they exist, guarded by {@link Plugin#hasDependency}
    */
   constructor(context, config = {}) {
     if (!context) {
@@ -24,11 +26,21 @@ export class Plugin {
     this.context = context;
     this.name = config.name || this.constructor.name.toLowerCase();
     this.deps = config.deps || [];
+    this.lazyDeps = config.lazyDeps || [];
+    this.optionalDeps = config.optionalDeps || [];
     this.#state = null;
   }
 
   /** @type {Map<Function, any>} */
   static instances = new Map();
+
+  /**
+   * Whether the build adds the plugin to the generated plugin list (`generated/plugins.js`).
+   * Set to `false` in an experimental or test-only plugin; the build reads the literal
+   * `static autoRegister = false` from the source.
+   * @type {boolean}
+   */
+  static autoRegister = true;
 
   /**
    * Create singleton instance of this plugin class
@@ -256,19 +268,30 @@ export class Plugin {
    * Get the public API of another registered plugin by name.
    * Mirrors the backend `context.get_dependency(id)` pattern.
    * Use this instead of static imports of other plugins' APIs.
-   * @template {keyof import('../plugin-registry.js').PluginRegistryTypes} N
+   * @template {keyof import('../generated/plugin-registry.js').PluginRegistryTypes} N
    * @param {N} name - Plugin name
-   * @returns {import('../plugin-registry.js').PluginRegistryTypes[N]} The plugin's public API
+   * @returns {import('../generated/plugin-registry.js').PluginRegistryTypes[N]} The plugin's public API
    */
   getDependency(name) {
     return this.context.getDependency(name);
   }
 
   /**
+   * Whether another plugin is registered and available. Guard every use of a plugin listed in
+   * `optionalDeps` with it.
+   * @param {string} name - Plugin name
+   * @returns {boolean}
+   */
+  hasDependency(name) {
+    return this.context.hasDependency(name);
+  }
+
+  /**
    * Get extension point mappings for this plugin.
    *
    * The base implementation auto-discovers:
-   * - Standard lifecycle methods: `install`, `start`, `shutdown`, `updateInternalState`, `onStateUpdate`
+   * - Standard lifecycle methods: `install`, the startup phases `start`, `authenticated`,
+   *   `documentsLoaded` and `ready` (see `extension-points.js`), `shutdown`, `updateInternalState`, `onStateUpdate`
    * - Computed methods declared in `static extensionPoints`: each path must have a corresponding
    *   computed method `[ep.ns.name](...args) { return this.method(...args) }`
    * - Per-key state handlers: methods matching `on<Key>Change` are registered as `onStateUpdate.<lowerKey>`
@@ -288,7 +311,7 @@ export class Plugin {
     const pts = {};
 
     // Standard lifecycle extension points
-    for (const name of ['install', 'ready', 'start', 'shutdown', 'updateInternalState', 'onStateUpdate']) {
+    for (const name of ['install', 'start', 'authenticated', 'documentsLoaded', 'ready', 'shutdown', 'updateInternalState', 'onStateUpdate']) {
       if (typeof this[name] === 'function') {
         pts[name] = this[name].bind(this);
       }

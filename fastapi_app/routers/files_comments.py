@@ -54,7 +54,7 @@ REPLY_ROLES = ("annotator", "reviewer", "admin", "*")
 REVIEW_ROLES = ("reviewer", "admin", "*")
 
 # Responsibilities in the People dialog: `resp` text and the user role a person needs for it (as
-# `PERSON_ROLES` in app/src/modules/document-people.js); commenting needs no particular role
+# `PERSON_ROLES` in app/src/plugins/document-people/document-people.js); commenting needs no particular role
 PERSON_ROLES: dict[str, tuple[str, str | None]] = {
     "annotator": ("Annotator", "annotator"),
     "reviewer": ("Reviewer", "reviewer"),

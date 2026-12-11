@@ -2,7 +2,7 @@
 
 A pluggable registry of LLM inference connectors. Backend plugins register a configured provider instance; consumers (e.g. the annotation-review plugin, the frontend model picker) query the registry without hardcoding provider-specific HTTP logic or environment variables.
 
-Code: `fastapi_app/lib/llm/`. HTTP API: `fastapi_app/routers/llm.py`. Frontend: `app/src/plugins/inference-settings.js`.
+Code: `fastapi_app/lib/llm/`. HTTP API: `fastapi_app/routers/llm.py`. Frontend: `app/src/plugins/inference-settings/plugin.js`.
 
 ## Components
 
@@ -40,8 +40,10 @@ The bundled providers always register, with or without a configured key. Provide
 Subclass `LLMProvider` and implement `list_models()` and `chat_completion()`:
 
 ```python
+from fastapi_app.lib.llm.base import LLMModel, LLMProvider
+
 class MyProvider(LLMProvider):
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str) -> None:
         self.id = "my-provider"
         self.label = "My Provider"   # shown as "<label>/<model label>" in the UI
 
@@ -49,7 +51,7 @@ class MyProvider(LLMProvider):
         return [{"id": "m1", "label": "Model 1", "capabilities": frozenset({"chat"}),
                  "status": None, "free": False}]
 
-    async def chat_completion(self, model_id, system_prompt, user_prompt, temperature=0.2) -> str: ...
+    async def chat_completion(self, model_id: str, system_prompt: str, user_prompt: str, temperature: float = 0.2) -> str: ...
 ```
 
 - `LLMModel.free`: `True` if using the model costs the operator nothing. Non-free models are restricted (see [Access control](#access-control)).
@@ -83,7 +85,7 @@ Administrators can restrict which models are offered and usable on the installat
 | `llm.model-filter.include` | `LLM_MODEL_FILTER_INCLUDE` | If non-empty, only models matching at least one pattern are allowed |
 | `llm.model-filter.exclude` | `LLM_MODEL_FILTER_EXCLUDE` | Models matching any pattern are rejected, even if they match an include pattern |
 
-The value is a comma-separated list of double-quoted regular expressions: `"^Google Gemini/.*[Ff]lash", "^KISSKI/"`. A non-empty value without quotes is treated as one single pattern. Both keys are empty by default (no filtering). The keys are flat `llm.*` keys rather than `plugin.<name>.*` because the filter is not owned by a single plugin.
+The value is a comma-separated list of regular expressions: `^Google Gemini/.*[Ff]lash, ^KISSKI/`. A pattern that contains a comma is enclosed in double quotes (`"[a-z]{1,3}"`); quoting other patterns is allowed. The keys declare the `regex-list` value format, so malformed values are rejected when they are set (see [configuration.md](configuration.md)). Both keys are empty by default (no filtering). The keys are flat `llm.*` keys rather than `plugin.<name>.*` because the filter is not owned by a single plugin.
 
 The filter is enforced in two places: `GET /api/v1/llm/providers` omits rejected models, and `check_model_access()` rejects them at inference time (HTTP 403). `PUT /api/v1/llm/default-model` also refuses them.
 
@@ -131,7 +133,7 @@ The last rate-limit headers are kept per provider and model for shared keys, sin
 
 ## Frontend
 
-`inference-settings.js` adds an AI tools menu entry (section `inference`, labelled "Model") listing every provider's models. The entry label shows the selected `<provider>/<model>` (else "Default Model"), and a toast confirms each selection. Admins set the installation default, after confirming "Set <provider>/<model> as default model for all users?"; any user can pick a per-session model (kept in `sessionStorage`, takes precedence over the default). Non-admins only see free models, the default, and all models of providers they stored their own key for (the server omits the rest); providers without visible models are left out of the menu. No requests are made without a session. Other plugins read the effective choice via the plugin's `getDefaultModel()`.
+The `inference-settings` plugin (`app/src/plugins/inference-settings/plugin.js`) adds an AI tools menu entry (section `inference`, labelled "Model") listing every provider's models. The entry label shows the selected `<provider>/<model>` (else "Default Model"), and a toast confirms each selection. Admins set the installation default, after confirming "Set <provider>/<model> as default model for all users?"; any user can pick a per-session model (kept in `sessionStorage`, takes precedence over the default). Non-admins only see free models, the default, and all models of providers they stored their own key for (the server omits the rest); providers without visible models are left out of the menu. No requests are made without a session. Other plugins read the effective choice via the plugin's `getDefaultModel()`.
 
 ## Design documents
 

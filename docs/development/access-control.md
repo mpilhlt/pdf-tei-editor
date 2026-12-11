@@ -42,8 +42,7 @@ Access control is configured through JSON files in the `data/db/` directory (or 
     "email": "editor1@example.com",
     "passwd_hash": "scrypt$16384$8$1$<salt>$<hash>",
     "roles": ["user", "annotator"],
-    "groups": ["editors"],
-    "session_id": null
+    "groups": ["editors"]
   }
 ]
 ```
@@ -218,7 +217,7 @@ if user_has_collection_access(current_user, 'manuscripts', settings.db_dir):
 
 #### Files List Endpoint
 
-The `/api/v1/files/list` endpoint ([files_list.py:155-178](../../fastapi_app/routers/files_list.py#L155-L178)) filters files based on collection access:
+The `/api/v1/files/list` endpoint ([files_list.py](../../fastapi_app/routers/files_list.py)) filters files based on collection access:
 
 ```python
 # Get user's accessible collections
@@ -242,10 +241,10 @@ files_data = DocumentAccessFilter.filter_files_by_access(files_data, current_use
 
 #### File Save Endpoint
 
-The `/api/v1/files/save` endpoint ([files_save.py:56-89](../../fastapi_app/routers/files_save.py#L56-L89)) validates collection access before saving:
+The `/api/v1/files/save` endpoint ([files_save.py](../../fastapi_app/routers/files_save.py)) validates collection access with `validate_collection_access()` from [tei_versions.py](../../fastapi_app/lib/services/tei_versions.py) before saving:
 
 ```python
-def _validate_collection_access(user, doc_collections, db_dir, logger_inst):
+def validate_collection_access(user: dict[str, Any], doc_collections: list[str], db_dir: Path, logger_inst: logging.Logger) -> list[str]:
     """Validate user has access to document's collections."""
     # Documents must have at least one collection
     if not doc_collections:
@@ -290,7 +289,7 @@ created_file = file_repo.insert_file(FileCreate(
 
 ## RBAC Manager Plugin
 
-The frontend RBAC Manager plugin ([app/src/plugins/rbac-manager.js](../../app/src/plugins/rbac-manager.js)) provides a user interface for managing access control. It allows administrators to:
+The frontend RBAC Manager plugin ([app/src/plugins/rbac-manager/plugin.js](../../app/src/plugins/rbac-manager/plugin.js)) provides a user interface for managing access control. It allows administrators to:
 
 - View and manage users, groups, roles, collections, and projects
 - Assign users to groups (organisational labels only)
@@ -304,12 +303,12 @@ The RBAC Manager integrates with the backend API endpoints to provide real-time 
 
 ### Reading Files (GET /api/v1/files/list)
 
-```
+```text
 1. User authenticates
-2. System loads user's groups from users.json
+2. System loads the projects the user is a member of (projects.json)
 3. System resolves accessible collections:
-   - Check for wildcards (*, admin role)
-   - Collect collections from all user's groups
+   - Check for wildcards (`*` role, `*` in a project's collections)
+   - Collect collections from all user's projects
 4. System queries all files from database
 5. System filters files by collections:
    - Keep only documents in accessible collections
@@ -321,7 +320,7 @@ The RBAC Manager integrates with the backend API endpoints to provide real-time 
 
 ### Writing Files (POST /api/v1/files/save)
 
-```
+```text
 1. User authenticates
 2. System determines document collections:
    - For existing files: use file's doc_collections
@@ -354,9 +353,9 @@ Anonymous users (not authenticated) have:
 
 Use wildcards carefully:
 
-- `"roles": ["*"]` grants superuser permissions
-- `"groups": ["*"]` grants access to all collections
-- `"collections": ["*"]` in a group grants all members access to all collections
+- `"roles": ["*"]` grants superuser permissions and access to all collections
+- `"collections": ["*"]` in a project grants all members access to all collections
+- Groups have no effect on collection access
 
 ### Collection Inheritance
 
@@ -372,12 +371,10 @@ The [test_collection_access_control.py](../../tests/unit/fastapi/test_collection
 
 - Anonymous user has no collection access
 - Wildcard roles grant access to all collections
-- Admin role grants access to all collections
-- Wildcard groups grant access to all collections
-- Specific group collections work correctly
-- Multiple group memberships combine collections
-- Group wildcard collections grant access to all
-- Users with no groups have no collection access
+- The `admin` role alone grants no collection access
+- Projects with wildcard collections grant access to all collections
+- Project collections work correctly, and the collections of several projects combine
+- Users in no project have no collection access
 - Nonexistent groups don't grant access
 - Mixed wildcard and specific groups resolve correctly
 
@@ -483,7 +480,7 @@ Alternatively, without a wildcard role:
 
 When migrating from the old group-based access control:
 
-The startup migration (`fastapi_app/lib/utils/project_utils.py`) automatically converts `groups[].collections` entries into projects. Each group that had collections becomes a project with those collections and the group's members as project members. After migration, `groups[].collections` is ignored by the access control layer.
+The startup migration (`migrate_groups_to_projects()` in `fastapi_app/lib/utils/project_utils.py`) automatically converts `groups[].collections` entries into projects. Each group that had collections becomes a project with those collections and the group's members as project members. After migration, `groups[].collections` is ignored by the access control layer.
 
 To create a project granting all existing users access to a collection:
 
@@ -593,7 +590,7 @@ from fastapi_app.lib.permissions.acl_utils import (
 
 ### Frontend Implementation
 
-The [access-control.js](../../app/src/plugins/access-control.js) plugin:
+The [access-control](../../app/src/plugins/access-control/plugin.js) plugin:
 
 1. Fetches the access control mode on startup via `filesAccessControlMode()`
 2. Shows/hides UI elements based on mode
@@ -609,7 +606,7 @@ import {
   canEditFile,
   userHasReviewerRole,
   userHasAnnotatorRole
-} from '../modules/acl-utils.js'
+} from '../../modules/acl-utils.js'
 ```
 
 ### Database Schema (Granular Mode)
@@ -663,14 +660,14 @@ Pass `null` as `xpath` to clear the guard.
 
 ### Wiring
 
-`XmlEditorPlugin.onStateUpdate()` ([xmleditor.js](../../app/src/plugins/xmleditor.js)) computes `userIsAnnotatorOnly(state.user)` (from [acl-utils.js](../../app/src/modules/acl-utils.js)) and calls `setEditGuardXpath('//tei:text', { mode: 'whitelist', contentOnly: true })` when true, `setEditGuardXpath(null)` otherwise - independent of `state.editorReadOnly`.
+`XmlEditorPlugin.onStateUpdate()` ([xmleditor plugin](../../app/src/plugins/xmleditor/plugin.js)) computes `userIsAnnotatorOnly(state.user)` (from [acl-utils.js](../../app/src/modules/acl-utils.js)) and calls `setEditGuardXpath('//tei:text', { mode: 'whitelist', contentOnly: true, allowUndo: true })` when true. Other users except admins get `setEditGuardXpath('/tei:TEI/tei:standOff', { mode: 'blacklist', allowUndo: true })`, since the standOff holds machine data written by plugins; admins get `setEditGuardXpath(null)`. This is independent of `state.editorReadOnly`. `allowUndo` lets undo and redo of programmatic transactions pass the guard.
 
-`TeiToolsPlugin` ([tei-tools.js](../../app/src/plugins/tei-tools.js)) hides the `headerFoldToggle` and forces `foldByXpath('//tei:teiHeader')` on load for the same role check, bypassing the stored `teiHeaderVisible` preference.
+`TeiToolsPlugin` ([tei-tools plugin](../../app/src/plugins/tei-tools/plugin.js)) hides the `headerFoldToggle` and forces `foldByXpath('//tei:teiHeader')` on load for the same role check, bypassing the stored `teiHeaderVisible` preference.
 
 ### Edit Guard Testing
 
 - Unit tests: [xmleditor-edit-guard.test.js](../../tests/unit/js/xmleditor-edit-guard.test.js) covers both modes and `contentOnly`.
-- E2E tests: [annotator-teiheader-safeguard.spec.js](../../tests/e2e/tests/annotator-teiheader-safeguard.spec.js) exercises real keyboard typing against a live annotator-owned version document.
+- E2E tests: [annotator-teiheader-safeguard.spec.js](../../app/src/plugins/tei-tools/tests/e2e/annotator-teiheader-safeguard.spec.js) exercises real keyboard typing against a live annotator-owned version document.
 
 ### Out of Scope
 
@@ -699,5 +696,5 @@ No backend enforcement exists for this guard - `fastapi_app/routers/files_save.p
 **Check:**
 
 1. Wildcard is exactly `"*"` (string with single asterisk)
-2. Wildcard is in the correct field (roles/groups/collections)
+2. Wildcard is in the correct field (user `roles` or project `collections`; groups have no effect)
 3. No typos in JSON configuration files

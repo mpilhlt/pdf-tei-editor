@@ -27,8 +27,9 @@ For XSD-based validation, use the standard `xsi:schemaLocation` attribute in you
 ```
 
 ### XSD Features
-- ✅ Full validation against XSD schemas
-- ❌ No autocomplete support (XSD schemas are not compatible with the autocomplete generator)
+
+- Full validation against XSD schemas
+- No autocomplete support (XSD schemas are not compatible with the autocomplete generator)
 
 ## RelaxNG Validation
 
@@ -47,10 +48,11 @@ For RelaxNG-based validation, use the `xml-model` processing instruction:
 ```
 
 ### RelaxNG Features
-- ✅ Full validation against RelaxNG schemas
-- ✅ **Intelligent autocomplete** with TEI documentation extracted directly from the schema
-- ✅ Context-aware suggestions for elements, attributes, and attribute values
-- ✅ Documentation popups with detailed explanations from the TEI schema
+
+- Full validation against RelaxNG schemas
+- **Intelligent autocomplete** with TEI documentation extracted directly from the schema
+- Context-aware suggestions for elements, attributes, and attribute values
+- Documentation popups with detailed explanations from the TEI schema
 
 ## Intelligent Autocomplete System
 
@@ -59,17 +61,20 @@ The autocomplete system provides an enhanced editing experience when using Relax
 ### Features
 
 **Context-Aware Suggestions**:
+
 - Element suggestions based on current location in document structure
 - Attribute suggestions specific to the current element
 - Attribute value suggestions from schema-defined enumerations
 - Only valid options are shown at each position
 
 **TEI Documentation Integration**:
+
 - Real-time documentation popups extracted from TEI schema comments
 - Detailed explanations of elements, attributes, and their usage
 - Examples and best practices embedded in the editor
 
 **Performance Optimization**:
+
 - Schema parsing is cached for fast subsequent access
 - Suggestions are generated dynamically without pre-computation
 - Minimal impact on editor performance
@@ -87,29 +92,33 @@ The autocomplete system provides an enhanced editing experience when using Relax
 Both XSD and RelaxNG schemas are downloaded and cached automatically when first encountered.
 
 ### Cache Location
-- **Cache Directory**: `schema/cache`
+
+- **Cache Directory**: `data/schema/cache/` (`settings.schema_cache_dir`)
 - **Automatic Download**: Schemas are fetched on first use
-- **Persistence**: Cached schemas persist across application restarts
+- **Refresh**: Cached schemas are downloaded again after 1 hour (`SCHEMA_CACHE_TTL_SECONDS` in `fastapi_app/lib/core/schema_validator.py`)
+- **Bundled schemas**: Plugins can register a local copy of a schema URL with `register_bundled_schema(url, path)`; validation then never downloads it
 
 ### Cache Management
 
 ```bash
-# Refresh cached schemas (delete cache directory)
-rm -rf schema/cache
+# Refresh cached schemas immediately (delete cache directory)
+rm -rf data/schema/cache
 ```
 
-The cache will be automatically rebuilt when documents are opened that reference external schemas.
+Alternatively, pass `invalidate_cache: true` to `POST /api/v1/validate/autocomplete-data`. The cache is rebuilt when documents are opened that reference external schemas. The garbage collection (`POST /api/v1/files/garbage_collect`) also clears the schema cache.
 
 ## Best Practices
 
 ### Schema Selection
 
 **For Validation Only**:
+
 - Use XSD schemas with `xsi:schemaLocation`
 - Suitable when you only need document validation
 - Standard XML toolchain compatibility
 
 **For Enhanced Editing Experience**:
+
 - Use RelaxNG schemas with `xml-model` processing instructions
 - Provides full validation plus intelligent autocomplete
 - Recommended for interactive document creation and editing
@@ -157,12 +166,14 @@ For TEI document projects, **RelaxNG is strongly recommended** because:
 The system supports both standard TEI schemas and custom schemas:
 
 ### Custom XSD Schemas
+
 ```xml
 <root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://example.com/ns https://example.com/schema/custom.xsd">
 ```
 
 ### Custom RelaxNG Schemas
+
 ```xml
 <?xml-model href="https://example.com/schema/custom.rng" 
             type="application/xml" 
@@ -173,31 +184,34 @@ The system supports both standard TEI schemas and custom schemas:
 
 The validation system is optimized for performance:
 
-- **Incremental Validation**: Only validates changed portions of large documents
-- **Background Processing**: Validation runs asynchronously to avoid blocking the editor
-- **Caching**: Schema compilation results are cached for repeated use
-- **Timeout Protection**: Long-running validations are automatically cancelled
+- **Background Processing**: Validation runs asynchronously (`POST /api/v1/validate`) to avoid blocking the editor
+- **Caching**: Downloaded schemas are cached (see [Schema Caching](#schema-caching))
+- **Timeout Protection**: Long-running validations are cancelled; plugins can set a shorter timeout for complex schemas with `register_schema_config(url, timeout, reason)`
 
 ## Troubleshooting
 
 ### Common Issues
 
 **Schema Not Found**:
+
 - Verify the schema URL is accessible
 - Check network connectivity for remote schemas
 - Ensure local schema files are in the correct path
 
 **No Autocomplete Suggestions**:
+
 - Confirm you're using RelaxNG with `xml-model` processing instruction
 - Verify the schema URL points to a valid RelaxNG file
 - Check that the schema has been successfully downloaded and cached
 
 **Validation Errors**:
+
 - Review the document structure against the schema requirements
 - Check for missing required elements or attributes
 - Verify namespace declarations match the schema expectations
 
 **Performance Issues**:
+
 - Large schemas may take time to process initially
 - Check the browser console for validation timeout warnings
 - Consider using simpler schemas for better performance
@@ -206,13 +220,12 @@ The validation system is optimized for performance:
 
 If you encounter schema caching problems:
 
-1. **Clear the cache**: Delete the `schema/cache` directory
-2. **Restart the application**: Ensure clean schema reloading
-3. **Check file permissions**: Verify the cache directory is writable
-4. **Network issues**: Confirm external schema URLs are accessible
+1. **Clear the cache**: Delete the `data/schema/cache` directory
+2. **Check file permissions**: Verify the cache directory is writable
+3. **Network issues**: Confirm external schema URLs are accessible
 
 ## Related Documentation
 
-- [Development Guide](development.md) - Technical implementation details
-- [Installation Guide](installation.md) - Setting up the validation system
+- [Installation Guide](installation.md) - Setting up the application
+- [Backend Plugins](../code-assistant/backend-plugins.md) - `register_bundled_schema()`, `register_schema_config()`
 - [Interface Overview](interface-overview.md) - Using the XML editor with validation

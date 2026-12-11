@@ -26,7 +26,7 @@ const MAX_ROWS = 3;
 
 export default class ReviewQueueExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'review-queue' });
+    super(context, { name: 'review-queue', lazyDeps: ['dashboard'] });
   }
 
   static extensionPoints = ['dashboard.contributions'];
@@ -63,7 +63,7 @@ export default class ReviewQueueExtension extends FrontendExtensionPlugin {
         status: showStatus ? doc.status : null,
         time: doc.updated_at,
         testId: `review-queue-item-${doc.stable_id}`,
-        onClick: () => dashboard.openDocument(doc.stable_id, doc.pdf_stable_id, doc.collections[0] || null)
+        onClick: () => dashboard.openDocument(doc.stable_id, doc.pdf_stable_id)
       }))
     }]);
 
@@ -74,7 +74,7 @@ export default class ReviewQueueExtension extends FrontendExtensionPlugin {
       element,
       cols: 1,
       rows: Math.min(MAX_ROWS, Math.max(1, Math.ceil(documents.length / 4))),
-      priority: 60
+      order: 40
     }];
   }
 }

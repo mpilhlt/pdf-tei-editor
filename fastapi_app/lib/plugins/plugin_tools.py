@@ -31,6 +31,7 @@ def get_plugin_config(
     allowed_values: list[Any] | None = None,
     description: str | None = None,
     masked: bool = False,
+    value_format: str | None = None,
 ) -> Any:
     """
     Get plugin configuration value with env var fallback.
@@ -54,6 +55,8 @@ def get_plugin_config(
             that reads credentials from environment variables MUST pass masked=True.
             A masked key without a value is stored as an empty string, so that
             administrators can set it in the config editor.
+        value_format: Optional value format stored as key.format metadata and checked when the value
+            is set, e.g. "regex-list" (see config_utils.validate_config_format())
 
     Returns:
         Configuration value
@@ -99,7 +102,7 @@ def get_plugin_config(
         to_store = ""
     if to_store is not None:
         config.set(config_key, to_store, allowed_values=allowed_values, description=description,
-                   masked=True if masked else None)
+                   masked=True if masked else None, value_format=value_format)
 
     return value
 
@@ -286,7 +289,7 @@ def generate_sandbox_client_script() -> str:
     # scripts/build/generate-sandbox-client-script.py) instead of live extraction.
     sandbox_file = get_settings().project_root_dir / 'app' / 'src' / 'modules' / 'backend-plugin-sandbox.js'
     if not sandbox_file.exists():
-        cached_script = get_settings().project_root_dir / 'app' / 'web' / 'sandbox-client.js'
+        cached_script = get_settings().project_root_dir / 'app' / 'dist' / 'sandbox-client.js'
         if cached_script.exists():
             return cached_script.read_text(encoding='utf-8')
 

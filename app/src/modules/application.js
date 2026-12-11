@@ -1,23 +1,48 @@
 /**
  * Application class - clean wrapper around plugin endpoint invocation and bootstrapping
+ *
+ * Generic: it knows no plugin names and no application-specific startup phases. The bootstrapping
+ * code (`app.js`) passes the core plugins (`coreDeps`) and the startup phases ({@link StartupPhase}).
  * @import { ApplicationState } from '../state.js'
- * @import PluginManager from '../modules/plugin-manager.js'
- * @import StateManager from '../modules/state-manager.js'
- * @import { InvokeOptions, InvocationResult } from '../modules/plugin-manager.js'
+ * @import PluginManager from './plugin-manager.js'
+ * @import StateManager from './state-manager.js'
+ * @import { InvokeOptions, InvocationResult, MissingDependencyReport } from './plugin-manager.js'
  */
 
 import { PluginContext } from './plugin-context.js';
+import { describeMissing } from './plugin-manager.js';
 import ep from '../extension-points.js';
+
+/**
+ * A phase of the startup lifecycle: an extension point invoked on all plugins, sequentially in
+ * dependency order.
+ * @typedef {object} StartupPhase
+ * @property {string} endpoint - Extension point of the phase
+ * @property {boolean} [gate=false] - Use the first handler's result, and abort the startup if a
+ *   handler throws (e.g. a login). Otherwise a handler that throws is logged and skipped.
+ * @property {(state: ApplicationState|null) => any[]} [args] - Arguments for the handlers, from the current state
+ * @property {(state: ApplicationState|null) => void} [before] - Called before the phase
+ * @property {(result: any, state: ApplicationState|null) => void} [after] - Called after the phase,
+ *   with the first handler's result for a gate, otherwise with the results of all handlers
+ */
+
+/**
+ * @typedef {object} ApplicationOptions
+ * @property {string[]} [coreDeps=[]] - The plugins that the bootstrapping code uses by name; they
+ *   cannot be removed, every other plugin is reached through dependency declarations
+ */
 
 /**
  * Application class that provides a clean API for plugin management and bootstrapping
  */
 export class Application {
   /**
-   * @param {PluginManager} pluginManager 
-   * @param {StateManager} stateManager 
+   * @param {PluginManager} pluginManager
+   * @param {StateManager} stateManager
+   * @param {ApplicationOptions} [options]
    */
-  constructor(pluginManager, stateManager) {
+  constructor(pluginManager, stateManager, { coreDeps = [] } = {}) {
+    this.#coreDeps = Object.freeze([...coreDeps]);
     this.#currentState = null;
     this.#pluginManager = pluginManager;
     this.#stateManager = stateManager;
@@ -27,6 +52,17 @@ export class Application {
     window.addEventListener('beforeunload', () => {
       this.shutdown().catch(() => {});
     });
+  }
+
+  /** @type {readonly string[]} */
+  #coreDeps;
+
+  /**
+   * The core plugins, as passed to the constructor.
+   * @returns {readonly string[]}
+   */
+  get coreDeps() {
+    return this.#coreDeps;
   }
 
   /** 
@@ -154,12 +190,41 @@ export class Application {
   }
 
   /**
-   * Start all plugins after installation
-   * @returns {Promise<Array>}
+   * Run the startup lifecycle after installation: the phases one after the other, each invoked
+   * on all plugins sequentially in dependency order. A handler that throws is logged and
+   * skipped, except in a gate phase, whose failure aborts the startup.
+   * @param {StartupPhase[]} phases - The phases, in order (see `app.js` and `extension-points.js`)
+   * @returns {Promise<void>}
+   * @throws {Error} If a handler of a gate phase throws
    */
-  async start() {
-    const results = await this.#pluginManager.invoke(ep.start, [], { mode: 'sequential', result: 'full' });
-    return results;
+  async start(phases) {
+    for (const { endpoint, gate = false, args, before, after } of phases) {
+      before?.(this.#currentState);
+      const handlerArgs = args ? args(this.#currentState) : [];
+      let result;
+      if (gate) {
+        try {
+          result = await this.#pluginManager.invoke(endpoint, handlerArgs, { mode: 'sequential', result: 'first', throws: true });
+        } catch (error) {
+          console.error(`Startup aborted, the '${endpoint}' phase failed:`, error);
+          throw error;
+        }
+      } else {
+        result = await this.#runPhase(endpoint, ...handlerArgs);
+      }
+      after?.(result, this.#currentState);
+    }
+  }
+
+  /**
+   * Invoke a lifecycle phase on all plugins, sequentially in dependency order. A handler that
+   * throws is logged by the plugin manager and skipped.
+   * @param {string} phase - Extension point of the phase
+   * @param {...any} args - Arguments for the handlers
+   * @returns {Promise<InvocationResult[]>}
+   */
+  async #runPhase(phase, ...args) {
+    return await this.#pluginManager.invoke(phase, args, { mode: 'sequential', result: 'full' });
   }
 
   /**
@@ -440,6 +505,61 @@ export class Application {
    */
   getDependency(name) {
     return this.#pluginManager.getDependency(name);
+  }
+
+  /**
+   * Whether a plugin is registered and available (all its hard dependencies exist).
+   * @param {string} name - Plugin name
+   * @returns {boolean}
+   */
+  hasDependency(name) {
+    return this.#pluginManager.hasDependency(name);
+  }
+
+  /**
+   * Get one of the core plugins listed in {@link Application#coreDeps}.
+   * @param {string} name - Plugin name
+   * @returns {any} The plugin's public API
+   * @throws {Error} If the name is not a core dependency or the plugin is not registered
+   */
+  getCoreDependency(name) {
+    if (!this.#coreDeps.includes(name)) {
+      throw new Error(`'${name}' is not listed in the core plugins (coreDeps)`);
+    }
+    const api = this.#pluginManager.getDependency(name);
+    if (api === undefined) {
+      throw new Error(`Core plugin '${name}' is not registered`);
+    }
+    return api;
+  }
+
+  /**
+   * Report plugins that are not loaded because hard dependencies (`deps`, `lazyDeps`) are
+   * missing. A missing core plugin is always an error. Otherwise, in strict mode (the testing
+   * application mode) each unavailable plugin is reported as a console error, which fails E2E
+   * tests, and through `onError` (e.g. `testLog`); outside strict mode as a warning.
+   * @param {object} [options]
+   * @param {boolean} [options.strict=false] - Report unavailable plugins as errors
+   * @param {(report: MissingDependencyReport) => void} [options.onError] - Called for each unavailable plugin in strict mode
+   * @returns {MissingDependencyReport[]} The unavailable plugins
+   * @throws {Error} If a core plugin is missing
+   */
+  reportMissingDependencies({ strict = false, onError } = {}) {
+    const missingCore = this.#coreDeps.filter(name => this.#pluginManager.getDependency(name) === undefined);
+    if (missingCore.length) {
+      throw new Error(`Core plugins are not registered: ${missingCore.join(', ')}`);
+    }
+    const reports = this.#pluginManager.getMissingDependencies();
+    for (const report of reports) {
+      const message = `Plugin ${report.plugin} is not loaded because ${describeMissing(report)}`;
+      if (strict) {
+        console.error(message);
+        onError?.(report);
+      } else {
+        console.warn(message);
+      }
+    }
+    return reports;
   }
 }
 
