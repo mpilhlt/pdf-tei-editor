@@ -7,6 +7,11 @@ name: Merge plugin pin bumps
 # A failing Tests run leaves the PR open for manual triage: it means core and the latest plugin
 # release are incompatible.
 #
+# The merge uses the fine-grained PAT in the secret PLUGIN_BUMP_MERGE_TOKEN (Contents and Pull
+# requests read/write on this repository) if it is set. With the GITHUB_TOKEN, the push to devel
+# is made by github-actions[bot], so the Tests run of an open PR from devel (the devel -> main
+# release PR) waits for a maintainer's approval.
+#
 # workflow_run only fires for workflow files on the default branch (main), so changes to this
 # file take effect after the next devel -> main merge.
 
@@ -30,7 +35,7 @@ jobs:
     steps:
       - name: Merge the tested bump PR
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.PLUGIN_BUMP_MERGE_TOKEN || github.token }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           SHA: ${{ github.event.workflow_run.head_sha }}

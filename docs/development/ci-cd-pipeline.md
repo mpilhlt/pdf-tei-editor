@@ -130,7 +130,7 @@ The PR is opened with a fine-grained personal access token (secret `PDF_TEI_EDIT
 
 **Trigger:** `workflow_run` of the Tests workflow, completed.
 
-**Behavior:** if the run succeeded for a PR from a `bump/pte-plugins-*` branch of this repository into `devel`, and the PR still points at the tested commit and only changes `pyproject.toml` and `uv.lock`, it is squash-merged. `devel` has no required status checks, so `gh pr merge --auto` would merge it untested. A failing PR stays open: it means core and the latest plugin releases are incompatible.
+**Behavior:** if the run succeeded for a PR from a `bump/pte-plugins-*` branch of this repository into `devel`, and the PR still points at the tested commit and only changes `pyproject.toml` and `uv.lock`, it is squash-merged with the fine-grained personal access token in the secret `PLUGIN_BUMP_MERGE_TOKEN` (Contents and Pull requests read/write on this repository), or with the `GITHUB_TOKEN` if the secret is not set. With the `GITHUB_TOKEN`, the push to `devel` is made by `github-actions[bot]`, and the Tests run of an open release PR from `devel` waits for a maintainer to approve it. `devel` has no required status checks, so `gh pr merge --auto` would merge it untested. A failing PR stays open: it means core and the latest plugin releases are incompatible.
 
 **Note:** `workflow_run` only fires for workflow files on the default branch, so changes to this workflow take effect after the next `devel -> main` merge.
 
@@ -245,6 +245,7 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 - `DOCKERHUB_USERNAME`: Docker Hub username
 - `DOCKERHUB_TOKEN`: Docker Hub access token
 - `GITHUB_TOKEN`: Automatically provided by GitHub Actions (used for creating releases)
+- `PLUGIN_BUMP_MERGE_TOKEN`: fine-grained PAT that merges the plugin pin bump PRs, see [Plugin Pin Bump Workflow](#plugin-pin-bump-workflow-githubworkflowsmerge-plugin-bumpsyml)
 - `PDF_TEI_EDITOR_BUMP_TOKEN` (in pte-plugins, not here): fine-grained PAT that opens the plugin pin bump PRs, see [Plugin Pin Bump Workflow](#plugin-pin-bump-workflow-githubworkflowsmerge-plugin-bumpsyml)
 - No `NPM_TOKEN` is needed - `@semantic-release/npm` runs with `npmPublish: false`.
 
