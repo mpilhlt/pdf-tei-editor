@@ -11,7 +11,7 @@ The plugin registers export formats (CSV, RIS, etc.) that can be selected when e
 The plugin consists of two parts:
 
 1. **Frontend Extension** (`extensions/tei-xslt.js`) - Registers export formats with the application
-2. **XSLT Stylesheets** (`html/`) - The actual XSLT transformation files
+2. **XSLT Stylesheets** (`static/`) - The actual XSLT transformation files
 
 ## Registering Export Formats
 
@@ -24,7 +24,7 @@ export const export_formats = () => [
   {
     id: 'csv',
     label: 'CSV (biblstruct)',
-    url: '/api/plugins/xslt_export/static/html/biblstruct-to-csv.xslt',
+    url: '/api/plugins/xslt_export/static/biblstruct-to-csv.xslt',
     output: 'html',
     stripTags: true,
     ext: 'csv'
@@ -32,7 +32,7 @@ export const export_formats = () => [
   {
     id: 'ris',
     label: 'RIS (biblstruct)',
-    url: '/api/plugins/xslt_export/static/html/biblstruct-to-ris.xslt',
+    url: '/api/plugins/xslt_export/static/biblstruct-to-ris.xslt',
     output: 'html',
     stripTags: true,
     ext: 'ris'
@@ -55,7 +55,7 @@ export const export_formats = () => [
 
 ### Adding a New Export Format
 
-1. Add your XSLT stylesheet to the `html/` directory
+1. Add your XSLT stylesheet to the `static/` directory
 2. Register the format in `extensions/tei-xslt.js`:
 
 ```javascript
@@ -64,7 +64,7 @@ export const export_formats = () => [
   {
     id: 'myformat',
     label: 'My Custom Format',
-    url: '/api/plugins/xslt_export/static/html/my-transform.xslt',
+    url: '/api/plugins/xslt_export/static/my-transform.xslt',
     output: 'html',
     stripTags: true,
     ext: 'dat'  // Output file extension
@@ -230,7 +230,7 @@ The output will be clean XML with your intended namespace, properly formatted an
 
 ### Example: CrossRef XML Viewer
 
-See `html/tei-to-crossref-html.xslt` for a complete working example that generates CrossRef XML from TEI documents using this pattern.
+See `static/tei-to-crossref-html.xslt` for a complete working example that generates CrossRef XML from TEI documents using this pattern.
 
 ## XSLT Viewer Registration (Legacy)
 
@@ -289,7 +289,7 @@ xslt_export/
 ├── plugin.py                    # Plugin class
 ├── extensions/
 │   └── tei-xslt.js             # Frontend extension (registers formats)
-└── html/
+└── static/
     ├── biblstruct-to-csv.xslt  # CSV transformation
     ├── biblstruct-to-ris.xslt  # RIS transformation
     └── biblstruct-to-html.xslt # HTML table transformation

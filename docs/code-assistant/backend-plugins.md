@@ -1289,7 +1289,7 @@ async def view_page(...):
     return HTMLResponse(content=html)
 ```
 
-Reads `static/view.html` relative to the calling module's directory. Pass `inject_sandbox=False` to skip sandbox injection. The legacy `html/` directory is still supported as a fallback for backwards compatibility but is deprecated.
+Reads `static/view.html` relative to the calling module's directory. Pass `inject_sandbox=False` to skip sandbox injection.
 
 **`wrap_html_with_sandbox_client()`** - Lower-level helper that injects the sandbox client script into an arbitrary HTML string (advanced use).
 
