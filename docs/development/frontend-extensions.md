@@ -131,6 +131,8 @@ These modules are pre-registered by `module-registry.js` and are always availabl
 | `'lint-utils'` | `app/src/modules/lint-utils.js` | `applyMergedDiagnostics`, `inlineCode` (see [Contributing editor diagnostics](#contributing-editor-diagnostics)) |
 | `'xsl-applicability'` | `app/src/modules/xsl-applicability.js` | `stylesheetAppliesTo(rule, xmlDoc)`, `variantMatches(variants, variant)` |
 
+Since plugin API 1.19, the generic XML helpers (`encodeXmlEntities`, `escapeXml`, `unescapeXml`, `prettyPrintNode`) are in `xml-utils` only; `tei-utils` has the TEI-specific ones.
+
 To expose an additional module, add a `@registerModule` tag to its file header and run `npm run generate`, which regenerates `app/src/generated/module-registry.js` (not under version control; `npm install` and `npm run start:dev` also generate it).
 
 ### Plugin APIs (via `getDependency`)

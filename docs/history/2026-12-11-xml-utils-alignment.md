@@ -9,3 +9,4 @@
 - The unused exported `escapeXml()` duplicate in `standoff-list.js` was removed. `unit-review.js` and `unit-comments.js` keep private escapers that escape `"` but not `'` for double-quoted attributes; the shared `escapeXml()` with `encodeQuotes` would also write `&apos;` into the editor text.
 - pte-plugins: no active plugin imports the moved functions (they use `getEditorialDeclGuides` from `tei-utils`). Only `archived/tei_annotator` used `getDependency('tei-utils').encodeXmlEntities`; it is not loaded and was left unchanged.
 - Tests for `encodeXmlEntities` moved to `tests/unit/js/xml-utils.test.js`, with new tests for `escapeXml`, `unescapeXml` and `prettyPrintNode`.
+- `PLUGIN_API_VERSION` 1.19.0: the functions extensions get through `getDependency('tei-utils')` changed. A minor bump, as for the other removals before v1; a major bump would unload every plugin that requires `^1.x`.
