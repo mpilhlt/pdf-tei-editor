@@ -261,7 +261,7 @@ class UnitReviewPlugin extends Plugin {
    * Extension point handler for `ep.xmlEditor.contextMenuItems`.
    * Called by the XmlEditorPlugin during start() to collect context menu contributions.
    * Delegates to {@link UnitReviewPlugin#getContextMenuItems}.
-   * @returns {Array<{element: HTMLElement, row: boolean, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
+   * @returns {Array<{element: HTMLElement, section: 'rows', order: number, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
    */
   [ep.xmlEditor.contextMenuItems]() { return this.getContextMenuItems() }
 
@@ -1467,7 +1467,7 @@ class UnitReviewPlugin extends Plugin {
   /**
    * Context menu row of review mode: coloured icon buttons that act on the right-clicked unit
    * (or on the selected units, if the click was inside the selection).
-   * @returns {Array<{element: HTMLElement, row: boolean, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
+   * @returns {Array<{element: HTMLElement, section: 'rows', order: number, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
    */
   getContextMenuItems() {
     let pos = 0

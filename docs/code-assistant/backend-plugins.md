@@ -75,6 +75,8 @@ grobid = "pte_plugin_grobid"
 
 `fastapi_app/plugin_api.py` re-exports the core symbols plugins are supposed to use (plugin base classes, dependencies, registries, extension points such as `register_gc_task()` and `register_schema_config()`). Within a major `PLUGIN_API_VERSION` they stay compatible; imports from other core modules keep working but may break with any core release. Plugins maintained outside the core repository should import from `fastapi_app.plugin_api` and declare `engines.pte-plugin-api` in their manifest.
 
+The plugin API also covers the frontend extension points of `app/src/extension-points.js`. Frontend extensions place their contributions with `section` and `order` (toolbar, user menu, XML editor context menu, PDF viewer status bar); since plugin API 1.18 no other placement field is read (`position`, `after`, `prepend`, `row`, `priority` as order).
+
 ### Extension Points Instead of Core Couplings
 
 Core must not import, call or name any plugin (enforced by `tests/unit/fastapi/test_core_plugin_independence.py` and the CI job that runs the core suites with `fastapi_app/plugins/` emptied). Plugins hook into core through:

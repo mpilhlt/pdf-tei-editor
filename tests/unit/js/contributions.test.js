@@ -3,9 +3,9 @@
  * @testCovers app/src/modules/contributions.js
  */
 
-import { describe, it, mock } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { groupBySection, sortContributions, warnDeprecatedField } from '../../../app/src/modules/contributions.js';
+import { groupBySection, sortContributions } from '../../../app/src/modules/contributions.js';
 
 /**
  * A stand-in for an element with a name attribute
@@ -63,20 +63,5 @@ describe('groupBySection', () => {
   it('groups consecutive contributions of a section', () => {
     const groups = groupBySection(sortContributions([c('a', 'x'), c('b', 'y'), c('c', 'x')], ['x', 'y']));
     assert.deepStrictEqual(groups.map(g => [g.section, names(g.items)]), [['x', 'a c'], ['y', 'b']]);
-  });
-});
-
-describe('warnDeprecatedField', () => {
-  it('warns once per container, field and element', () => {
-    const warn = mock.method(console, 'warn', () => {});
-    try {
-      warnDeprecatedField('test.container', 'after', '"section"', c('item'));
-      warnDeprecatedField('test.container', 'after', '"section"', c('item'));
-      warnDeprecatedField('test.container', 'after', '"section"', c('other'));
-      assert.strictEqual(warn.mock.callCount(), 2);
-      assert.match(String(warn.mock.calls[0].arguments[0]), /test.container: the "after" field .* \(element "item"\), use "section"/);
-    } finally {
-      warn.mock.restore();
-    }
   });
 });

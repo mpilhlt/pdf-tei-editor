@@ -31,7 +31,7 @@ import * as tei_utils from '../../modules/tei-utils.js'
 import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
 import Plugin from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
-import { sortContributions, warnDeprecatedField } from '../../modules/contributions.js'
+import { sortContributions } from '../../modules/contributions.js'
 import XmlEditorDraftStore from './xml-editor-draft-store.js'
 import { XmlEditorContextMenu } from './xml-editor-context-menu.js'
 
@@ -128,8 +128,6 @@ const CONTEXT_MENU_SECTIONS = /** @type {const} */ (['top', 'rows', 'bottom']);
  * @property {'top'|'rows'|'bottom'} [section='bottom']
  * @property {number} [order=0] - Position within the section, ascending
  * @property {(ctx: {readOnly: boolean, pos: number}) => void} [onBeforeShow] - Called before the menu opens
- * @property {boolean} [prepend] - Deprecated, use `section: 'top'`
- * @property {boolean} [row] - Deprecated, use `section: 'rows'`
  */
 
 class XmlEditorPlugin extends Plugin {
@@ -705,12 +703,7 @@ class XmlEditorPlugin extends Plugin {
     /** @type {ContextMenuContribution[]} */
     const items = (contributions || [])
       .flatMap(results => Array.isArray(results) ? results : [])
-      .filter(item => item?.element instanceof HTMLElement)
-      .map(item => {
-        if (item.section || (!item.row && !item.prepend)) return item;
-        warnDeprecatedField(ep.xmlEditor.contextMenuItems, item.row ? 'row' : 'prepend', `section: '${item.row ? 'rows' : 'top'}'`, item);
-        return { ...item, section: item.row ? 'rows' : 'top' };
-      });
+      .filter(item => item?.element instanceof HTMLElement);
     const sorted = sortContributions(items, CONTEXT_MENU_SECTIONS, 'bottom');
     /** @param {ContextMenuContribution} item */
     const options = item => item.onBeforeShow ? { onBeforeShow: item.onBeforeShow } : undefined;

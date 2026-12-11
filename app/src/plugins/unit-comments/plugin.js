@@ -171,7 +171,7 @@ class UnitCommentsPlugin extends Plugin {
   /**
    * Extension point handler for `ep.xmlEditor.contextMenuItems`.
    * Delegates to {@link UnitCommentsPlugin#getContextMenuItems}.
-   * @returns {Array<{element: HTMLElement, prepend: boolean, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
+   * @returns {Array<{element: HTMLElement, section: 'top', order: number, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
    */
   [ep.xmlEditor.contextMenuItems]() { return this.getContextMenuItems() }
 
@@ -705,7 +705,7 @@ class UnitCommentsPlugin extends Plugin {
 
   /**
    * The "Comment…" entry at the top of the editor's context menu, for the right-clicked element.
-   * @returns {Array<{element: HTMLElement, prepend: boolean, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
+   * @returns {Array<{element: HTMLElement, section: 'top', order: number, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
    */
   getContextMenuItems() {
     let pos = 0

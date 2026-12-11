@@ -139,21 +139,3 @@ export function groupBySection(sorted, defaultSection = '') {
  * @property {() => void} callback - Handler when the topic is selected
  * @property {number} [order=0] - Position in the menu, ascending
  */
-
-/** @type {Set<string>} */
-const warned = new Set();
-
-/**
- * Warn once per container and field that a contribution uses a deprecated field.
- * @param {string} container - Extension point or container name
- * @param {string} field - The deprecated field
- * @param {string} replacement - What to use instead
- * @param {Contribution} [contribution] - For the element name in the message
- */
-export function warnDeprecatedField(container, field, replacement, contribution) {
-  const key = `${container}:${field}:${contribution ? nameOf(contribution) : ''}`;
-  if (warned.has(key)) return;
-  warned.add(key);
-  const name = contribution && nameOf(contribution) ? ` (element "${nameOf(contribution)}")` : '';
-  console.warn(`${container}: the "${field}" field of contributions is deprecated${name}, use ${replacement}`);
-}
