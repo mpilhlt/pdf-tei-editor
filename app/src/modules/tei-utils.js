@@ -383,27 +383,6 @@ export function getRevisionStatus(xmlDoc) {
 }
 
 /**
- * Represents an 'edition' statement within a 'editionStmt' element.
- * @typedef {object} Edition
- * @property {string} [title] - The title of the edition (optional).
- * @property {string} [note] - An optional note about the edition.
- */
-
-/**
- * @deprecated editionStmt is no longer used for document identity or version labelling.
- * Document identity is stored as {@code xml:id} on {@code fileDesc}.
- * Version labels are stored in {@code revisionDesc/change/note[@type="label"]}.
- * This function is a no-op and will be removed in a future version.
- *
- * @param {Document} _xmlDoc - The XML DOM Document object.
- * @param {Edition} _edition - Object containing data for the 'edition' element
- * @returns {void}
- */
-export function addEdition(_xmlDoc, _edition) {
-  // no-op: editionStmt is deprecated
-}
-
-/**
  * Make an encode_filename()-encoded file_id valid as an xml:id attribute value.
  * encode_filename() now produces _xXX_ patterns which are already NCName-safe,
  * so only the leading-digit case needs handling.

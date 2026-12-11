@@ -11,7 +11,7 @@
  * @import { ExtractorInfo } from '../../modules/api-client-v1.js'
  */
 import { SlOption, SlDivider } from '../../ui.js'
-import { registerTemplate, createFromTemplate, createHtmlElements } from '../../modules/ui-system.js'
+import { registerTemplate, createFromTemplate } from '../../modules/ui-system.js'
 import Plugin from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { groupFilesByCollection, getCollectionName, pickDocumentCollection, findFileBySourceId, documentHasPdf } from '../../modules/file-data-utils.js'
@@ -477,7 +477,9 @@ class FileSelectionPlugin extends Plugin {
 
       for (const collection_name of this.#collections) {
         const displayName = getCollectionName(collection_name, state.collections);
-        await createHtmlElements(`<small>${displayName}</small>`, this.#pdf);
+        const heading = document.createElement('small');
+        heading.textContent = displayName;
+        this.#pdf.append(heading);
 
         const files = grouped_files[collection_name].sort((a, b) => {
           const aLabel = a.source?.label || a.doc_metadata?.title || a.doc_id;

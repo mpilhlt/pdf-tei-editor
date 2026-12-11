@@ -11,7 +11,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { JSDOM } from 'jsdom';
 import {
-  addEdition,
   encodeXmlEntities,
   ensureExtractorVariant,
   encodeFileIdForXmlId,
@@ -194,24 +193,6 @@ describe('getEditorialDeclGuides', () => {
 });
 
 describe('TEI Utils', () => {
-  describe('addEdition (deprecated no-op)', () => {
-    it('should not modify the document', () => {
-      const xmlString = `<?xml version="1.0"?>
-<TEI xmlns="http://www.tei-c.org/ns/1.0">
-  <teiHeader>
-    <fileDesc xml:id="_test-document-2025">
-      <titleStmt><title>Test Document</title></titleStmt>
-    </fileDesc>
-  </teiHeader>
-</TEI>`;
-      const dom = new JSDOM(xmlString, { contentType: 'text/xml' });
-      const xmlDoc = dom.window.document;
-      addEdition(xmlDoc, { title: 'Version 2', note: 'Second version' });
-      // addEdition is a no-op — document should be unchanged
-      assert.strictEqual(xmlDoc.querySelector('editionStmt'), null, 'No editionStmt should be created');
-    });
-  });
-
   describe('encodeFileIdForXmlId / decodeXmlIdToFileId', () => {
     it('should prepend _ when file_id starts with a digit', () => {
       assert.strictEqual(encodeFileIdForXmlId('10.5771__2699-1284-2024-3-149'), '_10.5771__2699-1284-2024-3-149');
