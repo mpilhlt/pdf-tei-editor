@@ -137,17 +137,9 @@ podman run -d \
   pdf-tei-editor:latest
 ```
 
-**`setupNginx(fqdn, port)`** in [scripts/deploy/container.js](../../scripts/deploy/container.js)
+**`setupNginx(fqdn, port, ssl)`** in [scripts/deploy/container.js](../../scripts/deploy/container.js)
 
-Generates nginx configuration with:
-
-- Reverse proxy to container port
-- API endpoint no-cache headers (fixes #114)
-- SSE support with extended timeouts
-- File upload size limits (200MB)
-- Proxy headers preservation
-
-Writes to `/etc/nginx/sites-available/pdf-tei-editor-{fqdn}` and symlinks to `sites-enabled`.
+Generates the nginx configuration with `buildNginxConfig()` from [scripts/deploy/nginx-config.js](../../scripts/deploy/nginx-config.js) (see [Nginx Configuration](#nginx-configuration)) and writes it to `/etc/nginx/sites-available/pdf-tei-editor-{fqdn}` and symlinks to `sites-enabled`.
 
 **`setupSSL(fqdn, email)`** in [scripts/deploy/container.js](../../scripts/deploy/container.js)
 
@@ -158,6 +150,7 @@ certbot --nginx \
   -d editor.company.com \
   --non-interactive \
   --agree-tos \
+  --redirect \
   --email admin@company.com
 ```
 
@@ -259,6 +252,7 @@ certbot --nginx \
   -d editor.company.com \
   --non-interactive \
   --agree-tos \
+  --redirect \
   --email admin@company.com
 ```
 
@@ -382,16 +376,25 @@ The environment variable `DATA_ROOT=/app/data` is automatically set when a data 
 
 ### Nginx Configuration
 
-The generated nginx config includes:
+`buildNginxConfig()` in [scripts/deploy/nginx-config.js](../../scripts/deploy/nginx-config.js) generates the site configuration. `tests/unit/js/nginx-config.test.js` checks it and validates it with `nginx -t` where nginx is installed.
 
-1. **API endpoint handling** - Disables caching for `/api/` paths
-2. **SSE support** - Extended timeouts for `/sse/` paths
-3. **General proxy** - Standard reverse proxy for all other paths
-4. **Security headers** - X-Forwarded-* headers for backend
-5. **Upload limits** - 200MB max body size
-6. **Timeouts** - 900s read/send and 300s connect timeouts in general, 300s read timeout for `/sse/`
+| Part | Setting |
+| --- | --- |
+| `/api/` | Proxied without caching or buffering, so the event streams (`/api/v1/sse/subscribe`, `/api/v1/jobs/events`) pass through unchanged. See [nginx-cache-control.md](./nginx-cache-control.md) |
+| `/` | Proxied frontend and static files |
+| Rate limit `/api/` | 50 requests/s per IP, burst of 200 served without delay, then 429 |
+| Rate limit login | `/api/v1/auth/login` and `/api/v1/auth/token-login`: 10 requests/min per IP, burst of 10, then 429 (password and token guessing) |
+| Connection limit | 100 concurrent connections per IP, including open event streams |
+| Request size and timeouts | 200 MB bodies, 120 s body and 30 s header timeout; 900 s proxy read/send timeouts for long operations, 60 s connect timeout |
+| Security headers | `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` (backend plugin pages run in same-origin iframes), `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` without camera, microphone, geolocation and payment; `Strict-Transport-Security` (one year) when SSL is set up. Each location that sets own headers repeats them, since nginx drops inherited `add_header` lines there |
+| Server header | `server_tokens off` hides the nginx version |
+| Proxy headers | `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` |
 
-See [nginx-cache-control.md](./nginx-cache-control.md) for caching implementation details.
+The limits are per client IP address. Users of one institution often share an address, so the values only stop floods and password guessing. Change them in `NGINX_LIMITS` in `scripts/deploy/nginx-config.js`; edits to the generated file are overwritten by the next deploy. The `limit_req_zone`/`limit_conn_zone` directives are written at the top of the site file, which nginx includes in the `http` context (Debian/Ubuntu `sites-enabled` layout); their names carry the FQDN, so several deployments on one server do not collide.
+
+TLS comes from certbot (`certbot --nginx --redirect`): it adds the `listen 443 ssl` block with `/etc/letsencrypt/options-ssl-nginx.conf` (TLS 1.2 and 1.3 with its recommended ciphers) and redirects HTTP to HTTPS. With `--no-ssl`, the site is served over plain HTTP without HSTS; put it behind a TLS-terminating proxy in that case.
+
+One container serves one instance with SQLite databases, so the configuration has a single upstream and no load balancing across several app instances.
 
 ### SSL Certificate Management
 
