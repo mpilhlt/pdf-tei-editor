@@ -11,4 +11,4 @@ Part of the removal of deprecated APIs before v1 (see also PRs #1172–#1174, #1
 
 ## Plugin API version
 
-`addEdition()` was reachable by extensions through `getDependency('tei-utils')`. No version bump here: PR #1176 (issue #320) changes the same module and raises `PLUGIN_API_VERSION` to 1.19.0, which covers this removal too. `createHtmlElements()` was a named export of `ui.js`; extensions only get its default export (`getDependency('ui')`).
+`addEdition()` and `createHtmlElements()` were reachable by extensions through `getDependency('tei-utils')` and `getDependency('ui-system')`. No version bump here: PR #1176 (issue #320) changes `tei-utils` and raises `PLUGIN_API_VERSION` to 1.19.0, which covers these removals too.
