@@ -126,17 +126,18 @@ class FileRepository:
         """
         Get file by stable_id or full content hash.
 
+        A stable_id names exactly one file. Several files can share a content hash; for a hash,
+        one of them is returned.
+
         Args:
             file_id: Stable ID (6-12 chars) or full SHA-256 hash (64 chars)
 
         Returns:
             FileMetadata if found, None otherwise
         """
-        try:
-            full_hash = self.resolve_file_id(file_id)
-            return self.get_file_by_id(full_hash)
-        except ValueError:
-            return None
+        if len(file_id) == 64:
+            return self.get_file_by_id(file_id)
+        return self.get_file_by_stable_id(file_id)
 
     def get_doc_id_by_file_id(self, file_id: str) -> Optional[str]:
         """
@@ -276,8 +277,8 @@ class FileRepository:
         # Increment storage reference count (database entry now references this file)
         self.ref_manager.increment_reference(file_data.id, file_data.file_type)
 
-        # Return the inserted file
-        return self.get_file_by_id(file_data.id)
+        # Return the inserted file (other files can share its content hash)
+        return self.get_file_by_stable_id(data['stable_id'])
 
     def update_file(self, file_id: str, updates: FileUpdate, stable_id: Optional[str] = None) -> FileMetadata:
         """

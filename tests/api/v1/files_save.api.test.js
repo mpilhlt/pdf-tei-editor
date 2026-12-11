@@ -621,60 +621,52 @@ describe('Files Save API E2E Tests', () => {
     );
   });
 
-  // Test 15: Duplicate content handling (same content gets same hash)
-  test('POST /api/files/save should handle duplicate content efficiently', async () => {
-    const xmlContent = createTeiXml(testState.docId, 'Duplicate content test');
+  // Test 15: Same content as an existing file (#1079): a new version is always a new file
+  test('POST /api/files/save with new_version creates a new file even if the content exists', async () => {
+    const xmlContent = createTeiXml(testState.docId, `Duplicate content test ${Date.now()}`);
 
-    // First save
+    // First save: the annotator's copy
     const response1 = await authenticatedApiCall(
       annotatorSession.sessionId,
       '/files/save',
       'POST',
-      {
-        file_id: testState.goldFileId,
-        xml_string: xmlContent,
-        new_version: true
-      },
+      { file_id: testState.goldFileId, xml_string: xmlContent, new_version: true },
       BASE_URL
     );
-
-    assert.ok(response1.file_id, 'First save should succeed');
+    assert.strictEqual(response1.status, 'new', 'First save should create a version');
     const firstFileId = response1.file_id;
+    await authenticatedApiCall(annotatorSession.sessionId, '/files/release_lock', 'POST', { file_id: firstFileId }, BASE_URL);
 
-    // Release lock
-    await authenticatedApiCall(
-      annotatorSession.sessionId,
-      '/files/release_lock',
-      'POST',
-      { file_id: firstFileId },
-      BASE_URL
-    );
-
-    // Second save with identical content (should create new version but detect existing hash)
+    // Second save with identical content by another user: their own new version, not the annotator's file
     const response2 = await authenticatedApiCall(
-      annotatorSession.sessionId,
+      reviewerSession.sessionId,
       '/files/save',
       'POST',
-      {
-        file_id: testState.goldFileId,
-        xml_string: xmlContent,
-        new_version: true
-      },
+      { file_id: testState.goldFileId, xml_string: xmlContent, new_version: true },
       BASE_URL
     );
+    assert.strictEqual(response2.status, 'new', 'Second save should create a version');
+    assert.notStrictEqual(response2.file_id, firstFileId, 'Second save must not return the existing file');
 
-    assert.ok(response2.file_id, 'Second save should succeed');
-    // Content-addressed storage means same content might return existing file
-    logger.success(`Duplicate content handled: ${response2.status}`);
-
-    // Release lock
-    await authenticatedApiCall(
-      annotatorSession.sessionId,
-      '/files/release_lock',
+    // Saving over the second file leaves the first one (same content hash before) unchanged
+    const changed = createTeiXml(testState.docId, `Changed after duplicate ${Date.now()}`);
+    const response3 = await authenticatedApiCall(
+      reviewerSession.sessionId,
+      '/files/save',
       'POST',
-      { file_id: response2.file_id },
+      { file_id: response2.file_id, xml_string: changed, new_version: false },
       BASE_URL
     );
+    assert.strictEqual(response3.file_id, response2.file_id, 'Update should keep the stable_id');
+    const firstXml = await authenticatedApiCall(annotatorSession.sessionId, `/api/v1/files/${firstFileId}`, 'GET', null, BASE_URL);
+    assert.ok(!String(firstXml).includes('Changed after duplicate'), 'First file must keep its content');
+    const secondXml = await authenticatedApiCall(reviewerSession.sessionId, `/api/v1/files/${response2.file_id}`, 'GET', null, BASE_URL);
+    assert.ok(String(secondXml).includes('Changed after duplicate'), 'Second file has the new content');
+
+    await authenticatedApiCall(reviewerSession.sessionId, '/files/release_lock', 'POST', { file_id: response2.file_id }, BASE_URL);
+    for (const [session, id] of [[annotatorSession, firstFileId], [reviewerSession, response2.file_id]]) {
+      await authenticatedApiCall(session.sessionId, '/files/delete', 'POST', { files: [id] }, BASE_URL).catch(() => {});
+    }
   });
 
   // Test: PDF metadata updates when saving gold standard TEI
