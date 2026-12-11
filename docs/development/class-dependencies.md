@@ -185,11 +185,7 @@ async def optional_auth(
         pass
 ```
 
-**Session ID Sources (in order of precedence):**
-
-1. `X-Session-ID` header (case-insensitive)
-2. `sessionId` query parameter (for `EventSource` connections, which cannot set headers)
-3. `sessionId` cookie
+**Session ID source:** the `X-Session-ID` header (case-insensitive) only. Requests that cannot send it carry a single-use token that a middleware exchanges for the header: `EventSource` streams (`?stream_token=`, `fastapi_app/lib/sse/stream_token.py`) and backend plugin pages (`?launch=` and the plugin session cookie, `fastapi_app/lib/plugins/plugin_window_auth.py`).
 
 #### `require_session_id(request: Request) -> str`
 

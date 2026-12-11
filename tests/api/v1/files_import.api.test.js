@@ -50,11 +50,12 @@ describe('File Import API', () => {
     formData.append('file', blob, 'test.zip');
 
     // Build query string
-    const queryParams = new URLSearchParams({ sessionId, ...params });
+    const queryParams = new URLSearchParams(params);
     const url = `${API_BASE}/import?${queryParams}`;
 
     return fetch(url, {
       method: 'POST',
+      headers: { 'X-Session-ID': sessionId },
       body: formData
     });
   }
@@ -156,9 +157,9 @@ describe('File Import API', () => {
       const blob = new Blob([buffer], { type: 'text/plain' });
       formData.append('file', blob, 'test.txt');
 
-      const queryParams = new URLSearchParams({ sessionId });
-      const response = await fetch(`${API_BASE}/import?${queryParams}`, {
+      const response = await fetch(`${API_BASE}/import`, {
         method: 'POST',
+        headers: { 'X-Session-ID': sessionId },
         body: formData
       });
 

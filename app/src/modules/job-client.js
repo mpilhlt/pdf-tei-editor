@@ -85,7 +85,7 @@ const intervalTicker = (fn, ms) => {
  * @property {Pick<Storage, 'getItem' | 'setItem'>} sessionStorage
  * @property {JobEventFeed} [feed] - Source of the events; without it, the client opens `eventsUrl` with `eventSourceFactory`
  * @property {(url: string) => EventSource} [eventSourceFactory] - Required without `feed`
- * @property {string} [eventsUrl] - `/api/v1/jobs/events?mine=true&sessionId=<id>`; required without `feed`
+ * @property {string|(() => Promise<string>)} [eventsUrl] - URL of the job event stream, or a function that returns a new one for every connection; required without `feed`. A browser `EventSource` cannot send the session header, so in the frontend pass `() => client.getJobEventsUrl({ mine: 'true' })`, whose URLs carry a single-use stream token
  * @property {number} [pollInterval] - Milliseconds between polls while the stream is in error (default 2000)
  * @property {number} [safetyPollInterval] - Milliseconds between polls of a waited job while the stream seems fine, in case events were missed anyway (default 30000)
  * @property {number} [reconnectBase] - First reconnect delay in milliseconds, doubled up to 30 s (default 1000)
@@ -116,6 +116,8 @@ export class JobClient {
   #streamInError = false
   /** @type {string|null} */
   #lastEventId = null
+  /** Set while `eventsUrl` is being resolved */
+  #opening = false
   /** @type {Promise<JobTypeInfo[]>|null} */
   #types = null
 
@@ -198,7 +200,7 @@ export class JobClient {
   subscribe(listener) {
     if (this.#feed) return this.#feed.subscribe(listener)
     this.#listeners.add(listener)
-    if (!this.#source && this.#reconnectTimer === null) this.#open()
+    if (!this.#source && !this.#opening && this.#reconnectTimer === null) this.#open()
     return () => {
       this.#listeners.delete(listener)
       if (this.#listeners.size === 0) this.#close()
@@ -215,7 +217,31 @@ export class JobClient {
 
   /** Open the EventSource, resuming after the last event seen. */
   #open() {
-    let url = /** @type {string} */ (this.#eventsUrl)
+    const eventsUrl = /** @type {string|(() => Promise<string>)} */ (this.#eventsUrl)
+    if (typeof eventsUrl === 'string') {
+      this.#connect(eventsUrl)
+      return
+    }
+    this.#opening = true
+    eventsUrl().then(
+      (url) => {
+        this.#opening = false
+        if (!this.#source && this.#listeners.size > 0) this.#connect(url)
+      },
+      () => {
+        this.#opening = false
+        this.#streamInError = true
+        if (this.#listeners.size > 0) this.#scheduleReconnect()
+      }
+    )
+  }
+
+  /**
+   * Open the EventSource at a URL.
+   * @param {string} eventsUrl
+   */
+  #connect(eventsUrl) {
+    let url = eventsUrl
     if (this.#lastEventId !== null) {
       url += `${url.includes('?') ? '&' : '?'}last_event_id=${encodeURIComponent(this.#lastEventId)}`
     }
@@ -243,13 +269,18 @@ export class JobClient {
       source.close()
       if (this.#source !== source) return
       this.#source = null
-      const delay = this.#reconnectDelay
-      this.#reconnectDelay = Math.min(delay * 2, MAX_RECONNECT_DELAY)
-      this.#reconnectTimer = setTimeout(() => {
-        this.#reconnectTimer = null
-        if (this.#listeners.size > 0) this.#open()
-      }, delay)
+      this.#scheduleReconnect()
     }
+  }
+
+  /** Open the stream again after a delay that doubles with each failure, up to 30 s. */
+  #scheduleReconnect() {
+    const delay = this.#reconnectDelay
+    this.#reconnectDelay = Math.min(delay * 2, MAX_RECONNECT_DELAY)
+    this.#reconnectTimer = setTimeout(() => {
+      this.#reconnectTimer = null
+      if (this.#listeners.size > 0) this.#open()
+    }, delay)
   }
 
   /** Close the EventSource and cancel a pending reconnect. */

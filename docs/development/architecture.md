@@ -121,7 +121,7 @@ See [database.md](./database.md) for schema details.
 
 - Session-based (sessions stored in `data/db/sessions.db`, `fastapi_app/lib/core/sessions.py`)
 - Passwords stored as salted scrypt hashes (`fastapi_app/lib/utils/password_hash.py`)
-- Session ID transmitted via the `X-Session-Id` header (query parameter `sessionId` for SSE)
+- Session ID transmitted via the `X-Session-Id` header only, never in URLs or a session cookie. `EventSource` streams and backend plugin pages use single-use tokens that the server exchanges for the header (`fastapi_app/lib/sse/stream_token.py`, `fastapi_app/lib/plugins/plugin_window_auth.py`)
 
 **Authorization** (RBAC):
 

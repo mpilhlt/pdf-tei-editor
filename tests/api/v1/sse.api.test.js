@@ -485,3 +485,65 @@ describe('SSE API Integration Tests', { concurrency: 1 }, () => {
     }
   });
 });
+
+describe('SSE stream tokens', { concurrency: 1 }, () => {
+  /** @type {string} */
+  let sessionId;
+
+  /**
+   * Open the event stream with a URL only, as a browser EventSource does, and close it again.
+   * @param {string} query - Query string of the subscribe URL
+   * @returns {Promise<{status: number, contentType: string|null}>}
+   */
+  async function openStream(query) {
+    const controller = new AbortController();
+    const response = await fetch(`${BASE_URL}/api/v1/sse/subscribe?${query}`, { signal: controller.signal });
+    const result = { status: response.status, contentType: response.headers.get('content-type') };
+    controller.abort();
+    await response.body?.cancel().catch(() => {});
+    return result;
+  }
+
+  /** @returns {Promise<string>} A new stream token of the session */
+  async function streamToken() {
+    const response = await fetch(`${BASE_URL}/api/v1/sse/token`, {
+      method: 'POST',
+      headers: { 'X-Session-ID': sessionId }
+    });
+    assert.strictEqual(response.status, 200);
+    const body = await response.json();
+    assert.ok(body.token, 'Should return a token');
+    assert.ok(body.expires_in > 0, 'Should return the lifetime');
+    return body.token;
+  }
+
+  test('login', async () => {
+    sessionId = (await login('reviewer', 'reviewer', BASE_URL)).sessionId;
+    assert.ok(sessionId);
+  });
+
+  test('POST /sse/token requires a session', async () => {
+    const response = await fetch(`${BASE_URL}/api/v1/sse/token`, { method: 'POST' });
+    assert.strictEqual(response.status, 401);
+  });
+
+  test('a stream token opens the stream once', async () => {
+    const token = await streamToken();
+    const first = await openStream(`stream_token=${encodeURIComponent(token)}`);
+    assert.strictEqual(first.status, 200);
+    assert.ok(first.contentType?.includes('text/event-stream'));
+    const second = await openStream(`stream_token=${encodeURIComponent(token)}`);
+    assert.strictEqual(second.status, 401, 'A used token must be refused');
+    await new Promise(resolve => setTimeout(resolve, 200));
+  });
+
+  test('an unknown stream token is refused', async () => {
+    const result = await openStream('stream_token=unknown');
+    assert.strictEqual(result.status, 401);
+  });
+
+  test('the session id is not accepted in the URL', async () => {
+    const result = await openStream(`sessionId=${encodeURIComponent(sessionId)}`);
+    assert.strictEqual(result.status, 401);
+  });
+});

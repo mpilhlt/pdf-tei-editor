@@ -133,7 +133,8 @@ The client is the only place where REST routes are written out. Plugins never bu
 | `downloadFile(stableId, {print})` | Content of a file as a `Blob` for a download (`URL.createObjectURL()` + `<a download>`); `print` gets the copy of a PDF for printing. Links to `getFileUrl()` cannot be downloaded: navigations send no `X-Session-ID` header |
 | `getFileContent(stableId)` | Text content of a file, bypassing the HTTP cache |
 | `downloadExport(params)` | Zip archive of `GET /export` as a `Blob`; `apiClient.export(params)` returns the statistics |
-| `getEventStreamUrl(sessionId)` | URL for `EventSource` (which cannot send headers) |
+| `getEventStreamUrl()` | Promise of a URL of `/sse/subscribe` for `EventSource` (which cannot send headers), with a single-use stream token; call it for every connection |
+| `getJobEventsUrl(params)` | Same for `/jobs/events`, e.g. `getJobEventsUrl({ mine: 'true' })` |
 
 ```javascript
 const client = this.getDependency('client');
@@ -159,10 +160,10 @@ Upload endpoints use `multipart/form-data` and are handled by `uploadFile()` in 
 
 SSE endpoints use `text/event-stream` and require EventSource:
 
-The `sse` plugin (`app/src/plugins/sse/plugin.js`) opens the stream; EventSource cannot send headers, so the session id goes into the query string of the URL that `getEventStreamUrl()` returns:
+The `sse` plugin (`app/src/plugins/sse/plugin.js`) opens the stream. EventSource cannot send headers, so the URL that `getEventStreamUrl()` returns carries a single-use stream token (`apiClient.sseToken()`, `POST /api/v1/sse/token`) instead of the session id. The server accepts a token once, so a reconnect needs a new URL: close the EventSource in `onerror` and open a new one instead of relying on the browser's automatic reconnect:
 
 ```javascript
-const eventSource = new EventSource(client.getEventStreamUrl(sessionId));
+const eventSource = new EventSource(await client.getEventStreamUrl());
 eventSource.addEventListener('syncProgress', (event) => {
   // Handle SSE message
 });
@@ -171,6 +172,7 @@ eventSource.addEventListener('syncProgress', (event) => {
 **Excluded SSE endpoints:**
 
 - `GET /api/v1/sse/subscribe`
+- `GET /api/v1/jobs/events`
 
 ### Server-Supplied Dynamic URLs
 

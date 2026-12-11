@@ -6,7 +6,8 @@ Provides real-time progress updates for long-running operations like sync.
 For FastAPI migration - Phase 6.
 """
 
-from fastapi import APIRouter, Depends, Body, Request
+from fastapi import APIRouter, Depends, Body, HTTPException, Request
+from pydantic import BaseModel
 from fastapi.responses import StreamingResponse
 from typing import List
 import logging
@@ -14,11 +15,38 @@ import asyncio
 
 from ..lib.core.dependencies import get_sse_service, get_session_user, require_session_id, get_session_manager
 from ..lib.sse.sse_service import SSEService
-from ..lib.core.sessions import SessionManager
+from ..lib.core.sessions import STREAM_TOKEN_TTL_SECONDS, TOKEN_PURPOSE_STREAM, SessionManager
+from ..config import get_settings
 from ..lib.sse.sse_utils import broadcast_to_all_sessions
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/sse", tags=["sse"])
+
+
+class StreamTokenResponse(BaseModel):
+    """Response for an event stream token."""
+
+    token: str
+    expires_in: int
+
+
+@router.post("/token", response_model=StreamTokenResponse)
+async def create_stream_token(
+    session_id: str = Depends(require_session_id),
+    session_manager: SessionManager = Depends(get_session_manager),
+) -> StreamTokenResponse:
+    """
+    Create a single-use token that opens an event stream without the session id in its URL.
+
+    `EventSource` cannot send the `X-Session-ID` header. Open the stream as
+    `/api/v1/sse/subscribe?stream_token=<token>` or `/api/v1/jobs/events?stream_token=<token>`.
+    The token can be used once and expires after `expires_in` seconds; request a new one for
+    each connection, including reconnects.
+    """
+    if not session_manager.is_session_valid(session_id, get_settings().session_timeout):
+        raise HTTPException(status_code=401, detail="Session expired")
+    token = session_manager.create_launch_token(session_id, STREAM_TOKEN_TTL_SECONDS, TOKEN_PURPOSE_STREAM)
+    return StreamTokenResponse(token=token, expires_in=STREAM_TOKEN_TTL_SECONDS)
 
 
 @router.get("/subscribe")
@@ -32,7 +60,8 @@ async def subscribe(
     Subscribe to Server-Sent Events stream.
 
     Establishes a long-lived HTTP connection for receiving real-time updates.
-    Client should connect before initiating sync operations.
+    Client should connect before initiating sync operations. A browser `EventSource` opens it
+    with `?stream_token=<token>` from `POST /api/v1/sse/token`; other clients send `X-Session-ID`.
 
     The stream sends events in SSE format:
     ```

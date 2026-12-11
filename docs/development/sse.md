@@ -15,7 +15,7 @@ Helpers for sending events are in `fastapi_app/lib/sse/sse_utils.py`.
 ## Connection Flow
 
 1. User authenticates and receives a `sessionId`
-2. After the app is `ready`, the `sse` plugin opens `/api/v1/sse/subscribe?sessionId={sessionId}` (EventSource cannot send headers, so the session id goes into the query string)
+2. After the app is `ready`, the `sse` plugin gets a single-use stream token (`POST /api/v1/sse/token`) and opens `/api/v1/sse/subscribe?stream_token={token}`. EventSource cannot send headers; `StreamTokenMiddleware` (`fastapi_app/lib/sse/stream_token.py`) redeems the token and passes the request on with the session in `X-Session-ID`. The session id never appears in the URL. A token works once and expires after 60 s, so every reconnect gets a new one: on an error the plugin closes the EventSource instead of letting the browser reconnect with the used token
 3. Backend creates a message queue for the session
 4. Server puts events into the queue; the stream sends them, and a `ping` keepalive when idle
 5. On logout or session change, the plugin closes the connection

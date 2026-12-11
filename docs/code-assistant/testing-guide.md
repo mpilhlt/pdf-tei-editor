@@ -1416,7 +1416,7 @@ def admin_endpoint(current_user: dict = Depends(require_admin_user)):
 **Key Points**:
 
 - `require_authenticated_user` raises 401 without a valid session; `require_admin_user`, `require_reviewer_or_admin` and `require_annotator_reviewer_or_admin` also check the role. `get_current_user` returns `None` instead of raising
-- The session ID is read from the `X-Session-Id` header (HTTP header names are case-insensitive), then from the `sessionId` query parameter (EventSource/SSE), then from the `sessionId` cookie
+- The session ID is read from the `X-Session-Id` header only (HTTP header names are case-insensitive); query parameters and cookies named `sessionId` are ignored
 - `FASTAPI_ALLOW_ANONYMOUS_ACCESS=true` makes `require_authenticated_user` return an anonymous admin user
 
 ## PDF Text Lookup Pipeline (pdf-match)
