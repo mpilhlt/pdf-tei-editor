@@ -174,4 +174,3 @@ class MoveFilesPlugin extends Plugin {
 }
 
 export default MoveFilesPlugin
-export const plugin = MoveFilesPlugin

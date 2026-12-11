@@ -480,6 +480,3 @@ class AnnotationGuidePlugin extends Plugin {
 }
 
 export default AnnotationGuidePlugin
-
-
-export const plugin = AnnotationGuidePlugin

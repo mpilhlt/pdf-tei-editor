@@ -647,7 +647,3 @@ class FileSelectionPlugin extends Plugin {
 }
 
 export default FileSelectionPlugin;
-
-
-/** @deprecated Use FileSelectionPlugin class directly */
-export const plugin = FileSelectionPlugin;

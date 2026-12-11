@@ -1190,6 +1190,3 @@ function getDoiFromFilename(filename) {
 }
 
 export default ExtractionPlugin
-
-export const plugin = ExtractionPlugin
-

@@ -371,5 +371,3 @@ class TeiToolsPlugin extends Plugin {
 }
 
 export default TeiToolsPlugin
-
-export const plugin = TeiToolsPlugin
