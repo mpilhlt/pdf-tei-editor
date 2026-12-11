@@ -1,6 +1,6 @@
 {
     "name": "pdf-tei-editor",
-    "version": "0.98.2",
+    "version": "0.99.0",
     "type": "module",
     "imports": {
         "#test-helpers/*": "./tests/lib/*",

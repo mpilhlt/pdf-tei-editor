@@ -2,6 +2,40 @@
 
 Maintained automatically by [semantic-release](https://github.com/semantic-release/semantic-release) from Conventional Commit messages. Releases up to and including **v0.57.2** are listed only on the [GitHub Releases page](https://github.com/mpilhlt/pdf-tei-editor/releases).
 
+# [0.99.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.98.2...v0.99.0) (2026-12-11)
+
+### Bug Fixes
+
+* **build:** serve third-party files from /third-party/ instead of /vendor/ ([#1145](https://github.com/mpilhlt/pdf-tei-editor/issues/1145)) ([98801ed](https://github.com/mpilhlt/pdf-tei-editor/commit/98801ed89c723351bd316d9ad15962942aff154c))
+* **build:** ship the complete Shoelace icon set ([#1146](https://github.com/mpilhlt/pdf-tei-editor/issues/1146)) ([957fadd](https://github.com/mpilhlt/pdf-tei-editor/commit/957fadd07812c079adbb58bd9bba883b119d1d0e))
+* download the PDF and its print copy with the session of the tab ([#1153](https://github.com/mpilhlt/pdf-tei-editor/issues/1153)) ([441784d](https://github.com/mpilhlt/pdf-tei-editor/commit/441784d71bf85a9b25495b9ce414b93b57060c10))
+* integrated caret on the upload split button and "Document from images" dialog after the concept ([#1152](https://github.com/mpilhlt/pdf-tei-editor/issues/1152)) ([4ef3c2d](https://github.com/mpilhlt/pdf-tei-editor/commit/4ef3c2dafbffc541c01eef6f7541ce0a0baf290a))
+* page labels loaded from a draft show in the photographs table ([#1154](https://github.com/mpilhlt/pdf-tei-editor/issues/1154)) ([1ec7659](https://github.com/mpilhlt/pdf-tei-editor/commit/1ec7659ed8a3c5d105bbe74cd6b64446dacd9162))
+* **rbac:** validate project config overrides and show key descriptions ([712883d](https://github.com/mpilhlt/pdf-tei-editor/commit/712883df395d7898aea19e78a858d3321ddb795a)), closes [#1104](https://github.com/mpilhlt/pdf-tei-editor/issues/1104)
+* scan schema declarations without backtracking regexes, plain grep in the backend test runner ([#1161](https://github.com/mpilhlt/pdf-tei-editor/issues/1161)) ([7578de8](https://github.com/mpilhlt/pdf-tei-editor/commit/7578de8bd94fb48e9896cb2df7dc0e08b04df5ff))
+* **test:** check wildcard [@test](https://github.com/test)Covers targets before directory targets ([832f97d](https://github.com/mpilhlt/pdf-tei-editor/commit/832f97df264b0436504003a266dbb71b2865dc2b)), closes [#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113)
+* **test:** keep test fixtures free of plugin names, replace every * in aliases ([3910485](https://github.com/mpilhlt/pdf-tei-editor/commit/39104854f89c6ded0bfa856ede3307bc8bf7c82d)), closes [#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113)
+* **test:** match [@test](https://github.com/test)Covers file targets exactly in the smart runner ([8bf356c](https://github.com/mpilhlt/pdf-tei-editor/commit/8bf356cb228c576adee8b677081602445dff927e)), closes [#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113)
+
+### Features
+
+* add clear button to the "Compare with version" selectbox ([e1f49dc](https://github.com/mpilhlt/pdf-tei-editor/commit/e1f49dcfe05641e3cea81803df3a1126bdf16a86)), closes [#1111](https://github.com/mpilhlt/pdf-tei-editor/issues/1111)
+* **build:** frontend layout with app/public, app/dist and app/src/generated ([#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113) phase 4) ([#1125](https://github.com/mpilhlt/pdf-tei-editor/issues/1125)) ([bcbcf6c](https://github.com/mpilhlt/pdf-tei-editor/commit/bcbcf6c3ecc43368bd02ce80358552fceacc7fad))
+* **build:** generated plugin list ([#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113) phase 7) ([#1129](https://github.com/mpilhlt/pdf-tei-editor/issues/1129)) ([53801ec](https://github.com/mpilhlt/pdf-tei-editor/commit/53801ec8e8d034d43d71b9270bd155ebd2ef9939))
+* **build:** generators accept the plugin folder layout ([#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113) phase 5) ([#1126](https://github.com/mpilhlt/pdf-tei-editor/issues/1126)) ([8cfc11d](https://github.com/mpilhlt/pdf-tei-editor/commit/8cfc11da0a2fa4d83d6f48ff9442c82abf6143d2))
+* **ci:** plugin isolation job, nightly removal, layout reference ([#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113) phase 10) ([#1133](https://github.com/mpilhlt/pdf-tei-editor/issues/1133)) ([e159da4](https://github.com/mpilhlt/pdf-tei-editor/commit/e159da48c45bacd8bb32c6a5b15f98f4e4eb7e42))
+* **config:** declare value formats with key.format metadata ([1b970a0](https://github.com/mpilhlt/pdf-tei-editor/commit/1b970a0d3742f2dadfda581e68e8423148646c1a)), closes [#1104](https://github.com/mpilhlt/pdf-tei-editor/issues/1104)
+* **config:** make quotes optional in regex-list values ([9da5667](https://github.com/mpilhlt/pdf-tei-editor/commit/9da5667c3e2e7506a42e560c06527606802d06a7)), closes [#1104](https://github.com/mpilhlt/pdf-tei-editor/issues/1104)
+* **config:** update config metadata from defaults on startup ([b34cc9b](https://github.com/mpilhlt/pdf-tei-editor/commit/b34cc9bb3f75568730647a76e27b8880c40f8575)), closes [#1104](https://github.com/mpilhlt/pdf-tei-editor/issues/1104)
+* **css:** layered stylesheets ([#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113) phase 9) ([#1132](https://github.com/mpilhlt/pdf-tei-editor/issues/1132)) ([3e8e492](https://github.com/mpilhlt/pdf-tei-editor/commit/3e8e4923f948bf1a40b9415a2abba35962dbe1ee))
+* **extraction:** offer the models with the capabilities an extractor needs ([#1148](https://github.com/mpilhlt/pdf-tei-editor/issues/1148)) ([d7c9059](https://github.com/mpilhlt/pdf-tei-editor/commit/d7c905952d11e8d3b1782132c48cd29014021537))
+* generic "Document from images" dialog, form attributes and plugin helpers from the archival upload ([#1150](https://github.com/mpilhlt/pdf-tei-editor/issues/1150)) ([aeecf80](https://github.com/mpilhlt/pdf-tei-editor/commit/aeecf80f3d42c6357c8ec6c353ed3abaeb07e685))
+* metadata field registry with PDF/TEI sync and a header editor driven by it ([#1147](https://github.com/mpilhlt/pdf-tei-editor/issues/1147)) ([ae8dc51](https://github.com/mpilhlt/pdf-tei-editor/commit/ae8dc51115584b8e0224d334fcfed5ce0edc6a0f))
+* PDFs from images, upload methods and copies for printing ([#1149](https://github.com/mpilhlt/pdf-tei-editor/issues/1149)) ([12fa35d](https://github.com/mpilhlt/pdf-tei-editor/commit/12fa35d61d86a71a9ba083c94d1bd321cb9ed85b))
+* **plugins:** dependency kinds and order-independent contributions ([#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113) phase 1) ([#1118](https://github.com/mpilhlt/pdf-tei-editor/issues/1118)) ([1c5f321](https://github.com/mpilhlt/pdf-tei-editor/commit/1c5f3213cbeaf1c9415e790611a8fa2ea6a2d4b4)), closes [#229](https://github.com/mpilhlt/pdf-tei-editor/issues/229)
+* **plugins:** plugin boundaries — decoupling, plugin-deps.json, boundary check ([#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113) phase 3) ([#1124](https://github.com/mpilhlt/pdf-tei-editor/issues/1124)) ([926fcfd](https://github.com/mpilhlt/pdf-tei-editor/commit/926fcfd5eb10a2a7e8b32d6846858f98f1eb91e8)), closes [#229](https://github.com/mpilhlt/pdf-tei-editor/issues/229)
+* **plugins:** startup lifecycle phases instead of StartPlugin ([#1113](https://github.com/mpilhlt/pdf-tei-editor/issues/1113) phase 2) ([#1123](https://github.com/mpilhlt/pdf-tei-editor/issues/1123)) ([3695431](https://github.com/mpilhlt/pdf-tei-editor/commit/36954315a237da9085051d49b31de424864e76a0)), closes [#229](https://github.com/mpilhlt/pdf-tei-editor/issues/229)
+
 ## [0.98.2](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.98.1...v0.98.2) (2026-12-05)
 
 ### Bug Fixes
