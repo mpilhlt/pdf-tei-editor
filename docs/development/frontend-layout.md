@@ -112,7 +112,7 @@ Frontend extensions of the backend plugins in `fastapi_app/plugins`, with the fr
 | `inference-usage` | `inference_usage` | `backend-plugins` |
 | `recent-documents` | `recent_documents` | `dashboard` |
 | `review-queue` | `review_queue` | `dashboard` |
-| `tei-wizard` | `tei_wizard` | `logger`, `xmleditor`, `config`, `acl-utils`, `sl-utils`, `tei-utils`, `ui`, `xsl-applicability`, `unit-review`, `dialog` |
+| `tei-wizard` | `tei_wizard` | `logger`, `xmleditor`, `config`, `acl-utils`, `sl-utils`, `xml-utils`, `ui`, `xsl-applicability`, `unit-review`, `dialog` |
 | `tei-xslt-viewer` | `xslt_export` | `xsl-viewer` |
 
 ## Generated and built files

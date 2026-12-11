@@ -14,7 +14,7 @@ import { getFileDataById, getPdfOfArtifact } from '../../modules/file-data-utils
 import { notify } from '../../modules/sl-utils.js'
 import { resolveDeduplicated } from '../../modules/codemirror/codemirror-utils.js'
 import { ApiError } from '../../modules/utils.js'
-import { encodeXmlEntities } from '../../modules/tei-utils.js'
+import { encodeXmlEntities } from '../../modules/xml-utils.js'
 import { ServerChangeMonitor } from '../../modules/server-change-monitor.js'
 import { testLog } from '../../modules/test-log.js'
 import { UrlHash } from '../../modules/browser-utils.js'
