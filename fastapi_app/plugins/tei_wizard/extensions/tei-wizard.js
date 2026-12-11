@@ -48,7 +48,7 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
     super(context, {
       name: 'tei-wizard',
-      deps: ['logger', 'xmleditor', 'config', 'acl-utils', 'sl-utils', 'tei-utils', 'ui', 'xsl-applicability', 'unit-review', 'dialog']
+      deps: ['logger', 'xmleditor', 'config', 'acl-utils', 'sl-utils', 'xml-utils', 'ui', 'xsl-applicability', 'unit-review', 'dialog']
     });
   }
 
@@ -207,7 +207,7 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
     const xmlEditor = this.getDependency('xmleditor');
     const config = this.getDependency('config');
     const { notify } = this.getDependency('sl-utils');
-    const { encodeXmlEntities } = this.getDependency('tei-utils');
+    const { encodeXmlEntities } = this.getDependency('xml-utils');
     const spinner = this.getDependency('ui').spinner;
 
     if (!this._canEdit()) return;

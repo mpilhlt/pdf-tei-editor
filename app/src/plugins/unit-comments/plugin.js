@@ -36,6 +36,7 @@ import { notify } from '../../modules/sl-utils.js'
 import { userHasRole } from '../../modules/acl-utils.js'
 import { testLog } from '../../modules/test-log.js'
 import * as tei_utils from '../../modules/tei-utils.js'
+import { unescapeXml } from '../../modules/xml-utils.js'
 import { applyMergedDiagnostics, collectDiagnostics, replacesDiagnostics, drawerOnlyDiagnostics, addDismissListener, addDeleteListener } from '../../modules/lint-utils.js'
 import { readStandOffList, writeStandOffList, ensureUserRespStmt, TEI_NS } from '../../modules/standoff-list.js'
 import {
@@ -245,7 +246,7 @@ class UnitCommentsPlugin extends Plugin {
     const isAdmin = userHasRole(this.state?.user ?? null, ['admin'])
     const canWrite = this.#canWrite(true)
     const canReply = !canWrite && this.#canReplyRemotely()
-    const text = element ? tei_utils.unescapeXml(view.state.doc.sliceString(element.tagTo, Math.min(element.to, element.tagTo + 200)).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()) : ''
+    const text = element ? unescapeXml(view.state.doc.sliceString(element.tagTo, Math.min(element.to, element.tagTo + 200)).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()) : ''
     openThreadPopover({
       at,
       title: element ? `Comment · line ${view.state.doc.lineAt(element.from).number}` : 'Comment',

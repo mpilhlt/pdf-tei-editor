@@ -15,7 +15,7 @@
 import { Plugin } from '../../modules/plugin-base.js';
 import { notify } from '../../modules/sl-utils.js';
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js';
-import { prettyPrintNode } from '../../modules/tei-utils.js';
+import { prettyPrintNode } from '../../modules/xml-utils.js';
 import { stylesheetAppliesTo } from '../../modules/xsl-applicability.js';
 import { XMLEditor } from '../../modules/xmleditor.js';
 

@@ -122,7 +122,8 @@ These modules are pre-registered by `module-registry.js` and are always availabl
 | --- | --- | --- |
 | `'ui'` | `app/src/ui.js` | The UI element tree (`ui.toolbar`, `ui.pdfViewer`, etc.) |
 | `'sl-utils'` | `app/src/modules/sl-utils.js` | `notify(msg, variant, icon)` and other Shoelace utilities |
-| `'tei-utils'` | `app/src/modules/tei-utils.js` | `encodeXmlEntities(xml, opts)` and other TEI helpers |
+| `'tei-utils'` | `app/src/modules/tei-utils.js` | `getEditorialDeclGuides(xmlDoc)`, `addRespStmt()`, `addRevisionChange()` and other TEI helpers |
+| `'xml-utils'` | `app/src/modules/xml-utils.js` | `encodeXmlEntities(xml, opts)`, `escapeXml()`, `unescapeXml()`, `prettyPrintNode()`, `prettyPrintXmlDom()`: generic XML helpers, named like their counterparts in `fastapi_app/lib/utils/xml_utils.py` |
 | `'ui-system'` | `app/src/modules/ui-system.js` | `createFromTemplate`, `createSingleFromTemplate`, `addTemplateHtml`, `registerTemplate`, `updateUi` |
 | `'acl-utils'` | `app/src/modules/acl-utils.js` | `userHasRole(user, role)`, `userIsAdmin(user)` and other role checks |
 | `'session-storage'` | `app/src/modules/session-storage.js` | `SessionStorage` |
