@@ -204,15 +204,15 @@ test.describe('TEI Header Editor', () => {
       await openHeaderEditor(page);
       const dialog = page.locator('sl-dialog[name="teiHeaderEditorDialog"]');
       await expect(dialog).toHaveAttribute('label', 'Header metadata (read-only)');
-      await expect(dialog.locator('[name="saveBtn"]')).toBeHidden();
-      await expect(dialog.locator('[name="cancelBtn"]')).toHaveText('Close');
+      await expect(dialog.locator('sl-button[name="saveBtn"]')).toBeHidden();
+      await expect(dialog.locator('sl-button[name="cancelBtn"]')).toHaveText('Close');
 
       const title = page.locator('sl-input[data-field="core.title"]').first();
       expect(await title.evaluate((el) => /** @type {any} */ (el).value)).not.toBe('');
       expect(await title.evaluate((el) => /** @type {any} */ (el).readonly)).toBe(true);
       expect(await title.evaluate((el) => /** @type {any} */ (el).disabled)).toBe(false);
 
-      await dialog.locator('[name="cancelBtn"]').click();
+      await dialog.locator('sl-button[name="cancelBtn"]').click();
       await expect(dialog).not.toBeVisible({ timeout: 10000 });
     } finally {
       stopErrorMonitoring();
