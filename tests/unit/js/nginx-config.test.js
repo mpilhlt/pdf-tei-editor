@@ -66,7 +66,8 @@ describe('nginx site configuration', () => {
     try {
       for (const [name, content] of [['ssl.conf', config], ['plain.conf', plain]]) {
         const site = path.join(dir, name)
-        fs.writeFileSync(site, content)
+        // nginx -t binds the listen ports, and port 80 needs root
+        fs.writeFileSync(site, content.replace('listen 80;', 'listen 127.0.0.1:18080;'))
         const main = path.join(dir, `main-${name}`)
         fs.writeFileSync(main, [
           `pid ${dir}/nginx.pid;`,
