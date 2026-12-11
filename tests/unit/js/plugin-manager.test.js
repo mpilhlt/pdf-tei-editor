@@ -130,7 +130,7 @@ describe('PluginManager', () => {
       assert.strictEqual(typeof registered.install, 'function');
       assert.strictEqual(typeof registered.start, 'function');
       assert.strictEqual(typeof registered.shutdown, 'function');
-      // Note: state.update is not included by default in base Plugin class
+      // Note: custom endpoints are not included by default in base Plugin class
     });
 
     it('should register Plugin instances with custom endpoint mappings', () => {
@@ -141,10 +141,10 @@ describe('PluginManager', () => {
       
       // Create a Plugin instance with custom endpoints
       class CustomPlugin extends Plugin {
-        static extensionPoints = ['validation.validate', 'state.update'];
+        static extensionPoints = ['validation.validate', 'custom.action'];
 
         ['validation.validate'](...args) { return this.validate(...args) }
-        ['state.update'](...args) { return this.update(...args) }
+        ['custom.action'](...args) { return this.update(...args) }
 
         async validate(options) {
           return { valid: true };
@@ -170,7 +170,7 @@ describe('PluginManager', () => {
       assert.strictEqual(typeof registered.start, 'function');
       assert.strictEqual(typeof registered.shutdown, 'function');
       assert.strictEqual(typeof registered.validation.validate, 'function');
-      assert.strictEqual(typeof registered.state.update, 'function');
+      assert.strictEqual(typeof registered.custom.action, 'function');
     });
   });
 
@@ -248,13 +248,13 @@ describe('PluginManager', () => {
       const plugin = {
         name: 'test',
         install: () => {},
-        state: {
-          update: () => {}
+        custom: {
+          action: () => {}
         }
       };
       
       assert.strictEqual(pluginManager.hasEndpoint(plugin, 'install'), true);
-      assert.strictEqual(pluginManager.hasEndpoint(plugin, 'state.update'), true);
+      assert.strictEqual(pluginManager.hasEndpoint(plugin, 'custom.action'), true);
       assert.strictEqual(pluginManager.hasEndpoint(plugin, 'missing'), false);
       assert.strictEqual(pluginManager.hasEndpoint(plugin, 'state.missing'), false);
     });
@@ -265,13 +265,13 @@ describe('PluginManager', () => {
       const plugin = {
         name: 'test',
         install: installFn,
-        state: {
-          update: updateFn
+        custom: {
+          action: updateFn
         }
       };
       
       assert.strictEqual(pluginManager.getEndpointValue(plugin, 'install'), installFn);
-      assert.strictEqual(pluginManager.getEndpointValue(plugin, 'state.update'), updateFn);
+      assert.strictEqual(pluginManager.getEndpointValue(plugin, 'custom.action'), updateFn);
       assert.strictEqual(pluginManager.getEndpointValue(plugin, 'missing'), undefined);
     });
   });
@@ -286,7 +286,7 @@ describe('PluginManager', () => {
       pluginManager.register({
         name: 'b',
         install: () => {},
-        state: { update: () => {} }
+        custom: { action: () => {} }
       });
       pluginManager.register({
         name: 'c',
@@ -309,9 +309,9 @@ describe('PluginManager', () => {
       assert.strictEqual(startPlugins.length, 2);
       assert.deepStrictEqual(startPlugins.map(p => p.name), ['a', 'c']);
 
-      const stateUpdatePlugins = pluginManager.getPlugins('state.update');
-      assert.strictEqual(stateUpdatePlugins.length, 1);
-      assert.deepStrictEqual(stateUpdatePlugins.map(p => p.name), ['b']);
+      const customActionPlugins = pluginManager.getPlugins('custom.action');
+      assert.strictEqual(customActionPlugins.length, 1);
+      assert.deepStrictEqual(customActionPlugins.map(p => p.name), ['b']);
     });
 
     it('should cache filtered results', () => {
@@ -533,15 +533,15 @@ describe('PluginManager', () => {
       let actualContext;
       
       const stateObj = {
-        update: function() { actualContext = this; return 'updated'; }
+        action: function() { actualContext = this; return 'updated'; }
       };
       
       pluginManager.register({
         name: 'test',
-        state: stateObj
+        custom: stateObj
       });
       
-      await pluginManager.invoke('state.update');
+      await pluginManager.invoke('custom.action');
       
       assert.strictEqual(actualContext, stateObj);
     });
