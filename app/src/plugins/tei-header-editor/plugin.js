@@ -7,7 +7,8 @@
  * the changed ones (`apiClient.metadataRead()` / `metadataApply()`); the dialog puts the returned
  * header into the editor as one change. Only changed fields are written; a field whose element
  * holds markup the field cannot write is read-only with "Show source". Values that differ in the
- * PDF's XMP are shown with "Use PDF value". Hidden for pure annotators (acl-utils.js's
+ * PDF's XMP are shown with "Use PDF value". In read-only documents the dialog opens for reading:
+ * the fields are read-only, Save is hidden and "Show source" still works. Hidden for pure annotators (acl-utils.js's
  * userIsAnnotatorOnly()), matching the teiHeader-visibility safeguard in tei-tools.js.
  *
  * See docs/code-assistant/document-metadata.md.
@@ -62,6 +63,9 @@ class TeiHeaderEditorPlugin extends Plugin {
   /** @type {Object<string, MetadataFieldValue|null>} */
   #openedValues = {}
 
+  /** Whether the dialog was opened for a read-only document */
+  #documentReadOnly = false
+
   /** @param {ApplicationState} state */
   async install(state) {
     await super.install(state)
@@ -88,7 +92,9 @@ class TeiHeaderEditorPlugin extends Plugin {
   async onStateUpdate(_changedKeys) {
     const hasDocument = !!this.state.xml
     const isAnnotatorOnly = userIsAnnotatorOnly(this.state.user)
-    this.#headerEditorBtn.disabled = !hasDocument || this.state.editorReadOnly
+    this.#headerEditorBtn.disabled = !hasDocument
+    const tooltip = this.state.editorReadOnly ? 'View header metadata' : 'Edit header metadata'
+    if (this.#headerEditorBtn.tooltip !== tooltip) this.#headerEditorBtn.tooltip = tooltip
     this.#headerEditorBtn.style.display = isAnnotatorOnly ? 'none' : ''
   }
 
@@ -113,8 +119,12 @@ class TeiHeaderEditorPlugin extends Plugin {
     }
     this.#openedValues = Object.fromEntries(response.fields.map((f) => [f.field.id, normalizeValue(f.value)]))
     const readOnly = this.state.editorReadOnly
+    this.#documentReadOnly = readOnly
     this.#renderFields(response.fields, header, readOnly)
+    this.#dialogUi.label = readOnly ? 'Header metadata (read-only)' : 'Edit header metadata'
     this.#dialogUi.saveBtn.disabled = readOnly
+    this.#dialogUi.saveBtn.style.display = readOnly ? 'none' : ''
+    this.#dialogUi.cancelBtn.textContent = readOnly ? 'Close' : 'Cancel'
     await this.#dialogUi.show()
   }
 
@@ -258,7 +268,10 @@ class TeiHeaderEditorPlugin extends Plugin {
       input.dataset.part = part
       input.size = 'small'
       input.value = value ?? ''
-      input.disabled = readOnly
+      // In a read-only document the values stay legible and selectable; in an editable one a
+      // field that cannot be written here is dimmed
+      if (this.#documentReadOnly) input.readonly = true
+      else input.disabled = readOnly
       input.style.flex = '1'
       if (placeholder) input.placeholder = placeholder
       return input
