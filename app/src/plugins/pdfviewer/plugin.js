@@ -350,6 +350,11 @@ class PdfViewerPlugin extends Plugin {
     }
 
     // Listen to PDF viewer events to update controls and persist state
+    // PDF.js fires `pagechanging` only when the page number changes, not for the first page of a
+    // newly loaded document: set the counter when the pages of a document are set up
+    this.#pdfViewer.eventBus.on('pagesinit', () => {
+      this.#updatePageInfo(this.#pdfViewer.pdfViewer.currentPageNumber, this.#pdfViewer.pdfDoc?.numPages || 0);
+    });
     this.#pdfViewer.eventBus.on('pagechanging', (evt) => {
       this.#updatePageInfo(evt.pageNumber, this.#pdfViewer.pdfDoc?.numPages || 0);
       this.#schedulePageChanged(evt.pageNumber);

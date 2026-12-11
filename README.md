@@ -1,8 +1,17 @@
 # PDF-TEI Editor
 
-A comprehensive viewer/editor web application for comparing PDF sources with TEI extraction and annotation results, specifically designed for creating gold standard datasets of TEI documents from legal and humanities literature.
+A comprehensive viewer/editor web application for comparing PDF sources with TEI extraction and annotation results, specifically designed for creating gold standard datasets of TEI documents from legal and humanities literature. With plugins that define the metadata fields and the schema of a document type, it is also used to transcribe and annotate archival documents such as handwritten letters.
 
-![grafik](docs/images/interface-overview.png)
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/interface-overview.png" alt="PDF viewer and XML editor side by side, with the reference list of an article annotated in TEI"></td>
+    <td width="50%"><img src="docs/images/archival-edition-visual-mode.png" alt="The photograph of a handwritten letter next to its TEI transcription in visual mode, with colored badges such as DATELINE, PLACENAME, SALUTE and PERSNAME"></td>
+  </tr>
+  <tr>
+    <td><em>Reference annotation in a scholarly article</em></td>
+    <td><em>Transcription of a handwritten letter in visual mode (archival edition plugin)</em></td>
+  </tr>
+</table>
 
 ## Key Features
 
@@ -10,6 +19,7 @@ A comprehensive viewer/editor web application for comparing PDF sources with TEI
 - **AI-powered extraction and validation** supporting multiple extraction engines (GROBID or LLM-based extraction workflows) as well as LLM-based annotation reviews
 - **Visual annotation mode** — hide raw XML and annotate text with colored badges using a point-and-click interface
 - **Search-in-PDF navigation** — automatically locates and highlights the PDF region corresponding to the cursor position in the XML editor
+- **Archival documents** — plugins add document types with their own metadata fields and schema; the [archival edition plugin](https://github.com/mpilhlt/pte-plugins/tree/main/plugins/archival-edition) creates a facsimile PDF from photographs of a document and its description, and a TEI transcription that is annotated and validated against the plugin's schema
 - **Version management** with branching, merging, and comparison tools
 - **Schema validation** with automatic TEI compliance checking
 - **Access control** with role-based permissions and collection management
@@ -27,6 +37,7 @@ A comprehensive viewer/editor web application for comparing PDF sources with TEI
 - Collaborative annotation of legal and humanities literature
 - Training data preparation for machine learning models
 - Quality assurance for large-scale digitization projects
+- Transcription and edition of archival documents such as letters and records
 
 ## 🚀 Quick Start
 
