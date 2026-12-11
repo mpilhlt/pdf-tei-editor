@@ -215,6 +215,7 @@ The `<teiHeader>` block is folded by default to keep the annotation text in view
 - The arrow after a field (**Show source**) closes the form and selects the element in the XML editor.
 - If the PDF carries metadata (for example a PDF created from images), a field whose value differs from the PDF's shows the PDF's value with **Use PDF value**.
 - Hovering over a field's label shows where the value is stored in the TEI header and in the PDF metadata.
+- In a read-only document (for example a version you cannot edit or one that another user is editing) the same button opens the form for reading: the fields cannot be changed, there is no **Save** button, and **Show source** still selects the element in the XML.
 
 ---
 

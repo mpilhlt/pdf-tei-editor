@@ -73,7 +73,7 @@ unregister_metadata_fields("archival-edition")
 
 ## Header editor and HTTP API
 
-The header editor (`app/src/plugins/tei-header-editor/`) renders the fields of the document's variant, grouped by `section` and sorted by `order`, without `derived` fields and with `read_only` ones not editable. The server does the reading and writing, so custom mappings exist only in Python:
+The header editor (`app/src/plugins/tei-header-editor/`) renders the fields of the document's variant, grouped by `section` and sorted by `order`, without `derived` fields and with `read_only` ones not editable. In a read-only document it opens for reading: all inputs are `readonly`, Save is hidden. The server does the reading and writing, so custom mappings exist only in Python:
 
 | Route | Purpose |
 | --- | --- |

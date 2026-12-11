@@ -3,6 +3,7 @@
  *
  * Covers the teiHeader editor dialog's happy-path round-trip (editing
  * publicationStmt/publisher as a reviewer, saving, reloading) and the
+ * read-only view of read-only documents, the
  * pure-annotator role gate (the toolbar button is hidden entirely for
  * annotator-only users - see acl-utils.js's userIsAnnotatorOnly()).
  *
@@ -170,6 +171,49 @@ test.describe('TEI Header Editor', () => {
       });
       expect(result.folded).toBe(false);
       expect(result.selected).toMatch(/^<title\b[\s\S]*<\/title>$/);
+    } finally {
+      stopErrorMonitoring();
+      await releaseAllLocks(page);
+      await performLogout(page);
+    }
+  });
+
+  test('read-only document: the dialog opens for reading, without Save', async ({ page }) => {
+    test.setTimeout(60000);
+
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+
+    try {
+      await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
+
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+      await page.waitForSelector('#codemirror-container .cm-editor');
+      await page.waitForFunction(() => {
+        const app = /** @type {any} */ (window).app;
+        const xmlEditor = app && app.getDependency('xmleditor');
+        const view = xmlEditor && xmlEditor.getView();
+        return view && view.state.doc.length > 0;
+      }, { timeout: 15000 });
+      await page.waitForTimeout(500);
+
+      await page.evaluate(() => /** @type {any} */ (window).app.updateState({ editorReadOnly: true }));
+      await expect(page.locator('[name="headerEditorBtn"]')).not.toHaveAttribute('disabled', /.*/);
+
+      await openHeaderEditor(page);
+      const dialog = page.locator('sl-dialog[name="teiHeaderEditorDialog"]');
+      await expect(dialog).toHaveAttribute('label', 'Header metadata (read-only)');
+      await expect(dialog.locator('[name="saveBtn"]')).toBeHidden();
+      await expect(dialog.locator('[name="cancelBtn"]')).toHaveText('Close');
+
+      const title = page.locator('sl-input[data-field="core.title"]').first();
+      expect(await title.evaluate((el) => /** @type {any} */ (el).value)).not.toBe('');
+      expect(await title.evaluate((el) => /** @type {any} */ (el).readonly)).toBe(true);
+      expect(await title.evaluate((el) => /** @type {any} */ (el).disabled)).toBe(false);
+
+      await dialog.locator('[name="cancelBtn"]').click();
+      await expect(dialog).not.toBeVisible({ timeout: 10000 });
     } finally {
       stopErrorMonitoring();
       await releaseAllLocks(page);
