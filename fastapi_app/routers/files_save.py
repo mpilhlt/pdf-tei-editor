@@ -222,8 +222,7 @@ async def save_file(
         if not request.new_version and len(request.file_id) >= 5:
             # UPDATE operation: Resolve file_id to find the file to update
             try:
-                resolved_file_id = file_repo.resolve_file_id(request.file_id)
-                existing_file = file_repo.get_file_by_id(resolved_file_id)
+                existing_file = file_repo.get_file_by_id_or_stable_id(request.file_id)
 
                 if existing_file:
                     # Use the file's doc_id for this operation
@@ -237,14 +236,13 @@ async def save_file(
             # NEW VERSION operation: Resolve source file_id to extract doc_id
             # The source file_id tells us which document this new version belongs to
             try:
-                source_file_id = file_repo.resolve_file_id(request.file_id)
-                source_file = file_repo.get_file_by_id(source_file_id)
+                source_file = file_repo.get_file_by_id_or_stable_id(request.file_id)
 
                 if source_file:
                     # Extract doc_id from source - new version will share this doc_id
                     doc_id = source_file.doc_id
                     file_id = source_file.doc_id
-                    logger_inst.info(f"Creating new version from source: {source_file_id[:8]}, doc_id: {doc_id[:16]}")
+                    logger_inst.info(f"Creating new version from source: {source_file.stable_id}, doc_id: {doc_id[:16]}")
             except ValueError:
                 # Source file_id not found - use file_id as doc_id for new document
                 pass
@@ -367,7 +365,8 @@ async def save_file(
                         last_revision=last_revision,  # Update timestamp from last revision
                         file_size=file_size,
                         file_metadata={}  # Could extract more metadata from XML
-                    )
+                    ),
+                    stable_id=existing_file.stable_id,
                 )
             else:
                 logger_inst.debug(f"Content unchanged: {existing_file.id[:8]}")
@@ -380,7 +379,8 @@ async def save_file(
                         last_revision=last_revision,  # Update timestamp from last revision
                         file_size=file_size,
                         file_metadata={}
-                    )
+                    ),
+                    stable_id=existing_file.stable_id,
                 )
 
         # Whether the save changed what the file list shows: other sessions only need to reload it then
@@ -444,7 +444,7 @@ async def save_file(
                 session_manager=session_manager,
                 logger_inst=logger_inst,
             )
-            return SaveFileResponse(status="new" if result.created else "saved", file_id=result.file.stable_id)
+            return SaveFileResponse(status="new", file_id=result.file.stable_id)
 
         else:
         # Create new gold standard file
