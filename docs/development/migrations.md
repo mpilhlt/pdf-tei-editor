@@ -479,7 +479,7 @@ This document describes **database schema migrations** - versioned changes to da
 
 ### Available Data Migrations
 
-The scripts in `bin/migrations/` and their purpose are listed in `bin/migrations/README.md` (e.g. `migrate-tei-fileref-to-xml-id.py`, `fix-doc-ids.py`, `update-tei-metadata.py`, `encrypt-masked-config-values.py`).
+The scripts in `bin/migrations/` and their purpose are listed in `bin/migrations/README.md` (e.g. `migrate-tei-header-layout.py`, `fix-doc-ids.py`, `update-tei-metadata.py`, `encrypt-masked-config-values.py`).
 
 ## Future Enhancements
 

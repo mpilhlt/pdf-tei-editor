@@ -10,6 +10,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
 import { login, authenticatedApiCall, authenticatedRequest } from '../helpers/test-auth.js';
+import { encodeFileIdForXmlId } from '../../../app/src/modules/tei-utils.js';
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 
@@ -21,9 +22,8 @@ const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 const createTei = (docId, n, content) => `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
-    <fileDesc>
+    <fileDesc xml:id="${encodeFileIdForXmlId(docId)}">
       <titleStmt><title>Delete History Test ${docId}</title></titleStmt>
-      <editionStmt><edition><idno type="fileref">${docId}</idno></edition></editionStmt>
       <publicationStmt><p>Test</p></publicationStmt>
       <sourceDesc>
         <p>Test</p>

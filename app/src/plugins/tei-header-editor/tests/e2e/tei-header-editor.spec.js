@@ -2,7 +2,7 @@
  * TEI Header Editor E2E tests
  *
  * Covers the teiHeader editor dialog's happy-path round-trip (editing
- * publicationStmt/publisher as a reviewer, saving, reloading) and the
+ * the publisher in sourceDesc/biblStruct as a reviewer, saving, reloading) and the
  * read-only view of read-only documents, the
  * pure-annotator role gate (the toolbar button is hidden entirely for
  * annotator-only users - see acl-utils.js's userIsAnnotatorOnly()).
@@ -10,12 +10,9 @@
  * The dialog renders the metadata fields registered for the document's variant
  * (docs/code-assistant/document-metadata.md); the server writes only changed
  * fields. This test asserts the save is diff-based:
- * editing one field (publisher) must leave an untouched nested structure
- * (titleStmt's existing multi-author persName/forename/surname markup,
- * plus its respStmt) byte-identical, which is the specific property the
- * "Revision 2" rewrite exists to guarantee. (The standard E2E fixture's
- * sourceDesc has only a plain bibl, no biblStruct - titleStmt is the
- * richest untouched structure actually available to snapshot.)
+ * editing one field (publisher, in biblStruct/monogr/imprint) must leave an
+ * untouched nested structure (the biblStruct's analytic with its multi-author
+ * persName/forename/surname markup) byte-identical.
  *
  * @testCovers app/src/plugins/tei-header-editor/plugin.js
  * @testCovers app/src/plugins/tei-header-editor/tei-header-form.js
@@ -50,7 +47,7 @@ async function openHeaderEditor(page) {
 }
 
 test.describe('TEI Header Editor', () => {
-  test('reviewer can edit publisher and save, leaving an untouched titleStmt intact', async ({ page }) => {
+  test('reviewer can edit publisher and save, leaving an untouched analytic intact', async ({ page }) => {
     test.setTimeout(60000);
 
     const consoleLogs = setupTestConsoleCapture(page);
@@ -70,19 +67,18 @@ test.describe('TEI Header Editor', () => {
       }, { timeout: 15000 });
       await page.waitForTimeout(500);
 
-      // Snapshot the fixture's existing titleStmt markup (real nested
-      // multi-author <persName><forename/><surname/></persName> structure
-      // plus a respStmt) before touching anything, so we can assert it
-      // survives untouched below even though publisher - not title - is
-      // what gets edited and saved.
-      const titleStmtBefore = await page.evaluate(() => {
+      // Snapshot the fixture's biblStruct/analytic markup (nested multi-author
+      // <persName><forename/><surname/></persName> structure) before touching
+      // anything, so we can assert it survives untouched below even though the
+      // publisher (in monogr/imprint) is what gets edited and saved.
+      const analyticBefore = await page.evaluate(() => {
         const app = /** @type {any} */ (window).app;
         const xmlTree = app.getDependency('xmleditor').getXmlTree();
-        const titleStmt = xmlTree.getElementsByTagName('titleStmt')[0];
-        return titleStmt ? titleStmt.outerHTML : null;
+        const analytic = xmlTree.getElementsByTagName('analytic')[0];
+        return analytic ? analytic.outerHTML : null;
       });
-      expect(titleStmtBefore, 'fixture must have a titleStmt to make this test meaningful').not.toBeNull();
-      expect(titleStmtBefore, 'fixture must have nested author structure to make this test meaningful').toContain('<persName>');
+      expect(analyticBefore, 'fixture must have a biblStruct/analytic to make this test meaningful').not.toBeNull();
+      expect(analyticBefore, 'fixture must have nested author structure to make this test meaningful').toContain('<persName>');
 
       await openHeaderEditor(page);
 
@@ -115,14 +111,14 @@ test.describe('TEI Header Editor', () => {
       await openHeaderEditor(page);
       await expect(page.locator('sl-input[data-field="core.publisher"] input')).toHaveValue('Test Publisher E2E');
 
-      // ...and the untouched titleStmt is byte-identical to before.
-      const titleStmtAfter = await page.evaluate(() => {
+      // ...and the untouched analytic is byte-identical to before.
+      const analyticAfter = await page.evaluate(() => {
         const app = /** @type {any} */ (window).app;
         const xmlTree = app.getDependency('xmleditor').getXmlTree();
-        const titleStmt = xmlTree.getElementsByTagName('titleStmt')[0];
-        return titleStmt ? titleStmt.outerHTML : null;
+        const analytic = xmlTree.getElementsByTagName('analytic')[0];
+        return analytic ? analytic.outerHTML : null;
       });
-      expect(titleStmtAfter).toBe(titleStmtBefore);
+      expect(analyticAfter).toBe(analyticBefore);
     } finally {
       stopErrorMonitoring();
       await releaseAllLocks(page);

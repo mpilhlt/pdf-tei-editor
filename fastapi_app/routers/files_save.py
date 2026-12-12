@@ -83,8 +83,7 @@ def _extract_metadata_from_xml(xml_string: str, file_id_hint: Optional[str], log
         xml_root = parse_untrusted_xml(xml_string)
         ns = {"tei": "http://www.tei-c.org/ns/1.0"}
 
-        # Extract file_id: primary is fileDesc/@xml:id, with a deprecated
-        # fallback to editionStmt/edition/idno[@type="fileref"] for old documents.
+        # Extract file_id from fileDesc/@xml:id
         file_id = extract_fileref(xml_root)
 
         # Extract variant from extractor application metadata
@@ -132,12 +131,7 @@ def _update_fileref_in_xml_with_logging(xml_string: str, file_id: str, logger) -
         Updated XML string
     """
     try:
-        # Check if fileref needs updating
-        xml_root = parse_untrusted_xml(xml_string)
-        ns = {"tei": "http://www.tei-c.org/ns/1.0"}
-        fileref_elem = xml_root.find('.//tei:idno[@type="fileref"]', ns)
-
-        old_fileref = fileref_elem.text if fileref_elem is not None else None
+        old_fileref = extract_fileref(parse_untrusted_xml(xml_string))
 
         # Call centralized function
         result = update_fileref_in_xml(xml_string, file_id)

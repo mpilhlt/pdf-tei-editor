@@ -92,13 +92,12 @@ Defined in `fastapi_app/lib/metadata/core_fields.py`, mapped to Dublin Core and 
 | --- | --- | --- |
 | `core.title` | `sourceDesc/biblStruct/analytic/title[@level='a']` (fallback `titleStmt/title[@level='a']`) | `dc:title` |
 | `core.authors` | `biblStruct/analytic/author` | `dc:creator` |
-| `core.date` | `biblStruct/monogr/imprint/date` (fallback `publicationStmt/date[@type='publication']`) | `dc:date` |
+| `core.date` | `biblStruct/monogr/imprint/date` | `dc:date` |
 | `core.journal` | `biblStruct/monogr/title[@level='j']` | `prism:publicationName` |
 | `core.volume`, `core.issue`, `core.pages` | `imprint/biblScope[@unit='volume' / 'issue' / 'page']` | `prism:volume`, `prism:number`, `prism:pageRange` |
-| `core.publisher` | `imprint/publisher` (fallback `publicationStmt/publisher`) | `dc:publisher` |
-| `core.doi` | `biblStruct/idno[@type='DOI']` (fallback `publicationStmt`) | `prism:doi` |
-| `core.url` | `biblStruct/ptr/@target` (fallback `publicationStmt`) | `prism:url` |
-| `core.source` | `sourceDesc/bibl` | `dc:source` |
+| `core.publisher` | `imprint/publisher` | `dc:publisher` |
+| `core.doi` | `biblStruct/idno[@type='DOI']` (also read from `analytic`, `monogr`) | `prism:doi` |
+| `core.url` | `biblStruct/ptr/@target` (also read from `analytic`, `monogr`) | `prism:url` |
 | `core.language` | `profileDesc/langUsage/language/@ident` | `dc:language` |
 
-`core.docAuthors` (`titleStmt/author`, no XMP property, no role) is shown in the header editor only. A value found at a fallback location is changed where it is (`locate()` of the mapping); a missing value is written to the write path.
+`core.docAuthors` (`titleStmt/author`, no XMP property, no role) is shown in the header editor only. The layout of `fileDesc` is described in [tei-header-integrations.md](../development/tei-header-integrations.md#layout-of-filedesc). A value found at a fallback location is changed where it is (`locate()` of the mapping); a missing value is written to the write path.

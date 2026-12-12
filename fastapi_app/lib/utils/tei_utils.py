@@ -96,9 +96,12 @@ def create_tei_header(doi: str = "", metadata: Optional[Dict[str, Any]] = None,
     """
     Create a TEI header with metadata.
 
+    The bibliographic description of the source goes only into ``sourceDesc/biblStruct``;
+    ``titleStmt`` holds the title of the document and ``publicationStmt`` its licence.
+
     Args:
         doi: DOI of the document
-        metadata: Dictionary with title, authors, date, publisher, journal, volume, issue, pages, id, language
+        metadata: Dictionary with title, authors, date, publisher, journal, volume, issue, pages, id, url, language
         applications: List of application info dicts with keys: ident, version, label
 
     Returns:
@@ -107,8 +110,7 @@ def create_tei_header(doi: str = "", metadata: Optional[Dict[str, Any]] = None,
     if metadata is None:
         metadata = {}
 
-    # Default values
-    title = metadata.get("title", "Unknown Title")
+    title = metadata.get("title", "")
     authors = metadata.get("authors", [])
     date = metadata.get("date", "")
     publisher = metadata.get("publisher", "")
@@ -119,65 +121,23 @@ def create_tei_header(doi: str = "", metadata: Optional[Dict[str, Any]] = None,
     id = metadata.get("id", "")
     url = metadata.get("url", "")
 
-
     # Build TEI header
     teiHeader = etree.Element("teiHeader")
 
     # fileDesc
     fileDesc = etree.SubElement(teiHeader, "fileDesc")
     titleStmt = etree.SubElement(fileDesc, "titleStmt")
-    etree.SubElement(titleStmt, "title", level="a").text = title
+    etree.SubElement(titleStmt, "title", level="a").text = title or "Unknown Title"
 
-    for author in authors:
-        author_elem = etree.SubElement(titleStmt, "author")
-        persName = etree.SubElement(author_elem, "persName")
-        etree.SubElement(persName, "forename").text = author.get("given", "")
-        etree.SubElement(persName, "surname").text = author.get("family", "")
-
-    # publicationStmt
+    # publicationStmt: the licence of this document
     publicationStmt = etree.SubElement(fileDesc, "publicationStmt")
-    etree.SubElement(publicationStmt, "publisher").text = publisher
     availability = etree.SubElement(publicationStmt, "availability")
     etree.SubElement(availability, "licence",
                     attrib={"target": "https://creativecommons.org/licenses/by/4.0/"})
-    etree.SubElement(publicationStmt, "date", type="publication").text = str(date)
-    if doi:
-        etree.SubElement(publicationStmt, "idno", type="DOI").text = doi
-    elif id:
-        id_type = id.split(":")[0] if ":" in id else ""
-        if id_type:
-            # Strip the prefix from the value so the type attribute carries it
-            id_value = id[len(id_type) + 1:]
-            etree.SubElement(publicationStmt, "idno", type=id_type).text = id_value
-        else:
-            etree.SubElement(publicationStmt, "idno").text = id
-    if url:
-        etree.SubElement(publicationStmt, "ptr", target=url)
 
-    # sourceDesc with formatted citation
-    authors_str = ", ".join([f'{author.get("given", "")} {author.get("family", "")}' for author in authors])
-    # Build citation parts, omitting fields that are None or empty
-    citation_parts = [f"{authors_str}. ({date}). {title}."]
-    if journal:
-        vol_issue = journal
-        if volume:
-            vol_issue += f", {volume}"
-            if issue:
-                vol_issue += f"({issue})"
-        if pages:
-            vol_issue += f", {pages}"
-        citation_parts.append(f"{vol_issue}.")
-    if doi:
-        citation_parts.append(f"DOI: {doi}")
-    elif id:
-        citation_parts.append(f"{id}")
-    citation = " ".join(citation_parts)
+    # sourceDesc/biblStruct: the bibliographic description of the source
     sourceDesc = etree.SubElement(fileDesc, "sourceDesc")
-    etree.SubElement(sourceDesc, "bibl").text = citation
-
-    # Add structured biblStruct alongside bibl
-    # Only add if we have substantial metadata (check original metadata dict, not defaults)
-    if metadata.get("title") or metadata.get("journal") or metadata.get("authors"):
+    if title or authors or journal or date or publisher or doi or id or url:
         biblStruct = etree.SubElement(sourceDesc, "biblStruct")
 
         # Analytic section (article-level metadata)
@@ -205,6 +165,12 @@ def create_tei_header(doi: str = "", metadata: Optional[Dict[str, Any]] = None,
             # Imprint section (publication details)
             imprint = etree.SubElement(monogr, "imprint")
 
+            if publisher:
+                etree.SubElement(imprint, "publisher").text = publisher
+
+            if date:
+                etree.SubElement(imprint, "date", when=str(date)).text = str(date)
+
             if volume:
                 etree.SubElement(imprint, "biblScope", unit="volume").text = volume
 
@@ -220,18 +186,13 @@ def create_tei_header(doi: str = "", metadata: Optional[Dict[str, Any]] = None,
                     attribs["to"] = page_parts[1].strip()
                 etree.SubElement(imprint, "biblScope", **attribs).text = pages
 
-            if date:
-                etree.SubElement(imprint, "date", when=str(date)).text = str(date)
-
-            if publisher:
-                etree.SubElement(imprint, "publisher").text = publisher
-
         # Add identifiers and URLs at biblStruct level
         if doi:
             etree.SubElement(biblStruct, "idno", type="DOI").text = doi
         elif id:
             id_type = id.split(":")[0] if ":" in id else ""
             if id_type:
+                # Strip the prefix from the value so the type attribute carries it
                 id_value = id[len(id_type) + 1:]
                 etree.SubElement(biblStruct, "idno", type=id_type).text = id_value
             else:
@@ -268,26 +229,6 @@ def create_tei_header(doi: str = "", metadata: Optional[Dict[str, Any]] = None,
         set_header_language(teiHeader, language)
 
     return teiHeader
-
-
-def create_edition_stmt(date: str, title: str) -> etree._Element:  # type: ignore[name-defined]
-    """
-    Create an editionStmt element with date and title.
-
-    Args:
-        date: ISO timestamp string
-        title: Edition title
-
-    Returns:
-        editionStmt element
-    """
-    editionStmt = etree.Element("editionStmt")
-    edition = etree.SubElement(editionStmt, "edition")
-    date_elem = etree.SubElement(edition, "date", when=date)
-    date_elem.text = datetime.datetime.fromisoformat(date.replace("Z", "+00:00")).strftime("%d.%m.%Y %H:%M:%S")
-    title_elem = etree.SubElement(edition, "title")
-    title_elem.text = title
-    return editionStmt
 
 
 def create_revision_desc_with_status(timestamp: str, status: str, description: str, label: Optional[str] = None) -> etree._Element:  # type: ignore[name-defined]
@@ -348,38 +289,6 @@ def get_file_id_from_options(options: Dict[str, Any], pdf_path: Optional[str] = 
         pdf_name = os.path.basename(pdf_path)
         file_id = os.path.splitext(pdf_name)[0]
     return file_id or ""
-
-
-def create_edition_stmt_with_fileref(
-    timestamp: str,
-    title: str,
-    file_id: str,
-) -> etree._Element:  # type: ignore[name-defined]
-    """
-    Create an editionStmt element with date, title, and fileref idno.
-
-    .. deprecated::
-        The fileref is now stored as ``xml:id`` on ``fileDesc`` (see
-        ``encode_for_xml_id`` / ``decode_from_xml_id`` in doi_utils.py).
-        This function is kept for backward-compatible reading of existing
-        documents only.  Do not call it in new code.
-
-    Args:
-        timestamp: ISO timestamp string
-        title: Edition title (e.g., "Extraction")
-        file_id: File identifier to use in fileref idno
-
-    Returns:
-        editionStmt element with fileref
-    """
-    edition_stmt = create_edition_stmt(timestamp, title)
-    edition = edition_stmt.find("edition")
-    if edition is None:
-        # Fallback: create edition element if not found
-        edition = etree.SubElement(edition_stmt, "edition")
-    fileref_elem = etree.SubElement(edition, "idno", type="fileref")
-    fileref_elem.text = file_id
-    return edition_stmt
 
 
 def create_encoding_desc_with_extractor(
@@ -700,14 +609,9 @@ def extract_tei_metadata(tei_root: etree._Element) -> ExtractedTeiMetadata:  # t
     (see ``fastapi_app.lib.metadata``): ``doc_metadata`` holds every field that has a ``role``.
 
     Extracts:
-    - DOI or fileref as doc_id
-    - Title (from biblStruct/analytic or titleStmt)
-    - Authors (from biblStruct/analytic only - titleStmt/author removed when biblStruct created)
-    - Date (from biblStruct/monogr/imprint or publicationStmt)
-    - Journal, volume, issue, pages (from biblStruct/monogr)
-    - Publisher (from biblStruct/monogr/imprint or publicationStmt)
-    - DOI (from biblStruct or publicationStmt)
-    - URL (from biblStruct/ptr or publicationStmt/ptr)
+    - fileDesc/@xml:id (else the DOI) as doc_id
+    - Title (from biblStruct/analytic, else titleStmt)
+    - Authors, date, journal, volume, issue, pages, publisher, DOI, URL (from sourceDesc/biblStruct)
     - Variant (from application metadata)
     - Gold standard status
     - Labels
@@ -721,21 +625,14 @@ def extract_tei_metadata(tei_root: etree._Element) -> ExtractedTeiMetadata:  # t
     ns = {"tei": "http://www.tei-c.org/ns/1.0"}
     metadata: dict[str, Any] = {}
 
-    # Extract doc_id - prefer fileDesc/@xml:id, then editionStmt idno (deprecated), then DOI
+    # Extract doc_id - fileDesc/@xml:id, else the DOI
     fileref: Optional[str] = None
 
-    # Primary: xml:id on fileDesc
     file_desc = tei_root.find('.//tei:fileDesc', ns)
     if file_desc is not None:
         xml_id = file_desc.get('{http://www.w3.org/XML/1998/namespace}id')
         if xml_id:
             fileref = decode_from_xml_id(xml_id)
-
-    # Deprecated fallback: editionStmt/edition/idno[@type='fileref']
-    if not fileref:
-        fileref_elem = tei_root.find('.//tei:idno[@type="fileref"]', ns)
-        if fileref_elem is not None and fileref_elem.text:
-            fileref = fileref_elem.text.strip()
 
     if fileref:
         metadata['doc_id'] = fileref
@@ -792,15 +689,10 @@ def extract_tei_metadata(tei_root: etree._Element) -> ExtractedTeiMetadata:  # t
 
     metadata['is_gold_standard'] = is_gold  # type: ignore[assignment]
 
-    # Extract label: priority 1 — last revisionDesc/change/note[@type="label"]
-    change_label_elems = tei_root.findall(HEADER_CHANGE_PATH + '/tei:note[@type="label"]', ns)
-    if change_label_elems and change_label_elems[-1].text:
-        metadata['edition_title'] = change_label_elems[-1].text.strip()
-    else:
-        # Priority 2 — editionStmt/edition/title (backward compat)
-        edition_title_elem = tei_root.find('.//tei:editionStmt/tei:edition/tei:title', ns)
-        if edition_title_elem is not None and edition_title_elem.text:
-            metadata['edition_title'] = edition_title_elem.text.strip()
+    # Version label: the last revisionDesc/change/note[@type="label"]
+    edition_title = get_artifact_label(tei_root)
+    if edition_title:
+        metadata['edition_title'] = edition_title
 
     # Extract labels/roles from respStmt (fallback)
     labels = []
@@ -1000,9 +892,7 @@ def get_artifact_label(tei_root: etree._Element) -> Optional[str]:  # type: igno
     """
     Return the artifact label for a TEI document.
 
-    Checks locations in priority order:
-    1. Last ``revisionDesc/change/note[@type="label"]``
-    2. ``editionStmt/edition/title`` (backward compatibility)
+    The label is the last ``revisionDesc/change/note[@type="label"]``.
 
     Args:
         tei_root: TEI root element
@@ -1014,9 +904,6 @@ def get_artifact_label(tei_root: etree._Element) -> Optional[str]:  # type: igno
     change_label_elems = tei_root.findall(HEADER_CHANGE_PATH + '/tei:note[@type="label"]', ns)
     if change_label_elems and change_label_elems[-1].text:
         return change_label_elems[-1].text.strip()
-    edition_title_elem = tei_root.find('.//tei:editionStmt/tei:edition/tei:title', ns)
-    if edition_title_elem is not None and edition_title_elem.text:
-        return edition_title_elem.text.strip()
     return None
 
 
@@ -1069,8 +956,7 @@ def extract_fileref(content: bytes | etree._Element) -> Optional[str]:  # type: 
     """
     Extract fileref from TEI document.
 
-    Primary path: /TEI/teiHeader/fileDesc/@xml:id (decoded via decode_from_xml_id)
-    Deprecated fallback: /TEI/teiHeader/fileDesc/editionStmt/edition/idno[@type='fileref']
+    Path: /TEI/teiHeader/fileDesc/@xml:id (decoded via decode_from_xml_id)
 
     Args:
         content: TEI document as bytes or lxml Element
@@ -1087,18 +973,12 @@ def extract_fileref(content: bytes | etree._Element) -> Optional[str]:  # type: 
         ns = {'tei': 'http://www.tei-c.org/ns/1.0',
               'xml': 'http://www.w3.org/XML/1998/namespace'}
 
-        # Primary: xml:id on fileDesc
         file_desc = root.find('.//tei:fileDesc', ns)
         if file_desc is not None:
             xml_id = file_desc.get('{http://www.w3.org/XML/1998/namespace}id')
             if xml_id:
                 return decode_from_xml_id(xml_id)
-
-        # Deprecated fallback: editionStmt/edition/idno[@type='fileref']
-        return extract_xpath_text(
-            root,
-            ["//tei:fileDesc/tei:editionStmt/tei:edition/tei:idno[@type='fileref']"]
-        )
+        return None
     except Exception:
         return None
 
@@ -1485,8 +1365,6 @@ def update_fileref_in_xml(xml_string: str | bytes, file_id: str) -> str:
     Ensure the document identifier in XML matches file_id.
 
     Writes file_id as ``xml:id`` on the ``fileDesc`` element (NCName-safe encoding).
-    Also updates any legacy ``editionStmt/edition/idno[@type='fileref']`` if present,
-    for backward compatibility with tools that still read the deprecated location.
 
     Args:
         xml_string: TEI XML content as string or bytes
@@ -1508,7 +1386,6 @@ def update_fileref_in_xml(xml_string: str | bytes, file_id: str) -> str:
 
     changed = False
 
-    # Primary: set xml:id on fileDesc
     file_desc = xml_root.find('.//tei:fileDesc', ns)
     if file_desc is not None:
         new_xml_id = encode_for_xml_id(file_id)
@@ -1516,12 +1393,6 @@ def update_fileref_in_xml(xml_string: str | bytes, file_id: str) -> str:
         if existing_xml_id != new_xml_id:
             file_desc.set(f"{{{xml_ns}}}id", new_xml_id)
             changed = True
-
-    # Legacy: also update editionStmt/idno[@type='fileref'] if present
-    fileref_elem = xml_root.find('.//tei:idno[@type="fileref"]', ns)
-    if fileref_elem is not None and fileref_elem.text != file_id:
-        fileref_elem.text = file_id
-        changed = True
 
     if changed:
         return serialize_tei_with_formatted_header(xml_root, processing_instructions)

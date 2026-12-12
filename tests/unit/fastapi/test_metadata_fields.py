@@ -57,14 +57,15 @@ TEI = "http://www.tei-c.org/ns/1.0"
 
 ARTICLE = f"""<TEI xmlns="{TEI}"><teiHeader><fileDesc>
   <titleStmt><title level="a">Fallback title</title></titleStmt>
-  <publicationStmt><publisher>Legacy Press</publisher><idno type="DOI">10.1/legacy</idno></publicationStmt>
+  <publicationStmt><availability><licence target="https://creativecommons.org/licenses/by/4.0/"/></availability></publicationStmt>
   <sourceDesc><biblStruct>
     <analytic>
       <author><persName><forename>Ada</forename><surname>Lovelace</surname></persName></author>
       <author><persName><surname>Babbage</surname></persName></author>
       <title level="a">On engines</title>
     </analytic>
-    <monogr><title level="j">Notes</title><imprint><date>1843</date><biblScope unit="volume">3</biblScope></imprint></monogr>
+    <monogr><title level="j">Notes</title><imprint><publisher>Legacy Press</publisher><date>1843</date><biblScope unit="volume">3</biblScope></imprint></monogr>
+    <idno type="DOI">10.1/legacy</idno>
     <ptr target="https://example.org/a"/>
   </biblStruct></sourceDesc>
 </fileDesc></teiHeader><text><body/></text></TEI>"""
@@ -309,8 +310,8 @@ class TestMergePdfMetadata(unittest.TestCase):
 
 TITLESTMT_ONLY = f"""<TEI xmlns="{TEI}"><teiHeader><fileDesc>
   <titleStmt><title level="a">T</title><author><persName><forename>Gianna</forename><surname>Iacino</surname></persName></author><respStmt><resp>Annotator</resp></respStmt></titleStmt>
-  <publicationStmt><publisher>Nomos</publisher><date type="publication">2024</date></publicationStmt>
-  <sourceDesc><bibl>Citation</bibl></sourceDesc>
+  <publicationStmt><availability/></publicationStmt>
+  <sourceDesc/>
 </fileDesc></teiHeader><text/></TEI>"""
 
 
@@ -319,13 +320,13 @@ class TestFallbackLocations(unittest.TestCase):
         root = parse(TITLESTMT_ONLY)
         values = read_tei(root, CORE_FIELDS)
         self.assertNotIn("core.authors", values)
+        self.assertEqual(values["core.title"], "T")
         self.assertEqual(values["core.docAuthors"], [{"given": "Gianna", "family": "Iacino"}])
-        self.assertEqual(values["core.source"], "Citation")
-        result = write_tei(root, {"core.publisher": "Other", "core.date": "2025", "core.docAuthors": [{"family": "Du", "given": "Keli"}]}, CORE_FIELDS)
-        self.assertEqual(sorted(result.changed), ["core.date", "core.docAuthors", "core.publisher"])
-        self.assertIsNone(root.find(f".//{{{TEI}}}biblStruct"))
-        self.assertEqual(find(root, f".//{{{TEI}}}publicationStmt/{{{TEI}}}publisher").text, "Other")
-        self.assertEqual(find(root, f".//{{{TEI}}}publicationStmt/{{{TEI}}}date").get("type"), "publication")
+        result = write_tei(root, {"core.publisher": "Other", "core.title": "U", "core.docAuthors": [{"family": "Du", "given": "Keli"}]}, CORE_FIELDS)
+        self.assertEqual(sorted(result.changed), ["core.docAuthors", "core.publisher", "core.title"])
+        self.assertEqual(find(root, f".//{{{TEI}}}titleStmt/{{{TEI}}}title").text, "U")
+        self.assertEqual(find(root, f".//{{{TEI}}}sourceDesc/{{{TEI}}}biblStruct/{{{TEI}}}monogr/{{{TEI}}}imprint/{{{TEI}}}publisher").text, "Other")
+        self.assertIsNone(root.find(f".//{{{TEI}}}publicationStmt/{{{TEI}}}publisher"))
         title_stmt = find(root, f".//{{{TEI}}}titleStmt")
         self.assertEqual([etree.QName(c).localname for c in title_stmt], ["title", "author", "respStmt"])
         self.assertEqual(read_tei(root, CORE_FIELDS)["core.docAuthors"], [{"given": "Keli", "family": "Du"}])
@@ -338,12 +339,12 @@ class TestFallbackLocations(unittest.TestCase):
         self.assertIsNone(root.find(f".//{{{TEI}}}profileDesc"))
 
     def test_field_states(self) -> None:
-        root = parse(TITLESTMT_ONLY.replace("<bibl>Citation</bibl>", "<bibl>A <title>B</title></bibl>"))
+        root = parse(TITLESTMT_ONLY.replace("<title level=\"a\">T</title>", "<title level=\"a\">A <hi>B</hi></title>"))
         states = {s.field.id: s for s in field_states(root, CORE_FIELDS, {"core.publisher": "Nomos", "core.doi": "10.1/z"})}
-        self.assertTrue(states["core.source"].structured)
-        self.assertEqual(states["core.source"].display, "A B")
+        self.assertTrue(states["core.title"].structured)
+        self.assertEqual(states["core.title"].display, "A B")
         self.assertEqual(states["core.docAuthors"].sources, [[0, 0, 1]])
-        self.assertIsNone(states["core.publisher"].pdf_value)
+        self.assertEqual(states["core.publisher"].pdf_value, "Nomos")
         self.assertEqual(states["core.doi"].pdf_value, "10.1/z")
 
 
@@ -367,7 +368,7 @@ class TestMetadataRouter(unittest.TestCase):
         read = self.client.post("/api/v1/metadata/read", json={"header": header})
         self.assertEqual(read.status_code, 200)
         values = {f["field"]["id"]: f["value"] for f in read.json()["fields"]}
-        self.assertEqual(values["core.publisher"], "Nomos")
+        self.assertEqual(values["core.title"], "T")
         applied = self.client.post("/api/v1/metadata/apply", json={"header": header, "values": {"core.publisher": "Other", "core.title": "T"}})
         self.assertEqual(applied.status_code, 200)
         body = applied.json()

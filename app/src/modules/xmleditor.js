@@ -82,6 +82,7 @@ import { XmlEditorDomSync } from './xml-editor-dom-sync.js';
 import { getTheme } from './codemirror/editor-themes.js';
 import { normalizeXmlWhitespaceForDiff } from './diff-utils.js';
 import { isMilestone } from './navigation-xpath-utils.js';
+import { getRevisionLabel } from './tei-utils.js';
 import { focusModeExtension, focusRangeField, setFocusRangeEffect, focusActionsFacet } from './codemirror/focus-mode.js';
 /**
  * @import {EditorTheme} from './codemirror/editor-themes.js'
@@ -2087,7 +2088,7 @@ export class XMLEditor extends EventEmitter {
   // See this.sync() above.
 
   /**
-   * Extracts edition title from TEI XML string
+   * Extracts the version label (last revisionDesc/change/note[@type="label"]) from a TEI XML string
    * @param {string} xmlString - XML string to parse
    * @param {boolean} isIncoming - True if this is the incoming document (for fallback label)
    * @returns {string} - Edition title or fallback
@@ -2105,29 +2106,7 @@ export class XMLEditor extends EventEmitter {
         return fallback;
       }
 
-      // Define namespace resolver for TEI
-      const namespaceResolver = (prefix) => {
-        const namespaces = {
-          'tei': 'http://www.tei-c.org/ns/1.0'
-        };
-        return namespaces[prefix] || null;
-      };
-
-      // XPath with namespace: /TEI/teiHeader/fileDesc/editionStmt/edition/title
-      const result = doc.evaluate(
-        '//tei:teiHeader/tei:fileDesc/tei:editionStmt/tei:edition/tei:title',
-        doc,
-        namespaceResolver,
-        XPathResult.FIRST_ORDERED_NODE_TYPE,
-        null
-      );
-
-      const titleNode = result.singleNodeValue;
-      if (titleNode && titleNode.textContent && titleNode.textContent.trim()) {
-        return titleNode.textContent.trim();
-      }
-
-      return fallback;
+      return getRevisionLabel(doc) || fallback;
     } catch (error) {
       this.#logger.warn(`Error extracting edition title: ${error}`);
       return fallback;

@@ -8,7 +8,7 @@ Convention: state in each script's docstring the release that introduced it. Rem
 | Script | Purpose |
 | --- | --- |
 | `run-migration.py` | Run database schema migrations manually |
-| `migrate-tei-fileref-to-xml-id.py` | Convert TEI file references to xml:id |
+| `migrate-tei-header-layout.py` | Convert TEI headers to the current layout: `fileDesc/@xml:id` instead of `editionStmt`, bibliographic data only in `sourceDesc/biblStruct` |
 | `migrate-tei-flavor-rename.py` | Rename TEI flavors |
 | `fix-doc-ids.py` | Rename files/contents containing outdated doc ids |
 | `update-metadata.py` | Run/revert named maintenance functions on metadata.db |
