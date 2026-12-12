@@ -11,12 +11,10 @@ which the schema code of each database creates directly. New migrations
 continue at version 016.
 """
 
-from .m016_trash_columns import Migration016TrashColumns
-
 # Migrations by target database
 LOCKS_MIGRATIONS: list[type] = []
 
-METADATA_MIGRATIONS: list[type] = [Migration016TrashColumns]
+METADATA_MIGRATIONS: list[type] = []
 
 SESSIONS_MIGRATIONS: list[type] = []
 
