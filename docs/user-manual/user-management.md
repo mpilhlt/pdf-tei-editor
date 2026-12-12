@@ -60,6 +60,8 @@ docker run -p 8000:8000 -e APP_ADMIN_PASSWORD=mysecurepassword cboulanger/pdf-te
 
 ### Demo User Configuration
 
+The demo user `demo` has the roles user, annotator and reviewer and is a member of the default project, so it can try the annotation and review workflow on the demo data.
+
 ```bash
 # Create both admin and demo users
 docker run -p 8000:8000 \

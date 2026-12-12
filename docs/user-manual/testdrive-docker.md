@@ -15,9 +15,9 @@ Then visit: **<http://localhost:8000>**
 Default credentials:
 
 - Admin: `admin` / `admin`
-- Demo user: `demo` / `demo`
+- Demo user: `demo` / `demo`, with the roles annotator and reviewer
 
-The container includes demo data and is ready to use immediately to test the annotation workflow. The demo cannot run any extractions as this requires configuring an extraction backend and API keys.
+The container includes demo data and is ready to use immediately: the demo user can annotate the demo document, mark its parts as reviewed and make a version the gold standard. The demo cannot run any extractions as this requires configuring an extraction backend and API keys.
 
 ## Custom Passwords
 
