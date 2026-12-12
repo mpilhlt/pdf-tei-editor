@@ -21,6 +21,10 @@ For comprehensive architecture details, see [development/architecture.md](../dev
 
 `app/public/bootstrap.js` decides between development (`?dev`) and production mode and chooses the URLs: sources from `/src/`, generated files from `/src/generated/` and third-party files from `/node_modules/` in development; bundles from `/` and third-party files from `/third-party/` in production. Pages declare the app stylesheet as `<link rel="stylesheet" data-stylesheet="app">`; `bootstrap.js` sets its URL to `/src/generated/styles.css` in development and `/app.css` in production. Both import the third-party CSS into the `vendor` cascade layer.
 
+### Splash screen
+
+On the first load of the application in a browser session, a splash screen (`#splash` in `app/public/index.html`, styled inline so that it shows at the first paint) covers the window until the application is ready for the user. `bootstrap.js` hides it before the first paint when `sessionStorage` has the key `pdf-tei-editor.splashShown` (reloads, duplicated tabs), sets its logo to the favicon of the mode, fills in the version from `version.js` (the `version` build step; "Development version" with `?dev` and no build) and shows uncaught startup errors on it with a Reload button, and a notice after 60 s. `app/src/modules/splash.js` closes it: `hideSplash()` waits until 1 s after the navigation start, fades it out, removes it and sets the key. The authentication plugin awaits it before the login dialog opens, `app.js` after the startup phases for a session that is still valid. In `application.mode: testing`, `app.js` configures it to close without delays (`configureSplash()`).
+
 ## Long-Running Jobs
 
 Long-running server work is shown and controlled by the `jobs` plugin (`app/src/plugins/jobs/plugin.js`), which wraps `JobClient` (`app/src/modules/job-client.js`), receives job events as SSE event `job` and shows one progress widget per unfinished job. Plugins submit jobs through it and resume client jobs after a reload through the `jobs.resume` extension point; they do not create progress widgets for jobs. The `jobs-admin` plugin adds the admin dialog. See [Long-Running Jobs](jobs.md).
