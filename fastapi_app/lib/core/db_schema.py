@@ -32,8 +32,8 @@ CREATE TABLE IF NOT EXISTS files (
     -- File-specific metadata (TEI files only)
     label TEXT,                        -- User-assigned label (can override doc_metadata.title)
     variant TEXT,                      -- Variant identifier (TEI files only, NULL for PDF)
-    -- status column added by migration 005
-    -- last_revision column added by migration 006
+    status TEXT,                       -- Status of the last revisionDesc change (TEI files only)
+    last_revision TEXT,                -- Timestamp of the last revisionDesc change (TEI files only)
 
     -- Version management (TEI files only)
     version INTEGER DEFAULT 1,         -- Version number for TEI files (NULL for PDF)
@@ -50,7 +50,10 @@ CREATE TABLE IF NOT EXISTS files (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    -- Note: created_by column is added by migration 007, parent_stable_id by migration 010
+    -- Ownership and lineage
+    created_by TEXT,                   -- Username of the creator (NULL: managed by reviewers)
+    parent_stable_id TEXT,             -- stable_id of the TEI version this version was derived from
+    pdf_stable_id TEXT,                -- stable_id of the PDF this TEI version belongs to (TEI files only)
 
     -- Document-level metadata (populated only for PDF files, inherited by TEI files)
     -- NULL for TEI files - use JOIN to get from PDF when needed
@@ -71,6 +74,33 @@ CREATE TABLE IF NOT EXISTS sync_metadata (
 )
 """
 
+# Document rules: per-user overrides of rule resources and the override each user selected
+CREATE_RESOURCE_OVERRIDES_TABLE = """
+CREATE TABLE IF NOT EXISTS resource_overrides (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    resource_key TEXT NOT NULL,
+    owner TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    text TEXT NOT NULL,
+    format TEXT NOT NULL,
+    base_url TEXT NOT NULL,
+    base_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+)
+"""
+
+CREATE_RESOURCE_SELECTION_TABLE = """
+CREATE TABLE IF NOT EXISTS resource_selection (
+    owner TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    resource_key TEXT NOT NULL,
+    override_id TEXT NOT NULL REFERENCES resource_overrides (id) ON DELETE CASCADE,
+    PRIMARY KEY (owner, kind, resource_key)
+)
+"""
+
 # All indexes for efficient queries
 CREATE_INDEXES = [
     # Core indexes
@@ -79,16 +109,22 @@ CREATE_INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_doc_id_type ON files(doc_id, file_type)",
     "CREATE INDEX IF NOT EXISTS idx_file_type ON files(file_type)",
     "CREATE INDEX IF NOT EXISTS idx_variant ON files(variant)",
-    # idx_status is created by migration 005
+    "CREATE INDEX IF NOT EXISTS idx_status ON files(status) WHERE status IS NOT NULL",
+    "CREATE INDEX IF NOT EXISTS idx_last_revision ON files(last_revision) WHERE last_revision IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS idx_created_at ON files(created_at DESC)",
     "CREATE INDEX IF NOT EXISTS idx_is_gold ON files(is_gold_standard) WHERE is_gold_standard = 1",
-    # idx_created_by is created by migration 007, idx_parent_stable_id by migration 010
+    "CREATE INDEX IF NOT EXISTS idx_created_by ON files(created_by)",
+    "CREATE INDEX IF NOT EXISTS idx_parent_stable_id ON files(parent_stable_id)",
+    "CREATE INDEX IF NOT EXISTS idx_pdf_stable_id ON files(pdf_stable_id)",
 
     # Sync-related indexes
     "CREATE INDEX IF NOT EXISTS idx_sync_status ON files(sync_status) WHERE sync_status != 'synced'",
     "CREATE INDEX IF NOT EXISTS idx_deleted ON files(deleted) WHERE deleted = 1",
     "CREATE INDEX IF NOT EXISTS idx_local_modified ON files(local_modified_at DESC)",
     "CREATE INDEX IF NOT EXISTS idx_remote_version ON files(remote_version)",
+
+    # Document rules
+    "CREATE INDEX IF NOT EXISTS idx_resource_overrides_owner_key ON resource_overrides (owner, kind, resource_key)",
 ]
 
 # Initial sync metadata
@@ -104,13 +140,15 @@ def initialize_database(conn: sqlite3.Connection, logger=None, db_path=None) -> 
     """
     Initialize database schema with all tables and indexes.
 
-    Creates:
+    Creates the v1 baseline schema (see migrations/baseline.py):
     - files table
     - sync_metadata table
+    - resource_overrides and resource_selection tables (document rules)
     - All necessary indexes
     - Initial sync metadata
 
-    Also runs any pending migrations if db_path is provided.
+    Refuses an existing database that predates the baseline. Also runs any
+    pending migrations if db_path is provided.
 
     This function is idempotent - safe to call multiple times.
 
@@ -121,7 +159,11 @@ def initialize_database(conn: sqlite3.Connection, logger=None, db_path=None) -> 
 
     Raises:
         sqlite3.Error: If database initialization fails
+        BaselineSchemaError: If the database predates the v1 baseline schema
     """
+    from .migrations.baseline import METADATA_BASELINE, check_baseline
+
+    check_baseline(conn, "metadata.db", METADATA_BASELINE)
     try:
         cursor = conn.cursor()
 
@@ -131,6 +173,8 @@ def initialize_database(conn: sqlite3.Connection, logger=None, db_path=None) -> 
         # Create tables
         cursor.execute(CREATE_FILES_TABLE)
         cursor.execute(CREATE_SYNC_METADATA_TABLE)
+        cursor.execute(CREATE_RESOURCE_OVERRIDES_TABLE)
+        cursor.execute(CREATE_RESOURCE_SELECTION_TABLE)
 
         # Create indexes
         for index_sql in CREATE_INDEXES:

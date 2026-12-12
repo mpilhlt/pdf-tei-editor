@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE INDEX IF NOT EXISTS idx_username ON sessions(username);
 CREATE INDEX IF NOT EXISTS idx_last_access ON sessions(last_access);
+CREATE INDEX IF NOT EXISTS idx_token_id ON sessions(token_id);
 
 CREATE TABLE IF NOT EXISTS launch_tokens (
     token_hash TEXT PRIMARY KEY,
@@ -105,14 +106,21 @@ class SessionManager:
         self._init_db()
 
     def _init_db(self):
-        """Initialize sessions database and table, and run the sessions migrations."""
+        """
+        Initialize sessions database and tables, and run the sessions migrations.
+
+        Raises:
+            BaselineSchemaError: If the database predates the v1 baseline schema
+        """
         from fastapi_app.lib.core.migration_runner import run_migrations_if_needed
+        from fastapi_app.lib.core.migrations.baseline import SESSIONS_BASELINE, check_baseline
         from fastapi_app.lib.core.migrations.versions import SESSIONS_MIGRATIONS
 
+        if self.db_path.exists():
+            with sqlite3.connect(str(self.db_path)) as conn:
+                check_baseline(conn, self.db_path.name, SESSIONS_BASELINE)
         init_database(self.db_path, SESSIONS_SCHEMA, self.logger)
         run_migrations_if_needed(db_path=self.db_path, migrations=SESSIONS_MIGRATIONS, logger=self.logger)
-        # Needs the token_id column, which databases created before migration 012 only have afterwards
-        init_database(self.db_path, "CREATE INDEX IF NOT EXISTS idx_token_id ON sessions(token_id);", self.logger)
 
     def _release_locks(self, session_ids: list[str]) -> list[str]:
         """

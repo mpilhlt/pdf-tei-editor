@@ -80,7 +80,8 @@ def get_db_connection(db_dir: Path, logger: logging.Logger):
 def init_locks_db(db_dir: Path, logger: logging.Logger, force: bool = False) -> None:
     """
     Initialize the locks database with the required schema.
-    Creates tables and indexes, and runs any pending migrations.
+    Creates tables and indexes, and runs any pending migrations. Refuses a
+    database that predates the v1 baseline schema (BaselineSchemaError).
 
     This function tracks initialization state to avoid redundant calls
     during concurrent request handling. The database is initialized once
@@ -110,17 +111,19 @@ def init_locks_db(db_dir: Path, logger: logging.Logger, force: bool = False) -> 
 
         db_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Create database and schema if it doesn't exist
-        if not db_path.exists():
-            with get_db_connection(db_dir, logger) as conn:
-                conn.execute("""
-                    CREATE TABLE IF NOT EXISTS locks (
-                        file_hash TEXT PRIMARY KEY,
-                        session_id TEXT NOT NULL,
-                        acquired_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                    )
-                """)
+        # Refuse a database that predates the v1 baseline, then create the schema if it doesn't exist
+        from fastapi_app.lib.core.migrations.baseline import LOCKS_BASELINE, check_baseline
+
+        with get_db_connection(db_dir, logger) as conn:
+            check_baseline(conn, db_path.name, LOCKS_BASELINE)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS locks (
+                    file_id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL,
+                    acquired_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
 
         # Run migrations using centralized runner
         from fastapi_app.lib.core.migration_runner import run_migrations_if_needed
