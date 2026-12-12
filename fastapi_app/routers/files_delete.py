@@ -162,7 +162,7 @@ def _soft_delete(repo: FileRepository, file_metadata: FileMetadata) -> bool:
     """
     logger.info(f"Soft deleting file: {file_metadata.stable_id} (hash: {file_metadata.id[:16]}...)")
     try:
-        repo.delete_file(file_metadata.id)
+        repo.delete_file(file_metadata.id, file_metadata.stable_id)
     except ValueError as e:
         logger.error(f"Failed to delete file {file_metadata.stable_id}: {e}")
         return False
