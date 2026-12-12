@@ -116,11 +116,11 @@ describe('File Export API', () => {
     const zip = new AdmZip(Buffer.from(buffer));
     const zipEntries = zip.getEntries();
 
-    // Should have pdf/ and tei/ directories when grouped by type
+    // Should have pdf/ and gold/ directories when grouped by type
     const hasPdfDir = zipEntries.some(entry => entry.entryName.startsWith('pdf/'));
-    const hasTeiDir = zipEntries.some(entry => entry.entryName.startsWith('tei/'));
+    const hasTeiDir = zipEntries.some(entry => entry.entryName.startsWith('gold/'));
 
-    assert.ok(hasPdfDir || hasTeiDir, 'Should have type-based directories (pdf/ or tei/)');
+    assert.ok(hasPdfDir || hasTeiDir, 'Should have type-based directories (pdf/ or gold/)');
   });
 
   test('GET /api/v1/export - should reject invalid group_by', async () => {
@@ -146,7 +146,7 @@ describe('File Export API', () => {
 
     // Extract PDFs and TEI files
     const pdfFiles = zipEntries.filter(entry => entry.entryName.startsWith('pdf/') && entry.entryName.endsWith('.pdf'));
-    const teiFiles = zipEntries.filter(entry => entry.entryName.startsWith('tei/') && entry.entryName.endsWith('.tei.xml'));
+    const teiFiles = zipEntries.filter(entry => entry.entryName.startsWith('gold/') && entry.entryName.endsWith('.tei.xml'));
 
     // Extract doc_ids from filenames
     const pdfDocIds = pdfFiles.map(entry => {
@@ -198,7 +198,7 @@ describe('File Export API', () => {
 
     // Extract PDFs and TEI files
     const pdfFiles = zipEntries.filter(entry => entry.entryName.startsWith('pdf/') && entry.entryName.endsWith('.pdf'));
-    const teiFiles = zipEntries.filter(entry => entry.entryName.startsWith('tei/') && entry.entryName.endsWith('.tei.xml'));
+    const teiFiles = zipEntries.filter(entry => entry.entryName.startsWith('gold/') && entry.entryName.endsWith('.tei.xml'));
 
     if (teiFiles.length === 0) {
       console.log(`No TEI files with variant ${testVariant}, test passes (correct filtering)`);
@@ -266,10 +266,10 @@ describe('File Export API', () => {
     const hasVersionsDir = zipEntries.some(entry => entry.entryName.startsWith('versions/'));
     assert.strictEqual(hasVersionsDir, false, 'Should not have versions/ directory (gold files only by default)');
 
-    // All TEI files should be in tei/ directory (not versions/)
+    // All TEI files should be in gold/ directory (not versions/)
     const teiFiles = zipEntries.filter(entry => entry.entryName.endsWith('.tei.xml'));
-    const allInTeiDir = teiFiles.every(entry => entry.entryName.startsWith('tei/'));
-    assert.ok(allInTeiDir, 'All TEI files should be in tei/ directory (gold files)');
+    const allInTeiDir = teiFiles.every(entry => entry.entryName.startsWith('gold/'));
+    assert.ok(allInTeiDir, 'All TEI files should be in gold/ directory (gold files)');
 
     console.log(`Verified all ${teiFiles.length} TEI files are gold standard`);
   });

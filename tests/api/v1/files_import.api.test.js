@@ -110,7 +110,7 @@ describe('File Import API', () => {
   test('POST /api/v1/import - should import basic structure', async () => {
     const zipPath = await createTestZip({
       'pdf/10.1234__test-import.pdf': TEST_PDF,
-      'tei/10.1234__test-import.tei.xml': TEST_TEI
+      'gold/10.1234__test-import.tei.xml': TEST_TEI
     });
 
     try {
@@ -132,7 +132,7 @@ describe('File Import API', () => {
   test('POST /api/v1/import - should import with collection assignment', async () => {
     const zipPath = await createTestZip({
       'pdf/test-collection.pdf': TEST_PDF,
-      'tei/test-collection.tei.xml': TEST_TEI.replace('10.1234/test-import', 'test-collection')
+      'gold/test-collection.tei.xml': TEST_TEI.replace('10.1234/test-import', 'test-collection')
     });
 
     try {
@@ -190,7 +190,7 @@ describe('File Import API', () => {
   test('POST /api/v1/import - should handle recursive collections', async () => {
     const zipPath = await createTestZip({
       'collection1/pdf/doc1.pdf': TEST_PDF,
-      'collection1/tei/doc1.tei.xml': TEST_TEI.replace('10.1234/test-import', 'doc1'),
+      'collection1/gold/doc1.tei.xml': TEST_TEI.replace('10.1234/test-import', 'doc1'),
       'collection2/pdf/doc2.pdf': TEST_PDF,
       'collection2/tei/doc2.tei.xml': TEST_TEI.replace('10.1234/test-import', 'doc2')
     });
