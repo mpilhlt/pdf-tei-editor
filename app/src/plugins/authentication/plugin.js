@@ -92,6 +92,12 @@ class AuthenticationPlugin extends Plugin {
   #ui = null
 
   /**
+   * The login form around the native username and password inputs
+   * @type {HTMLFormElement|null}
+   */
+  #loginForm = null
+
+  /**
    * Plugin installation - creates UI and sets up event handlers
    * @param {ApplicationState} initialState
    */
@@ -102,21 +108,22 @@ class AuthenticationPlugin extends Plugin {
     // Create UI elements
     this.#ui = this.createUi(createSingleFromTemplate('login-dialog', document.body))
 
+    this.#loginForm = /** @type {HTMLFormElement} */ (this.#ui.querySelector('form.login-form'))
+
     // Prevent dialog from closing
     this.#ui.addEventListener('sl-request-close', (event) => event.preventDefault());
 
-    // Add Enter key handling for login
+    // The fields are native inputs in a <form> so that password managers find them. Enter in a
+    // field submits the form; in the username field it moves to an empty password field first.
     this.#ui.username.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
+      if (event.key === 'Enter' && !this.#ui.password.value) {
+        event.preventDefault();
         this.#ui.password.focus();
       }
     });
 
-    this.#ui.password.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        this.#ui.submit.click();
-      }
-    });
+    // The visible button is the <sl-button> in the dialog footer, outside the form
+    this.#ui.submit.addEventListener('click', () => this.#loginForm?.requestSubmit());
   }
 
   async start() {
@@ -297,7 +304,8 @@ class AuthenticationPlugin extends Plugin {
     }
 
     return new Promise((resolve, reject) => {
-      this.#ui.submit.addEventListener('click', async () => {
+      this.#loginForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
         const username = this.#ui.username.value;
         const password = this.#ui.password.value;
         this.#ui.message.textContent = '';
