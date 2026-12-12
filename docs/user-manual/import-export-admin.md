@@ -65,15 +65,15 @@ Example directory structure:
 
 Result: `corpus1/doc1.*` → collection `corpus1`, `corpus2/doc2.*` → collection `corpus2`.
 
-**Skip organisational subdirectories** (e.g. `pdf/`, `tei/` inside a collection folder):
+**Skip organisational subdirectories** (e.g. `pdf/`, `gold/` inside a collection folder):
 
 ```bash
 uv run python bin/import_files.py /path/to/data \
   --recursive-collections \
-  --skip-dirs pdf tei versions version
+  --skip-dirs pdf gold tei versions version
 ```
 
-The intermediate directory names are ignored and the parent directory is used as the collection name.
+These names are the default of `--skip-dirs` (`tei` is accepted as an alternative name of `gold`). The intermediate directory names are ignored and the parent directory is used as the collection name.
 
 ### Gold Standard Detection
 
@@ -127,7 +127,7 @@ This deletes all existing files and metadata before importing. Use with caution.
 ```bash
 uv run python bin/import_files.py source-data \
   --recursive-collections \
-  --skip-dirs pdf tei versions \
+  --skip-dirs pdf gold versions \
   --db-path ./data/db/metadata.db \
   --storage-root ./data/files \
   --verbose
@@ -156,14 +156,14 @@ Response: a `application/zip` attachment named `export.zip`.
 
 ```text
 export.zip/collection1/pdf/doc.pdf
-export.zip/collection1/tei/doc.tei.xml
+export.zip/collection1/gold/doc.tei.xml
 ```
 
 **`group_by=type`**:
 
 ```text
 export.zip/pdf/doc.pdf
-export.zip/tei/doc.tei.xml
+export.zip/gold/doc.tei.xml
 export.zip/versions/doc.v1.tei.xml
 ```
 

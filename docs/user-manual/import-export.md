@@ -22,7 +22,7 @@ export.zip
 ├── collection1/
 │   ├── pdf/
 │   │   └── document.pdf
-│   └── tei/
+│   └── gold/
 │       └── document.tei.xml
 └── collection2/
     └── ...
@@ -44,9 +44,11 @@ The ZIP can use any of these layouts — the importer detects the structure auto
 
 | Layout | Example |
 | --- | --- |
-| Type-grouped | `pdf/doc.pdf`, `tei/doc.tei.xml` |
-| Collection-grouped | `corpus1/pdf/doc.pdf`, `corpus1/tei/doc.tei.xml` |
+| Type-grouped | `pdf/doc.pdf`, `gold/doc.tei.xml` |
+| Collection-grouped | `corpus1/pdf/doc.pdf`, `corpus1/gold/doc.tei.xml` |
 | Flat collection | `corpus1/doc.pdf`, `corpus1/doc.tei.xml` |
 | Variant-grouped | `pdf/doc.pdf`, `grobid-0.8.1/doc.tei.xml` |
+
+The directories `gold/` and `versions/` hold the gold standard files and the other versions. The importer also accepts `tei/` as the directory of the gold standard files.
 
 Collections named in the directory structure are created automatically if they do not already exist. Duplicate files (same content) are skipped silently.

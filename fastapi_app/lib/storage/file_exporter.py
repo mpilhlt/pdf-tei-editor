@@ -536,20 +536,20 @@ class FileExporter:
             List of output paths (usually one, multiple for multi-collection with group_by="collection")
         """
         if group_by == "type":
-            # Group by file type: pdf/, tei/, versions/
+            # Group by file type: pdf/, gold/, versions/
             if file_meta.file_type == 'pdf':
                 subdir = "pdf"
             elif not file_meta.is_gold_standard:
                 # Non-gold files go to versions/
                 subdir = "versions"
             else:
-                # Gold files go to tei/
-                subdir = "tei"
+                # Gold files go to gold/
+                subdir = "gold"
 
             return [target_path / subdir / filename]
 
         elif group_by == "collection":
-            # Group by collection: collection/pdf/, collection/tei/, collection/versions/
+            # Group by collection: collection/pdf/, collection/gold/, collection/versions/
             paths = []
 
             # Use resolved collections (inherited from PDF for TEI files)
@@ -574,8 +574,8 @@ class FileExporter:
                     # Non-gold files go to versions/
                     subdir = "versions"
                 else:
-                    # Gold files go to tei/
-                    subdir = "tei"
+                    # Gold files go to gold/
+                    subdir = "gold"
 
                 paths.append(target_path / collection / subdir / filename)
 

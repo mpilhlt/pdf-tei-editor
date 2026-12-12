@@ -20,6 +20,7 @@ from ..lib.core.database import DatabaseManager
 from ..lib.repository.file_repository import FileRepository
 from ..lib.storage.file_storage import FileStorage
 from ..lib.storage.file_zip_importer import FileZipImporter
+from ..lib.storage.file_importer import DEFAULT_SKIP_COLLECTION_DIRS
 from ..lib.core.dependencies import (
     get_db,
     get_file_repository,
@@ -127,7 +128,7 @@ async def import_files(
             zip_path=temp_zip,
             collection=collection,
             recursive_collections=recursive_collections,
-            skip_dirs=['pdf', 'tei', 'versions', 'version'] if recursive_collections else None,
+            skip_dirs=DEFAULT_SKIP_COLLECTION_DIRS if recursive_collections else None,
             on_collection_created=on_collection_created
         )
 

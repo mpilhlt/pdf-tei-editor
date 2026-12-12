@@ -24,6 +24,10 @@ from fastapi_app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+# Organizational directories of an export (gold/, pdf/, versions/) that are not
+# collection names. "tei" is accepted as an alternative name of the gold directory.
+DEFAULT_SKIP_COLLECTION_DIRS: list[str] = ['pdf', 'gold', 'tei', 'versions', 'version']
+
 
 class ImportStats(TypedDict):
     """Statistics for file import operations."""
@@ -70,16 +74,16 @@ class FileImporter:
             repo: File repository
             dry_run: If True, scan but don't import
             skip_collection_dirs: Directory names to skip when determining collection
-                from path (e.g., ['pdf', 'tei', 'versions']). These are organizational
+                from path (e.g., DEFAULT_SKIP_COLLECTION_DIRS). These are organizational
                 directories that should not be used as collection names.
-            gold_dir_name: Name of directory containing gold standard files (default: 'tei').
+            gold_dir_name: Name of directory containing gold standard files (e.g. 'gold').
                 Only used if gold_pattern is not specified.
             gold_pattern: Regular expression pattern to detect gold standard files.
                 Can match either the full path or the filename. If matched in filename,
                 the pattern is stripped before parsing doc_id. Default: matches files in
-                a directory named 'tei' (platform-independent).
+                the version marker logic (files without '.vN.' are gold).
                 Examples:
-                  - '/tei/' - files in 'tei' directory (default behavior)
+                  - '/gold/' - files in 'gold' directory
                   - r'\\.gold\\.' - files with '.gold.' in name (e.g., 'xyz.gold.tei.xml')
                   - '_gold_' - files with '_gold_' in name
             version_pattern: Regular expression pattern to detect and strip version markers
@@ -110,7 +114,7 @@ class FileImporter:
                 raise ValueError(f"Invalid gold pattern: {e}")
         elif gold_dir_name:
             # If gold_dir_name is provided but no pattern, create directory pattern
-            # Match /tei/ or \tei\ in path
+            # Match /<name>/ or \<name>\ in path
             self.gold_pattern = re.compile(r'[/\\]' + re.escape(gold_dir_name) + r'[/\\]')
         else:
             # No pattern - use version marker logic instead
@@ -213,10 +217,10 @@ class FileImporter:
         Skips organizational directories (configured via skip_collection_dirs)
         and uses the first meaningful subdirectory name as the collection.
 
-        Examples (with skip_collection_dirs=['pdf', 'tei', 'versions']):
+        Examples (with skip_collection_dirs=DEFAULT_SKIP_COLLECTION_DIRS):
             <root>/collection1/file.pdf -> "collection1"
             <root>/collection1/pdf/file.pdf -> "collection1"
-            <root>/collection1/tei/file.xml -> "collection1"
+            <root>/collection1/gold/file.xml -> "collection1"
             <root>/pdf/collection1/file.pdf -> "collection1"
             <root>/file.pdf -> None
 
