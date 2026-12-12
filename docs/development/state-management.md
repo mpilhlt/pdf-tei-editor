@@ -184,7 +184,7 @@ The ApplicationState type is defined in [app/src/state.js](../../app/src/state.j
  * @property {boolean} offline - Whether backend disconnected
  * @property {UserData|null} user - Currently logged-in user
  * @property {string|null} collection - Current collection ID
- * @property {FileListItem[]|null} fileData - File list from server
+ * @property {DocumentItem[]|null} fileData - File list from server
  * @property {CollectionInfo[]|null} collections - Accessible collections
  * @property {boolean} hasInternet - Whether backend has internet
  * @property {Record<string, any>} ext - Plugin-specific state extensions

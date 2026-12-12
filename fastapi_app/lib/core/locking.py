@@ -1,11 +1,9 @@
 """
 File locking system for FastAPI.
 
-Ported from server/lib/locking.py with FastAPI adaptations:
-- Removed Flask dependencies (current_app, ApiError)
-- Accept db_dir and logger as parameters
-- Use stable_id-based file identification instead of paths
-- Keep SQLite-based implementation (migrated schema)
+- Takes db_dir and logger as parameters
+- Identifies files by stable_id
+- Stores locks in SQLite
 """
 
 import sqlite3

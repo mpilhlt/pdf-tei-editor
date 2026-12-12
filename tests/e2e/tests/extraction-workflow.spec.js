@@ -83,7 +83,7 @@ async function waitForPDFUploadCompletion(page, consoleLogs) {
   debugLog('Found PDF_UPLOAD_COMPLETED:', uploadLog);
 
   expect(uploadLog.value).toHaveProperty('originalFilename');
-  expect(uploadLog.value).toHaveProperty('filename');
+  expect(uploadLog.value).toHaveProperty('stable_id');
 
   // Verify that the UI is in the correct state after upload using window.ui
   const uiState = await page.evaluate(() => {

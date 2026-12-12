@@ -3,7 +3,7 @@ Hash utility functions for file identification and storage.
 
 This module provides framework-agnostic hashing utilities with dependency injection.
 Implements git-style hash-sharded storage for the new SQLite-based system.
-No Flask or FastAPI dependencies - all parameters are explicitly passed.
+No FastAPI dependencies - all parameters are explicitly passed.
 """
 
 import hashlib

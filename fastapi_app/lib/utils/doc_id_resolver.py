@@ -4,8 +4,7 @@ DOI resolution and filename encoding for cross-platform filesystem compatibility
 This module handles:
 1. DOI - filename encoding (filesystem-safe, human-readable)
 2. PDF-TEI matching using multiple strategies
-3. Backward compatibility with Flask encoding formats
-4. Document ID resolution with intelligent fallbacks
+3. Document ID resolution with intelligent fallbacks
 """
 
 import re
@@ -19,9 +18,8 @@ logger = logging.getLogger(__name__)
 # DOI validation regex (from CrossRef specification)
 DOI_REGEX = r"^10\.\d{4,9}/[-._;()/:A-Z0-9]+$"
 
-# Flask legacy encoding map (for backward compatibility)
-FLASK_ENCODING_MAP = {
-    "/": "$1$",
+# Encoding of the special characters of legacy DOIs ("/" is encoded as "__")
+SPECIAL_CHAR_ENCODING_MAP = {
     ":": "$2$",
     "?": "$3$",
     "*": "$4$",
@@ -32,7 +30,7 @@ FLASK_ENCODING_MAP = {
     "\\": "$9$"
 }
 
-FLASK_DECODING_MAP = {v: k for k, v in FLASK_ENCODING_MAP.items()}
+SPECIAL_CHAR_DECODING_MAP = {v: k for k, v in SPECIAL_CHAR_ENCODING_MAP.items()}
 
 # Characters that appear in legacy (pre-2008) DOIs but not modern ones
 LEGACY_DOI_CHARS = [":", "<", ">", "|", "?", "*", "\\", '"']
@@ -50,11 +48,6 @@ class DocIdResolver:
     Legacy approach (pre-2008 DOIs with special chars):
         - Hybrid: "/" -> "__", other special chars -> "$x$"
         - Example: "10.1234/old:doi" -> "10.1234__old$2$doi"
-
-    Backward compatibility:
-        - Detects and decodes Flask pure "$1$" format
-        - Detects and decodes demo "__" format
-        - Detects and decodes hybrid formats
     """
 
     def encode_doi_to_filename(self, doi: str) -> str:
@@ -93,11 +86,10 @@ class DocIdResolver:
 
     def decode_filename_to_doi(self, filename: str) -> str:
         """
-        Decode filename to DOI, handling multiple legacy formats.
+        Decode filename to DOI.
 
         Supports:
-        - Modern double-underscore: "10.5771__xxx" -> "10.5771/xxx"
-        - Flask pure $x$: "10.5771$1$xxx" -> "10.5771/xxx"
+        - Double-underscore: "10.5771__xxx" -> "10.5771/xxx"
         - Hybrid: "10.5771__old$2$doi" -> "10.5771/old:doi"
 
         Args:
@@ -108,9 +100,6 @@ class DocIdResolver:
 
         Examples:
             >>> resolver.decode_filename_to_doi("10.5771__2699-1284-2024-3-149")
-            "10.5771/2699-1284-2024-3-149"
-
-            >>> resolver.decode_filename_to_doi("10.5771$1$2699-1284-2024-3-149")  # Flask
             "10.5771/2699-1284-2024-3-149"
         """
         if not filename:
@@ -123,19 +112,15 @@ class DocIdResolver:
                 stem = stem[:-len(ext)]
                 break
 
-        # 1. Detect Flask pure $x$ format (no __)
-        if "$1$" in stem and "__" not in stem:
-            return self._decode_flask_format(stem)
-
-        # 2. Detect hybrid format (both __ and $x$)
+        # 1. Detect hybrid format (both __ and $x$)
         if "__" in stem and "$" in stem:
             return self._decode_hybrid_format(stem)
 
-        # 3. Detect pure double-underscore format (modern)
+        # 2. Detect pure double-underscore format
         if "__" in stem:
             return stem.replace("__", "/")
 
-        # 4. Not encoded (custom ID or filename)
+        # 3. Not encoded (custom ID or filename)
         return stem
 
     def looks_like_doi(self, text: str) -> bool:
@@ -337,23 +322,22 @@ class DocIdResolver:
         result = doi.replace("/", "__")
 
         # Then encode other special characters
-        for char, encoded in FLASK_ENCODING_MAP.items():
-            if char != "/":  # Already handled /
-                result = result.replace(char, encoded)
+        for char, encoded in SPECIAL_CHAR_ENCODING_MAP.items():
+            result = result.replace(char, encoded)
 
         return result
 
-    def _decode_flask_format(self, filename: str) -> str:
-        """Decode Flask pure $x$ format"""
+    def _decode_special_chars(self, filename: str) -> str:
+        """Decode the $x$ sequences of special characters"""
         result = filename
-        for encoded, char in FLASK_DECODING_MAP.items():
+        for encoded, char in SPECIAL_CHAR_DECODING_MAP.items():
             result = result.replace(encoded, char)
         return result
 
     def _decode_hybrid_format(self, filename: str) -> str:
         """Decode hybrid format: __ and $x$"""
         # First decode $x$ sequences
-        result = self._decode_flask_format(filename)
+        result = self._decode_special_chars(filename)
         # Then decode __ to /
         result = result.replace("__", "/")
         return result

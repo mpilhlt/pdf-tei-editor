@@ -52,7 +52,7 @@ test.describe('PDFs of a document after OCR', () => {
       const uploadPromise = page.evaluate(() => /** @type {any} */(window).client.uploadFile());
       await (await fileChooserPromise).setFiles({ name: `${unique}.pdf`, mimeType: 'application/pdf', buffer });
       const upload = await uploadPromise;
-      const pdfId = upload.filename;
+      const pdfId = upload.stable_id;
       expect(pdfId).toBeTruthy();
 
       // A version made from the original PDF

@@ -118,7 +118,6 @@ async def lifespan(app: FastAPI):
     # Ensure directories exist
     settings.data_root.mkdir(parents=True, exist_ok=True)
     settings.db_dir.mkdir(parents=True, exist_ok=True)
-    settings.upload_dir.mkdir(parents=True, exist_ok=True)
 
     # Initialize file storage directory
     file_storage_dir = settings.data_root / "files"

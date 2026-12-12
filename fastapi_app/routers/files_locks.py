@@ -7,9 +7,7 @@ Implements lock management endpoints:
 - POST /api/files/acquire_lock - Acquire lock for editing, or take it over from another session of the same user
 - POST /api/files/release_lock - Release lock
 
-Key changes from Flask:
-- Hash-based file identification (stable_id or full hashes accepted)
-- Otherwise identical to Flask (reuses lib/locking.py)
+Files are identified by stable_id or full hash. Uses lib/core/locking.py.
 """
 
 from typing import Optional
@@ -158,7 +156,7 @@ def acquire_lock_endpoint(
         session_manager: Session manager (injected)
 
     Returns:
-        "OK" string on success (matches Flask API)
+        "OK" string on success
 
     Raises:
         HTTPException: 403 if insufficient permissions, 404 if file not found, 423 if cannot acquire lock,

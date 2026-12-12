@@ -1,18 +1,11 @@
 """
 File save API endpoint.
 
-Simplified from Flask implementation thanks to database-backed storage:
-- No filesystem path manipulation
-- No JSON cache updates
-- Direct database queries for version determination
-- Automatic version numbering
-- Hash-based storage (no directories to manage)
-
-Key differences from Flask:
-- Variant and file_id extracted from XML only (not from filesystem)
-- Version numbers managed by database, not filename timestamps
-- Gold standard flag is database field, not directory structure
-- Collections stored as JSON array in database
+- Variant and file_id are extracted from the XML
+- Version numbers are managed by the database
+- The gold standard flag is a database field
+- Collections are stored as a JSON array in the database
+- Content is stored in hash-sharded storage
 """
 
 import logging
@@ -168,7 +161,7 @@ async def save_file(
     """
     Save TEI XML file with version management.
 
-    Simplified logic compared to Flask:
+    Steps:
     1. Extract file_id and variant from XML
     2. Query database for existing file
     3. Determine save strategy (update, new version, new gold)
@@ -551,52 +544,3 @@ async def save_file(
         # Log and convert other exceptions
         logger_inst.error(f"Save API error: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Save failed: {str(e)}")
-
-
-@router.post("/create_version_from_upload", response_model=SaveFileResponse)
-async def create_version_from_upload(
-    request_data: dict,
-    user: dict = Depends(require_authenticated_user),
-    session_id: str = Depends(get_session_id),
-    file_repo: FileRepository = Depends(get_file_repository),
-    file_storage: FileStorage = Depends(get_file_storage)
-):
-    """
-    Create a new version from an uploaded temp file.
-
-    Note: This endpoint requires temp file upload mechanism to be implemented.
-    Currently deferred as upload handling needs to be designed.
-    """
-    import os
-    import re
-
-    temp_filename = request_data.get("temp_filename")
-    file_id_or_hash = request_data.get("file_id")
-
-    if not temp_filename or not file_id_or_hash:
-        raise HTTPException(status_code=400, detail="Missing temp_filename or file_id")
-
-    # Read uploaded file from temp storage
-    settings = get_settings()
-    upload_dir = settings.upload_dir
-    temp_filepath = upload_dir / temp_filename
-
-    if not temp_filepath.exists():
-        raise HTTPException(status_code=404, detail=f"Temporary file {temp_filename} not found")
-
-    # Read XML content and strip XML declaration
-    with open(temp_filepath, "r", encoding="utf-8") as f:
-        xml_content = f.read()
-        xml_content = re.sub(r'<\?xml.*\?>', '', xml_content).strip()
-
-    # Clean up temp file
-    temp_filepath.unlink()
-
-    # Use save endpoint with new_version=True
-    save_request = SaveFileRequest(
-        xml_string=xml_content,
-        file_id=file_id_or_hash,
-        new_version=True
-    )
-
-    return await save_file(save_request, user, session_id, file_repo, file_storage)

@@ -2,7 +2,7 @@
 TEI document creation and manipulation utilities.
 
 This module provides framework-agnostic TEI XML processing utilities.
-No Flask or FastAPI dependencies.
+No FastAPI dependencies.
 """
 
 import datetime
