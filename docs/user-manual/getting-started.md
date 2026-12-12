@@ -12,13 +12,7 @@ The PDF-TEI Editor requires user authentication to access documents and manage p
 
 ### Logging In
 
-When you open the application for the first time in a browser tab, a splash screen with the name, the logo and the version of the application shows while the application loads. Reloading the page skips it.
-
-![The splash screen: the logo, the name PDF-TEI Editor, the version, a progress bar and the line Designed by Christian Boulanger, Written by Claude, Public domain (CC0)](../images/getting-started-splash.png)
-
-*The splash screen while the application loads.*
-
-When the application has loaded, you'll be prompted to log in. Each browser tab maintains its own session, so you can have multiple sessions open with different users (or the same user) if needed.
+When you first access the application, you'll be automatically prompted to log in. Each browser tab maintains its own session, so you can have multiple sessions open with different users (or the same user) if needed.
 
 ![The login dialog with the fields Username and Password and the buttons Login and About](../images/getting-started-login.png)
 
