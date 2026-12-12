@@ -497,5 +497,3 @@ function readOptionField(info, element) {
 }
 
 export default OcrPlugin
-
-export const plugin = OcrPlugin

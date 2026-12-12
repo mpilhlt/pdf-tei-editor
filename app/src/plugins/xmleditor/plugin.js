@@ -1438,10 +1438,6 @@ class XmlEditorPlugin extends Plugin {
 
 export default XmlEditorPlugin;
 
-/** @deprecated Use XmlEditorPlugin class directly */
-export const plugin = XmlEditorPlugin;
-
-
 // Re-export XMLEditor class (used by external code)
 export { XMLEditor };
 

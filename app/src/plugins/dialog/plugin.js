@@ -181,7 +181,3 @@ class DialogPlugin extends Plugin {
 }
 
 export default DialogPlugin;
-
-
-/** @deprecated Use DialogPlugin class directly */
-export const plugin = DialogPlugin;

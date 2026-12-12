@@ -534,4 +534,3 @@ class ImageUploadPlugin extends Plugin {
 }
 
 export default ImageUploadPlugin
-export const plugin = ImageUploadPlugin

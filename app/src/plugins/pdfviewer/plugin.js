@@ -717,7 +717,3 @@ class PdfViewerPlugin extends Plugin {
 }
 
 export default PdfViewerPlugin;
-
-/** @deprecated Use PdfViewerPlugin class directly */
-export const plugin = PdfViewerPlugin;
-

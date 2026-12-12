@@ -270,38 +270,6 @@ export function createSingleFromTemplate(id, parentNode = null, params = {}) {
   throw new Error(`Could not find an html element in the template with id ${id}.`)
 }
 
-/**
- * Legacy function - creates HTML elements from templates or literal HTML strings.
- * 
- * @deprecated Use registerTemplate() + createFromTemplate() instead
- * @param {string} htmlOrFile A literal html string or the name of a file in the 'app/src/templates/' folder  
- * @param {Element|Document|null} [parentNode] If given, appends the generated nodes as children to the parentNode
- * @returns {Promise<ChildNode[]>} All the created nodes in an array
- */
-export async function createHtmlElements(htmlOrFile, parentNode = null) {
-  let html;
-  if (htmlOrFile.trim()[0] === '<') {
-    // interpret as literal html
-    html = htmlOrFile.trim();
-  } else {
-    // treat as path
-    const path = '/src/templates/' + htmlOrFile;
-    console.log('Loading HTML from', path);
-    html = await (await fetch(path)).text();
-  }
-  
-  const div = document.createElement('div');
-  div.innerHTML = html.trim();
-  const nodes = Array.from(div.childNodes);
-  
-  // if a parent node has been given, add nodes to it
-  if (parentNode instanceof Element) {
-    parentNode.append(...nodes);
-  }
-  
-  return nodes;
-}
-
 export { createNavigableElement } from './navigable-element.js';
 export { updateUi };
 

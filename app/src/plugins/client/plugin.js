@@ -152,10 +152,6 @@ class ClientPlugin extends Plugin {
 
 export default ClientPlugin;
 
-
-/** @deprecated Use ClientPlugin class directly */
-export const plugin = ClientPlugin;
-
 /**
  * Create the error for a response whose body is not JSON. Such responses come from a reverse
  * proxy or web server in front of the application, typically an HTML error page.

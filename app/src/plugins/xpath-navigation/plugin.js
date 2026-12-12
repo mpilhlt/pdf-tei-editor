@@ -919,6 +919,3 @@ class XpathNavigationPlugin extends Plugin {
 }
 
 export default XpathNavigationPlugin
-
-/** @deprecated Use XpathNavigationPlugin class directly */
-export const plugin = XpathNavigationPlugin

@@ -40,7 +40,7 @@ function userHasRole(user, role) {
  */
 function getFileData(hash) {
   /** @type {LookupItem|null} */
-  const fileData = getFileDataByHash(hash)
+  const fileData = getFileDataById(hash)
   return fileData
 }
 ```

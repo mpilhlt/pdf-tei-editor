@@ -686,6 +686,3 @@ class DocumentActionsPlugin extends Plugin {
 }
 
 export default DocumentActionsPlugin
-
-
-export const plugin = DocumentActionsPlugin

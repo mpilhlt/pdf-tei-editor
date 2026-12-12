@@ -398,5 +398,3 @@ class TeiHeaderEditorPlugin extends Plugin {
 }
 
 export default TeiHeaderEditorPlugin
-
-export const plugin = TeiHeaderEditorPlugin

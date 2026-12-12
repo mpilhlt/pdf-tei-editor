@@ -1370,10 +1370,6 @@ class FileSelectionDrawerPlugin extends Plugin {
 
 export default FileSelectionDrawerPlugin;
 
-
-/** @deprecated Use FileSelectionDrawerPlugin class directly */
-export const plugin = FileSelectionDrawerPlugin;
-
 //
 // Helper function
 //
