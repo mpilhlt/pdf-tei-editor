@@ -15,6 +15,7 @@ import ep from '../../extension-points.js';
 
 import { SessionActivityTracker } from '../../modules/session-activity-tracker.js';
 import { setAppReady } from '../../modules/test-log.js';
+import { hideSplash } from '../../modules/splash.js';
 
 /**
  * @import { UserData, AuthenticationData } from '../../modules/user-data.js'
@@ -302,6 +303,9 @@ class AuthenticationPlugin extends Plugin {
       this.#ui.loginMessage.innerHTML = '';
       this.#ui.loginMessage.style.display = 'none';
     }
+
+    // the login dialog opens only after the splash screen of the first load has closed
+    await hideSplash();
 
     return new Promise((resolve, reject) => {
       this.#loginForm?.addEventListener('submit', async (event) => {
