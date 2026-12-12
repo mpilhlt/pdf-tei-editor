@@ -244,9 +244,9 @@ class DocIdResolver:
         Resolve document ID for a TEI file from its metadata.
 
         Priority order:
-        1. DOI from <idno type="DOI">
-        2. Fileref from <idno type="fileref">
-        3. Filename as custom ID
+        1. doc_id from extract_tei_metadata() (fileDesc/@xml:id, else the DOI)
+        2. Fileref (fileDesc/@xml:id)
+        3. Empty custom ID
 
         Args:
             tei_metadata: Metadata extracted from TEI file

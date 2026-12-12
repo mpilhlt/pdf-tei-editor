@@ -37,7 +37,7 @@ const EXPECTED_BIN = [
   'lib' // modules shared by the scripts (e.g. lib/api-auth.js)
 ];
 const EXPECTED_BIN_MIGRATIONS = [
-  'run-migration.py', 'migrate-tei-fileref-to-xml-id.py', 'migrate-tei-flavor-rename.py',
+  'run-migration.py', 'migrate-tei-header-layout.py', 'migrate-tei-flavor-rename.py',
   'fix-doc-ids.py', 'update-metadata.py', 'update-tei-metadata.py', 'preprocess_legacy_files.py',
   'encrypt-masked-config-values.py'
 ];

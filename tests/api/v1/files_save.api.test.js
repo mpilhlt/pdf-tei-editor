@@ -19,6 +19,7 @@ import assert from 'node:assert';
 import { login, authenticatedApiCall } from '../helpers/test-auth.js';
 import { logger } from '../helpers/test-logger.js';
 import { createEventSource } from 'eventsource-client';
+import { encodeFileIdForXmlId } from '../../../app/src/modules/tei-utils.js';
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 
@@ -26,15 +27,10 @@ const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 const createTeiXmlWithStatus = (docId, status, content = 'Content with revision status') => `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
-    <fileDesc>
+    <fileDesc xml:id="${encodeFileIdForXmlId(docId)}">
       <titleStmt>
         <title>Status Test Document ${docId}</title>
       </titleStmt>
-      <editionStmt>
-        <edition>
-          <idno type="fileref">${docId}</idno>
-        </edition>
-      </editionStmt>
       <publicationStmt><p>Test</p></publicationStmt>
       <sourceDesc><p>Test</p></sourceDesc>
     </fileDesc>
@@ -51,16 +47,10 @@ const createTeiXml = (docId, content, variant = null) => {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
-    <fileDesc>
+    <fileDesc xml:id="${encodeFileIdForXmlId(docId)}">
       <titleStmt>
         <title>Test Document ${docId}</title>
       </titleStmt>
-      <editionStmt>
-        <edition>
-          <title>Original Edition</title>
-          <idno type="fileref">${docId}</idno>
-        </edition>
-      </editionStmt>
       <publicationStmt>
         <p>Test publication</p>
       </publicationStmt>
@@ -71,6 +61,9 @@ const createTeiXml = (docId, content, variant = null) => {
         </application>
       </sourceDesc>
     </fileDesc>
+    <revisionDesc>
+      <change when="2024-01-01T00:00:00Z"><note type="label">Original Edition</note><desc>Test</desc></change>
+    </revisionDesc>
   </teiHeader>
   <text>
     <body>
@@ -88,20 +81,12 @@ const createTeiXmlWithMetadata = (docId, variant = null) => {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
-    <fileDesc>
+    <fileDesc xml:id="${encodeFileIdForXmlId(docId)}">
       <titleStmt>
         <title level="a">Machine Learning in Digital Humanities</title>
       </titleStmt>
-      <editionStmt>
-        <edition>
-          <title>Test Edition</title>
-          <idno type="fileref">${docId}</idno>
-        </edition>
-      </editionStmt>
       <publicationStmt>
-        <publisher>Academic Press</publisher>
-        <date type="publication">2023</date>
-        <idno type="DOI">10.1234/ml.dh.2023</idno>
+        <availability/>
       </publicationStmt>
       <sourceDesc>
         <biblStruct>
@@ -121,6 +106,7 @@ const createTeiXmlWithMetadata = (docId, variant = null) => {
               <date when="2023">2023</date>
             </imprint>
           </monogr>
+          <idno type="DOI">10.1234/ml.dh.2023</idno>
         </biblStruct>
       </sourceDesc>
     </fileDesc>
@@ -131,6 +117,9 @@ const createTeiXmlWithMetadata = (docId, variant = null) => {
         </application>
       </appInfo>
     </encodingDesc>
+    <revisionDesc>
+      <change when="2024-01-01T00:00:00Z"><note type="label">Test Edition</note><desc>Test</desc></change>
+    </revisionDesc>
   </teiHeader>
   <text>
     <body>

@@ -16,6 +16,8 @@ from fastapi_app.lib.storage.file_storage import FileStorage
 from fastapi_app.lib.repository.file_repository import FileRepository
 from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.models.models import FileCreate, FileUpdate
+from fastapi_app.lib.utils.xml_utils import parse_untrusted_xml
+from fastapi_app.lib.utils.tei_header_migration import migrate_tei_content, migrate_tei_header
 from fastapi_app.lib.utils.tei_utils import extract_tei_metadata
 from fastapi_app.lib.utils.hash_utils import generate_file_hash
 from fastapi_app.lib.utils.doc_id_resolver import DocIdResolver
@@ -347,6 +349,7 @@ class FileImporter:
         for tei_path in tei_files:
             try:
                 tree = etree.parse(str(tei_path))
+                migrate_tei_header(tree.getroot(), record=False)
                 metadata = extract_tei_metadata(tree.getroot())
                 tei_metadata[tei_path] = metadata
             except Exception as e:
@@ -579,14 +582,17 @@ class FileImporter:
         version entry.
         """
 
-        # Read file content
+        # Read file content, converting a header in an older layout
         content = tei_path.read_bytes()
+        try:
+            content = migrate_tei_content(content) or content
+        except etree.XMLSyntaxError:
+            pass
         file_hash = generate_file_hash(content)
 
         # Parse TEI metadata first (needed to determine doc_id and variant for duplicate check)
         try:
-            tree = etree.parse(str(tei_path))
-            metadata = extract_tei_metadata(tree.getroot())
+            metadata = extract_tei_metadata(parse_untrusted_xml(content))
         except Exception as e:
             logger.error(f"Failed to parse TEI metadata from {tei_path}: {e}")
             metadata = {}

@@ -8,6 +8,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert';
 import { createTestSession, authenticatedApiCall, logout, login } from '../helpers/test-auth.js';
 import { logger } from '../helpers/test-logger.js';
+import { encodeFileIdForXmlId } from '../../../app/src/modules/tei-utils.js';
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 
@@ -134,15 +135,10 @@ describe('File Move API E2E Tests', { concurrency: 1 }, () => {
     const teiContent = `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
-    <fileDesc>
+    <fileDesc xml:id="${encodeFileIdForXmlId(testState.testDocId)}">
       <titleStmt>
         <title>Test TEI for move verification ${uniqueId}</title>
       </titleStmt>
-      <editionStmt>
-        <edition>
-          <idno type="fileref">${testState.testDocId}</idno>
-        </edition>
-      </editionStmt>
       <publicationStmt><p>Test</p></publicationStmt>
       <sourceDesc><p>Test</p></sourceDesc>
     </fileDesc>

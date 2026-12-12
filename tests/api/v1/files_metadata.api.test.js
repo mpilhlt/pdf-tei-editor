@@ -23,6 +23,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert';
 import { login, authenticatedApiCall } from '../helpers/test-auth.js';
 import { logger } from '../helpers/test-logger.js';
+import { encodeFileIdForXmlId } from '../../../app/src/modules/tei-utils.js';
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 
@@ -47,16 +48,10 @@ const createTeiXml = (docId, label = 'Initial Version') => {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
-    <fileDesc>
+    <fileDesc xml:id="${encodeFileIdForXmlId(docId)}">
       <titleStmt>
         <title>Test Document ${docId}</title>
       </titleStmt>
-      <editionStmt>
-        <edition>
-          <title>${label}</title>
-          <idno type="fileref">${docId}</idno>
-        </edition>
-      </editionStmt>
       <publicationStmt>
         <p>Test publication</p>
       </publicationStmt>
@@ -64,6 +59,9 @@ const createTeiXml = (docId, label = 'Initial Version') => {
         <bibl>Test source</bibl>
       </sourceDesc>
     </fileDesc>
+    <revisionDesc>
+      <change when="2024-01-01T00:00:00Z"><note type="label">${label}</note><desc>Test</desc></change>
+    </revisionDesc>
   </teiHeader>
   <text>
     <body>
@@ -602,14 +600,14 @@ describe('Files Metadata API E2E Tests', () => {
       // The response should be XML text
       assert.ok(xmlResponse, `Should have XML content for ${fileId}`);
 
-      // Parse XML to verify fileref
-      const filerefMatch = xmlResponse.match(/<idno[^>]*type="fileref"[^>]*>([^<]+)<\/idno>/);
-      assert.ok(filerefMatch, `Should find fileref element in XML for ${fileId}`);
+      // Parse XML to verify the document identifier (fileDesc/@xml:id)
+      const filerefMatch = xmlResponse.match(/<fileDesc xml:id="([^"]+)"/);
+      assert.ok(filerefMatch, `Should find fileDesc/@xml:id in XML for ${fileId}`);
 
       const filerefValue = filerefMatch[1];
       assert.strictEqual(
         filerefValue,
-        newDocId,
+        encodeFileIdForXmlId(newDocId),
         `Fileref in ${fileId} should be updated to ${newDocId}, got ${filerefValue}`
       );
 

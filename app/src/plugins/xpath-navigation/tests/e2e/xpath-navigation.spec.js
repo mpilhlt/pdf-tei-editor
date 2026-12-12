@@ -68,6 +68,8 @@ async function loadNavigationDocument(page, text = TEXT) {
     const w = /** @type {any} */ (window);
     const xml = w.app.getDependency('xmleditor').getXML()
       .replace(/<standOff[\s\S]*?<\/standOff>\s*/, '')
+      // the source description holds a <biblStruct>, which the default XPath would also match
+      .replace(/<sourceDesc>[\s\S]*?<\/sourceDesc>/, '<sourceDesc><p>Test document</p></sourceDesc>')
       .replace(/(<label type="variant-id">)[^<]*(<\/label>)/, `$1${variant}$2`)
       .replace(/<text[\s>][\s\S]*<\/text>/, text);
     const res = await w.client.apiClient.filesSave({ xml_string: xml, file_id: 'xpath-navigation-probe', new_version: true });

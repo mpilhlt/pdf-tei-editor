@@ -525,20 +525,24 @@ class TestCreateTeiHeaderUrl(unittest.TestCase):
     """Test url field handling in create_tei_header."""
 
     def _find_idno(self, header, id_type):
-        """Find an idno element by type attribute in the header."""
-        pub_stmt = header.find("fileDesc/publicationStmt")
-        for idno in pub_stmt.findall("idno"):
+        """Find an idno element by type attribute in sourceDesc/biblStruct."""
+        for idno in header.findall("fileDesc/sourceDesc/biblStruct/idno"):
             if idno.get("type") == id_type:
                 return idno
         return None
 
     def _find_ptr(self, header):
-        """Find the ptr element in publicationStmt."""
-        pub_stmt = header.find("fileDesc/publicationStmt")
-        return pub_stmt.find("ptr")
+        """Find the ptr element in sourceDesc/biblStruct."""
+        return header.find("fileDesc/sourceDesc/biblStruct/ptr")
 
-    def test_url_written_to_publication_stmt(self):
-        """url in metadata produces <ptr target="..."/> in publicationStmt."""
+    def test_publication_stmt_holds_only_the_licence(self):
+        """publicationStmt carries no bibliographic data of the source."""
+        header = create_tei_header(doi="10.1/x", metadata={"publisher": "P", "date": "2020", "url": "https://x.org"})
+        self.assertEqual([c.tag for c in header.find("fileDesc/publicationStmt")], ["availability"])
+        self.assertIsNone(header.find("fileDesc/sourceDesc/bibl"))
+
+    def test_url_written_to_bibl_struct(self):
+        """url in metadata produces <ptr target="..."/> in sourceDesc/biblStruct."""
         header = create_tei_header(metadata={"url": "https://www.jstor.org/stable/44290231"})
         ptr = self._find_ptr(header)
         self.assertIsNotNone(ptr)
@@ -586,8 +590,8 @@ class TestCreateTeiHeaderUrl(unittest.TestCase):
 class TestExtractTeiMetadataUrl(unittest.TestCase):
     """Test url extraction in extract_tei_metadata."""
 
-    def _make_tei(self, pub_stmt_extra=""):
-        """Build a minimal TEI XML string with optional extra content in publicationStmt."""
+    def _make_tei(self, bibl_struct_extra=""):
+        """Build a minimal TEI XML string with optional extra content in sourceDesc/biblStruct."""
         return f"""
         <TEI xmlns="http://www.tei-c.org/ns/1.0">
             <teiHeader>
@@ -595,18 +599,17 @@ class TestExtractTeiMetadataUrl(unittest.TestCase):
                     <titleStmt>
                         <title level="a">Test</title>
                     </titleStmt>
-                    <publicationStmt>
-                        <publisher>Test Publisher</publisher>
-                        <date type="publication">2024</date>
-                        {pub_stmt_extra}
-                    </publicationStmt>
-                    <sourceDesc><bibl>Test</bibl></sourceDesc>
+                    <publicationStmt><availability/></publicationStmt>
+                    <sourceDesc><biblStruct>
+                        <monogr><imprint><publisher>Test Publisher</publisher><date>2024</date></imprint></monogr>
+                        {bibl_struct_extra}
+                    </biblStruct></sourceDesc>
                 </fileDesc>
             </teiHeader>
         </TEI>
         """
 
-    def test_extracts_url_from_publication_stmt(self):
+    def test_extracts_url_from_bibl_struct(self):
         """extract_tei_metadata reads <ptr target="..."/> into url and doc_metadata."""
         tei_xml = self._make_tei(
             '<ptr target="https://www.jstor.org/stable/44290231"/>'
@@ -803,8 +806,8 @@ class TestBiblStructCreation(unittest.TestCase):
         self.assertEqual(pages_elem.text, "42")
         self.assertIsNone(pages_elem.get("from"))
 
-    def test_preserves_existing_bibl_citation(self):
-        """Test that existing bibl citation is preserved alongside biblStruct."""
+    def test_no_plain_text_citation(self):
+        """The source is described only by the biblStruct, without a plain-text bibl."""
         metadata = {
             "title": "Test",
             "authors": [{"given": "John", "family": "Doe"}],
@@ -816,10 +819,7 @@ class TestBiblStructCreation(unittest.TestCase):
 
         sourceDesc = header.find(".//sourceDesc")
 
-        # Both bibl and biblStruct should exist
-        bibl = sourceDesc.find("bibl")
-        self.assertIsNotNone(bibl, "Legacy bibl should be preserved")
-        self.assertIn("Doe", bibl.text)
+        self.assertIsNone(sourceDesc.find("bibl"))
 
         biblStruct = sourceDesc.find("biblStruct")
         self.assertIsNotNone(biblStruct, "New biblStruct should be created")
@@ -1002,8 +1002,8 @@ class TestBiblStructPriorityExtraction(unittest.TestCase):
         self.assertEqual(metadata['pages'], "100-150")
         self.assertEqual(metadata['publisher'], "Test Publisher")
 
-    def test_fallback_to_legacy_when_biblstruct_missing(self):
-        """Test fallback to titleStmt/publicationStmt when biblStruct is missing (authors not extracted)."""
+    def test_legacy_locations_not_read(self):
+        """Without a biblStruct, only the title is read (from titleStmt); publicationStmt and titleStmt/author are not read."""
         tei_xml = """
         <TEI xmlns="http://www.tei-c.org/ns/1.0">
             <teiHeader>
@@ -1034,14 +1034,12 @@ class TestBiblStructPriorityExtraction(unittest.TestCase):
         root = etree.fromstring(tei_xml.encode('utf-8'))
         metadata = extract_tei_metadata(root)
 
-        # Verify legacy values are used when biblStruct is missing
         self.assertEqual(metadata['title'], "Legacy Title")
-        # Authors are NOT extracted when biblStruct is missing (biblStruct is canonical source)
         self.assertEqual(metadata.get('authors'), [])
-        self.assertEqual(metadata['date'], "1999")
-        self.assertEqual(metadata['doi'], "10.1111/legacy.doi")
-        self.assertEqual(metadata['publisher'], "Legacy Publisher")
-        self.assertEqual(metadata['url'], "https://legacy.example.com")
+        self.assertIsNone(metadata['date'])
+        self.assertIsNone(metadata['doi'])
+        self.assertIsNone(metadata['publisher'])
+        self.assertIsNone(metadata['url'])
 
     def test_round_trip_with_complete_metadata(self):
         """Test round-trip with complete metadata including DOI and URL."""

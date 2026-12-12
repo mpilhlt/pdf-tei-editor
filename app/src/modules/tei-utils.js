@@ -352,7 +352,6 @@ export function describeOcrCorrections(record) {
 
 /**
  * Returns the label from the last revisionDesc/change/note[@type="label"], or null if none.
- * Falls back to editionStmt/edition/title for backward compatibility.
  * @param {Document} xmlDoc
  * @returns {string|null}
  */
@@ -361,9 +360,7 @@ export function getRevisionLabel(xmlDoc) {
   if (notes.length) {
     return notes[notes.length - 1].textContent.trim() || null
   }
-  // Backward compat: read from editionStmt/edition/title
-  const titleEl = xmlDoc.querySelector('teiHeader fileDesc editionStmt edition title')
-  return titleEl?.textContent?.trim() || null
+  return null
 }
 
 /**
@@ -526,26 +523,9 @@ export function getDocumentMetadata(xmlDoc) {
     metadata[key] = value;
   }
   
-  // Post-process fileref: decode xml:id value; fall back to deprecated idno[@type="fileref"]
+  // Post-process fileref: decode the xml:id value
   if (metadata.fileref) {
     metadata.fileref = decodeXmlIdToFileId(metadata.fileref)
-  } else {
-    // Deprecated fallback: editionStmt/edition/idno[@type="fileref"]
-    try {
-      const result = xmlDoc.evaluate(
-        '//tei:teiHeader//tei:idno[@type="fileref"]',
-        xmlDoc,
-        (prefix) => prefix === 'tei' ? 'http://www.tei-c.org/ns/1.0' : null,
-        XPathResult.FIRST_ORDERED_NODE_TYPE,
-        null
-      )
-      const node = result.singleNodeValue
-      if (node?.textContent?.trim()) {
-        metadata.fileref = node.textContent.trim()
-      }
-    } catch (_) {
-      // ignore
-    }
   }
 
   // Post-process extractor ID to match frontend extractor list format
