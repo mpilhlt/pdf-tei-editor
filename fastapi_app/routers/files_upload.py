@@ -149,7 +149,6 @@ async def upload_file(
             logger.info(f"Undeleted file: {file_hash[:16]}... -> {updated_file.stable_id}")
             return UploadResponse(
                 type=file_type,
-                filename=updated_file.stable_id, # deprecated
                 stable_id=updated_file.stable_id,
                 doc_id=doc_id
             )
@@ -167,7 +166,6 @@ async def upload_file(
                 logger.info(f"Updated doc_id/label for existing file {file_hash[:16]}: doc_id={doc_id}")
             return UploadResponse(
                 type=file_type,
-                filename=existing_file.stable_id, # deprecated
                 stable_id=existing_file.stable_id,
                 doc_id=doc_id
             )
@@ -198,7 +196,6 @@ async def upload_file(
 
         return UploadResponse(
             type=file_type,
-            filename=created_file.stable_id, # deprecated
             stable_id=created_file.stable_id,
             doc_id=doc_id
         )
@@ -211,7 +208,6 @@ async def upload_file(
             logger.info(f"File exists after race condition: {file_hash[:16]}...")
             return UploadResponse(
                 type=file_type,
-                filename=existing_file.stable_id, # deprecated
                 stable_id=existing_file.stable_id,
                 doc_id=doc_id
             )

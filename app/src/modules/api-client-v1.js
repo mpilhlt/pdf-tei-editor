@@ -1759,7 +1759,6 @@
 /**
  * @typedef {Object} UploadResponse
  * @property {string} type
- * @property {string} filename
  * @property {string} stable_id
  * @property {string} doc_id
  */
@@ -3521,7 +3520,7 @@ export class ApiClientV1 {
 
   /**
    * Save TEI XML file with version management.
-   * Simplified logic compared to Flask:
+   * Steps:
    * 1. Extract file_id and variant from XML
    * 2. Query database for existing file
    * 3. Determine save strategy (update, new version, new gold)
@@ -3537,19 +3536,6 @@ export class ApiClientV1 {
    */
   async filesSave(requestBody) {
     const endpoint = `/files/save`
-    return this.callApi(endpoint, 'POST', requestBody);
-  }
-
-  /**
-   * Create a new version from an uploaded temp file.
-   * Note: This endpoint requires temp file upload mechanism to be implemented.
-   * Currently deferred as upload handling needs to be designed.
-   *
-   * @param {Object<string, any>} requestBody
-   * @returns {Promise<SaveFileResponse>}
-   */
-  async filesCreateVersionFromUpload(requestBody) {
-    const endpoint = `/files/create_version_from_upload`
     return this.callApi(endpoint, 'POST', requestBody);
   }
 
@@ -3726,7 +3712,7 @@ export class ApiClientV1 {
    * sse_service: SSE service (injected)
    * session_manager: Session manager (injected)
    * Returns:
-   * "OK" string on success (matches Flask API)
+   * "OK" string on success
    * Raises:
    * HTTPException: 403 if insufficient permissions, 404 if file not found, 423 if cannot acquire lock,
    * with a LockedDetail that says who holds the lock

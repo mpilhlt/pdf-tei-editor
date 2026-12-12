@@ -600,16 +600,17 @@ class ServicesPlugin extends Plugin {
   }
 
   /**
-   * Uploads an XML file, creating a new version for the currently selected document
+   * Lets the user choose a local XML file and saves its content as a new version of the
+   * currently selected document
    * @param {ApplicationState} state
    */
   async uploadXml(state) {
-    const uploadResult = await this.#client.uploadFile(undefined, { accept: '.xml' })
-    const tempFilename = /** @type {any} */ (uploadResult).filename
-    // @ts-ignore
-    const { path } = await this.#client.apiClient.filesCreateVersionFromUpload({ temp_filename: tempFilename, file_id: state.xml })
+    if (!state.xml) return
+    const xmlString = await chooseLocalTextFile('.xml')
+    if (xmlString === null) return
+    const { file_id } = await this.#client.apiClient.filesSave({ xml_string: xmlString, file_id: state.xml, new_version: true })
     await this.#fileSelection.reload()
-    await this.load({ xml: path })
+    await this.load({ xml: file_id })
     notify("Document was uploaded. You are now editing the new version.")
   }
 
@@ -623,6 +624,30 @@ class ServicesPlugin extends Plugin {
   async searchNodeContentsInPdf(node) {
     await this.context.invokePluginEndpoint(ep.pdfSearch.searchNode, [node], { throws: true, result: 'values' })
   }
+}
+
+/**
+ * Opens the browser's file chooser and reads the chosen file as text.
+ * Must be called from a user action (click), otherwise browsers block the chooser.
+ * @param {string} accept - Value of the input's `accept` attribute
+ * @returns {Promise<string|null>} The file content, or null if no file was chosen
+ */
+function chooseLocalTextFile(accept) {
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = accept
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0]
+      if (!file) {
+        resolve(null)
+        return
+      }
+      file.text().then(resolve, reject)
+    })
+    input.addEventListener('cancel', () => resolve(null))
+    input.click()
+  })
 }
 
 export default ServicesPlugin

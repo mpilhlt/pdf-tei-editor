@@ -15,7 +15,7 @@
 /**
  * @import { ApplicationState } from '../../state.js'
  * @import { PluginContext } from '../../modules/plugin-context.js'
- * @import { LockedDetail } from '../../modules/api-client-v1.js'
+ * @import { LockedDetail, UploadResponse } from '../../modules/api-client-v1.js'
  */
 
 import Plugin from '../../modules/plugin-base.js';
@@ -257,18 +257,11 @@ async function callApi(endpoint, method = 'GET', body = null, retryAttempts = 3,
 
     // Check for all 2XX success status codes (200, 201, 204, etc.)
     if (response.ok) {
-      // simple legacy error protocol if the server doesn't return a special status code
-      // this is deprecated and should be removed
-      if (result && typeof result === "object" && result.error) {
-        throw new Error(result.error);
-      }
-      // success!
       return result
     }
 
     // handle error responses
-    // FastAPI uses 'detail', Flask uses 'error'
-    let message = result.detail || result.error
+    let message = result.detail
     // structured errors ({code, message, ...}) keep the object for callers that react to the code
     const detail = (message && typeof message === 'object' && !Array.isArray(message)) ? message : undefined
     if (detail) {
@@ -343,12 +336,9 @@ async function callApi(endpoint, method = 'GET', body = null, retryAttempts = 3,
  *    The function receives a progress event object as an argument.
  * @param {string} [options.accept='.pdf, .xml'] - The accepted file types for the file input.
  *    This is a string that will be set as the `accept` attribute of the file
- * @returns {Promise<{ type:string, filename:string, originalFilename:string } >} - A Promise that resolves with the json-deserialized result
- *    from the `fetch()` call, which must be an object, or rejects with an error.
- *    The object should contain the uploaded file's metadata, such as its path or ID.
- *    It will always contain a key "originalFilename" with the original name of the file,
- *    (as the server can change the filename). Ff the upload fails on the server side, 
- *   it will contain an "error" key with the error message.
+ * @returns {Promise<UploadResponse & { originalFilename: string }>} - A Promise that resolves with the
+ *    json-deserialized result of the upload, with the key "originalFilename" added (the name of the
+ *    selected file), or rejects with an error.
  * @throws {Error} If the upload fails or if no file is selected.
  * @example
  * // Async/Await example (requires an async function context):
@@ -423,9 +413,6 @@ export async function uploadFile(uploadUrl = upload_route, options = {}) {
         // Ensure the result contains the original filename
         if (!result.originalFilename) {
           result.originalFilename = file.name; //   Fallback to the input file name
-        }
-        if (result.error) {
-          reject(result.error)
         }
         resolve(result);
       } catch (error) {

@@ -277,16 +277,16 @@ class ExtractionPlugin extends Plugin {
    */
   async extractFromNewPdf() {
     try {
-      const { type, filename, originalFilename, doc_id } = await this.#client.uploadFile()
+      const { type, stable_id, originalFilename, doc_id } = await this.#client.uploadFile()
       if (type !== 'pdf') {
         this.getDependency('dialog').error('Extraction is only possible from PDF files')
         return
       }
-      testLog('PDF_UPLOAD_COMPLETED', { originalFilename, filename, type })
+      testLog('PDF_UPLOAD_COMPLETED', { originalFilename, stable_id, type })
       // Prefer the server-resolved doc_id (may include DOI extracted from PDF content)
       // over the DOI parsed from the original filename.
       const doi = (doc_id ? extractDoi(doc_id) : null) || getDoiFromFilename(originalFilename)
-      await this.extractFromPDF({ doi, filename })
+      await this.extractFromPDF({ doi, filename: stable_id })
     } catch (error) {
       throw error
     }

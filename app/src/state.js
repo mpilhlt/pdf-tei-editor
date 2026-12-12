@@ -5,7 +5,7 @@
  */
 
 /**
- * @import { FileListItem } from './modules/file-data-utils'
+ * @import { DocumentItem } from './modules/file-data-utils'
  * @import { UserData } from './modules/user-data.js'
  */
 
@@ -44,7 +44,7 @@
  * @property {UserData|null} user - The currently logged-in user
  * @property {string|null} collection - The collection the current document is in
  * @property {string|null} collectionFilter - The collection filter for the file selection (empty string = all)
- * @property {FileListItem[]|null} fileData - The file data loaded from the server
+ * @property {DocumentItem[]|null} fileData - The file data loaded from the server
  * @property {CollectionInfo[]|null} collections - The list of accessible collections
  * @property {string|null} project - ID of the project owning the current collection; null if none
  * @property {ProjectInfo[]|null} projects - All projects accessible to the current user

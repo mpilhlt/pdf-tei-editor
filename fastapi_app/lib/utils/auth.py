@@ -2,7 +2,7 @@
 Authentication management for PDF-TEI-Editor.
 
 This module provides framework-agnostic authentication utilities with dependency injection.
-No Flask or FastAPI dependencies - all parameters are explicitly passed.
+No FastAPI dependencies - all parameters are explicitly passed.
 """
 
 import json

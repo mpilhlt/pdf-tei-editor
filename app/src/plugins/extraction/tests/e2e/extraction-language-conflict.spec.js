@@ -67,7 +67,7 @@ test.describe('Extraction language conflict', () => {
       const buffer = Buffer.concat([readFileSync(PDF), Buffer.from(`\n% ${Date.now()}\n`)]);
       await (await fileChooserPromise).setFiles({ name: 'language-conflict.pdf', mimeType: 'application/pdf', buffer });
       const upload = await waitForTestMessage(consoleLogs, 'PDF_UPLOAD_COMPLETED', 15000);
-      created.push(upload.value.filename);
+      created.push(upload.value.stable_id);
       await waitForTestMessage(consoleLogs, 'EXTRACTION_OPTIONS_DIALOG_STARTING', 15000);
 
       await page.waitForTimeout(500);

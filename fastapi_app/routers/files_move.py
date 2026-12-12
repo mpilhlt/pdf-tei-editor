@@ -3,7 +3,6 @@ File move API router for FastAPI.
 
 Implements POST /api/files/move - Move files between collections.
 
-Key changes from Flask:
 - Updates doc_collections array (multi-collection support)
 - No physical file move (hash-sharded storage is collection-agnostic)
 - Updates both PDF and all associated TEI files for the document

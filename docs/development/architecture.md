@@ -284,7 +284,7 @@ For comprehensive state management details, see [state-management.md](./state-ma
   xpath: string | null,
   variant: string | null,
   collection: string | null,
-  fileData: FileListItem[] | null,
+  fileData: DocumentItem[] | null,
   collections: CollectionInfo[] | null,
   editorReadOnly: boolean,
   // ... see state.js

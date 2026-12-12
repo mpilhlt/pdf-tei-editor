@@ -677,7 +677,7 @@ describe('Files Save API E2E Tests', () => {
 
     assert.ok(uploadResponse.ok, 'PDF upload should succeed');
     const uploadResult = await uploadResponse.json();
-    const pdfFileId = uploadResult.filename; // filename contains stable_id
+    const pdfFileId = uploadResult.stable_id;
     logger.info(`Uploaded PDF with stable_id: ${pdfFileId}`);
 
     // Get initial PDF metadata (should have no label or doc_metadata)
@@ -783,7 +783,7 @@ describe('Files Save API E2E Tests', () => {
     });
 
     const uploadResult = await uploadResponse.json();
-    const pdfFileId = uploadResult.filename; // filename contains stable_id
+    const pdfFileId = uploadResult.stable_id;
 
     // Create gold standard first with basic metadata
     const goldTeiXml = createTeiXml(versionTestDocId, 'Gold content');
@@ -901,7 +901,7 @@ describe('Files Save API E2E Tests', () => {
     });
     assert.ok(uploadResp.ok, 'PDF upload should succeed');
     const uploadResult = await uploadResp.json();
-    const pdfFileId = uploadResult.filename;
+    const pdfFileId = uploadResult.stable_id;
 
     // Save TEI with revisionDesc status
     const xmlContent = createTeiXmlWithStatus(statusDocId, expectedStatus);

@@ -3,12 +3,9 @@ File delete API router for FastAPI.
 
 Implements POST /api/files/delete - Soft delete files.
 
-Key changes from Flask:
-- Soft delete (set deleted=1) instead of physical removal
-- No .deleted marker files needed
-- Database update sets sync_status='pending_delete' for sync tracking
+- Soft delete (sets deleted=1) instead of physical removal
+- Sets sync_status='pending_delete' for sync tracking
 - Physical files remain in storage until garbage collection
-  (can be implemented later as administrative task)
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Request
