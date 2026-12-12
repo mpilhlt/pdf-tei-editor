@@ -75,7 +75,7 @@ Development-specific variables:
 1. Creates `/app/data/db` and copies the default config files from `/app/config/` that do not exist there yet
 2. If neither `APP_ADMIN_PASSWORD` nor `APP_DEMO_PASSWORD` is set: sets a demo warning as login message and uses the default passwords `admin` and `demo`
 3. Sets the login message from `APP_LOGIN_MESSAGE`, if set
-4. Creates the users `admin` and `demo` if they do not exist and sets their passwords
+4. Creates the users `admin` and `demo` (roles `user`, `annotator`, `reviewer`) if they do not exist and sets their passwords. `bin/manage.py user add` adds new users to the project named by `rbac.default-project` (`default`, which grants access to the `_inbox` and `default` collections), so the demo user sees the demo data
 5. Imports the files in `IMPORT_DATA_PATH` (`docker/import-demo-data.sh`)
 6. Starts the production server: `bin/start-prod 0.0.0.0 $PORT` (uvicorn with 4 workers)
 
