@@ -162,6 +162,54 @@ No changes needed in individual plugins.
 
 ---
 
+## Session storage
+
+`sessionStorage` belongs to one browser tab: it survives reloads of the page but not closing the tab, and two tabs keep separate values. Two mechanisms use it.
+
+### Application state across reloads
+
+The `StateManager` writes the application state to the `sessionStorage` key `pdf-tei-editor.state` on every state change, and `app/src/app.js` reads it back on the next page load, before the URL hash is applied. Which state keys are written is set by the config key `state.persistedVars` (`["*"]` by default: all keys with a value); `sessionId` is always written. Only JSON-serializable values are kept. The server overrides `hasInternet` after the restore, and keys allowed by `state.allowSetFromUrl` that appear in the URL hash override the restored values. See [state-management.md](../development/state-management.md#session-storage).
+
+Plugins do not write this key themselves: state that should survive a reload belongs in the application state (`state.ext` for plugin-specific values, see [plugin-communication.md](plugin-communication.md)).
+
+### Per-document context: `SessionStorage` — `app/src/modules/session-storage.js`
+
+For tab-scoped values that are not application state, such as the page and zoom level of each PDF, use the `SessionStorage` class. All values of a namespace are stored as one JSON object under the key `plugin.<namespace>.state`, grouped by a context id (usually a document id) plus a `_global` group:
+
+```js
+import { SessionStorage } from '../../modules/session-storage.js';
+
+const storage = new SessionStorage('pdfviewer');
+
+// Per document
+storage.setValue(pdfId, 'page', 12);
+storage.setState(pdfId, { page: 12, zoom: 1.5 });   // merges into the stored object
+const { page = 1, zoom } = storage.getState(pdfId);
+storage.getValue(pdfId, 'zoom', 1.0);
+storage.clearState(pdfId);
+
+// Not tied to a document
+storage.setGlobal('lastTab', 'info');
+storage.getGlobal('lastTab', 'overview');
+
+// Everything of this namespace
+storage.clearAll();
+```
+
+| Method | Description |
+| --- | --- |
+| `getState(contextId)` | Stored object of the context, `{}` if none |
+| `getValue(contextId, key, default?)` | One value of the context |
+| `setState(contextId, updates)` | Merges `updates` into the context's object |
+| `setValue(contextId, key, value)` | Sets one value of the context |
+| `clearState(contextId)` | Removes the context |
+| `getGlobal(key, default?)` / `setGlobal(key, value)` | Values outside any context |
+| `clearAll()` | Removes the namespace's key |
+
+Read and write errors (quota exceeded, invalid JSON) are caught: reads return `{}` or the default, failed writes log a warning. Frontend extensions of backend plugins list `session-storage` in their `deps` and get the class with `this.getDependency('session-storage').SessionStorage` (see [frontend-extensions.md](../development/frontend-extensions.md#utility-modules-via-getdependency)).
+
+---
+
 ## Global layout state
 
 `LayoutPlugin` (`app/src/plugins/layout/plugin.js`) owns UI elements in `index.html` that are not owned by any other plugin. It is the home for future global layout preferences (panel visibility, sidebar width, etc.). Add new global bindings there rather than creating ad-hoc localStorage writes.

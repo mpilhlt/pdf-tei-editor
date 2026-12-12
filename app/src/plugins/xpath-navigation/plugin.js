@@ -139,10 +139,12 @@ class XpathNavigationPlugin extends Plugin {
       name: 'clearNodeBtn',
       disabled: true
     })
-    for (const widget of [this.#prevNodeBtn, this.#xpathDropdown, this.#nextNodeBtn, this.#nodeCounterWidget,
-      this.#focusToggle, this.#clearNodeBtn]) {
-      this.#xmlEditor.addStatusbarWidget(widget, 'center', NAVIGATION_PRIORITY, 10)
-    }
+    // ‹ [review unit] › (n/m) [focus] [×]: one order each, since widgets of equal order are sorted by name
+    const widgets = [this.#prevNodeBtn, this.#xpathDropdown, this.#nextNodeBtn, this.#nodeCounterWidget,
+      this.#focusToggle, this.#clearNodeBtn]
+    widgets.forEach((widget, index) => {
+      this.#xmlEditor.addStatusbarWidget(widget, 'center', NAVIGATION_PRIORITY, 10 + index)
+    })
     this.#focusPreferred = this.uiStorage.get('focusMode', true)
     this.#focusToggle.checked = this.#focusPreferred
     updateUi()

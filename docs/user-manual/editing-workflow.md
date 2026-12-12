@@ -18,14 +18,14 @@ Shows the artifact type prefix (**Gold:** or **Version:**), the artifact label, 
 **Toolbar** (below the headerbar)
 Contains action buttons grouped by function. What buttons are visible depends on the document state and your role (see [Toolbar buttons](#toolbar-buttons)).
 
-![The headerbar and the toolbar of the XML editor for the version "v1 (anna)"](../images/editing-workflow-headerbar-toolbar.png)
+![The headerbar of the XML editor with the version "v1" and "Status: extraction", above the toolbar](../images/editing-workflow-headerbar-toolbar.png)
 
 *Headerbar and toolbar of the XML editor.*
 
 **Statusbar** (bottom strip)
 Left side: the XML / Visual annotation mode toggle (only visible for variants that define annotation tags). Center: the XPath navigation controls and the **Focus** toggle. Right side: the review progress bar and the open comments counter (when the document has review marks or comments), indentation style, cursor position and, at the far right, the editor theme picker (palette icon). When the editor is narrow, items are hidden in this order: cursor position, theme picker, indentation style, then the left-side items, the review progress bar and the navigation controls. The open comments counter is hidden last.
 
-![The statusbar of the XML editor with the XML/Visual switch, the XPath navigation set to bibl at 5/11 with the focus and close buttons, the indentation, the cursor position and the theme picker](../images/editing-workflow-statusbar.png)
+![The statusbar of the XML editor with the XML/Visual switch, the XPath navigation set to bibl at 5/86 with the focus and close buttons, the indentation, the cursor position and the theme picker](../images/editing-workflow-statusbar.png)
 
 *The statusbar with the XPath navigation in the center.*
 

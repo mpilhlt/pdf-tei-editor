@@ -91,27 +91,38 @@ Visit: **<http://localhost:8000>**
 
 ## Documentation
 
-**📚 [Complete Documentation](docs/index.md)**
+The documentation has a separate entry point for each audience. The user manual is also available inside the application (help button in the lower right corner, **User Manual**), including the pages contributed by the installed plugins.
 
-### For End Users
+### For users
 
-- [User Manual](docs/user-manual/getting-started.md) - How to use the application
-- [Getting Started](docs/user-manual/getting-started.md) - First-time user guide
-- [Interface Overview](docs/user-manual/interface-overview.md) - Understanding the interface
-- [Workflows](docs/user-manual/extraction-workflow.md) - Extraction, editing, and sync workflows
+The **[User Manual](docs/index.md)** explains how to work with the editor:
 
-### For Developers
+- [Getting Started](docs/user-manual/getting-started.md) - First login and basic workflow
+- [Interface Overview](docs/user-manual/interface-overview.md) - The parts of the interface
+- [Extraction](docs/user-manual/extraction-workflow.md), [Editing](docs/user-manual/editing-workflow.md) and [Review](docs/user-manual/review-workflow.md) workflows
+- [Plugins](docs/user-manual/plugins.md) - Functions added by plugins
 
-- [Developer Documentation](docs/development/index.md) - Architecture and development guides
+### For server administrators
+
+The **[Admin Guide](docs/user-manual/admin-guide.md)** covers installing, configuring and running an instance:
+
+- [Docker Deployment](docs/user-manual/docker-deployment.md) - Production deployment with nginx and SSL ([testdrive](docs/user-manual/testdrive-docker.md) for a quick local trial)
+- [Environment Variables](docs/user-manual/environment-variables.md) - All variables of the server, the container and the command line tools
+- [User Management](docs/user-manual/user-management.md) and [Document Access Control](docs/user-manual/access-control.md)
+- [Plugin Manager](docs/user-manual/plugin-manager.md) - Installing and upgrading plugins
+- [Import/Export and Backup](docs/user-manual/import-export-admin.md) and the [CLI](docs/user-manual/cli.md)
+
+### For developers
+
+The **[Developer Documentation](docs/development/index.md)** describes the code base:
+
+- [Installation](docs/development/installation.md) - Development environment setup
 - [Architecture Overview](docs/development/architecture.md) - System design and structure
+- [Plugin System](docs/development/plugin-system.md) - Writing frontend and backend plugins
 - [Testing Guide](docs/development/testing.md) - Running and writing tests
+- [Contributing](docs/development/contributing.md) - Branches, commits and pull requests
 
-### General reference
-
-- [Installation Guide](docs/development/installation.md) - Development environment setup
-- [CLI](docs/user-manual/cli.md) - Command line interface
-
-### For Code Assistants
+### For code assistants
 
 - [Code Assistant Documentation](docs/code-assistant/README.md) - Concise technical guides
 
@@ -142,7 +153,6 @@ Related repositories:
 
 - [llamore](https://github.com/mpilhlt/llamore)
 - [bibliographic-tei](https://github.com/mpilhlt/bibliographic-tei)
-
 
 ---
 

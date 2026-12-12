@@ -13,7 +13,7 @@ This workflow provides isolation of edits and an explicit audit trail that links
 
 (Reviewer role)
 
-![The Extraction button group of the toolbar with the buttons Extract New and Extract Current](../images/extraction-workflow-extraction-buttons.png)
+![The Extraction button group of the toolbar with the button Extract New, its arrow for further upload methods, and the button Extract Current](../images/extraction-workflow-extraction-buttons.png)
 
 *The Extraction button group.*
 

@@ -36,7 +36,7 @@
   "state.persistedVars": [
     "*"
   ],
-  "state.persistedVars.description": "State keys persisted in localStorage across page reloads (* = all)",
+  "state.persistedVars.description": "State keys kept in the sessionStorage of the browser tab across page reloads (* = all)",
   "server.logging.level": {
     "sse": "info",
     "sync": "info"

@@ -187,7 +187,7 @@ GH_TOKEN=$(gh auth token) npx semantic-release --dry-run --no-ci --branches "$(g
 
 ## Related Documentation
 
-- [User Management](../user-management.md) - Detailed user management guide
-- [Access Control](../access-control.md) - Access control concepts
-- [Configuration](../configuration.md) - Application configuration
+- [User Management](user-management.md) - Detailed user management guide
+- [Access Control](access-control.md) - Access control concepts
+- [Configuration](../development/configuration.md) - Application configuration
 - [Testing Guide](../code-assistant/testing-guide.md) - Complete testing documentation

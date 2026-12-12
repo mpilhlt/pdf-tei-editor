@@ -278,12 +278,12 @@ class XmlEditorPlugin extends Plugin {
     this.#statusbar = /** @type {UIPart<StatusBar, xmlEditorStatusbarPart>} */ (ui.xmlEditor.statusbar);
     this.#xmlEditorEl = ui.xmlEditor;
 
-    // Create headerbar widgets from templates and add to headerbar
-    const headerbarLeftWidgets = createFromTemplate('xmleditor-headerbar');
-    headerbarLeftWidgets.forEach(widget => {
-      if (widget instanceof HTMLElement) {
-        this.#headerbar.add(widget, 'left', 1);
-      }
+    // Create headerbar widgets from templates and add to headerbar, in template order (the bars sort
+    // widgets of equal order by name)
+    const headerbarLeftWidgets = createFromTemplate('xmleditor-headerbar')
+      .filter(widget => widget instanceof HTMLElement);
+    headerbarLeftWidgets.forEach((widget, index) => {
+      this.#headerbar.add(/** @type {HTMLElement} */ (widget), 'left', 1, index);
     });
 
     const headerbarRightWidgets = createFromTemplate('xmleditor-headerbar-right');
@@ -307,7 +307,7 @@ class XmlEditorPlugin extends Plugin {
       .filter(widget => widget instanceof HTMLElement));
     const statusbarRightPriorities = [-2, -2, -10]; // indentation, separator, cursor position
     statusbarRightWidgets.forEach((widget, index) => {
-      this.#statusbar.add(widget, 'right', statusbarRightPriorities[index] ?? 0);
+      this.#statusbar.add(widget, 'right', statusbarRightPriorities[index] ?? 0, index);
     });
 
     // Left-hand toolbar sections: [plugin additions, e.g. the merge view buttons] | [view options].
