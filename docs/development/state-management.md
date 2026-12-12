@@ -383,29 +383,25 @@ await this.context.updateStateExt({ 'my-plugin': { data: 'value' } });
 
 ### Session Storage
 
-The StateManager supports automatic persistence to sessionStorage:
+The StateManager writes the application state to the `sessionStorage` key `pdf-tei-editor.state` on every change, so that a reload of the tab restores it:
 
 ```javascript
 // app.js: persist the keys of the `state.persistedVars` config, and the session ID
 stateManager.preserveState(true, [...persistedStateVars, 'sessionId'])
 
-// State automatically saved on updates
-
 // On reload, app.js composes the initial state from the saved state
 let sessionState = stateManager.getStateFromSessionStorage();
 ```
 
-**Use Cases:**
-
-- Preserve session across page reloads
-- Maintain state during development
-- Restore user context after authentication
+The config key `state.persistedVars` lists the persisted state keys (`["*"]`, the default, persists all keys with a value). On load, the saved state replaces the server's initial state, the server's `hasInternet` overrides the saved one, and URL hash parameters allowed by `state.allowSetFromUrl` override both.
 
 **Limitations:**
 
 - Only JSON-serializable data persists
 - sessionStorage limited to ~5-10MB
-- Cleared when tab closes
+- Cleared when the tab closes; each tab has its own copy
+
+For per-document values outside the application state (PDF page and zoom), plugins use the `SessionStorage` class, see [UI Storage](../code-assistant/ui-storage.md#session-storage).
 
 ## Memory Management
 

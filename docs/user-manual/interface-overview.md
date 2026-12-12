@@ -12,14 +12,14 @@ The PDF-TEI Editor features a two-panel layout designed for efficient comparison
 
 The left panel contains the PDF document viewer, which offers the following functionality shipped with the standard PDF.js viewer.
 
-- **Header Bar**: Document title and document id 
+- **Header Bar**: Document title and document id
 - **Document Navigation**: Page controls, zoom, and search functionality
 - **PDF Toolbar**: Standard PDF viewing tools including zoom, page navigation, and text selection
 - **Page Display**: Shows the source PDF document with footnotes and bibliographic references
 
 The header bar of the PDF viewer provides the following information:
 
-- on the left, the PDF document title which is taken from document metadata. 
+- on the left, the PDF document title which is taken from document metadata.
 - on the right, the document id which is used to identify the PDF and all TEI annotations (regardless of variant) that belong to it.
 
 Both values can be copied by single-click, in addition, administrators can change title and id by double-clicking.
@@ -33,18 +33,6 @@ The <sl-icon name="info-circle"></sl-icon> button in the toolbar of the PDF view
 ![The toolbar of the PDF viewer with the tooltip "PDF information" over the info button, left of the download button](../images/pdf-info-button.png)
 
 *The "PDF information" button in the toolbar of the PDF viewer.*
-
-#### Copies for printing
-
-The <sl-icon name="printer"></sl-icon> button, right of the download button, downloads a copy of the PDF for printing. Below each page, the copy has a strip with the document ID and the page label, for example "EXAMPLE-1906-001 · 1v", so that printed pages can be told apart and put back in order. PDFs that were built from photographs have the page labels given at the upload (such as 1r, 1v); other PDFs show the page number. The stored PDF is not changed.
-
-![The toolbar of the PDF viewer with the tooltip "Download a copy for printing, with the document ID and page label below each page" over the printer button](../images/pdf-print-copy-button.png)
-
-*The button for a copy for printing.*
-
-![A page of a copy for printing: a photographed sheet, below it the line "EXAMPLE-1906-001 · 1v"](../images/pdf-print-copy-page.png)
-
-*A page of the copy, with the document ID and the page label below it.*
 
 If the text layer of the PDF was made by [text recognition](extraction-workflow.md#text-recognition-ocr), the dialog starts with two highlighted sections:
 
@@ -66,6 +54,18 @@ Values that name a text recognition tool, such as the creating application "ocrm
 ![The lower part of the PDF information dialog: the document information with the creating application "ocrmypdf 17.14.2 / Tesseract OCR-hOCR 5.5.0" highlighted, the XMP metadata, and the stored file](../images/pdf-info-dialog-metadata.png)
 
 *Document information, XMP metadata and stored file.*
+
+#### Copies for printing
+
+The <sl-icon name="printer"></sl-icon> button, right of the download button, downloads a copy of the PDF for printing. Below each page, the copy has a strip with the document ID and the page label, for example "EXAMPLE-1906-001 · 1v", so that printed pages can be told apart and put back in order. PDFs that were built from photographs have the page labels given at the upload (such as 1r, 1v); other PDFs show the page number. The stored PDF is not changed.
+
+![The toolbar of the PDF viewer with the tooltip "Download a copy for printing, with the document ID and page label below each page" over the printer button](../images/pdf-print-copy-button.png)
+
+*The button for a copy for printing.*
+
+![A page of a copy for printing: a photographed sheet, below it the line "EXAMPLE-1906-001 · 1v"](../images/pdf-print-copy-page.png)
+
+*A page of the copy, with the document ID and the page label below it.*
 
 ### Right Panel: XML Editor  
 

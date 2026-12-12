@@ -27,12 +27,11 @@ A viewer/editor web application for comparing PDF sources with TEI extraction an
 
 ## Administration
 
-Information on setting up, configuring , and maintaining  the editor can be found in the dedicated [Admin Guide](./user-manual/admin-guide.md).
-
+Installing, configuring and running an instance of the editor is described in the [Admin Guide](./user-manual/admin-guide.md), including the [environment variables](./user-manual/environment-variables.md).
 
 ## Developer Information
 
-Information on how to add new features or fix program bugs, please consult the [Developer Documentation](./development/index.md).
+To add new features or fix bugs, see the [Developer Documentation](./development/index.md).
 
 ## About
 
