@@ -807,7 +807,6 @@ test.describe('Document Actions', () => {
     // was still its first option and was loaded again ("ApiError: File not found")
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
-    page.on('dialog', dialog => dialog.accept());
 
     try {
       await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
@@ -851,6 +850,12 @@ test.describe('Document Actions', () => {
         /** @type {namedElementsTree} */
         const ui = /** @type {any} */(window).ui;
         ui.toolbar.documentActions.deleteCurrentVersion.click();
+      });
+      await page.waitForSelector('sl-dialog[name="dialog"][open]', { timeout: 5000 });
+      await page.evaluate(() => {
+        /** @type {namedElementsTree} */
+        const ui = /** @type {any} */(window).ui;
+        ui.dialog.confirmBtn.click();
       });
 
       const deletedLog = await waitForTestMessage(consoleLogs, 'VERSION_DELETED', 10000);

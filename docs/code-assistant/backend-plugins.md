@@ -1183,6 +1183,18 @@ await pluginSandbox.openDocument('stable-id');
 await pluginSandbox.openDiff('stable-id-1', 'stable-id-2');
 ```
 
+### Dialogs in plugin pages
+
+The sandbox client script also defines `window.pteDialog`, modal dialogs that replace the blocking native `alert()`, `confirm()` and `prompt()` in plugin pages (plugin API 1.20). They are shown in the plugin page itself, with a native `<dialog>` element, and work without Shoelace and without an application window:
+
+```javascript
+await pteDialog.alert('The test could not be deleted.', 'Error');
+if (!await pteDialog.confirm('Delete this preset?', 'Delete preset', { okLabel: 'Delete', danger: true })) return;
+const name = await pteDialog.prompt('Preset name:', 'Rename preset', currentName); // null when cancelled
+```
+
+Messages are shown as text (line breaks kept), not as HTML. Pages served with `load_plugin_html()`, `generate_datatable_page(enable_sandbox_client=True)` or `generate_sandbox_client_script()` have it; a page built as an HTML string gets it from `wrap_html_with_sandbox_client(html)` (exported by `fastapi_app.plugin_api` since 1.20). Frontend extensions use the `dialog` plugin instead (`getDependency('dialog')`, see [frontend-extensions.md](../development/frontend-extensions.md)).
+
 ### Example: Clickable Links
 
 **In inline HTML:**

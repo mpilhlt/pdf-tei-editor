@@ -54,7 +54,7 @@ Core plugins are listed in `coreDeps` in `app/src/app.js` (`logger`, `client`, `
 | `config` | core | `access-tokens`, `authentication`, `backend-plugins`, `document-actions`, `extension:dashboard`, `extension:tei-wizard`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `info`, `messages`, `services`, `sse`, `unit-review`, `url-hash-state` |
 | `config-editor` | removable | - |
 | `diagnostics-drawer` | required | `sync-prompt` |
-| `dialog` | required | `access-tokens`, `annotation-guide`, `api-keys`, `config-editor`, `document-actions`, `document-rules`, `extension:tei-wizard`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `inference-settings`, `info`, `jobs`, `jobs-admin`, `messages`, `move-files`, `ocr-correction`, `ocr-review`, `services` |
+| `dialog` | required | `access-tokens`, `annotation-guide`, `api-keys`, `config-editor`, `document-actions`, `document-rules`, `extension:tei-wizard`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `inference-settings`, `info`, `jobs`, `jobs-admin`, `messages`, `move-files`, `ocr-correction`, `ocr-review`, `pdfviewer`, `rbac-manager`, `services`, `xmleditor`, `xpath-navigation` |
 | `document-actions` | required | `services` |
 | `document-people` | removable | - |
 | `document-rules` | removable | - |

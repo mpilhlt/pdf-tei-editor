@@ -167,7 +167,7 @@ class DocumentActionsPlugin extends Plugin {
     if (filePathsToDelete.length > 0) {
       const versionName = versionLabel || 'current version'
       const msg = `Are you sure you want to delete the current version "${versionName}"?`
-      if (!confirm(msg)) return
+      if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
 
       await this.#hideMergeView()
       await this.#client.apiClient.filesDelete({ files: /** @type {string[]} */ (filePathsToDelete) })
@@ -226,7 +226,7 @@ class DocumentActionsPlugin extends Plugin {
     const msg = files.length > 1
       ? `Are you sure you want to delete the current version and ${files.length - 1} earlier version(s) that no other version is based on? This cannot be undone.\n\n${list}`
       : `No other version would be deleted with "${describe(xml)}": its earlier versions are shared with other versions. Delete the current version?`
-    if (!confirm(msg)) return
+    if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
 
     await this.#hideMergeView()
     const result = await api.filesDeleteHistory({ file_id: xml })
@@ -271,7 +271,7 @@ class DocumentActionsPlugin extends Plugin {
       const variantText = variant === "none" ? "without variant" :
         variant && variant !== "" ? `with variant "${variant}"` : ""
       const msg = `Are you sure you want to delete ${filePathsToDelete.length} version(s) ${variantText}? This cannot be undone.`
-      if (!confirm(msg)) return
+      if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
     } else {
       const variantText = variant === "none" ? "without variant" : `with variant "${variant}"`
       notify(`No versions ${variantText} found to delete.`)
@@ -344,7 +344,7 @@ class DocumentActionsPlugin extends Plugin {
 
     if (filePathsToDelete.length > 0) {
       const msg = `Are you sure you want to delete ${filePathsToDelete.length} files? This cannot be undone.`
-      if (!confirm(msg)) return
+      if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
     }
 
     await this.#hideMergeView()

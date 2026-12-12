@@ -60,7 +60,7 @@ class XpathNavigationPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'xpath-navigation',
-      deps: ['logger', 'client', 'xmleditor']
+      deps: ['logger', 'client', 'xmleditor', 'dialog']
     })
   }
 
@@ -506,7 +506,7 @@ class XpathNavigationPlugin extends Plugin {
 
   /** Called when the user clicks on the counter to enter the node index */
   async #onClickSelectionIndex() {
-    const index = prompt('Enter node index')
+    const index = await this.getDependency('dialog').prompt('Enter node index', 'Go to node')
     if (!index) return
     const parsedIndex = parseInt(index, 10)
     const node = parseNavigationXpath(this.state?.xpath)

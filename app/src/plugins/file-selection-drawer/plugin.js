@@ -1222,7 +1222,7 @@ class FileSelectionDrawerPlugin extends Plugin {
       ? `Move ${pdfIds.length} document(s) to "${collectionNames}"?\n\nThis will remove them from their current collection(s).`
       : `Copy ${pdfIds.length} document(s) to "${collectionNames}"?`;
 
-    if (!confirm(confirmMsg)) return;
+    if (!await this.#dialog.confirm(confirmMsg, action === 'move' ? 'Move documents' : 'Copy documents')) return;
 
     const moveCopyButton = this.#drawerUi.moveCopyButton;
     moveCopyButton.loading = true;
@@ -1289,7 +1289,7 @@ class FileSelectionDrawerPlugin extends Plugin {
         `This will remove the collections and mark all files that are only in these collections as deleted.`;
     }
 
-    const confirmed = confirm(confirmMessage);
+    const confirmed = await this.#dialog.confirm(confirmMessage, 'Delete collection', 'warning');
 
     if (!confirmed) {
       this.#logger.debug(`Collection deletion cancelled by user: ${collectionIds.join(', ')}`);

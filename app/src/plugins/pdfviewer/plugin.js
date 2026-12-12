@@ -54,7 +54,7 @@ class PdfViewerPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'pdfviewer',
-      deps: ['logger', 'client'], lazyDeps: ['file-selection', 'services']
+      deps: ['logger', 'client', 'dialog'], lazyDeps: ['file-selection', 'services']
     });
     this.#pdfViewer = new PDFJSViewer('pdf-viewer');
     this.#pdfViewer.hide();
@@ -488,8 +488,8 @@ class PdfViewerPlugin extends Plugin {
       return;
     }
     const currentTitle = this.#titleWidget.text;
-    const newTitle = prompt('Edit document label:', currentTitle);
-    if (newTitle === null || newTitle.trim() === currentTitle) return;
+    const newTitle = await this.getDependency('dialog').prompt('Document label:', 'Edit document label', currentTitle);
+    if (newTitle === null || newTitle === currentTitle) return;
     try {
       await this.#client.apiClient.filesPatchMetadata(this.state.pdf, { label: newTitle.trim() });
       notify('Document title updated', 'success', 'check-circle');
@@ -510,15 +510,16 @@ class PdfViewerPlugin extends Plugin {
       return;
     }
     const currentDocId = this.#filenameWidget.text;
-    const newDocId = prompt('Edit document ID:', currentDocId);
-    if (newDocId === null || newDocId.trim() === currentDocId) return;
+    const newDocId = await this.getDependency('dialog').prompt('Document ID:', 'Edit document ID', currentDocId);
+    if (newDocId === null || newDocId === currentDocId) return;
 
-    let finalDocId = newDocId.trim();
+    let finalDocId = newDocId;
     const decoded = decodeFilename(finalDocId);
     const encoded = encodeFilename(decoded);
     if (encoded !== finalDocId) {
-      const useEncoded = confirm(
-        `The document ID contains characters that need encoding.\n\nEntered: ${finalDocId}\nEncoded: ${encoded}\n\nUse the encoded version?`
+      const useEncoded = await this.getDependency('dialog').confirm(
+        `The document ID contains characters that need encoding.\n\nEntered: ${finalDocId}\nEncoded: ${encoded}\n\nUse the encoded version?`,
+        'Encode document ID'
       );
       if (!useEncoded) return;
       finalDocId = encoded;
