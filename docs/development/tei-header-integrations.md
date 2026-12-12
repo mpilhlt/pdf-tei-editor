@@ -69,9 +69,10 @@ Not used anywhere in this app: `notesStmt`, `xenoData`, and `profileDesc` childr
 - `publicationStmt` holds only the licence (`create_tei_header()` writes CC-BY-4.0).
 - `sourceDesc/biblStruct` holds the title, authors, journal, imprint (publisher, date, volume, issue, pages), DOI and URL of the source. The DOI and URL may also be in `analytic` or `monogr`.
 - `sourceDesc/bibl` is only used for sources that have no structured description (e.g. archival documents).
+- Archival documents (archival-edition plugin) describe the source in `sourceDesc/msDesc`; their `titleStmt/author` and `publicationStmt` (authority, document id, availability) describe the document itself.
 - `editionStmt` is not used: the document identifier is `fileDesc/@xml:id`, the label of a version the `note[@type="label"]` of a `revisionDesc/change`.
 
-`migrate_tei_header()` in [tei_header_migration.py](../../fastapi_app/lib/utils/tei_header_migration.py) converts headers in older layouts (bibliographic data in `titleStmt/author`, `publicationStmt` and `sourceDesc/bibl`, `editionStmt/edition` with `idno[@type="fileref"]` and `title`) and records the conversion in `revisionDesc`. The importer applies it to imported files; `bin/migrations/migrate-tei-header-layout.py` applies it to stored files.
+`migrate_tei_header()` in [tei_header_migration.py](../../fastapi_app/lib/utils/tei_header_migration.py) converts headers in older layouts (bibliographic data in `titleStmt/author`, `publicationStmt` and `sourceDesc/bibl`, `editionStmt/edition` with `idno[@type="fileref"]` and `title`) and records the conversion in `revisionDesc`; headers with an `msDesc` keep their `titleStmt` and `publicationStmt`. The importer applies it to imported files; `bin/migrations/migrate-tei-header-layout.py` applies it to stored files.
 
 ## fileDesc/@xml:id — document identity
 

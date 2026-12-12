@@ -110,6 +110,18 @@ class TestMigrateTeiHeader(unittest.TestCase):
         self.assertEqual(migrate_tei_header(root), [])
         self.assertIsNotNone(root.find(".//tei:sourceDesc/tei:bibl", NS))
 
+    def test_ms_desc_headers_keep_title_and_publication_stmt(self):
+        xml = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc xml:id="x">
+<titleStmt><title level="a">Letter</title><author><persName><surname>Writer</surname></persName></author></titleStmt>
+<publicationStmt><authority>Archive</authority><idno type="document-id">x</idno></publicationStmt>
+<sourceDesc><msDesc><msIdentifier><idno type="shelfmark">A 1</idno></msIdentifier></msDesc></sourceDesc>
+</fileDesc></teiHeader></TEI>"""
+        root = _parse(xml)
+        self.assertEqual(migrate_tei_header(root), [])
+        self.assertIsNotNone(root.find(".//tei:titleStmt/tei:author", NS))
+        self.assertIsNotNone(root.find(".//tei:publicationStmt/tei:idno", NS))
+        self.assertIsNone(root.find(".//tei:biblStruct", NS))
+
     def test_idempotent(self):
         for fixture in (LEGACY % "", LEGACY % BIBL_STRUCT):
             root = _parse(fixture)

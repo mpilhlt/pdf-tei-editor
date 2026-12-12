@@ -20,7 +20,7 @@ The v1 plan also listed the removal of `editionStmt/edition/idno[@type="fileref"
 - `publicationStmt/publisher`, `date`, `idno`, `ptr` move to the biblStruct where it lacks them, else they are removed.
 - `sourceDesc/bibl` is removed together with these duplicates. It is kept when the conversion creates the biblStruct, since older GROBID headers held the journal, volume and pages only in the `bibl` text.
 
-The conversion is idempotent. It runs
+Headers whose `sourceDesc` has an `msDesc` (archival documents) keep `titleStmt/author` and `publicationStmt`, which describe the archival document itself. The conversion is idempotent. It runs
 
 - on stored files with `bin/migrations/migrate-tei-header-layout.py [--dry-run]`, which replaces `migrate-tei-fileref-to-xml-id.py` (same doc_id normalization pass) and updates content hash, label and last revision of each changed file row;
 - on import (`FileImporter`), so backups in the older layout can still be imported.
@@ -29,4 +29,8 @@ Without running the script, documents that still have only an `editionStmt` file
 
 ## Fixtures
 
-The example document in `docker/demo-data`, `tests/api/fixtures` and `tests/e2e/fixtures` was converted (journal, volume, issue and pages taken from its `bibl`). The API test fixtures use `fileDesc/@xml:id` and `revisionDesc/change/note[@type="label"]`. The TEI header editor E2E test now checks that `biblStruct/analytic` stays byte-identical when the publisher is edited.
+The example document in `docker/demo-data`, `tests/api/fixtures` and `tests/e2e/fixtures` was converted (journal, volume, issue and pages taken from its `bibl`). The API test fixtures use `fileDesc/@xml:id` and `revisionDesc/change/note[@type="label"]`. The TEI header editor E2E test now checks that `biblStruct/analytic` stays byte-identical when the publisher is edited. The screenshot `header-editor.png` was retaken with the converted example.
+
+## Plugins
+
+pte-plugins: the "Enrich TEI Header from PDF Metadata" enhancement (metadata-extraction) writes the bibliographic data only into the biblStruct; the collection backfill no longer treats `publicationStmt` as a place where a value exists; local-sync records an import from the folder as a labelled `revisionDesc/change` instead of changing `edition/title`; test fixtures use `fileDesc/@xml:id` and change labels.

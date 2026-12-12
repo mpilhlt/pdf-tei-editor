@@ -196,6 +196,8 @@ def migrate_tei_header(root: etree._Element, doc_id: Optional[str] = None, recor
       conversion (the bibl may hold data that it lacks, such as the journal).
 
     A ``sourceDesc/biblStruct`` is created when there is bibliographic data to move into it.
+    Headers whose ``sourceDesc`` has an ``msDesc`` (archival documents) keep ``titleStmt`` and
+    ``publicationStmt`` as they are.
 
     Args:
         root: TEI root element (namespaced)
@@ -212,7 +214,10 @@ def migrate_tei_header(root: etree._Element, doc_id: Optional[str] = None, recor
     if file_desc is None:
         return []
     done = _migrate_edition_stmt(file_desc, header, doc_id)
-    done += _migrate_bibliographic_data(file_desc)
+    # A source described by an msDesc (archival documents) is not a publication: there,
+    # titleStmt/author and publicationStmt describe the document itself
+    if file_desc.find("tei:sourceDesc/tei:msDesc", NS) is None:
+        done += _migrate_bibliographic_data(file_desc)
     if done and record:
         _record_change(header, done)
     return done
