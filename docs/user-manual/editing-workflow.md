@@ -50,7 +50,7 @@ The left part of the toolbar holds the editing controls. The right part is divid
 | Revision history (clock icon) | When document has `<revisionDesc>` | Open the revision history panel |
 | Review (clipboard icon) | Always | Switch [unit review](unit-review.md) mode on or off |
 | Upload / Download | Annotator role | Replace the current XML from a local file, or download a copy |
-| XSL viewer (file code icon) | Always; enabled when a plugin provides a stylesheet for the document's namespace | Preview the document rendered via an XSL transformation |
+| Views and formats (file code icon) | Always; enabled when a plugin provides a view for the document | Menu of other representations of the document's data, such as a reference list, a table or CSV, shown over the editor and copyable to the clipboard |
 
 The theme picker sits at the far right of the statusbar. Available themes: **Default (light)**, **Dark**, **Color-blind friendly**, **High contrast**. The selection is saved per user and restored on the next visit.
 
@@ -60,7 +60,7 @@ Plugins can add further buttons to the right-hand section of the toolbar, for ex
 | --- | --- | --- |
 | TEI Wizard (wand icon) | TEI Wizard (ships with the application) | Menu of the TEI enhancements that apply to the document, see [Enhancing the TEI](#enhancing-the-tei) |
 
-The XSL transformations listed by the XSL viewer are also provided by plugins (for example the GROBID plugin).
+The views and formats in this menu are also provided by plugins (for example the XSLT Export plugin for documents with references).
 
 Saving a revision and deleting documents are done with the **Document** buttons in the main toolbar, not in the editor toolbar.
 

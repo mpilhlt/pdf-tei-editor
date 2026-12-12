@@ -13,7 +13,7 @@
  */
 
 import { Plugin } from '../../modules/plugin-base.js';
-import { notify } from '../../modules/sl-utils.js';
+import { notify, disableTooltipWhileOpen } from '../../modules/sl-utils.js';
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js';
 import { prettyPrintNode } from '../../modules/xml-utils.js';
 import { stylesheetAppliesTo } from '../../modules/xsl-applicability.js';
@@ -143,16 +143,17 @@ export class XslViewerPlugin extends Plugin {
     const dropdown = /** @type {SlDropdown} */ (buttonElement.querySelector('[name="xslViewerDropdown"]'));
     const tooltip = /** @type {import('../../ui.js').SlTooltip} */ (buttonElement.closest('sl-tooltip'));
     if (dropdown) {
-      dropdown.addEventListener('sl-show', () => {
+      dropdown.addEventListener('sl-show', (event) => {
+        if (event.target !== dropdown) return;
         // The document may have changed since the last check (e.g. references added)
         this.updateMenu();
         dropdown.closest('tool-bar')?.classList.add('dropdown-open');
-        // Hide tooltip when dropdown opens so it doesn't obscure the menu
-        if (tooltip) tooltip.hide();
       });
-      dropdown.addEventListener('sl-hide', () => {
+      dropdown.addEventListener('sl-hide', (event) => {
+        if (event.target !== dropdown) return;
         dropdown.closest('tool-bar')?.classList.remove('dropdown-open');
       });
+      if (tooltip) disableTooltipWhileOpen(dropdown, tooltip);
     }
 
     // Setup event handlers
