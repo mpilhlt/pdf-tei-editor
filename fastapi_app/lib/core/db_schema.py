@@ -41,6 +41,9 @@ CREATE TABLE IF NOT EXISTS files (
 
     -- Synchronization tracking (see sync-design.md for details)
     deleted BOOLEAN DEFAULT 0,         -- Soft delete marker (for sync, filter with WHERE deleted = 0)
+    deleted_at TIMESTAMP,              -- When the file was moved to the trash
+    deleted_by TEXT,                   -- Username of the user who deleted the file
+    deletion_id TEXT,                  -- Id shared by the files of one delete request (restored together)
     local_modified_at TIMESTAMP,       -- When local file last changed (triggers sync)
     remote_version INTEGER,            -- Remote version when last synced
     sync_status TEXT DEFAULT 'synced', -- 'synced', 'modified', 'pending_upload', 'pending_delete', 'conflict'

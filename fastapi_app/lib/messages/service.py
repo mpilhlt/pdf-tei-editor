@@ -229,6 +229,12 @@ async def on_file_deleted(stable_id: str, **kwargs: Any) -> None:
         await _reindex_and_notify(stable_id, remove=True)
 
 
+async def on_file_restored(stable_id: str, **kwargs: Any) -> None:
+    """`file.restored` handler: indexes the file restored from the trash again."""
+    if stable_id:
+        await _reindex_and_notify(stable_id, remove=False)
+
+
 def register_message_hooks() -> None:
     """Subscribes the indexer to the file events (once per process)."""
     from fastapi_app.lib.sse.event_bus import get_event_bus
@@ -238,6 +244,7 @@ def register_message_hooks() -> None:
     bus = get_event_bus()
     bus.on("document.saved", on_document_saved)
     bus.on("file.deleted", on_file_deleted)
+    bus.on("file.restored", on_file_restored)
     _hooks_registered.set()
 
 

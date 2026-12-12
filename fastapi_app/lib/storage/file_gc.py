@@ -3,13 +3,13 @@ Garbage-collection tasks of the file repository and storage (see ``lib/core/gc_r
 
 Tasks, in run order:
 
-- ``deleted-files``: purge soft-deleted files older than ``deleted_before`` (records and physical files)
+- ``deleted-files``: purge files in the trash deleted before ``deleted_before`` (records, physical files, permissions)
 - ``superseded-pdfs``: purge PDFs that no file record references and that are not the canonical PDF of their document
 - ``orphaned-storage-files``: delete storage files without a database record, remove empty shard dirs
 - ``duplicate-entries``: remove duplicate database records (no dry run)
 - ``tei-collections``: sync the collections of TEI files with their PDF (no dry run)
 - ``inbox-assignment``: assign ``_inbox`` to files without a collection (no dry run)
-- ``orphaned-xml``: purge TEI files whose document has no PDF
+- ``orphaned-xml``: purge TEI files whose document has no PDF, not even in the trash
 
 In a dry run, ``bytes_freed`` of the purge tasks counts all existing physical files of the
 purged records, also those that other records still reference.
@@ -19,7 +19,9 @@ from __future__ import annotations
 
 from fastapi_app.lib.core.gc_registry import GcContext, GcResult, register_gc_task
 from fastapi_app.lib.models.models import FileMetadata
+from fastapi_app.lib.permissions.acl_utils import delete_permissions_for_file
 from fastapi_app.lib.repository.file_repository import FileRepository
+from fastapi_app.lib.sse.event_bus import get_event_bus
 from fastapi_app.lib.storage.file_storage import FileStorage
 from fastapi_app.lib.utils.logging_utils import get_logger
 
@@ -35,9 +37,12 @@ def _file_size(storage: FileStorage, file: FileMetadata) -> int:
 
 
 def _purge_records(repo: FileRepository, storage: FileStorage, files: list[FileMetadata], dry_run: bool,
-                   what: str, release_refs: bool = False) -> GcResult:
+                   what: str) -> GcResult:
     """
     Permanently delete file records and the physical files no other record references.
+
+    Releases the storage reference of each record, deletes its granular permissions and emits
+    the `file.purged` event (see `purge_files()`).
 
     Args:
         repo: File repository
@@ -45,8 +50,6 @@ def _purge_records(repo: FileRepository, storage: FileStorage, files: list[FileM
         files: The records to purge
         dry_run: Only count
         what: Description for log messages
-        release_refs: Decrement the storage reference of each record first (records that were not
-            soft-deleted, whose reference the soft delete did not release)
 
     Returns:
         ``items_deleted`` = records purged; details ``records_purged`` and ``files_deleted``
@@ -68,8 +71,8 @@ def _purge_records(repo: FileRepository, storage: FileStorage, files: list[FileM
         try:
             repo.permanently_delete_file(file_hash, stable_id=file.stable_id)
             records += 1
-            if release_refs:
-                repo.ref_manager.decrement_reference(file_hash)
+            repo.ref_manager.decrement_reference(file_hash)
+            _after_purge(file)
             if file_hash in deleted_hashes:
                 continue
             ref_count = repo.ref_manager.get_reference_count(file_hash)
@@ -91,6 +94,28 @@ def _purge_records(repo: FileRepository, storage: FileStorage, files: list[FileM
     return result
 
 
+def _after_purge(file: FileMetadata) -> None:
+    """Delete the granular permissions of a purged file and emit `file.purged`."""
+    delete_permissions_for_file(file.stable_id)
+    get_event_bus().emit_from_thread("file.purged", stable_id=file.stable_id, doc_id=file.doc_id)
+
+
+def purge_files(repo: FileRepository, storage: FileStorage, files: list[FileMetadata]) -> GcResult:
+    """
+    Permanently delete files from the trash (records, storage references, physical files no other
+    record references, granular permissions) and emit `file.purged` for each.
+
+    Args:
+        repo: File repository
+        storage: File storage
+        files: Soft-deleted records
+
+    Returns:
+        ``items_deleted`` = records purged; details ``records_purged`` and ``files_deleted``
+    """
+    return _purge_records(repo, storage, files, False, "file")
+
+
 def purge_deleted_files(ctx: GcContext) -> GcResult:
     """Purge soft-deleted files last updated before ``deleted_before`` (and matching ``sync_status``)."""
     files = ctx.file_repo.get_deleted_files_for_gc(deleted_before=ctx.deleted_before, sync_status=ctx.sync_status)
@@ -107,7 +132,7 @@ def purge_unreferenced_pdfs(ctx: GcContext) -> GcResult:
     files = ctx.file_repo.get_unreferenced_pdfs()
     for pdf in files:
         logger.info(f"{'Would delete' if ctx.dry_run else 'Deleting'} unreferenced PDF {pdf.stable_id} (doc_id={pdf.doc_id})")
-    return _purge_records(ctx.file_repo, ctx.file_storage, files, ctx.dry_run, "unreferenced PDF", release_refs=True)
+    return _purge_records(ctx.file_repo, ctx.file_storage, files, ctx.dry_run, "unreferenced PDF")
 
 
 def delete_orphaned_storage_files(ctx: GcContext) -> GcResult:
@@ -157,12 +182,12 @@ def assign_inbox(ctx: GcContext) -> GcResult:
 
 
 def purge_orphaned_xml(ctx: GcContext) -> GcResult:
-    """Purge TEI files whose document has no (non-deleted) PDF."""
+    """Purge TEI files whose document has no PDF, not even in the trash."""
     files = ctx.file_repo.get_orphaned_xml_files()
     for file in files:
         logger.info(f"{'Would delete' if ctx.dry_run else 'Deleting'} orphaned XML file: {file.id[:8]}... "
                     f"(doc_id={file.doc_id}, variant={file.variant})")
-    return _purge_records(ctx.file_repo, ctx.file_storage, files, ctx.dry_run, "orphaned XML file", release_refs=True)
+    return _purge_records(ctx.file_repo, ctx.file_storage, files, ctx.dry_run, "orphaned XML file")
 
 
 def register_file_gc_tasks() -> None:

@@ -114,7 +114,7 @@ The toolbar is organized into logical sections. The application itself provides 
 The **Tools** group has one menu per kind of task. Core functions and plugins add their entries to the menu and section that fits the task; a menu without entries is not shown.
 
 - <sl-icon name="stars"></sl-icon> **AI tools**: everything that uses a language model: the model in use (section **Model**), the LLM Reviewer and automatic annotation (**Annotation**), and finding and correcting OCR errors (**OCR**)
-- <sl-icon name="tools"></sl-icon> **Tools**: document rules, writing text corrections to the PDF, GROBID training data and feature file, schema generation, synchronization
+- <sl-icon name="tools"></sl-icon> **Tools**: document rules, writing text corrections to the PDF, GROBID training data and feature file, schema generation, synchronization, the [trash](trash.md)
 - <sl-icon name="graph-up-arrow"></sl-icon> **Reports**: views of the open document (annotation history, inter-annotator agreement) and of the collections (annotation progress, coverage, edit history)
 - <sl-icon name="shield-lock"></sl-icon> **Admin**: the administration tools, only shown to administrators (see [Admin Guide](admin-guide.md))
 - <sl-icon name="person"></sl-icon> **User menu**: Account settings and logout

@@ -108,6 +108,67 @@ class DeleteHistoryResponse(BaseModel):
     deleted: bool                # False for a dry run
 
 
+class TrashFileItem(BaseModel):
+    """One deleted file in the trash"""
+    stable_id: str
+    file_type: str               # 'pdf', 'tei', 'rng'
+    label: Optional[str] = None
+    variant: Optional[str] = None
+    is_gold_standard: bool = False
+    restorable: bool             # False if the stored content is missing
+
+
+class TrashGroupItem(BaseModel):
+    """The files of one delete request"""
+    deletion_id: str
+    doc_id: str
+    doc_label: str
+    collections: List[str] = []
+    deleted_at: Optional[datetime] = None
+    deleted_by: Optional[str] = None
+    purge_at: Optional[datetime] = None  # When the retention purges the files; None if the retention is off
+    files: List[TrashFileItem]
+
+
+class TrashListResponse(BaseModel):
+    """Response for GET /api/v1/files/trash"""
+    groups: List[TrashGroupItem]  # Most recently deleted first
+    retention_days: int          # 0: files stay until an admin purges them
+    can_purge: bool              # Whether the current user may purge (admins)
+
+
+class RestoreFilesRequest(BaseModel):
+    """Request for POST /api/v1/files/restore"""
+    deletion_ids: List[str] = []  # Restore the files of these delete requests
+    stable_ids: List[str] = []    # Restore these files
+    dry_run: bool = False
+
+
+class RestoreFilesResponse(BaseModel):
+    """Response for POST /api/v1/files/restore"""
+    restored: List[str]          # Stable IDs of the (to be) restored files, PDFs first
+    gold_removed: List[str] = [] # Restored gold standard versions that became normal versions
+    missing_content: List[str] = []  # Files that cannot be restored, their content is gone
+    dry_run: bool = False
+
+
+class PurgeFilesRequest(BaseModel):
+    """Request for POST /api/v1/files/purge"""
+    deletion_ids: List[str] = []
+    stable_ids: List[str] = []
+    all: bool = False            # Empty the trash
+    dry_run: bool = False
+
+
+class PurgeFilesResponse(BaseModel):
+    """Response for POST /api/v1/files/purge"""
+    purged: List[str]            # Stable IDs of the (to be) purged files
+    files_deleted: int = 0       # Stored files deleted (content no other record uses)
+    bytes_freed: int = 0
+    errors: List[str] = []
+    dry_run: bool = False
+
+
 class MoveFilesRequest(BaseModel):
     """Request for POST /api/files/move"""
     pdf_id: str                  # Hash or stable_id
@@ -189,7 +250,7 @@ class HeartbeatResponse(BaseModel):
 
 class GarbageCollectRequest(BaseModel):
     """Request for POST /api/files/garbage_collect"""
-    deleted_before: datetime  # ISO timestamp - purge files deleted before this time
+    deleted_before: Optional[datetime] = None  # Purge files deleted before this time; default: the trash retention (files.trash.retention-days)
     sync_status: Optional[str] = None  # Optional filter by sync_status
     dry_run: bool = False  # Report what would be deleted without deleting anything
     tasks: Optional[list[str]] = None  # Only run these GC tasks (ids); all if omitted

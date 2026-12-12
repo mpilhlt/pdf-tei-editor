@@ -132,6 +132,15 @@ const extensionPoints = {
     /** (loading: boolean) => void — signal that file data is being loaded */
     loading: "filedata.loading"
   },
+  fileSelectionDrawer: {
+    /**
+     * Contribute buttons to the footer of the file selection drawer, after its own buttons.
+     * Called once by FileSelectionDrawerPlugin.start(), after all plugins are installed.
+     * Function signature: () => Array<{element: HTMLElement, order?: number}>
+     * Sorted by ascending `order`, then the element's name. In-repo orders: 10 trash.
+     */
+    footerItems: "fileSelectionDrawer.footerItems"
+  },
   export_formats: {
     /**
      * Get additional export formats from plugins.
@@ -172,7 +181,7 @@ const extensionPoints = {
      * sorted by ascending `order`, then `name`. In-repo orders: inference 0 default model;
      * ocr 10 find errors, 20 correct without review; document-rules 10 edit, 20 refresh;
      * text-layer 10 text corrections; admin-access 10 access & projects; admin-system 10
-     * configuration, 20 plugins, 30 jobs; admin-data 10 garbage collection; endpoints of backend
+     * configuration, 20 plugins, 30 jobs; admin-data 10 garbage collection; files 10 trash; endpoints of backend
      * plugins 100 (added at runtime with ToolsPlugin#addMenuItems).
      */
     menuItems: "tools.menuItems",

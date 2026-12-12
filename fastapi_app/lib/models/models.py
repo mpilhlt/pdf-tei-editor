@@ -45,6 +45,9 @@ class FileMetadata(BaseModel):
     sync_hash: Optional[str] = None
 
     deleted: bool = False
+    deleted_at: Optional[datetime] = None  # When the file was moved to the trash
+    deleted_by: Optional[str] = None  # Username of the user who deleted the file
+    deletion_id: Optional[str] = None  # Shared by the files of one delete request
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
     created_by: Optional[str] = None  # Username of user who created this file

@@ -72,6 +72,7 @@ For frontend architecture, see [architecture-frontend.md](./architecture-fronten
 | `metadata_update_utils.py` | Metadata update utilities |
 | `language_detection.py` | Language detection for extracted documents |
 | `tei_versions.py` | Creating new versions of TEI documents (`create_tei_version()`) |
+| `trash.py` | The trash of deleted files: listing (`list_trash()`), restore rules (`restore_files()`: whole delete requests, the PDF a TEI needs, gold demotion), purge (`purge_trash()`), daily retention purge (`trash_retention_task()`, `files.trash.retention-days`). A soft delete keeps the stored content, permissions and bookmarks; the purge releases them and emits `file.purged`. Routes in `routers/files_trash.py` |
 | `service_registry.py` | Service registry |
 
 ### `sync/` — Synchronization base
@@ -180,7 +181,7 @@ The routes `POST /api/v1/ocr/llm-review/plan` (number of page windows, no LLM ca
 | `mentions.py` | `@id` mention rule, same pattern as `app/src/modules/mentions.js` |
 | `store.py` | `MessageStore` over `data/db/messages.db` (occurrences, messages, read state) |
 | `indexer.py` | `extract_occurrences`, `MessageIndexer` (index, settle, remove, rebuild, `collect_garbage`) |
-| `service.py` | Store singletons, `document.saved`/`file.deleted` hooks, access filtering, `messagesChanged` SSE notification, `message-index` GC task |
+| `service.py` | Store singletons, `document.saved`/`file.deleted`/`file.restored` hooks, access filtering, `messagesChanged` SSE notification, `message-index` GC task |
 | `comment_edit.py` | Text edits of files the user cannot edit: replies (`add_reply`) and persons added by reviewers (`add_person_role`, `POST /files/{stable_id}/people`) |
 | `standoff_merge.py` | Text-level merge of the review and comment lists: contributions of users who cannot edit a file (`apply_contribution`, `PUT /files/{stable_id}/standoff`) and other users' changes kept when a file is saved over (`merge_foreign_standoff`) |
 
@@ -190,9 +191,9 @@ The index is derived from the TEI files and can be rebuilt (`POST /api/v1/messag
 
 | File | Purpose |
 | --- | --- |
-| `store.py` | `BookmarkStore` over `data/db/bookmarks.db` (one row per bookmark, keyed by user), store singleton, `file.deleted` hook, `bookmarks` GC task |
+| `store.py` | `BookmarkStore` over `data/db/bookmarks.db` (one row per bookmark, keyed by user), store singleton, `file.purged` hook, `bookmarks` GC task |
 
-Bookmarks are served by `routers/bookmarks.py` (`/api/v1/bookmarks`); every query is restricted to the current user. A bookmark stores the file (`stable_id`), the element's XPath below `/TEI/text` and its content fingerprint (`app/src/modules/node-anchor.js`); the frontend resolves the anchor when it opens the bookmark. Changes are sent to the user's other sessions as the SSE event `bookmarksChanged`. Bookmarks are deleted with their file: the `file.deleted` handler (`register_bookmark_hooks()`, called at startup) removes them and sends `bookmarksChanged` to their owners. The `bookmarks` GC task removes the bookmarks of files that are deleted or purged without that event (e.g. by synchronization) and of removed users.
+Bookmarks are served by `routers/bookmarks.py` (`/api/v1/bookmarks`); every query is restricted to the current user. A bookmark stores the file (`stable_id`), the element's XPath below `/TEI/text` and its content fingerprint (`app/src/modules/node-anchor.js`); the frontend resolves the anchor when it opens the bookmark. Changes are sent to the user's other sessions as the SSE event `bookmarksChanged`. Bookmarks are deleted with their file when it is purged from the trash: the `file.purged` handler (`register_bookmark_hooks()`, called at startup) removes them and sends `bookmarksChanged` to their owners. While the file is in the trash, its bookmarks are listed as unavailable. The `bookmarks` GC task removes the bookmarks of files that are purged without that event (e.g. by synchronization) and of removed users.
 
 ### `user_preferences/` — Per-user preferences
 

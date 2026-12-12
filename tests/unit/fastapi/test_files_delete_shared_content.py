@@ -10,7 +10,6 @@ A new version saved without changes has the content hash of its original, so bot
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.models import FileCreate
@@ -45,14 +44,16 @@ class TestSoftDeleteSharedContent(unittest.TestCase):
         version_metadata = self.repo.get_file_by_stable_id(version)
         assert version_metadata is not None
 
-        with mock.patch("fastapi_app.routers.files_delete.delete_permissions_for_file"):
-            self.assertTrue(_soft_delete(self.repo, version_metadata))
+        self.assertTrue(_soft_delete(self.repo, version_metadata, {"username": "alice"}, "deletion-1"))
 
         gold_metadata = self.repo.get_file_by_stable_id(gold, include_deleted=True)
         deleted_metadata = self.repo.get_file_by_stable_id(version, include_deleted=True)
         assert gold_metadata is not None and deleted_metadata is not None
         self.assertFalse(gold_metadata.deleted)
         self.assertTrue(deleted_metadata.deleted)
+        self.assertEqual(deleted_metadata.deleted_by, "alice")
+        self.assertEqual(deleted_metadata.deletion_id, "deletion-1")
+        self.assertIsNotNone(deleted_metadata.deleted_at)
 
 
 if __name__ == "__main__":

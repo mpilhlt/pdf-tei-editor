@@ -819,11 +819,9 @@ async function maintenanceRebuildMessages(baseUrl, sessionId) {
  * @param {{dryRun?: boolean, task?: string[], deletedBefore?: string}} options
  */
 async function maintenanceGc(baseUrl, sessionId, options) {
-  /** @type {{deleted_before: string, dry_run: boolean, tasks?: string[]}} */
-  const body = {
-    deleted_before: options.deletedBefore || new Date().toISOString(),
-    dry_run: Boolean(options.dryRun)
-  };
+  /** @type {{deleted_before?: string, dry_run: boolean, tasks?: string[]}} */
+  const body = { dry_run: Boolean(options.dryRun) };
+  if (options.deletedBefore) body.deleted_before = options.deletedBefore;
   if (options.task && options.task.length > 0) body.tasks = options.task;
   const result = await apiRequest(baseUrl, sessionId, 'POST', '/api/v1/files/garbage_collect', body);
   console.log(result.dry_run ? 'Garbage collection (dry run):' : 'Garbage collection:');
@@ -1331,7 +1329,7 @@ maintenanceCmd
   .description('Run garbage collection: purge deleted files, orphans, stale message index rows, caches, plugin data, tmp files')
   .option('--dry-run', 'Report what would be deleted without deleting anything')
   .option('--task <id...>', 'Only run these task ids (e.g. deleted-files orphaned-xml message-index)')
-  .option('--deleted-before <iso>', 'Purge soft-deleted files last updated before this time (default: now)')
+  .option('--deleted-before <iso>', 'Purge files in the trash deleted before this time (default: the trash retention, files.trash.retention-days)')
   .action(async (cmdOptions) => {
     await runAuthenticated(getGlobalOptions(), (baseUrl, sessionId) => maintenanceGc(baseUrl, sessionId, cmdOptions));
   });
