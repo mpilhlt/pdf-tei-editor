@@ -68,12 +68,6 @@ async def lifespan(app: FastAPI):
         logger.error(f"Error initializing database from config: {e}")
         raise
 
-    # Wrap legacy SHA-256 password hashes in scrypt, so users.json holds no hash that works as a credential
-    from .lib.utils.password_hash import upgrade_stored_hashes
-    upgraded_hashes = upgrade_stored_hashes(settings.db_dir / 'users.json')
-    if upgraded_hashes:
-        logger.info(f"Upgraded {upgraded_hashes} legacy SHA-256 password hash(es) to scrypt")
-
     # Now load config and sync settings between environment and config
     # Priority: Environment variables > config.json
     from .lib.utils.config_utils import ConfigSecretError, check_config_secrets, get_config
@@ -202,14 +196,6 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"Error initializing plugin system: {e}")
         # Non-fatal - continue without plugins
-
-    # Move document rules overrides from pre-#666 line-range keys to heading-anchor keys.
-    # Fetches the rule files, so it runs in a background thread; idempotent, rows that
-    # cannot be fetched now are retried on the next start.
-    from .lib.core.dependencies import get_db
-    from .lib.doc_rules.legacy_key_migration import start_legacy_override_key_migration
-    from .lib.doc_rules.storage import DocumentRulesStore
-    start_legacy_override_key_migration(lambda: DocumentRulesStore(get_db()))
 
     # The user's GitHub token opens pull requests of document rule proposals
     from .lib.doc_rules.github_pull_request import register_github_secret_service

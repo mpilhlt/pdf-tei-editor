@@ -18,7 +18,7 @@ When working on frontend extension files (`plugins/*/extensions/*.js`), also app
 - **ALWAYS use the migration infrastructure** when database schema changes are needed - see [docs/development/migrations.md](../docs/development/migrations.md)
 - **NEVER modify the database schema directly** - create a versioned migration instead
 - Migrations provide automatic backups, rollback support, and version tracking
-- See `fastapi_app/lib/core/migrations/versions/m001_locks_file_id.py` for a complete example
+- Migrations 001-015 are part of the v1 baseline schema (`fastapi_app/lib/core/migrations/baseline.py`); new migrations start at 016 and also update the schema code of their database, see [migrations.md](../docs/development/migrations.md#v1-baseline-schema)
 - **When adding a new database**, use the centralized migration runner - see [docs/development/adding-new-databases.md](../docs/development/adding-new-databases.md)
   - Call `run_migrations_if_needed()` from `fastapi_app/lib/core/migration_runner.py` in your database initialization
   - This ensures migrations run automatically on application startup for all databases

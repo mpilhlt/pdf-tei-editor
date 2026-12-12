@@ -1,15 +1,13 @@
 """
-Unit tests for the revision hash chain and the parent derivation of migration 010.
+Unit tests for the revision hash chain.
 
 @testCovers fastapi_app/lib/utils/revision_hash.py
-@testCovers fastapi_app/lib/core/migrations/versions/m010_add_parent_stable_id_column.py
 """
 
 import unittest
 
 from lxml import etree
 
-from fastapi_app.lib.core.migrations.versions.m010_add_parent_stable_id_column import find_parents
 from fastapi_app.lib.utils.revision_hash import (
     canonical_text,
     chain_hash,
@@ -121,29 +119,6 @@ class TestStampRevisionHashes(unittest.TestCase):
     def test_no_revision_desc(self):
         xml = make_tei("").replace("<revisionDesc>\n\n    </revisionDesc>", "")
         self.assertEqual(stamp_revision_hashes(xml), xml)
-
-
-class TestFindParents(unittest.TestCase):
-    A = ("#a", "1", "draft")
-    B = ("#a", "2", "in-review")
-    C = ("#b", "3", "draft")
-
-    def test_longest_prefix_is_parent(self):
-        parents = find_parents({"gold": [self.A], "v1": [self.A, self.B], "v2": [self.A, self.B, self.C]})
-        self.assertEqual(parents, {"v1": "gold", "v2": "v1"})
-
-    def test_siblings_share_parent(self):
-        parents = find_parents({"gold": [self.A], "v1": [self.A, self.B], "v2": [self.A, self.C]})
-        self.assertEqual(parents, {"v1": "gold", "v2": "gold"})
-
-    def test_ambiguous_parent_is_left_out(self):
-        parents = find_parents({"x": [self.A], "y": [self.A], "v1": [self.A, self.B]})
-        self.assertEqual(parents, {})
-
-    def test_edited_ancestor_is_no_parent(self):
-        """An ancestor that got a change after the copy was made is no longer a prefix."""
-        parents = find_parents({"gold": [self.A, self.C], "v1": [self.A, self.B]})
-        self.assertEqual(parents, {})
 
 
 if __name__ == "__main__":

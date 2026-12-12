@@ -13,6 +13,14 @@ The migration system provides a robust, versioned approach to database schema ev
 - **Rollback support** - Can revert migrations if needed
 - **Migration history** - Tracks which migrations have been applied
 
+## v1 Baseline Schema
+
+The schema code of each database creates the v1 baseline schema directly: `fastapi_app/lib/core/db_schema.py` (metadata.db), `SESSIONS_SCHEMA` in `fastapi_app/lib/core/sessions.py` (sessions.db) and `init_locks_db()` in `fastapi_app/lib/core/locking.py` (locks.db). The baseline contains everything up to migration 015; the migration lists are empty, and new migrations continue at version 016.
+
+Before the schema code runs on an existing database, `check_baseline()` in `fastapi_app/lib/core/migrations/baseline.py` compares its tables and columns with the requirement of the database (`METADATA_BASELINE`, `SESSIONS_BASELINE`, `LOCKS_BASELINE`) and raises `BaselineSchemaError` if they differ, so the server does not start on a database the current code cannot read. The error names the releases (v0.92.0 to v0.99.x) that bring such a database to the baseline: start the instance once with one of them on the same data directory, then upgrade. A database without the main table of the requirement counts as new.
+
+When a migration changes the schema, change the schema code too, so that new databases get the new schema directly, and update the baseline requirement only if databases without the change must be refused.
+
 ## Architecture
 
 The migration infrastructure is located in `fastapi_app/lib/core/migrations/`:
@@ -21,13 +29,13 @@ The migration infrastructure is located in `fastapi_app/lib/core/migrations/`:
 fastapi_app/lib/core/migrations/
 ├── __init__.py              # Public API exports
 ├── base.py                  # Migration base class
+├── baseline.py              # v1 baseline schema requirements, check_baseline()
 ├── manager.py               # MigrationManager for running migrations
 ├── utils.py                 # Helpers shared by migrations
-├── tests/                   # Manual migration tests (not run in CI)
+├── tests/                   # Manual migration tests (not run in CI), test_migration_XXX.py
 └── versions/                # Individual migration files
     ├── __init__.py          # Migration lists per database
-    ├── m001_locks_file_id.py  # Example migration
-    └── ...                  # m002 ... m015
+    └── mXXX_description.py  # One file per migration, from m016
 ```
 
 ## Creating a Migration
@@ -145,26 +153,17 @@ class MigrationXXX_Description(Migration):
 Add your migration to `fastapi_app/lib/core/migrations/versions/__init__.py` in the appropriate database-specific list:
 
 ```python
-from .m001_locks_file_id import Migration001LocksFileId
 from .mXXX_description import MigrationXXX_Description
 
 # Migrations by target database
-LOCKS_MIGRATIONS = [
-    Migration001LocksFileId,
-]
-
-METADATA_MIGRATIONS = [
+METADATA_MIGRATIONS: list[type] = [
     MigrationXXX_Description,  # Add your migration to the correct list
-]
-
-# All migrations in order (for tools that need the complete list)
-ALL_MIGRATIONS = [
-    Migration001LocksFileId,
-    MigrationXXX_Description,
 ]
 ```
 
-**Important:** Add migrations to the database-specific list that matches their target database (`LOCKS_MIGRATIONS`, `METADATA_MIGRATIONS`, `SESSIONS_MIGRATIONS`, `ACCESS_TOKENS_MIGRATIONS`, `PERMISSIONS_MIGRATIONS`). This prevents unnecessary migration checks and log noise. Version numbers are global across all lists (e.g. 012 and 013 are sessions migrations).
+`ALL_MIGRATIONS` collects the database-specific lists.
+
+**Important:** Add migrations to the database-specific list that matches their target database (`LOCKS_MIGRATIONS`, `METADATA_MIGRATIONS`, `SESSIONS_MIGRATIONS`, `ACCESS_TOKENS_MIGRATIONS`, `PERMISSIONS_MIGRATIONS`). This prevents unnecessary migration checks and log noise. Version numbers are global across all lists and continue after the baseline (015).
 
 ### 3. Test the Migration
 
@@ -321,7 +320,7 @@ for record in history:
 
 ### DO
 
-1. **Use sequential version numbers** - Start from 1, increment by 1
+1. **Use sequential version numbers** - Increment by 1, starting after the baseline (016)
 2. **Make migrations idempotent** - Use `check_can_apply()` to skip if already applied
 3. **Use `IF NOT EXISTS` clauses** - For CREATE TABLE, CREATE INDEX, etc.
 4. **Test thoroughly** - Write unit tests for upgrade and downgrade
@@ -334,7 +333,7 @@ for record in history:
 
 1. **Don't modify old migrations** - Once deployed, migrations are immutable
 2. **Don't reuse version numbers** - They are global across all databases
-3. **Don't delete migrations** - They're part of the schema history
+3. **Don't delete migrations** - Only a new baseline replaces them (see [v1 Baseline Schema](#v1-baseline-schema))
 4. **Don't assume order** - Don't rely on migrations running in a specific environment
 5. **Don't make breaking changes without migration** - Always provide upgrade path
 
@@ -342,7 +341,7 @@ for record in history:
 
 SQLite has some limitations compared to other databases:
 
-1. **No ALTER TABLE DROP COLUMN** (SQLite before 3.35; the migrations here use `DROP COLUMN` in their downgrades) - Must recreate table:
+1. **No ALTER TABLE DROP COLUMN** (SQLite before 3.35) - Must recreate table:
 
    ```python
    # Create new table without column
@@ -367,27 +366,6 @@ SQLite has some limitations compared to other databases:
    ```python
    conn.execute("PRAGMA foreign_keys = ON")
    ```
-
-## Example: Locks Table Migration
-
-The first migration (Migration 001) demonstrates a complete schema change:
-
-**File:** `fastapi_app/lib/core/migrations/versions/m001_locks_file_id.py`
-
-**What it does:**
-
-- Renames `file_hash` column to `file_id` in locks table
-- Changes locks from using content hashes to stable IDs
-- Clears old locks (acceptable since they expire in 90 seconds)
-
-**Key features:**
-
-- Uses `check_can_apply()` to skip if already migrated
-- Creates new table, drops old one, renames new one (SQLite pattern)
-- Includes both upgrade and downgrade paths
-- Comprehensive logging at each step
-
-See the actual file for complete implementation details.
 
 ## Troubleshooting
 

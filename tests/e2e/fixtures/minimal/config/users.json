@@ -5,7 +5,7 @@
         "email": "testuser@example.com",
         "roles": ["user"],
         "groups": ["default"],
-        "passwd_hash": "13d249f2cb4127b40cfa757866850278793f814ded3c587fe5889e889a7a9f6c",
+        "passwd_hash": "scrypt$16384$8$1$SsMwonKCD7BNxcHkWcA8dQ==$6TjqTI2MOmwF21rsIfeOhq/yOVaApKtcLynjkF4Pt9o=",
         "session_id": null
     },
     {
@@ -14,7 +14,7 @@
         "email": "testannotator@example.com",
         "roles": ["annotator", "user"],
         "groups": ["default"],
-        "passwd_hash": "38778e10be714f5d0b30c9c1598bc60bf54371e26198eb4d890010dc4e194abe",
+        "passwd_hash": "scrypt$16384$8$1$nKakaxR2NtmF1Hh6MBP3bg==$5voeGYXBFA1UYka6/NSDujfnVdmr5bWn0UqycoHxyyo=",
         "session_id": null
     },
     {
@@ -23,7 +23,7 @@
         "email": "testreviewer@example.com",
         "roles": ["reviewer", "annotator", "user"],
         "groups": ["default"],
-        "passwd_hash": "2464d37eb1d8957212a3e38c7f84def1cb7313355ef124f7f07011da06ecf333",
+        "passwd_hash": "scrypt$16384$8$1$8i5Oik/Pyl9a8+OgVjwGYQ==$BWd46e+45qzwAl3hScDy5unNWUh0KPFEoUzv2FN6JpU=",
         "session_id": null
     },
     {
@@ -32,7 +32,7 @@
         "email": "testadmin@example.com",
         "roles": ["admin", "reviewer", "annotator", "user"],
         "groups": ["admin"],
-        "passwd_hash": "713bfda78870bf9d1b261f565286f85e97ee614efe5f0faf7c34e7ca4f65baca",
+        "passwd_hash": "scrypt$16384$8$1$R2hOdbPP1Tw4noT73tFrXQ==$AEDY3x7okkIs2UfwOfFmCJtvUVHE6Bg6a8SlTXVW4s8=",
         "session_id": null
     }
 ]

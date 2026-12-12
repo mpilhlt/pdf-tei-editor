@@ -14,7 +14,7 @@ from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.doc_rules.interpretation_ref_kind import (
     InterpretationRefKind,
     layer_refs,
-    legacy_resource_key,
+    line_range_resource_key,
     selected_rule_override_text,
 )
 from fastapi_app.lib.doc_rules.resource_key import normalize_resource_key
@@ -178,11 +178,11 @@ class TestInterpretationRefKindResourceKey(unittest.TestCase):
         # The whole file is fetched, not the excerpt
         self.assertEqual(mock_fetch.call_args[0][0], base)
 
-    def test_resource_key_falls_back_to_legacy_when_no_heading_at_start(self):
+    def test_resource_key_falls_back_to_line_range_key_when_no_heading_at_start(self):
         url = "https://github.com/mpilhlt/fossil/blob/main/docs/guidelines-llm.md#L27-L53"
         with patch(_FETCH_EXCERPT, return_value=GUIDELINES_LLM_TEXT):
             key = self.kind.resource_key(url)
-        self.assertEqual(key, legacy_resource_key(url))
+        self.assertEqual(key, line_range_resource_key(url))
         self.assertTrue(key.endswith("#L27-L53"))
 
     def test_strict_resource_key_raises_on_fetch_failure(self):
@@ -191,11 +191,11 @@ class TestInterpretationRefKindResourceKey(unittest.TestCase):
             with self.assertRaises(RuleFetchError):
                 self.kind.resource_key(url, strict=True)
 
-    def test_resource_key_falls_back_to_legacy_on_fetch_failure(self):
+    def test_resource_key_falls_back_to_line_range_key_on_fetch_failure(self):
         url = "https://github.com/mpilhlt/fossil/blob/main/docs/guidelines-llm.md#L28-L53"
         with patch(_FETCH_EXCERPT, side_effect=RuleFetchError("boom")):
             key = self.kind.resource_key(url)
-        self.assertEqual(key, legacy_resource_key(url))
+        self.assertEqual(key, line_range_resource_key(url))
 
     def test_url_without_fragment_uses_normalized_key(self):
         url = "https://github.com/mpilhlt/fossil/blob/main/docs/guidelines.md"
@@ -276,14 +276,14 @@ class TestSelectedRuleOverrideText(unittest.TestCase):
         self._select(self.HUMAN, "human text")
         self.assertIsNone(selected_rule_override_text(self.store, entry, "alice"))
 
-    def test_unsafe_url_is_not_fetched_and_uses_legacy_key(self):
+    def test_unsafe_url_is_not_fetched_and_uses_line_range_key(self):
         url = "https://internal.example/machine.md#L28-L53"
         entry = self._entry((self.HUMAN, "human"), (url, "machine"))
         override = self.store.create_override(
-            kind="interpretation-ref", resource_key=legacy_resource_key(url), owner="alice",
+            kind="interpretation-ref", resource_key=line_range_resource_key(url), owner="alice",
             note="", text="legacy text", format="markdown", base_url=url, base_hash="h",
         )
-        self.store.set_selection("interpretation-ref", legacy_resource_key(url), "alice", override["id"])
+        self.store.set_selection("interpretation-ref", line_range_resource_key(url), "alice", override["id"])
         with patch(_FETCH_EXCERPT) as mock_fetch:
             result = selected_rule_override_text(self.store, entry, "alice", is_safe_url=lambda u: False)
         mock_fetch.assert_not_called()
@@ -293,7 +293,7 @@ class TestSelectedRuleOverrideText(unittest.TestCase):
         base = "https://github.com/mpilhlt/fossil/blob/main/docs/guidelines-llm.md"
         url = f"{base}#L28-L53"
         entry = self._entry((self.HUMAN, "human"), (url, "machine"))
-        legacy_key = legacy_resource_key(url)
+        legacy_key = line_range_resource_key(url)
         legacy = self.store.create_override(
             kind="interpretation-ref", resource_key=legacy_key, owner="alice",
             note="", text="legacy text", format="markdown", base_url=url, base_hash="h",
@@ -304,6 +304,6 @@ class TestSelectedRuleOverrideText(unittest.TestCase):
             result = selected_rule_override_text(self.store, entry, "alice", is_safe_url=lambda u: True)
         self.assertEqual(result, "heading text")
         self.assertIs(mock_fetch.call_args.kwargs["allow_redirects"], False)
-        # Legacy rows are moved at startup (legacy_key_migration.py), not by a lookup
+        # A lookup does not move rows stored under the line-range key
         self.assertEqual(self.store.get_override(legacy["id"])["resource_key"], legacy_key)
         self.assertEqual(self.store.get_selection("interpretation-ref", legacy_key, "alice"), legacy["id"])

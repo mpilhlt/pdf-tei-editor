@@ -4,6 +4,6 @@
     "fullname": "Administrator",
     "roles": ["*"],
     "groups": ["*"],
-    "passwd_hash": "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918"
+    "passwd_hash": "scrypt$16384$8$1$EOAerWCG3vl6r9lrBnvpuw==$dP8yZOu3O8MhtiYmO6J4xig8pdMZrsmhuiY+t1+vPQI="
   }
 ]

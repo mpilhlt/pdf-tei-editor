@@ -153,47 +153,6 @@ class DocumentRulesStore:
         for kind, resource_key in resources:
             self.set_selection(kind, resource_key, owner, None)
 
-    def list_overrides_of_kind(self, kind: str) -> list[OverrideRow]:
-        """Every owner's overrides of `kind`, oldest first."""
-        return cast(list[OverrideRow], self.db.execute_query(
-            "SELECT * FROM resource_overrides WHERE kind = ? ORDER BY created_at", (kind,)
-        ))
-
-    def rekey_override(self, override_id: str, new_key: str) -> bool:
-        """
-        Move an override to `new_key`, together with its owner's selection
-        pointing at it - unless the owner already has a selection under
-        `new_key`, which then wins and the old selection is deleted. Returns
-        False if the override does not exist or is already under `new_key`
-        (e.g. moved by another worker's startup migration).
-        """
-        with self.db.transaction() as conn:
-            row = conn.execute(
-                "SELECT kind, resource_key, owner FROM resource_overrides WHERE id = ?", (override_id,)
-            ).fetchone()
-            if row is None:
-                return False
-            kind, old_key, owner = row["kind"], row["resource_key"], row["owner"]
-            if old_key == new_key:
-                return False
-            conn.execute("UPDATE resource_overrides SET resource_key = ? WHERE id = ?", (new_key, override_id))
-            has_new_selection = conn.execute(
-                "SELECT 1 FROM resource_selection WHERE owner = ? AND kind = ? AND resource_key = ?",
-                (owner, kind, new_key),
-            ).fetchone()
-            params = (owner, kind, old_key, override_id)
-            if has_new_selection is None:
-                conn.execute(
-                    "UPDATE resource_selection SET resource_key = ? WHERE owner = ? AND kind = ? AND resource_key = ? AND override_id = ?",
-                    (new_key, *params),
-                )
-            else:
-                conn.execute(
-                    "DELETE FROM resource_selection WHERE owner = ? AND kind = ? AND resource_key = ? AND override_id = ?",
-                    params,
-                )
-        return True
-
     def get_selected_override(self, kind: str, resource_key: str, owner: str) -> Optional[OverrideRow]:
         """The selected override, or None if this resource currently uses the original."""
         override_id = self.get_selection(kind, resource_key, owner)

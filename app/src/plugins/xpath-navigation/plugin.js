@@ -55,9 +55,6 @@ const EDIT_ACTION = 'edit'
 /** Roles that can add, change and delete navigation XPaths */
 const EDITOR_ROLES = ['annotator', 'reviewer', 'admin']
 
-/** UI storage namespace of the XML editor plugin, which stored the preferences of the navigation before */
-const LEGACY_STORAGE_NAMESPACE = 'xmleditor'
-
 class XpathNavigationPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
@@ -120,7 +117,6 @@ class XpathNavigationPlugin extends Plugin {
   /** @param {ApplicationState} initialState */
   async install(initialState) {
     await super.install(initialState)
-    this.#migrateLegacyPreferences()
 
     this.#prevNodeBtn = PanelUtils.createButton({ icon: 'chevron-left', tooltip: 'Previous node', name: 'prevNodeBtn' })
     this.#xpathDropdown = PanelUtils.createDropdown({
@@ -665,31 +661,11 @@ class XpathNavigationPlugin extends Plugin {
   //
 
   /**
-   * Takes over the preferences that the XML editor plugin stored before the navigation was moved here
-   */
-  #migrateLegacyPreferences() {
-    const legacy = this.context.getUIStorage(LEGACY_STORAGE_NAMESPACE)
-    const focusMode = legacy.get('focusMode', null)
-    if (focusMode !== null) {
-      if (this.uiStorage.get('focusMode', null) === null) this.uiStorage.set('focusMode', focusMode)
-      legacy.remove('focusMode')
-    }
-  }
-
-  /**
    * @param {string} variantId
    * @returns {string|null}
    */
   #getXpathPreference(variantId) {
-    const xpath = this.uiStorage.get(`xpath.${variantId}`, null)
-    if (xpath !== null) return xpath
-    const legacy = this.context.getUIStorage(LEGACY_STORAGE_NAMESPACE)
-    const legacyXpath = legacy.get(`xpath.${variantId}`, null)
-    if (legacyXpath !== null) {
-      legacy.remove(`xpath.${variantId}`)
-      this.#setXpathPreference(variantId, legacyXpath)
-    }
-    return legacyXpath
+    return this.uiStorage.get(`xpath.${variantId}`, null)
   }
 
   /**
