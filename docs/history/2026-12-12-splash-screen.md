@@ -18,7 +18,7 @@ On the first load of the application in a browser session, show a splash screen 
    - the login gate is about to show the login dialog (no valid session, the usual case on a first load, since the session id lives in `sessionStorage`), or
    - the `ready` phase is reached (a valid session, e.g. a tab restored by the browser).
 4. **Login only afterwards.** `_showLoginDialog()` awaits `splash.hide()` before `this.#ui.show()`. The splash fades out (200 ms) and is removed from the DOM, so it cannot hold the focus or intercept clicks; then the dialog opens and focuses the username field.
-5. **Minimum display time** of 1 s from the first paint, so that a fast start does not flash it. 0 in `application.mode: testing` (known from `publicConfig` after `/config/state`), so E2E logins do not get slower.
+5. **Minimum display time** of 5 s from the navigation start (1 s at first; Christian found it barely visible, 2026-12-12). It shows only once per browser session. 0 in `application.mode: testing` (known from `publicConfig` after `/config/state`), so E2E logins do not get slower.
 6. **Failure.** If the startup throws before the splash is hidden (server unreachable, `/config/state` fails, a plugin's install throws), the splash shows the error in one line and a "Reload" button instead of the progress bar, instead of leaving a blank window. A 60 s watchdog shows "The application is taking longer than usual to start" with the same button but keeps the progress bar and goes on waiting.
 7. **Accessibility.** `role="status"`, `aria-live="polite"`, `aria-busy="true"` while loading; the progress bar is indeterminate; `prefers-reduced-motion` turns off the bar animation and the fade.
 

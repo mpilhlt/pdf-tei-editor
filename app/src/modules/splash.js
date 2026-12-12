@@ -15,7 +15,7 @@ export const SPLASH_SEEN_KEY = 'pdf-tei-editor.splashShown'
 
 const options = {
   /** Minimum time in milliseconds from the navigation start until the splash screen closes */
-  minDuration: 1000,
+  minDuration: 5000,
   /** Duration of the fade-out in milliseconds; the CSS transition in index.html has the same length */
   fadeDuration: 200
 }
