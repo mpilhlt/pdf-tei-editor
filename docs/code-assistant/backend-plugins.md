@@ -1193,7 +1193,7 @@ if (!await pteDialog.confirm('Delete this preset?', 'Delete preset', { okLabel: 
 const name = await pteDialog.prompt('Preset name:', 'Rename preset', currentName); // null when cancelled
 ```
 
-Messages are shown as text (line breaks kept), not as HTML. Frontend extensions use the `dialog` plugin instead (`getDependency('dialog')`, see [frontend-extensions.md](../development/frontend-extensions.md)).
+Messages are shown as text (line breaks kept), not as HTML. Pages served with `load_plugin_html()`, `generate_datatable_page(enable_sandbox_client=True)` or `generate_sandbox_client_script()` have it; a page built as an HTML string gets it from `wrap_html_with_sandbox_client(html)` (exported by `fastapi_app.plugin_api` since 1.20). Frontend extensions use the `dialog` plugin instead (`getDependency('dialog')`, see [frontend-extensions.md](../development/frontend-extensions.md)).
 
 ### Example: Clickable Links
 

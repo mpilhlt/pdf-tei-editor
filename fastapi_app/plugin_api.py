@@ -124,6 +124,7 @@ from fastapi_app.lib.plugins.plugin_tools import (
     generate_datatable_page,
     get_plugin_config,
     load_plugin_html,
+    wrap_html_with_sandbox_client,
 )
 from fastapi_app.lib.ocr.text_corrections import (
     CorrectedPdfHandler,
@@ -294,6 +295,7 @@ __all__ = [
     "register_metadata_fields",
     "to_doc_metadata",
     "unregister_metadata_fields",
+    "wrap_html_with_sandbox_client",
     "write_tei",
     # Model of an inference task (plugin API 1.17)
     "MissingSecretError",
