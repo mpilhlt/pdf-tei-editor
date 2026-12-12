@@ -137,7 +137,8 @@ class AuthenticationPlugin extends Plugin {
         const data = JSON.parse(event.data);
         if (data.message) message = data.message;
       } catch (_e) { /* ignore */ }
-      alert(message);
+      // shown in the login dialog that logout() opens; cleared on the next login attempt
+      this.#ui.message.textContent = message;
       await this.logout();
     });
   }

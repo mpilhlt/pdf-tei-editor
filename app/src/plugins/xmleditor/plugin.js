@@ -146,7 +146,7 @@ class XmlEditorPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'xmleditor',
-      deps: ['logger', 'client', 'sse'],
+      deps: ['logger', 'client', 'sse', 'dialog'],
       // filedata lists xmleditor in deps, so deps would be a cycle; used only in handlers
       lazyDeps: ['filedata', 'file-selection', 'services', 'tei-validation']
     });
@@ -1267,12 +1267,13 @@ class XmlEditorPlugin extends Plugin {
 
     const savedAt = new Date(record.savedAt).toLocaleString();
     const wellFormedTag = record.wellFormed ? 'well-formed' : 'MALFORMED';
-    const shouldRestore = confirm(
+    const shouldRestore = await this.getDependency('dialog').confirm(
       `A locally-buffered draft of this document was found from ${savedAt} (${wellFormedTag}).\n\n` +
       'This draft was created because auto-save could not reach the server. ' +
       'Restore the draft into the editor?\n\n' +
-      'OK = restore draft (you can still save to the server once the XML is valid).\n' +
-      'Cancel = discard draft and use the server version.'
+      'Confirm = restore draft (you can still save to the server once the XML is valid).\n' +
+      'Cancel = discard draft and use the server version.',
+      'Restore draft'
     );
 
     if (!shouldRestore) {
@@ -1362,9 +1363,9 @@ class XmlEditorPlugin extends Plugin {
       return;
     }
     const currentLabel = this.#titleWidget.text;
-    const newLabel = prompt('Edit artifact label:', currentLabel);
-    if (newLabel === null || newLabel.trim() === currentLabel) return;
-    const trimmedLabel = newLabel.trim();
+    const newLabel = await this.getDependency('dialog').prompt('Artifact label:', 'Edit artifact label', currentLabel);
+    if (newLabel === null || newLabel === currentLabel) return;
+    const trimmedLabel = newLabel;
 
     try {
       const xmlDoc = this.#xmlEditor.getXmlTree();
