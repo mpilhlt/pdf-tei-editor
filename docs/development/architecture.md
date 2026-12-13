@@ -382,7 +382,7 @@ npm run build
 8. `icons`: the complete Shoelace icon set to `app/dist/assets/icons/` (`scripts/build/copy-icons.js`)
 9. `templates`: `app/dist/templates.json`
 10. `version`: `app/dist/version.js`
-11. `vendor`: third-party files from `node_modules` to `app/dist/third-party/` (PDF.js, Shoelace light theme, highlight.js and GitHub Markdown CSS)
+11. `vendor`: third-party files from `node_modules` to `app/dist/third-party/` (PDF.js, Shoelace light theme, highlight.js and GitHub Markdown CSS; jQuery and DataTables for backend plugin pages, see `VENDOR_URLS` in [backend-plugins.md](../code-assistant/backend-plugins.md#utility-functions))
 12. `bundle`: Rollup bundles `app/dist/app.js`, `manual.js` and `guide.js`
 13. `layout`: writes [Frontend Layout](frontend-layout.md)
 

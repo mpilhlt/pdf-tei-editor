@@ -120,6 +120,7 @@ from fastapi_app.lib.plugins.frontend_extension_registry import FrontendExtensio
 from fastapi_app.lib.plugins.plugin_base import Plugin, PluginContext
 from fastapi_app.lib.plugins.plugin_manifest import PLUGIN_API_VERSION
 from fastapi_app.lib.plugins.plugin_tools import (
+    VENDOR_URLS,
     PluginConfigSpec,
     generate_datatable_page,
     get_plugin_config,
@@ -233,6 +234,7 @@ __all__ = [
     "Plugin",
     "PluginConfigSpec",
     "PluginContext",
+    "VENDOR_URLS",
     "clear_directory",
     "clear_directory_result",
     "download_shared_file",
