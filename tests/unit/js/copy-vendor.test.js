@@ -4,7 +4,6 @@
  * @testCovers scripts/build/generate-css.js
  * @testCovers app/public/bootstrap.js
  * @testCovers fastapi_app/lib/plugins/plugin_tools.py
- * @testCovers fastapi_app/plugins/active_sessions/static/view.html
  */
 
 import { test, describe } from 'node:test';
@@ -41,15 +40,27 @@ describe('vendor files', () => {
     }
   });
 
-  test('plugin pages reference third-party files that the vendor step copies', () => {
-    // active_sessions is a removable plugin, missing in the runs without plugins
-    const files = ['fastapi_app/lib/plugins/plugin_tools.py', 'fastapi_app/plugins/active_sessions/static/view.html'];
-    for (const file of files.filter(f => existsSync(join(projectRoot, f)))) {
-      const urls = [...readFileSync(join(projectRoot, file), 'utf-8').matchAll(/"\/third-party\/([^"]+)"/g)].map(m => m[1]);
-      assert.ok(urls.length > 0, file);
-      for (const url of urls) {
-        assert.ok(url in VENDOR_FILES, `${file}: /third-party/${url}`);
+  test('backend and plugin pages reference third-party files that the vendor step copies', () => {
+    /** @type {string[]} */
+    const urls = [];
+    /** @param {string} dir */
+    const scan = dir => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (!['__pycache__', 'tests'].includes(entry.name)) scan(path);
+        } else if (['.py', '.html', '.js'].some(ext => entry.name.endsWith(ext))) {
+          for (const m of readFileSync(path, 'utf-8').matchAll(/"\/third-party\/([^"]+)"/g)) {
+            urls.push(`${relative(projectRoot, path)}: ${m[1]}`);
+          }
+        }
       }
+    };
+    scan(join(projectRoot, 'fastapi_app'));
+    // at least VENDOR_URLS in plugin_tools.py
+    assert.ok(urls.some(u => u.startsWith('fastapi_app/lib/plugins/plugin_tools.py')), urls.join(', '));
+    for (const url of urls) {
+      assert.ok(url.split(': ')[1] in VENDOR_FILES, url);
     }
   });
 
