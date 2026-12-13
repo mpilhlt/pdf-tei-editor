@@ -7,11 +7,7 @@
  * @property {import('../../ui.js').SlInput} labelFilter
  * @property {HTMLDivElement & selectAllContainerPart} selectAllContainer
  * @property {import('../../ui.js').SlTree} fileTree
- * @property {import('../../ui.js').SlButton} importButton
- * @property {import('../../ui.js').SlDropdown & exportDropdownPart} exportDropdown
- * @property {import('../../ui.js').SlButton} deleteButton
- * @property {import('../../ui.js').SlButton} newCollectionButton
- * @property {import('../../ui.js').SlButton} moveCopyButton
+ * @property {HTMLDivElement & footerActionsPart} footerActions
  * @property {import('../../ui.js').SlButton} closeDrawer
  * @property {HTMLInputElement} importFileInput
  */
@@ -20,6 +16,15 @@
  * @typedef {object} selectAllContainerPart
  * @property {import('../../ui.js').SlCheckbox} selectAllCheckbox
  * @property {import('../../ui.js').SlCheckbox} expandProjectsCheckbox
+ */
+
+/**
+ * @typedef {object} footerActionsPart
+ * @property {import('../../ui.js').SlButton} importButton
+ * @property {import('../../ui.js').SlDropdown & exportDropdownPart} exportDropdown
+ * @property {import('../../ui.js').SlButton} deleteButton
+ * @property {import('../../ui.js').SlButton} newCollectionButton
+ * @property {import('../../ui.js').SlButton} moveCopyButton
  */
 
 /**

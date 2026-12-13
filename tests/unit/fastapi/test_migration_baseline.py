@@ -21,7 +21,9 @@ from fastapi_app.lib.core.migrations.baseline import (
     LOCKS_BASELINE,
     METADATA_BASELINE,
     SESSIONS_BASELINE,
+    TRASH_COLUMNS,
     BaselineSchemaError,
+    add_trash_columns,
     baseline_problems,
 )
 from fastapi_app.lib.core.sessions import SessionManager
@@ -109,6 +111,55 @@ class TestBaselineSchema(unittest.TestCase):
         with self.assertRaises(BaselineSchemaError) as ctx:
             init_locks_db(self.tmp, self.logger, force=True)
         self.assertIn("column locks.file_hash still exists", str(ctx.exception))
+
+    def test_trash_columns_are_added_to_databases_of_older_releases(self):
+        db_path = self.tmp / "metadata.db"
+        with sqlite3.connect(str(db_path)) as conn:
+            initialize_database(conn, self.logger, db_path)
+            conn.execute("DROP INDEX idx_deletion_id")
+            for name in TRASH_COLUMNS:
+                conn.execute(f"ALTER TABLE files DROP COLUMN {name}")
+            conn.commit()
+        reset_migration_cache()
+        with sqlite3.connect(str(db_path)) as conn:
+            initialize_database(conn, self.logger, db_path)
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(files)").fetchall()}
+            index = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_deletion_id'").fetchone()
+        self.assertTrue(set(TRASH_COLUMNS) <= columns)
+        self.assertIsNotNone(index)
+
+
+class TestAddTrashColumns(unittest.TestCase):
+    def setUp(self) -> None:
+        self.conn = sqlite3.connect(":memory:")
+        self.conn.executescript(
+            """
+            CREATE TABLE files (stable_id TEXT PRIMARY KEY, id TEXT, doc_id TEXT, deleted BOOLEAN DEFAULT 0,
+                                updated_at TIMESTAMP);
+            CREATE TABLE storage_refs (file_hash TEXT PRIMARY KEY, file_type TEXT, ref_count INTEGER,
+                                       updated_at TIMESTAMP);
+            INSERT INTO files VALUES ('live', 'shared', 'doc', 0, '2026-01-01 00:00:00');
+            INSERT INTO files VALUES ('deleted-shared', 'shared', 'doc', 1, '2026-02-01 00:00:00');
+            INSERT INTO files VALUES ('deleted-gone', 'gone', 'doc', 1, '2026-02-01 00:00:00');
+            INSERT INTO storage_refs VALUES ('shared', 'tei', 1, NULL);
+            """
+        )
+
+    def tearDown(self) -> None:
+        self.conn.close()
+
+    def test_adds_columns_backfills_and_restores_references(self) -> None:
+        self.assertTrue(add_trash_columns(self.conn))
+        self.assertFalse(add_trash_columns(self.conn))
+        rows = {r[0]: r[1:] for r in self.conn.execute("SELECT stable_id, deleted_at, deletion_id FROM files")}
+        self.assertEqual(rows["live"], (None, None))
+        self.assertEqual(rows["deleted-shared"], ("2026-02-01 00:00:00", "legacy:doc@2026-02-01 00:00:00"))
+        self.assertEqual(rows["deleted-gone"][1], rows["deleted-shared"][1])
+        refs = dict(self.conn.execute("SELECT file_hash, ref_count FROM storage_refs").fetchall())
+        self.assertEqual(refs, {"shared": 2})
+
+    def test_does_nothing_without_files_table(self) -> None:
+        self.assertFalse(add_trash_columns(sqlite3.connect(":memory:")))
 
 
 if __name__ == "__main__":

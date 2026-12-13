@@ -25,6 +25,7 @@ from ..lib.models.models_files import (
     GarbageCollectTotals,
 )
 from ..lib.repository.file_repository import FileRepository
+from ..lib.services.trash import retention_cutoff
 from ..lib.storage import file_gc  # noqa: F401  (registers the file repository and storage tasks on import)
 from ..lib.storage.file_storage import FileStorage
 from ..lib.utils.logging_utils import get_logger
@@ -78,7 +79,8 @@ def garbage_collect_files(
     """
     Run all garbage-collection tasks.
 
-    Soft-deleted files are purged if they were last updated before ``deleted_before`` and match
+    Files in the trash are purged if they were deleted before ``deleted_before`` (default: the
+    trash retention ``files.trash.retention-days``; with retention 0, none) and match
     ``sync_status`` (if given). The other tasks (orphan scans, message index, caches, plugin data,
     tmp dir) do not depend on the filters. With ``dry_run``, the tasks only report what they would
     delete; tasks that cannot do a dry run are skipped. ``tasks`` restricts the run to these task ids.
@@ -99,7 +101,7 @@ def garbage_collect_files(
     Raises:
         HTTPException: 403 if non-admin user tries to purge files deleted within 24 hours
     """
-    deleted_before = body.deleted_before
+    deleted_before = body.deleted_before or retention_cutoff() or datetime(1970, 1, 1, tzinfo=timezone.utc)
     if deleted_before.tzinfo is None:
         deleted_before = deleted_before.replace(tzinfo=timezone.utc)
     is_recent = datetime.now(timezone.utc) - deleted_before < timedelta(hours=24)
@@ -110,7 +112,7 @@ def garbage_collect_files(
     if is_recent and not is_admin:
         logger.warning(
             f"Non-admin user {current_user['username']} attempted to garbage collect "
-            f"recently deleted files (deleted_before={body.deleted_before})"
+            f"recently deleted files (deleted_before={deleted_before})"
         )
         raise HTTPException(
             status_code=403,
@@ -119,10 +121,10 @@ def garbage_collect_files(
 
     logger.info(
         f"Starting garbage collection{' (dry run)' if body.dry_run else ''} for files deleted before "
-        f"{body.deleted_before}, user={current_user['username']} (admin={is_admin}), sync_status={body.sync_status}"
+        f"{deleted_before}, user={current_user['username']} (admin={is_admin}), sync_status={body.sync_status}"
     )
     context = GcContext(
-        deleted_before=body.deleted_before,
+        deleted_before=deleted_before,
         file_repo=repo,
         file_storage=storage,
         db_dir=get_settings().db_dir,

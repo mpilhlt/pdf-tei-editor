@@ -95,11 +95,11 @@ class TestGarbageCollection(unittest.TestCase):
         # Manually set updated_at times
         with self.db.transaction() as conn:
             conn.execute(
-                "UPDATE files SET updated_at = ? WHERE id = ?",
+                "UPDATE files SET updated_at = ?1, deleted_at = ?1 WHERE id = ?2",
                 (old_time.isoformat(), old_file.id)
             )
             conn.execute(
-                "UPDATE files SET updated_at = ? WHERE id = ?",
+                "UPDATE files SET updated_at = ?1, deleted_at = ?1 WHERE id = ?2",
                 (recent_time.isoformat(), recent_file.id)
             )
 
@@ -144,11 +144,11 @@ class TestGarbageCollection(unittest.TestCase):
         # Set timestamps
         with self.db.transaction() as conn:
             conn.execute(
-                "UPDATE files SET updated_at = ? WHERE id = ?",
+                "UPDATE files SET updated_at = ?1, deleted_at = ?1 WHERE id = ?2",
                 (old_time.isoformat(), old_pending.id)
             )
             conn.execute(
-                "UPDATE files SET updated_at = ? WHERE id = ?",
+                "UPDATE files SET updated_at = ?1, deleted_at = ?1 WHERE id = ?2",
                 (old_time.isoformat(), old_synced.id)
             )
 
@@ -175,7 +175,7 @@ class TestGarbageCollection(unittest.TestCase):
         # Set both to old timestamp
         with self.db.transaction() as conn:
             conn.execute(
-                "UPDATE files SET updated_at = ? WHERE id IN (?, ?)",
+                "UPDATE files SET updated_at = ?1, deleted_at = ?1 WHERE id IN (?2, ?3)",
                 (old_time.isoformat(), active_file.id, deleted_file.id)
             )
 

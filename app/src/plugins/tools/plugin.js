@@ -55,6 +55,7 @@ export const SECTIONS = {
   'grobid': { menu: 'tools', label: 'GROBID' },
   'schema': { menu: 'tools', label: 'Schema' },
   'sync': { menu: 'tools', label: 'Sync' },
+  'files': { menu: 'tools', label: 'Files' },
   'document': { menu: 'reports', label: 'This document' },
   'collection': { menu: 'reports', label: 'Collections' },
   'admin-access': { menu: 'admin', label: 'Users & access' },

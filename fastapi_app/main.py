@@ -206,7 +206,8 @@ async def lifespan(app: FastAPI):
     # keeps the file locks of waiting jobs, which the manager renews only for active ones. The
     # bridge forwards job events to the SSE streams of this worker's sessions
     from .lib.jobs import get_job_manager, job_lock_refresher, job_sse_bridge
-    async with get_job_manager().lifespan(), job_lock_refresher(), job_sse_bridge():
+    from .lib.services.trash import trash_retention_task
+    async with get_job_manager().lifespan(), job_lock_refresher(), job_sse_bridge(), trash_retention_task():
         # Log startup complete
         logger.info(f"FastAPI server ready at http://{settings.HOST}:{settings.PORT}")
 
@@ -263,6 +264,7 @@ from .routers import (
     files_save,
     files_delete,
     files_gc,
+    files_trash,
     files_repopulate,
     files_move,
     files_copy,
@@ -325,6 +327,7 @@ api_v1.include_router(files_from_images.router)  # PDFs from images, printed cop
 api_v1.include_router(files_save.router)
 api_v1.include_router(files_delete.router)
 api_v1.include_router(files_gc.router)
+api_v1.include_router(files_trash.router)
 api_v1.include_router(files_repopulate.router)
 api_v1.include_router(files_move.router)
 api_v1.include_router(files_copy.router)

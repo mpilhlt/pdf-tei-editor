@@ -6,9 +6,10 @@ A bookmark belongs to one user and is visible only to them. It points at an elem
 fingerprint of its content (see `app/src/modules/node-anchor.js`), so that the element is found
 again after edits.
 
-A bookmark is deleted together with its file: the `file.deleted` event removes the bookmarks of
-a deleted file. The garbage collection removes those of files that are deleted or purged by other
-means (e.g. synchronization) and of removed users.
+A bookmark is deleted together with its file: the `file.purged` event removes the bookmarks of
+a file purged from the trash. While the file is in the trash, its bookmarks are listed as
+unavailable and come back with a restore. The garbage collection removes those of files that are
+purged by other means (e.g. synchronization) and of removed users.
 """
 
 import logging
@@ -216,9 +217,11 @@ def reset_bookmark_stores() -> None:
 
 
 def collect_bookmark_garbage(ctx: GcContext) -> GcResult:
-    """GC task: removes the bookmarks of deleted or purged files and of removed users."""
+    """GC task: removes the bookmarks of purged files and of removed users."""
     store = get_bookmark_store(ctx.db_dir)
-    dead_files = {sid for sid in store.stable_ids() if ctx.file_repo.get_file_by_stable_id(sid) is None}
+    dead_files = {
+        sid for sid in store.stable_ids() if ctx.file_repo.get_file_by_stable_id(sid, include_deleted=True) is None
+    }
     existing_users = {u["username"] for u in list_users(ctx.db_dir) if u.get("username")}
     removed_users = store.usernames() - existing_users
     if ctx.dry_run:
@@ -239,15 +242,15 @@ def register_bookmark_gc_task() -> None:
 
 
 def delete_file_bookmarks(stable_id: str, db_dir: Path | None = None) -> set[str]:
-    """Deletes the bookmarks of a deleted file; returns the users who had bookmarks on it."""
+    """Deletes the bookmarks of a purged file; returns the users who had bookmarks on it."""
     usernames = get_bookmark_store(db_dir).delete_of_file(stable_id)
     if usernames:
-        logger.info(f"Deleted the bookmarks of {len(usernames)} user(s) on deleted file {stable_id}")
+        logger.info(f"Deleted the bookmarks of {len(usernames)} user(s) on purged file {stable_id}")
     return usernames
 
 
-async def on_file_deleted(stable_id: str, **kwargs: Any) -> None:
-    """`file.deleted` handler: deletes the bookmarks of the file and refreshes the owners' open lists."""
+async def on_file_purged(stable_id: str, **kwargs: Any) -> None:
+    """`file.purged` handler: deletes the bookmarks of the file and refreshes the owners' open lists."""
     if not stable_id:
         return
     from fastapi_app.lib.core.dependencies import get_session_manager, get_sse_service
@@ -262,12 +265,12 @@ _hooks_registered = threading.Event()
 
 
 def register_bookmark_hooks() -> None:
-    """Subscribes the bookmark cleanup to the `file.deleted` event (once per process)."""
+    """Subscribes the bookmark cleanup to the `file.purged` event (once per process)."""
     from fastapi_app.lib.sse.event_bus import get_event_bus
 
     if _hooks_registered.is_set():
         return
-    get_event_bus().on("file.deleted", on_file_deleted)
+    get_event_bus().on("file.purged", on_file_purged)
     _hooks_registered.set()
 
 

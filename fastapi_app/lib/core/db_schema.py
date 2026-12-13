@@ -41,6 +41,9 @@ CREATE TABLE IF NOT EXISTS files (
 
     -- Synchronization tracking (see sync-design.md for details)
     deleted BOOLEAN DEFAULT 0,         -- Soft delete marker (for sync, filter with WHERE deleted = 0)
+    deleted_at TIMESTAMP,              -- When the file was moved to the trash
+    deleted_by TEXT,                   -- Username of the user who deleted the file
+    deletion_id TEXT,                  -- Id shared by the files of one delete request (restored together)
     local_modified_at TIMESTAMP,       -- When local file last changed (triggers sync)
     remote_version INTEGER,            -- Remote version when last synced
     sync_status TEXT DEFAULT 'synced', -- 'synced', 'modified', 'pending_upload', 'pending_delete', 'conflict'
@@ -120,6 +123,7 @@ CREATE_INDEXES = [
     # Sync-related indexes
     "CREATE INDEX IF NOT EXISTS idx_sync_status ON files(sync_status) WHERE sync_status != 'synced'",
     "CREATE INDEX IF NOT EXISTS idx_deleted ON files(deleted) WHERE deleted = 1",
+    "CREATE INDEX IF NOT EXISTS idx_deletion_id ON files(deletion_id) WHERE deletion_id IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS idx_local_modified ON files(local_modified_at DESC)",
     "CREATE INDEX IF NOT EXISTS idx_remote_version ON files(remote_version)",
 
@@ -161,7 +165,7 @@ def initialize_database(conn: sqlite3.Connection, logger=None, db_path=None) -> 
         sqlite3.Error: If database initialization fails
         BaselineSchemaError: If the database predates the v1 baseline schema
     """
-    from .migrations.baseline import METADATA_BASELINE, check_baseline
+    from .migrations.baseline import METADATA_BASELINE, add_trash_columns, check_baseline
 
     check_baseline(conn, "metadata.db", METADATA_BASELINE)
     try:
@@ -172,6 +176,8 @@ def initialize_database(conn: sqlite3.Connection, logger=None, db_path=None) -> 
 
         # Create tables
         cursor.execute(CREATE_FILES_TABLE)
+        if add_trash_columns(conn) and logger:
+            logger.info("Added the trash columns to the files table")
         cursor.execute(CREATE_SYNC_METADATA_TABLE)
         cursor.execute(CREATE_RESOURCE_OVERRIDES_TABLE)
         cursor.execute(CREATE_RESOURCE_SELECTION_TABLE)

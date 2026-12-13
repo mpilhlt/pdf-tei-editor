@@ -1,0 +1,16 @@
+<sl-dialog name="trashDialog" label="Trash" class="trash-dialog" style="--width: 860px;">
+  <p name="intro" class="trash-intro"></p>
+  <sl-input name="filterInput" placeholder="Filter by title or document id" size="small" clearable>
+    <sl-icon name="search" slot="prefix"></sl-icon>
+  </sl-input>
+  <div name="list" class="trash-list"></div>
+  <div name="emptyMessage" class="trash-empty" style="display: none;">The trash is empty.</div>
+  <sl-button slot="footer" name="emptyTrashBtn" variant="danger" outline style="display: none;">
+    <sl-icon name="trash3" slot="prefix"></sl-icon> Empty trash
+  </sl-button>
+  <sl-button slot="footer" name="purgeBtn" variant="danger" disabled style="display: none;">Delete permanently</sl-button>
+  <sl-button slot="footer" name="restoreBtn" variant="primary" disabled>
+    <sl-icon name="arrow-counterclockwise" slot="prefix"></sl-icon> Restore
+  </sl-button>
+  <sl-button slot="footer" name="closeBtn" variant="neutral">Close</sl-button>
+</sl-dialog>

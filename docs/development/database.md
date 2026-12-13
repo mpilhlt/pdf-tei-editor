@@ -648,7 +648,7 @@ def test_file_operations():
 
 Message keys identify a message across copies of a document: `c:<doc_id>:<comment xml:id>` for comments, `r:<doc_id>:<variant>:<reviewer>:<fingerprint>` for review marks, and `r:<doc_id>:<variant>:<llm reviewer>:run-<when>` for the collapsed marks of one LLM review run. A mark that disappears from a re-saved file stays as a settled occurrence.
 
-The index is updated by `document.saved` and `file.deleted` event handlers, built at startup when the file is missing, and rebuilt with `POST /api/v1/messages/rebuild`.
+The index is updated by `document.saved`, `file.deleted` and `file.restored` event handlers, built at startup when the file is missing, and rebuilt with `POST /api/v1/messages/rebuild`.
 
 ## Related Documentation
 

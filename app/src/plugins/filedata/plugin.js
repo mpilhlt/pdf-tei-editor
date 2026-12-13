@@ -317,7 +317,7 @@ class FiledataPlugin extends Plugin {
    */
   async showGarbageCollectionDialog() {
     const result = await this.#dialog.confirm(
-      'This will permanently delete all files marked for deletion. Continue?',
+      'This runs all garbage collection tasks. Files in the trash are deleted permanently once their retention period has passed; use the trash to delete them earlier. Continue?',
       'Confirm Garbage Collection'
     );
 
@@ -326,14 +326,9 @@ class FiledataPlugin extends Plugin {
     }
 
     try {
-      // Use current time to collect all deleted files
-      // The backend enforces 24-hour minimum for non-admin users
-      const deletedBefore = new Date().toISOString();
-
       this.#logger.info('Running garbage collection...');
-      const response = await this.#client.apiClient.filesGarbageCollect({
-        deleted_before: deletedBefore
-      });
+      // Without `deleted_before`, the server purges the files whose trash retention has passed
+      const response = await this.#client.apiClient.filesGarbageCollect({});
 
       const { totals } = response;
       this.#logger.info(`GC complete: ${totals.items_deleted} items deleted, ${formatBytes(totals.bytes_freed) || '0 B'} freed`);

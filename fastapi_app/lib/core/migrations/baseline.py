@@ -8,6 +8,10 @@ code runs on an existing database, `check_baseline()` verifies that the
 database has the baseline schema and refuses to open it otherwise, since the
 current code would fail on it in less obvious ways.
 
+The baseline also contains the trash columns of the files table (#126), which
+the v0.92-v0.99 releases did not have: `add_trash_columns()` adds them to a
+database of these releases when it is opened.
+
 New migrations continue at version 016.
 """
 
@@ -143,3 +147,51 @@ def check_baseline(conn: sqlite3.Connection, db_name: str, requirement: Baseline
         raise BaselineSchemaError(
             f"{db_name} was created by an older release and has not run all database migrations up to {BASELINE_VERSION:03d} ({'; '.join(problems)}). This release no longer contains these migrations. Start the instance once with a release from {FIRST_RELEASE_WITH_BASELINE_MIGRATIONS} to {LAST_RELEASE_WITH_BASELINE_MIGRATIONS}.x on the same data directory, then upgrade again."
         )
+
+
+TRASH_COLUMNS: dict[str, str] = {"deleted_at": "TIMESTAMP", "deleted_by": "TEXT", "deletion_id": "TEXT"}
+"""Trash columns of the files table and their types"""
+
+
+def add_trash_columns(conn: sqlite3.Connection) -> bool:
+    """
+    Add the trash columns to the files table of a database from the v0.92-v0.99 releases.
+
+    Those releases released the storage reference of a file when it was deleted. Deleted rows get
+    `deleted_at = updated_at` and one `deletion_id` per document and deletion time, and those whose
+    content still has a storage reference entry hold a reference again, so that the content stays
+    until they are purged. Rows whose content is gone stay in the trash; they can only be purged.
+    Does nothing if the columns exist or the files table does not.
+
+    Args:
+        conn: Connection to metadata.db; the caller commits
+
+    Returns:
+        True if the columns were added
+    """
+    if not _table_exists(conn, "files"):
+        return False
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(files)").fetchall()}
+    if set(TRASH_COLUMNS) <= columns:
+        return False
+    for name, sql_type in TRASH_COLUMNS.items():
+        if name not in columns:
+            conn.execute(f"ALTER TABLE files ADD COLUMN {name} {sql_type}")
+    conn.execute(
+        """
+        UPDATE files
+        SET deleted_at = COALESCE(deleted_at, updated_at),
+            deletion_id = COALESCE(deletion_id, 'legacy:' || doc_id || '@' || updated_at)
+        WHERE deleted = 1
+        """
+    )
+    if _table_exists(conn, "storage_refs"):
+        conn.execute(
+            """
+            UPDATE storage_refs
+            SET ref_count = ref_count + (SELECT COUNT(*) FROM files f WHERE f.id = storage_refs.file_hash AND f.deleted = 1),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE file_hash IN (SELECT id FROM files WHERE deleted = 1)
+            """
+        )
+    return True

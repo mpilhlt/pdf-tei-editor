@@ -3,12 +3,14 @@ File delete API router for FastAPI.
 
 Implements POST /api/files/delete - Soft delete files.
 
-- Soft delete (sets deleted=1) instead of physical removal
+- Soft delete (sets deleted=1): the files move to the trash (see `files_trash.py`)
 - Sets sync_status='pending_delete' for sync tracking
-- Physical files remain in storage until garbage collection
+- Content, permissions and bookmarks remain until the file is purged
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException
 
 from ..lib.repository.file_repository import FileRepository
 from ..lib.storage.file_storage import FileStorage
@@ -33,7 +35,6 @@ from ..lib.sse.sse_service import SSEService
 from ..lib.core.sessions import SessionManager
 from ..lib.sse.sse_utils import broadcast_to_other_sessions
 from ..lib.sse.event_bus import get_event_bus
-from ..lib.permissions.acl_utils import delete_permissions_for_file
 
 
 logger = get_logger(__name__)
@@ -51,13 +52,11 @@ async def delete_files(
     session_manager: SessionManager = Depends(get_session_manager)
 ) -> DeleteFilesResponse:
     """
-    Delete files (soft delete with reference counting).
+    Delete files: move them to the trash.
 
-    Sets deleted=1 and sync_status='pending_delete' in database.
-
-    Reference counting ensures physical files are deleted only when:
-    - No database entries reference the file (ref_count = 0)
-    - Safe for deduplication (same content shared by multiple entries)
+    Sets deleted=1 and sync_status='pending_delete' in database. The files of one request share a
+    `deletion_id`, so that they are restored together. The content stays in storage until the
+    files are purged (emptying the trash, retention, garbage collection).
 
     Args:
         body: DeleteFilesRequest with list of file IDs (stable_id or full hash)
@@ -74,6 +73,7 @@ async def delete_files(
     logger.debug(f"Deleting {len(body.files)} files, user={current_user}")
 
     deleted_stable_ids = []
+    deletion_id = uuid.uuid4().hex
 
     for file_id in body.files:
         # Skip empty identifiers (including whitespace-only)
@@ -94,7 +94,7 @@ async def delete_files(
                 detail=f"Insufficient permissions to delete {file_id}"
             )
 
-        if _soft_delete(repo, file_metadata):
+        if _soft_delete(repo, file_metadata, current_user, deletion_id):
             deleted_stable_ids.append(file_metadata.stable_id)
 
     await _notify_deleted(deleted_stable_ids, sse_service, session_manager, session_id)
@@ -148,26 +148,35 @@ async def delete_history(
 
     logger.info(f"Deleting version {file_metadata.stable_id} with its history: {stable_ids}")
     # The version first, so that each ancestor is no longer frozen when it is deleted
-    deleted_stable_ids = [item.stable_id for item in history if _soft_delete(repo, item)]
+    deletion_id = uuid.uuid4().hex
+    deleted_stable_ids = [
+        item.stable_id for item in history if _soft_delete(repo, item, current_user, deletion_id)
+    ]
     await _notify_deleted(deleted_stable_ids, sse_service, session_manager, session_id)
     return DeleteHistoryResponse(files=deleted_stable_ids, deleted=True)
 
 
-def _soft_delete(repo: FileRepository, file_metadata: FileMetadata) -> bool:
+def _soft_delete(repo: FileRepository, file_metadata: FileMetadata, user: dict, deletion_id: str) -> bool:
     """
-    Soft delete a file (FileRepository handles reference counting) and its granular permissions.
+    Move a file to the trash.
+
+    Args:
+        repo: File repository
+        file_metadata: The file
+        user: The user who deletes it
+        deletion_id: Id shared by the files of the delete request
 
     Returns:
         True if the file was deleted
     """
     logger.info(f"Soft deleting file: {file_metadata.stable_id} (hash: {file_metadata.id[:16]}...)")
     try:
-        repo.delete_file(file_metadata.id, file_metadata.stable_id)
+        repo.delete_file(
+            file_metadata.id, file_metadata.stable_id, deleted_by=user.get("username"), deletion_id=deletion_id
+        )
     except ValueError as e:
         logger.error(f"Failed to delete file {file_metadata.stable_id}: {e}")
         return False
-    # Delete permissions for the file (granular mode only)
-    delete_permissions_for_file(file_metadata.stable_id)
     return True
 
 
