@@ -22,6 +22,13 @@ class PluginConfigSpec(TypedDict):
 
 logger = logging.getLogger(__name__)
 
+VENDOR_URLS: dict[str, str] = {
+    "jquery": "/third-party/jquery/jquery.min.js",
+    "datatables.js": "/third-party/datatables/jquery.dataTables.min.js",
+    "datatables.css": "/third-party/datatables/jquery.dataTables.min.css",
+}
+"""URLs of the third-party libraries the server serves for plugin pages (jQuery 3.7, DataTables 1.13), so that pages work without access to public CDNs. The build copies them from node_modules (``scripts/build/copy-vendor.js``); the paths stay the same when the versions change."""
+
 
 def get_plugin_config(
     config_key: str,
@@ -777,7 +784,7 @@ def generate_datatable_page(
     {sandbox_script}
 
     <!-- DataTables CSS -->
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="{VENDOR_URLS['datatables.css']}">
 
     <style>
         body {{
@@ -826,10 +833,10 @@ def generate_datatable_page(
     </table>
 
     <!-- jQuery (required for DataTables) -->
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="{VENDOR_URLS['jquery']}"></script>
 
     <!-- DataTables JS -->
-    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="{VENDOR_URLS['datatables.js']}"></script>
 
     <script>
         $(document).ready(function() {{
