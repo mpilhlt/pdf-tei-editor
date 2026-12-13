@@ -6,7 +6,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { groupVersionsByLineage } from '../../../app/src/modules/file-data-utils.js';
+import { groupVersionsByLineage, findCurrentDescendants } from '../../../app/src/modules/file-data-utils.js';
 
 /**
  * @param {string} id
@@ -56,5 +56,23 @@ describe('groupVersionsByLineage', () => {
   it('stops on a parent cycle', () => {
     const versions = [v('a', 1, 'b', true), v('b', 2, 'a', true), v('c', 3, 'a')];
     assert.deepStrictEqual(ids(groupVersionsByLineage(versions)), [[['c'], ['a', 'b']]]);
+  });
+});
+
+describe('findCurrentDescendants', () => {
+  const versions = [v('gold', 0, null, true), v('v1', 1, 'gold', true), v('v2', 2, 'v1'), v('v3', 3, 'v1', true), v('v4', 4, 'v3'), v('x', 5, null)];
+
+  it('lists the non-frozen versions in the lineage below a version, sorted by version', () => {
+    assert.deepStrictEqual(findCurrentDescendants(versions, 'gold').map(a => a.id), ['v2', 'v4']);
+    assert.deepStrictEqual(findCurrentDescendants(versions, 'v3').map(a => a.id), ['v4']);
+  });
+
+  it('returns nothing for a current version', () => {
+    assert.deepStrictEqual(findCurrentDescendants(versions, 'v2'), []);
+  });
+
+  it('stops on a parent cycle', () => {
+    const cyclic = [v('a', 1, 'b', true), v('b', 2, 'a', true), v('c', 3, 'a')];
+    assert.deepStrictEqual(findCurrentDescendants(cyclic, 'b').map(a => a.id), ['c']);
   });
 });
