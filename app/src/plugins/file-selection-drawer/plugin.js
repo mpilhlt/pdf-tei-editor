@@ -591,8 +591,13 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     fileTree.innerHTML = '';
 
+    // while the label filter is active, only collections with matching documents are listed,
+    // expanded together with their projects (#409)
+    const isFiltering = this.#currentLabelFilter.trim() !== '';
+
     /** @type { (collection:string) => boolean} */
     const shouldExpandCollection = (collectionName) => {
+      if (isFiltering) return true;
       if (!state.pdf && !state.xml) return false;
       const files = groupedFiles[collectionName];
       if (!files) return false;
@@ -619,7 +624,7 @@ class FileSelectionDrawerPlugin extends Plugin {
     const archivedCollectionIds = getArchivedCollectionIds(state.projects || []);
     const collectionsWithFiles = new Set(Object.keys(groupedFiles));
     const allVisibleCollections = new Set(
-      [...collectionsWithFiles, ...(state.collections || []).map(c => c.id)]
+      [...collectionsWithFiles, ...(isFiltering ? [] : (state.collections || []).map(c => c.id))]
         .filter(colId => !archivedCollectionIds.has(colId))
     );
     const renderedCollections = new Set();
@@ -632,7 +637,7 @@ class FileSelectionDrawerPlugin extends Plugin {
       if (projectCollections.length === 0) continue;
 
       const projectItem = document.createElement('sl-tree-item');
-      projectItem.expanded = this.#getProjectExpanded(`project:${project.id}`);
+      projectItem.expanded = isFiltering || this.#getProjectExpanded(`project:${project.id}`);
       projectItem.className = 'project-item';
       projectItem.dataset.projectKey = `project:${project.id}`;
       projectItem.addEventListener('sl-expand', () => {
@@ -660,7 +665,7 @@ class FileSelectionDrawerPlugin extends Plugin {
     const orphanColIds = [...allVisibleCollections].filter(colId => !renderedCollections.has(colId));
     if (orphanColIds.length > 0) {
       const noProjectItem = document.createElement('sl-tree-item');
-      noProjectItem.expanded = this.#getProjectExpanded('no-project');
+      noProjectItem.expanded = isFiltering || this.#getProjectExpanded('no-project');
       noProjectItem.className = 'project-item';
       noProjectItem.dataset.projectKey = 'no-project';
       noProjectItem.addEventListener('sl-expand', () => {
