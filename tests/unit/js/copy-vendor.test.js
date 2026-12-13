@@ -42,7 +42,9 @@ describe('vendor files', () => {
   });
 
   test('plugin pages reference third-party files that the vendor step copies', () => {
-    for (const file of ['fastapi_app/lib/plugins/plugin_tools.py', 'fastapi_app/plugins/active_sessions/static/view.html']) {
+    // active_sessions is a removable plugin, missing in the runs without plugins
+    const files = ['fastapi_app/lib/plugins/plugin_tools.py', 'fastapi_app/plugins/active_sessions/static/view.html'];
+    for (const file of files.filter(f => existsSync(join(projectRoot, f)))) {
       const urls = [...readFileSync(join(projectRoot, file), 'utf-8').matchAll(/"\/third-party\/([^"]+)"/g)].map(m => m[1]);
       assert.ok(urls.length > 0, file);
       for (const url of urls) {
