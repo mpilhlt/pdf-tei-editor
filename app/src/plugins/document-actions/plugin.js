@@ -14,7 +14,7 @@
 import { Plugin } from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { testLog } from '../../modules/test-log.js'
-import { getFileDataById, documentHasPdf } from '../../modules/file-data-utils.js'
+import { getFileDataById, documentHasPdf, findCurrentDescendants } from '../../modules/file-data-utils.js'
 import { registerTemplate, createSingleFromTemplate } from '../../ui.js'
 import { notify } from '../../modules/sl-utils.js'
 import * as tei_utils from '../../modules/tei-utils.js'
@@ -374,6 +374,11 @@ class DocumentActionsPlugin extends Plugin {
     const dlg = this.#dialogUi
     const userData = /** @type {any} */ (this.getDependency('authentication').getUser())
 
+    if (!(await this.#confirmCopyOfOutdatedVersion())) {
+      this.#logger.info("User cancelled: copy of an outdated version")
+      return
+    }
+
     try {
       if (userData) {
         const isOwnerBasedMode = this.getDependency('access-control').getMode() === 'owner-based'
@@ -617,6 +622,27 @@ class DocumentActionsPlugin extends Plugin {
     } finally {
       this.#ui.documentActions.saveRevision.disabled = false
     }
+  }
+
+  /**
+   * Asks for confirmation before a new version is created from an outdated (frozen) version, that is,
+   * one from which other versions have already been copied. Their changes would be missing from the
+   * new version (#205).
+   * @returns {Promise<boolean>} True if the current version is not outdated or the user confirms
+   */
+  async #confirmCopyOfOutdatedVersion() {
+    const xml = this.state.xml
+    if (!xml || !isFrozenFile(xml)) return true
+    const versions = /** @type {Artifact[]} */ (getFileDataById(xml)?.file?.artifacts ?? [])
+    const newer = findCurrentDescendants(versions, xml)
+    testLog('OUTDATED_VERSION_COPY_WARNING', { fileId: xml, newerVersions: newer.map(a => a.id) })
+    const names = newer.map(a => `• ${a.label || `v${a.version}`}${a.created_by ? ` (${a.created_by})` : ''}`).join('\n')
+    const newerText = names ? `Newer versions have been created from it:\n${names}\n\n` : 'Newer versions have been created from it. '
+    return this.getDependency('dialog').confirm(
+      `This version is outdated. ${newerText}A new version created from this one will not contain their changes. Create a new version from the outdated one anyway?`,
+      'Outdated version',
+      'warning'
+    )
   }
 
   /**
