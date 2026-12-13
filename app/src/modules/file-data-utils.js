@@ -189,7 +189,7 @@ export function filterFileDataByVariant(fileData, variant) {
 /**
  * Filters file data by label text search
  * @param {DocumentItem[]} fileData - The file data array
- * @param {string} searchText - Text to search for in labels
+ * @param {string} searchText - Text to search for in the displayed label (source label, else title, else document id)
  * @returns {DocumentItem[]} Filtered file data
  */
 export function filterFileDataByLabel(fileData, searchText) {
@@ -198,9 +198,11 @@ export function filterFileDataByLabel(fileData, searchText) {
   }
 
   const search = searchText.toLowerCase();
-  return fileData.filter(file =>
-    file.source.label && file.source.label.toLowerCase().includes(search)
-  );
+  return fileData.filter(file => {
+    // match the label the file drawer displays
+    const label = file.source?.label || file.doc_metadata?.title || file.doc_id;
+    return typeof label === 'string' && label.toLowerCase().includes(search);
+  });
 }
 
 /**
