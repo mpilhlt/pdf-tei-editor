@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Modern UI Panels Demo</title>
   
-  <!-- Shoelace CSS -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/themes/light.css" />
+  <!-- Shoelace CSS (the dev server serves /node_modules/; open the demo with the dev server) -->
+  <link rel="stylesheet" href="/node_modules/@shoelace-style/shoelace/cdn/themes/light.css" />
   
   <style>
     /* Copy of the .status-toggle-group rule from app/src/css/statusbar.css (the demo does not load the app stylesheet) */
@@ -682,17 +682,17 @@
   </div>
 
   <!-- Shoelace JS -->
-  <script type="module" src="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/shoelace-autoloader.js"></script>
+  <script type="module" src="/node_modules/@shoelace-style/shoelace/cdn/shoelace-autoloader.js"></script>
   
   <!-- Preload Shoelace components we need -->
   <script type="module">
-    import 'https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/components/dropdown/dropdown.js';
-    import 'https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/components/menu/menu.js';
-    import 'https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/components/menu-item/menu-item.js';
-    import 'https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/components/icon/icon.js';
-    import 'https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/components/tooltip/tooltip.js';
-    import 'https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/components/popup/popup.js';
-    import 'https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/components/switch/switch.js';
+    import '/node_modules/@shoelace-style/shoelace/cdn/components/dropdown/dropdown.js';
+    import '/node_modules/@shoelace-style/shoelace/cdn/components/menu/menu.js';
+    import '/node_modules/@shoelace-style/shoelace/cdn/components/menu-item/menu-item.js';
+    import '/node_modules/@shoelace-style/shoelace/cdn/components/icon/icon.js';
+    import '/node_modules/@shoelace-style/shoelace/cdn/components/tooltip/tooltip.js';
+    import '/node_modules/@shoelace-style/shoelace/cdn/components/popup/popup.js';
+    import '/node_modules/@shoelace-style/shoelace/cdn/components/switch/switch.js';
   </script>
   
   <!-- UI Panels Module -->

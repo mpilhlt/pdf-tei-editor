@@ -290,4 +290,34 @@ describe('XMLEditor.setEditGuardXpath (whitelist mode, contentOnly)', () => {
 
     assert.strictEqual(tryUserInsert(editor, pos), true, 'Typing right at the end of <text>\'s content must be applied');
   });
+
+  // the DOM tree and its position maps are synced 1 s after a change: the guard must use the
+  // current positions of the guarded element in the meantime
+  it('allows an edit inside <text> right after a programmatic change before it', async () => {
+    const editor = await createLoadedEditor();
+    editor.setEditGuardXpath('//tei:text', { mode: 'whitelist', contentOnly: true });
+    const view = editor.getView();
+    const titleEnd = view.state.doc.toString().indexOf('</tei:title>');
+    view.dispatch({ changes: { from: titleEnd, insert: ' with a much longer subtitle than before' } });
+
+    const pos = view.state.doc.toString().indexOf('Hello');
+    assert.strictEqual(tryUserInsert(editor, pos), true, 'An edit inside <text> must be applied before the DOM tree is synced');
+    const titlePos = view.state.doc.toString().indexOf('Title');
+    assert.strictEqual(tryUserInsert(editor, titlePos), false, 'An edit in the header must still be rejected');
+  });
+
+  it('guards a replaced element at its new place right after the programmatic change', async () => {
+    const editor = await createLoadedEditor();
+    editor.setEditGuardXpath('//tei:teiHeader');
+    const view = editor.getView();
+    const doc = view.state.doc.toString();
+    const from = doc.indexOf('<tei:teiHeader>');
+    const to = doc.indexOf('</tei:teiHeader>') + '</tei:teiHeader>'.length;
+    view.dispatch({ changes: { from, to, insert: '<tei:teiHeader><tei:fileDesc><tei:titleStmt><tei:title>Another, longer title</tei:title></tei:titleStmt></tei:fileDesc></tei:teiHeader>' } });
+
+    const pos = view.state.doc.toString().indexOf('Hello');
+    assert.strictEqual(tryUserInsert(editor, pos), true, 'An edit inside <text> must be applied before the DOM tree is synced');
+    const titlePos = view.state.doc.toString().indexOf('longer');
+    assert.strictEqual(tryUserInsert(editor, titlePos), false, 'An edit in the replaced header must be rejected');
+  });
 });

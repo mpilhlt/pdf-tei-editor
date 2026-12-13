@@ -1,6 +1,6 @@
 /**
  * @import {SyntaxNode, Tree} from '@lezer/common'
- * @import {Extension, SelectionRange, ChangeSpec} from '@codemirror/state'
+ * @import {Extension, SelectionRange, ChangeSpec, ChangeSet} from '@codemirror/state'
  * @import {ViewUpdate} from '@codemirror/view'
  * @import {Diagnostic} from '@codemirror/lint'
  */
@@ -87,6 +87,7 @@ import { focusModeExtension, focusRangeField, setFocusRangeEffect, focusActionsF
 /**
  * @import {EditorTheme} from './codemirror/editor-themes.js'
  * @import {FocusAction} from './codemirror/focus-mode.js'
+ * @import {SyncResult} from './xml-editor-dom-sync.js'
  */
 
 /**
@@ -156,6 +157,13 @@ export class XMLEditor extends EventEmitter {
   #documentVersion = 0 // internal counter to track changes in the document
   #changeCount = 0 // content changes, counted at once
   #syncedChangeCount = 0 // the change count of the content last synced into the DOM tree
+  /**
+   * The changes of the editor content since the content that the DOM tree and its position maps
+   * were last built from, or null if there are none. The DOM tree is synced 1 s after a change:
+   * until then, positions from the maps are mapped through these changes.
+   * @type {ChangeSet|null}
+   */
+  #unsyncedChanges = null
 
   /**
    * Encapsulates DOM <-> syntax tree synchronisation and preserves the last-known
@@ -774,6 +782,7 @@ export class XMLEditor extends EventEmitter {
       selection: EditorSelection.cursor(0)
     });
     this.#domSync.clear();
+    this.#unsyncedChanges = null;
     this.#documentVersion = 0;
     this.#editorIsDirty = false;
     this.#setDocumentShown(false);
@@ -1319,7 +1328,7 @@ export class XMLEditor extends EventEmitter {
   async updateNodeFromEditor(element) {
     const { to, from } = this.getSyntaxNodeFromDomNode(element)
     element.outerHTML = this.#view.state.doc.sliceString(from, to)
-    await this.#domSync.sync(this.#view);
+    await this.#syncDom();
   }
 
   /**
@@ -1492,7 +1501,24 @@ export class XMLEditor extends EventEmitter {
     if (!pos) {
       throw new Error(`No syntax node found for XPath: ${xpath}`);
     }
-    return this.getSyntaxNodeAt(pos);
+    const changes = this.#unsyncedChanges;
+    if (!changes) return this.getSyntaxNodeAt(pos);
+    // the maps are built 1 s after a change: map the position to the current content. A change at
+    // the element's start may have inserted text before it or replaced it: use the side at which
+    // an element of the same name starts
+    const name = /** @type {Element} */ (node).nodeName;
+    const candidates = [-1, 1].map(assoc => this.getSyntaxNodeAt(changes.mapPos(pos, assoc)));
+    return candidates.find(c => this.#elementName(c) === name) ?? candidates[0];
+  }
+
+  /**
+   * The tag name of an element in the syntax tree, as written in the document.
+   * @param {SyntaxNode} element
+   * @returns {string|null}
+   */
+  #elementName(element) {
+    const tagName = element.firstChild?.getChild('TagName');
+    return tagName ? this.#view.state.sliceDoc(tagName.from, tagName.to) : null;
   }
 
   /**
@@ -1857,6 +1883,24 @@ export class XMLEditor extends EventEmitter {
   }
 
   /**
+   * Syncs the DOM tree and its position maps with the editor content and keeps track of the
+   * changes made since the content they were built from (see {@link #unsyncedChanges}). If the
+   * maps could not be rebuilt (e.g. malformed XML), the previous ones are kept, and so are the
+   * changes since their content.
+   * @returns {Promise<SyncResult>}
+   */
+  async #syncDom() {
+    // the DOM sync reads the content before its first await: later changes are not in the maps
+    const pending = this.#unsyncedChanges;
+    this.#unsyncedChanges = null;
+    const result = await this.#domSync.sync(this.#view);
+    if (result.status !== 'wellFormed' && result.status !== 'empty' && pending) {
+      this.#unsyncedChanges = this.#unsyncedChanges ? pending.compose(this.#unsyncedChanges) : pending;
+    }
+    return result;
+  }
+
+  /**
    * Synchronise xml document with the editor content. Delegates to
    * {@link XmlEditorDomSync} and emits the appropriate well-formed / not-
    * well-formed events. Never throws; any error short of a programming bug
@@ -1866,7 +1910,7 @@ export class XMLEditor extends EventEmitter {
   async sync() {
     try {
       const changeCount = this.#changeCount;
-      const result = await this.#domSync.sync(this.#view);
+      const result = await this.#syncDom();
       this.#syncedChangeCount = changeCount;
 
       if (result.status === 'wellFormed') {
@@ -2042,6 +2086,7 @@ export class XMLEditor extends EventEmitter {
     // another user's saved changes leave the editor as clean as it was
     if (!isRemoteUpdate(update)) this.#editorIsDirty = true;
     this.#changeCount += 1;
+    this.#unsyncedChanges = this.#unsyncedChanges ? this.#unsyncedChanges.compose(update.changes) : update.changes;
 
     // inform the listeners
     await this.emit("editorUpdate", update)
