@@ -461,3 +461,26 @@ export function groupVersionsByLineage(versions) {
   if (rest.length > 0) groups.push({ leaves: [], ancestors: rest });
   return groups;
 }
+
+/**
+ * Finds the current (non-frozen) versions that descend from the given version, i.e. the versions
+ * that contain the changes made after it was copied.
+ * @param {Artifact[]} versions - Versions of one document, including gold
+ * @param {string} id - Id of the version whose descendants are wanted
+ * @returns {Artifact[]} The current descendants, sorted by version number
+ */
+export function findCurrentDescendants(versions, id) {
+  const byId = new Map(versions.map(v => [v.id, v]));
+  /** @param {Artifact} version */
+  const descendsFrom = version => {
+    const seen = new Set();
+    for (let parentId = version.parent_id; parentId && !seen.has(parentId); parentId = byId.get(parentId)?.parent_id) {
+      if (parentId === id) return true;
+      seen.add(parentId);
+    }
+    return false;
+  };
+  return versions
+    .filter(v => v.id !== id && !v.is_frozen && descendsFrom(v))
+    .sort((a, b) => (a.version || 0) - (b.version || 0));
+}
