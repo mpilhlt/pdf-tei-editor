@@ -21,6 +21,13 @@ import { UrlHash } from '../../modules/browser-utils.js';
  * @import { pluginResultDialogPart } from './backend-plugins-result-dialog.types.js'
  */
 
+/**
+ * How a result shown in the result dialog relates to the result shown before: 'replace' starts a
+ * new history, 'push' keeps the shown result for the Back button, 'back' shows a result taken
+ * from the history
+ * @typedef {'replace'|'push'|'back'} ResultNavigation
+ */
+
 // Register templates
 await registerTemplate('backend-plugins-result-dialog', new URL('./backend-plugins-result-dialog.html', import.meta.url));
 
@@ -67,6 +74,12 @@ export class BackendPluginsPlugin extends Plugin {
   /** @type {SlDialog & pluginResultDialogPart} */
   #dialogUi = null
 
+  /** @type {{plugin: BackendPlugin, result: any}|null} The result shown in the dialog */
+  #currentResult = null
+
+  /** @type {Array<{plugin: BackendPlugin, result: any}>} Earlier results, which the Back button shows again */
+  #resultHistory = []
+
   /**
    * Installs the plugin
    * @param {ApplicationState} initialState
@@ -83,15 +96,26 @@ export class BackendPluginsPlugin extends Plugin {
       services: () => this.getDependency('services'),
       sse: () => this.getDependency('sse'),
       config: () => this.getDependency('config'),
-      openDocumentAtLine: (stableId, lineNumber, column) => this.getDependency('xmleditor').openDocumentAtLine(stableId, lineNumber, column)
+      openDocumentAtLine: (stableId, lineNumber, column) => this.getDependency('xmleditor').openDocumentAtLine(stableId, lineNumber, column),
+      executePlugin: async (pluginId, endpointName, params) => {
+        const plugin = this.plugins.find(p => p.id === pluginId);
+        if (!plugin) {
+          throw new Error(`Backend plugin '${pluginId}' not found`);
+        }
+        await this.executePlugin(plugin, endpointName, params, 'push');
+      }
     });
     window.pluginSandbox = this.pluginSandbox;
 
     this.#dialogUi.closeBtn.addEventListener('click', () => this.#dialogUi.hide());
+    this.#dialogUi.backBtn.addEventListener('click', () => this.showPreviousResult());
 
     // Clean up SSE subscriptions when dialog is hidden — only for the iframe,
     // not for popup windows that may still be using their subscriptions
-    this.#dialogUi.addEventListener('sl-hide', () => {
+    this.#dialogUi.addEventListener('sl-hide', (event) => {
+      if (event.target !== this.#dialogUi) return;
+      this.#currentResult = null;
+      this.#resultHistory = [];
       const iframe = this.#dialogUi.content.querySelector('iframe');
       if (iframe?.contentWindow) {
         this.pluginSandbox._cleanupSSESubscriptions(iframe.contentWindow);
@@ -368,8 +392,10 @@ export class BackendPluginsPlugin extends Plugin {
    * @param {BackendPlugin} plugin
    * @param {string} endpointName - Endpoint to execute
    * @param {Record<string, any>} params - Parameters to pass to the endpoint
+   * @param {ResultNavigation} [navigation] - How a result shown in the dialog relates to the one
+   *   shown before, see {@link BackendPluginsPlugin#displayResult}
    */
-  async executePlugin(plugin, endpointName, params) {
+  async executePlugin(plugin, endpointName, params, navigation = 'replace') {
     const endpoint = plugin.endpoints?.find(e => e.name === endpointName);
     ui.spinner.show(endpoint?.label ? `${endpoint.label}, please wait...` : 'Please wait...');
     try {
@@ -380,7 +406,7 @@ export class BackendPluginsPlugin extends Plugin {
       }
       const result = response.result;
       // Display the result according to content
-      this.displayResult(plugin, result);
+      this.displayResult(plugin, result, navigation);
 
     } catch (error) {
       console.error(`Error executing plugin ${plugin.id}.${endpointName}:`, error);
@@ -409,6 +435,11 @@ export class BackendPluginsPlugin extends Plugin {
     iframe.style.height = '60vh';
     iframe.style.border = 'none';
 
+    // The page that is replaced (e.g. by a result opened from it) does not receive its events any longer
+    const previousIframe = this.#dialogUi.content.querySelector('iframe');
+    if (previousIframe?.contentWindow) {
+      this.pluginSandbox._cleanupSSESubscriptions(previousIframe.contentWindow);
+    }
     this.#dialogUi.content.innerHTML = '';
     this.#dialogUi.content.appendChild(iframe);
 
@@ -628,11 +659,41 @@ export class BackendPluginsPlugin extends Plugin {
   }
 
   /**
+   * Shows the result before the current one again (the dialog's Back button)
+   */
+  showPreviousResult() {
+    const previous = this.#resultHistory.pop();
+    if (previous) {
+      this.displayResult(previous.plugin, previous.result, 'back');
+    }
+  }
+
+  /**
+   * Records the result shown in the dialog for the Back button and shows the button if there is
+   * an earlier result
+   * @param {BackendPlugin} plugin
+   * @param {any} result
+   * @param {ResultNavigation} navigation
+   */
+  #recordResult(plugin, result, navigation) {
+    if (navigation === 'replace') {
+      this.#resultHistory = [];
+    } else if (navigation === 'push' && this.#currentResult && this.#dialogUi.open) {
+      this.#resultHistory.push(this.#currentResult);
+    }
+    this.#currentResult = { plugin, result };
+    this.#dialogUi.backBtn.style.display = this.#resultHistory.length > 0 ? 'inline-flex' : 'none';
+  }
+
+  /**
    * Display plugin execution result
    * @param {BackendPlugin} plugin
    * @param {any} result
+   * @param {ResultNavigation} [navigation] - 'replace' (default) starts a new history, 'push'
+   *   keeps the result shown in the open dialog for the Back button, 'back' shows a result taken
+   *   from the history
    */
-  displayResult(plugin, result) {
+  displayResult(plugin, result, navigation = 'replace') {
     const dialog = this.#dialogUi;
 
     // Check if result signals a notification-only error (no dialog)
@@ -646,6 +707,8 @@ export class BackendPluginsPlugin extends Plugin {
       this.triggerDownload(plugin, result.downloadUrl);
       return;
     }
+
+    this.#recordResult(plugin, result, navigation);
 
     // Check if result contains outputUrl for iframe rendering
     if (result && result.outputUrl) {

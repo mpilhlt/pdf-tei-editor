@@ -1176,6 +1176,12 @@ pluginSandbox.closeDialog();
 // Navigate the iframe to a new URL (authenticated with a launch token automatically)
 sandbox.navigateIframe('/api/plugins/my-plugin/execute?param=value');
 
+// Show the result of another backend plugin endpoint in the result dialog, in place of this page
+// (plugin API 1.22). The dialog shows a Back button that returns to this page. The params are passed
+// as they are, without the endpoint's state params. From a page in its own window, the result opens
+// in the application window's dialog.
+sandbox.executePlugin('annotation-progress', 'show_progress', { collection: 'c1', variant: 'v1' });
+
 // Convenience: Open a document (updates xml state, clears diff, closes dialog) - async
 await pluginSandbox.openDocument('stable-id');
 
