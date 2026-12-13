@@ -582,6 +582,3 @@ class AccessControlPlugin extends Plugin {
 }
 
 export default AccessControlPlugin
-
-
-export const plugin = AccessControlPlugin

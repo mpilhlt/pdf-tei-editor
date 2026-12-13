@@ -1,7 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 from functools import lru_cache
-import tempfile
 import os
 
 # Load .env file into os.environ before Settings instantiation
@@ -31,7 +30,6 @@ class Settings(BaseSettings):
     # Paths
     DATA_ROOT: str = "data"  # Parent directory containing files/ and db/ subdirectories
     CONFIG_DIR: str = ""  # Optional: override default config location (for tests)
-    UPLOAD_DIR: str = ""
     LOG_DIR: str = ""  # Optional: override default log directory (default: project_root/log)
     SHARED_DATA_DIR: str = ""  # Optional: host-wide directory for downloaded/shared data (default: data_root/shared)
 
@@ -61,12 +59,6 @@ class Settings(BaseSettings):
         if not self.CONFIG_DIR:
             return None
         return Path(self.CONFIG_DIR)
-
-    @property
-    def upload_dir(self) -> Path:
-        if not self.UPLOAD_DIR:
-            return Path(tempfile.gettempdir()) / "pdf-tei-editor-uploads"
-        return Path(self.UPLOAD_DIR)
 
     @property
     def log_level(self) -> str:

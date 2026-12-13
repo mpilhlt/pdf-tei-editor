@@ -24,6 +24,7 @@ logger = get_logger(__name__)
 from .lib.core.data_restore import apply_pending_restore
 from .lib.core.request_cancellation import CancelledRequestMiddleware
 from .lib.plugins.plugin_window_auth import PluginWindowAuthMiddleware
+from .lib.sse.stream_token import StreamTokenMiddleware
 from .lib.utils.static_files import LayeredStaticFiles
 _data_was_restored = apply_pending_restore(get_settings().data_root, logger)
 
@@ -66,12 +67,6 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"Error initializing database from config: {e}")
         raise
-
-    # Wrap legacy SHA-256 password hashes in scrypt, so users.json holds no hash that works as a credential
-    from .lib.utils.password_hash import upgrade_stored_hashes
-    upgraded_hashes = upgrade_stored_hashes(settings.db_dir / 'users.json')
-    if upgraded_hashes:
-        logger.info(f"Upgraded {upgraded_hashes} legacy SHA-256 password hash(es) to scrypt")
 
     # Now load config and sync settings between environment and config
     # Priority: Environment variables > config.json
@@ -117,7 +112,6 @@ async def lifespan(app: FastAPI):
     # Ensure directories exist
     settings.data_root.mkdir(parents=True, exist_ok=True)
     settings.db_dir.mkdir(parents=True, exist_ok=True)
-    settings.upload_dir.mkdir(parents=True, exist_ok=True)
 
     # Initialize file storage directory
     file_storage_dir = settings.data_root / "files"
@@ -203,14 +197,6 @@ async def lifespan(app: FastAPI):
         logger.error(f"Error initializing plugin system: {e}")
         # Non-fatal - continue without plugins
 
-    # Move document rules overrides from pre-#666 line-range keys to heading-anchor keys.
-    # Fetches the rule files, so it runs in a background thread; idempotent, rows that
-    # cannot be fetched now are retried on the next start.
-    from .lib.core.dependencies import get_db
-    from .lib.doc_rules.legacy_key_migration import start_legacy_override_key_migration
-    from .lib.doc_rules.storage import DocumentRulesStore
-    start_legacy_override_key_migration(lambda: DocumentRulesStore(get_db()))
-
     # The user's GitHub token opens pull requests of document rule proposals
     from .lib.doc_rules.github_pull_request import register_github_secret_service
     register_github_secret_service()
@@ -220,7 +206,8 @@ async def lifespan(app: FastAPI):
     # keeps the file locks of waiting jobs, which the manager renews only for active ones. The
     # bridge forwards job events to the SSE streams of this worker's sessions
     from .lib.jobs import get_job_manager, job_lock_refresher, job_sse_bridge
-    async with get_job_manager().lifespan(), job_lock_refresher(), job_sse_bridge():
+    from .lib.services.trash import trash_retention_task
+    async with get_job_manager().lifespan(), job_lock_refresher(), job_sse_bridge(), trash_retention_task():
         # Log startup complete
         logger.info(f"FastAPI server ready at http://{settings.HOST}:{settings.PORT}")
 
@@ -257,6 +244,8 @@ app.add_middleware(
 
 # Exchanges plugin window launch tokens for the plugin session cookie and applies the cookie
 app.add_middleware(PluginWindowAuthMiddleware)
+# Exchanges single-use stream tokens of EventSource requests for the X-Session-ID header
+app.add_middleware(StreamTokenMiddleware)
 
 # Added last, so it is the outermost user middleware and sees the CancelledError of every route
 app.add_middleware(CancelledRequestMiddleware)
@@ -275,6 +264,7 @@ from .routers import (
     files_save,
     files_delete,
     files_gc,
+    files_trash,
     files_repopulate,
     files_move,
     files_copy,
@@ -337,6 +327,7 @@ api_v1.include_router(files_from_images.router)  # PDFs from images, printed cop
 api_v1.include_router(files_save.router)
 api_v1.include_router(files_delete.router)
 api_v1.include_router(files_gc.router)
+api_v1.include_router(files_trash.router)
 api_v1.include_router(files_repopulate.router)
 api_v1.include_router(files_move.router)
 api_v1.include_router(files_copy.router)

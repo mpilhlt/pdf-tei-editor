@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.storage.file_storage import FileStorage
 from fastapi_app.lib.repository.file_repository import FileRepository
-from fastapi_app.lib.storage.file_importer import FileImporter
+from fastapi_app.lib.storage.file_importer import FileImporter, DEFAULT_SKIP_COLLECTION_DIRS
 from fastapi_app.lib.storage.file_zip_importer import FileZipImporter
 from fastapi_app.config import get_settings
 
@@ -54,7 +54,7 @@ Examples:
   python bin/import_files.py /path/to/data --recursive-collections
   # Files in /path/to/data/corpus1/file.pdf -> collection "corpus1"
   # Files in /path/to/data/corpus1/pdf/file.pdf -> collection "corpus1" (skips "pdf" dir)
-  # Files in /path/to/data/corpus2/tei/file.xml -> collection "corpus2" (skips "tei" dir)
+  # Files in /path/to/data/corpus2/gold/file.xml -> collection "corpus2" (skips "gold" dir)
   # Files in /path/to/data/file.pdf -> no collection
 
   # Use filename pattern for gold standard detection
@@ -64,8 +64,8 @@ Examples:
   python bin/import_files.py /path/to/files --gold-pattern '_gold_'
   # Files like 'xyz_gold_file.tei.xml' marked as gold, doc_id becomes 'xyzfile.tei.xml'
 
-  Note: By default, *.tei.xml files in a directory called "tei" are treated as gold files.
-  Use --gold-pattern to customize gold detection via regex matching on path or filename.
+  Note: By default, *.tei.xml files without a .vN. version marker are treated as gold files.
+  Use --gold-dir-name or --gold-pattern to customize gold detection via regex matching on path or filename.
 
         """
     )
@@ -77,9 +77,9 @@ Examples:
                             'Files in <root>/<subdir>/ get collection "subdir". '
                             'Files in <root>/ have no collection. '
                             'Overrides --collection if both are specified.')
-    parser.add_argument('--skip-dirs', nargs='+', default=['pdf', 'tei', 'versions', 'version'],
+    parser.add_argument('--skip-dirs', nargs='+', default=DEFAULT_SKIP_COLLECTION_DIRS,
                        help='Directory names to skip when determining collections '
-                            '(default: pdf tei versions version). Only used with --recursive-collections.')
+                            '(default: pdf gold tei versions version). Only used with --recursive-collections.')
     parser.add_argument('--db-path', help='Database path', default='data/db/metadata.db')
     parser.add_argument('--storage-root', help='Storage root', default='data/files')
     parser.add_argument('--dry-run', action='store_true',

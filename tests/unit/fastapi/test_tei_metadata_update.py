@@ -269,22 +269,12 @@ class TestExtractTeiMetadataIntegration(unittest.TestCase):
         tei_xml = """
         <TEI xmlns="http://www.tei-c.org/ns/1.0">
             <teiHeader>
-                <fileDesc>
+                <fileDesc xml:id="_10.1234__ml.dh.2023">
                     <titleStmt>
                         <title level="a">Machine Learning in Digital Humanities</title>
                     </titleStmt>
-                    <editionStmt>
-                    <edition>
-                        <date when="2025-09-12T13:50:06.033Z">12.9.2025 15:50:06</date>
-                        <title>Extraction</title>
-                        <idno type="fileref">10.1234__ml.dh.2023</idno>
-                    </edition>
-                    </editionStmt>
                     <publicationStmt>
-                        <publisher>Academic Press</publisher>
-                        <date type="publication">2023</date>
-                        <idno type="DOI">10.1234/ml.dh.2023</idno>
-                        <ptr target="https://example.com/article/ml.dh.2023"/>
+                        <availability/>
                     </publicationStmt>
                     <sourceDesc>
                         <biblStruct>
@@ -304,6 +294,8 @@ class TestExtractTeiMetadataIntegration(unittest.TestCase):
                                     <date when="2023">2023</date>
                                 </imprint>
                             </monogr>
+                            <idno type="DOI">10.1234/ml.dh.2023</idno>
+                            <ptr target="https://example.com/article/ml.dh.2023"/>
                         </biblStruct>
                     </sourceDesc>
                 </fileDesc>

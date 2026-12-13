@@ -22,6 +22,13 @@ class PluginConfigSpec(TypedDict):
 
 logger = logging.getLogger(__name__)
 
+VENDOR_URLS: dict[str, str] = {
+    "jquery": "/third-party/jquery/jquery.min.js",
+    "datatables.js": "/third-party/datatables/jquery.dataTables.min.js",
+    "datatables.css": "/third-party/datatables/jquery.dataTables.min.css",
+}
+"""URLs of the third-party libraries the server serves for plugin pages (jQuery 3.7, DataTables 1.13), so that pages work without access to public CDNs. The build copies them from node_modules (``scripts/build/copy-vendor.js``); the paths stay the same when the versions change."""
+
 
 def get_plugin_config(
     config_key: str,
@@ -179,6 +186,118 @@ def _extract_sandbox_methods() -> list[dict[str, str]]:
     return methods
 
 
+_DIALOG_SCRIPT = r"""
+  // Modal dialogs for plugin pages: window.pteDialog.alert/confirm/prompt replace
+  // the blocking native alert(), confirm() and prompt(). They are shown in the
+  // plugin page itself (a native <dialog>), not in the application window, and
+  // also work when the page was not opened from the application.
+  (function() {
+    const STYLE = `
+      dialog.pte-dialog { border: 1px solid #ccc; border-radius: 6px; padding: 0; min-width: 320px; max-width: min(560px, 90vw);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px;
+        color: #222; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+      dialog.pte-dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+      dialog.pte-dialog form { margin: 0; padding: 16px 20px; }
+      dialog.pte-dialog h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+      dialog.pte-dialog .pte-dialog-message { margin: 0 0 14px; white-space: pre-line; overflow-wrap: anywhere; }
+      dialog.pte-dialog input { box-sizing: border-box; width: 100%; margin: 0 0 14px; padding: 6px 8px; font: inherit;
+        border: 1px solid #bbb; border-radius: 4px; }
+      dialog.pte-dialog .pte-dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+      dialog.pte-dialog button { padding: 6px 14px; font: inherit; border: 1px solid #bbb; border-radius: 4px; background: #f5f5f5; cursor: pointer; }
+      dialog.pte-dialog button[value="ok"] { background: #0069c2; border-color: #0069c2; color: #fff; }
+      dialog.pte-dialog button[value="ok"].pte-danger { background: #c62828; border-color: #c62828; }`;
+
+    /**
+     * Shows a modal dialog and resolves with the input value ("ok" without input), or null when cancelled.
+     * @param {{title: string, message: string, input?: string|null, okLabel?: string, cancel?: boolean, danger?: boolean}} options
+     * @returns {Promise<string|null>}
+     */
+    function show({ title, message, input = null, okLabel = 'OK', cancel = true, danger = false }) {
+      if (!document.getElementById('pte-dialog-style')) {
+        const style = document.createElement('style');
+        style.id = 'pte-dialog-style';
+        style.textContent = STYLE;
+        document.head.appendChild(style);
+      }
+      const dialog = document.createElement('dialog');
+      dialog.className = 'pte-dialog';
+      const form = document.createElement('form');
+      form.method = 'dialog';
+      const heading = document.createElement('h2');
+      heading.textContent = title;
+      const text = document.createElement('p');
+      text.className = 'pte-dialog-message';
+      text.textContent = message;
+      form.append(heading, text);
+      let field = null;
+      if (input !== null) {
+        field = document.createElement('input');
+        field.type = 'text';
+        field.value = input;
+        form.append(field);
+      }
+      const buttons = document.createElement('div');
+      buttons.className = 'pte-dialog-buttons';
+      if (cancel) {
+        const cancelButton = document.createElement('button');
+        // not a submit button, so that Enter in the input submits with OK
+        cancelButton.type = 'button';
+        cancelButton.textContent = 'Cancel';
+        cancelButton.addEventListener('click', () => dialog.close('cancel'));
+        buttons.append(cancelButton);
+      }
+      const okButton = document.createElement('button');
+      okButton.value = 'ok';
+      okButton.textContent = okLabel;
+      if (danger) okButton.classList.add('pte-danger');
+      buttons.append(okButton);
+      form.append(buttons);
+      dialog.append(form);
+      document.body.appendChild(dialog);
+      return new Promise((resolve) => {
+        dialog.addEventListener('close', () => {
+          dialog.remove();
+          if (dialog.returnValue !== 'ok') resolve(null);
+          else resolve(field ? field.value : 'ok');
+        }, { once: true });
+        dialog.showModal();
+        (field || okButton).focus();
+        if (field) field.select();
+      });
+    }
+
+    window.pteDialog = {
+      /**
+       * @param {string} message
+       * @param {string} [title]
+       * @returns {Promise<void>}
+       */
+      alert(message, title = 'Information') {
+        return show({ title, message, cancel: false }).then(() => undefined);
+      },
+      /**
+       * @param {string} message
+       * @param {string} [title]
+       * @param {{okLabel?: string, danger?: boolean}} [options] - danger shows the OK button in red
+       * @returns {Promise<boolean>}
+       */
+      confirm(message, title = 'Confirm', { okLabel = 'OK', danger = false } = {}) {
+        return show({ title, message, okLabel, danger }).then(result => result !== null);
+      },
+      /**
+       * @param {string} message
+       * @param {string} [title]
+       * @param {string} [defaultValue]
+       * @returns {Promise<string|null>} The entered text, or null when cancelled
+       */
+      prompt(message, title = 'Input', defaultValue = '') {
+        return show({ title, message, input: defaultValue });
+      }
+    };
+  })();
+"""
+
+
 _SESSION_HEADER_SCRIPT = r"""
   // Session of the application tab that opened this page. Plugin pages open
   // without the session id in their URL and authenticate with a cookie that
@@ -319,7 +438,7 @@ def generate_sandbox_client_script() -> str:
 // Auto-generated from PluginSandbox class definition
 (function() {{
   'use strict';
-
+{_DIALOG_SCRIPT}
   // Determine parent window (iframe uses parent, popup uses opener)
   const parentWindow = window.parent !== window ? window.parent : window.opener;
 
@@ -476,18 +595,14 @@ def load_plugin_html(
     inject_sandbox: bool = True,
 ) -> str:
     """
-    Load an HTML template from a plugin's ``static/`` directory (preferred) or
-    the legacy ``html/`` directory.
-
-    Looks for the template in ``static/`` first; falls back to ``html/`` for
-    backwards compatibility (deprecated, prefer ``static/``).
+    Load an HTML template from a plugin's ``static/`` directory.
 
     If *inject_sandbox* is True, the sandbox client script is injected into
     the ``<head>`` via :func:`wrap_html_with_sandbox_client`.
 
     Args:
         caller_file: ``__file__`` of the calling module – used to locate the
-            plugin's ``static/`` (or ``html/``) directory.
+            plugin's ``static/`` directory.
         template_name: File name inside ``static/`` (e.g. ``"view.html"``).
         inject_sandbox: Inject the sandbox client script (default True).
 
@@ -503,27 +618,10 @@ def load_plugin_html(
             html = load_plugin_html(__file__, "view.html")
             return HTMLResponse(content=html)
     """
-    import warnings
-
     plugin_dir = Path(caller_file).resolve().parent
-
-    # Preferred: static/
     template_path = plugin_dir / "static" / template_name
     if not template_path.exists():
-        # Fallback: html/ (deprecated)
-        legacy_path = plugin_dir / "html" / template_name
-        if legacy_path.exists():
-            warnings.warn(
-                f"Plugin HTML template found in deprecated 'html/' directory: {legacy_path}. "
-                "Move it to 'static/' instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            template_path = legacy_path
-        else:
-            raise FileNotFoundError(
-                f"Plugin HTML template not found in 'static/' or 'html/': {template_name}"
-            )
+        raise FileNotFoundError(f"Plugin HTML template not found in 'static/': {template_name}")
 
     html = template_path.read_text(encoding="utf-8")
     if inject_sandbox:
@@ -686,7 +784,7 @@ def generate_datatable_page(
     {sandbox_script}
 
     <!-- DataTables CSS -->
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="{VENDOR_URLS['datatables.css']}">
 
     <style>
         body {{
@@ -735,10 +833,10 @@ def generate_datatable_page(
     </table>
 
     <!-- jQuery (required for DataTables) -->
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="{VENDOR_URLS['jquery']}"></script>
 
     <!-- DataTables JS -->
-    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="{VENDOR_URLS['datatables.js']}"></script>
 
     <script>
         $(document).ready(function() {{

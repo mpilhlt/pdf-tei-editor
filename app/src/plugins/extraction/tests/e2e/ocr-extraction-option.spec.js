@@ -44,7 +44,7 @@ test.describe('OCR extraction option', () => {
       });
       await (await fileChooserPromise).setFiles(SCANNED_PDF);
       const upload = await waitForTestMessage(consoleLogs, 'PDF_UPLOAD_COMPLETED', 15000);
-      const stableId = upload.value.filename;
+      const stableId = upload.value.stable_id;
       await waitForTestMessage(consoleLogs, 'EXTRACTION_OPTIONS_DIALOG_STARTING', 10000);
 
       const quality = await waitForTestMessage(consoleLogs, 'OCR_TEXT_QUALITY', 15000);

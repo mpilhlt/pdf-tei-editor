@@ -88,11 +88,11 @@ This ensures:
 
 The `files` table stores all file metadata:
 
-Base schema in `fastapi_app/lib/core/db_schema.py`, extended by the migrations in `fastapi_app/lib/core/migrations/versions/`. Current columns:
+Schema in `fastapi_app/lib/core/db_schema.py` (the v1 baseline, see [migrations.md](migrations.md#v1-baseline-schema)), extended by the migrations in `fastapi_app/lib/core/migrations/versions/`. Current columns:
 
 ```sql
 CREATE TABLE files (
-    stable_id TEXT PRIMARY KEY,         -- Stable short ID for URLs (never changes; primary key since migration 008)
+    stable_id TEXT PRIMARY KEY,         -- Stable short ID for URLs (never changes)
     id TEXT NOT NULL,                   -- SHA-256 content hash (physical file, can be shared)
     filename TEXT NOT NULL,             -- Stored filename: {hash}{extension}
 
@@ -105,13 +105,13 @@ CREATE TABLE files (
 
     label TEXT,                         -- User-assigned label (TEI)
     variant TEXT,                       -- Variant identifier (TEI only)
-    status TEXT,                        -- Revision status from the TEI (migration 005)
-    last_revision TEXT,                 -- Timestamp of the last revision change (migration 006)
+    status TEXT,                        -- Revision status from the TEI
+    last_revision TEXT,                 -- Timestamp of the last revision change
     version INTEGER DEFAULT 1,          -- Version number (TEI)
     is_gold_standard BOOLEAN DEFAULT 0,
-    created_by TEXT,                    -- Username (migration 007)
-    parent_stable_id TEXT,              -- stable_id of the version this TEI file was copied from (migration 010)
-    pdf_stable_id TEXT,                 -- PDF a TEI file was made from (migrations 014/015)
+    created_by TEXT,                    -- Username
+    parent_stable_id TEXT,              -- stable_id of the version this TEI file was copied from
+    pdf_stable_id TEXT,                 -- PDF a TEI file was made from
 
     deleted BOOLEAN DEFAULT 0,          -- Soft delete marker
     local_modified_at TIMESTAMP,        -- When the local file last changed
@@ -648,7 +648,7 @@ def test_file_operations():
 
 Message keys identify a message across copies of a document: `c:<doc_id>:<comment xml:id>` for comments, `r:<doc_id>:<variant>:<reviewer>:<fingerprint>` for review marks, and `r:<doc_id>:<variant>:<llm reviewer>:run-<when>` for the collapsed marks of one LLM review run. A mark that disappears from a re-saved file stays as a settled occurrence.
 
-The index is updated by `document.saved` and `file.deleted` event handlers, built at startup when the file is missing, and rebuilt with `POST /api/v1/messages/rebuild`.
+The index is updated by `document.saved`, `file.deleted` and `file.restored` event handlers, built at startup when the file is missing, and rebuilt with `POST /api/v1/messages/rebuild`.
 
 ## Related Documentation
 

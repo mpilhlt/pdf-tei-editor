@@ -182,26 +182,6 @@ class TestAccessTokenStore(TempDbTestCase):
         self.assertEqual(revoke_user_tokens(self.db_dir, "ann"), 0)
 
 
-class TestSessionsMigration(TempDbTestCase):
-    def test_adds_columns_to_an_existing_sessions_table(self):
-        from fastapi_app.lib.core.migration_runner import reset_migration_cache
-
-        conn = sqlite3.connect(self.db_dir / "sessions.db")
-        conn.execute(
-            "CREATE TABLE sessions (session_id TEXT PRIMARY KEY, username TEXT NOT NULL, created_at REAL NOT NULL, last_access REAL NOT NULL)"
-        )
-        conn.execute("INSERT INTO sessions VALUES ('s1', 'rev', 1.0, 1.0)")
-        conn.commit()
-        conn.close()
-        reset_migration_cache()
-        sessions = SessionManager(self.db_dir)
-        session = sessions.get_session("s1")
-        assert session is not None
-        self.assertIsNone(session["token_id"])
-        self.assertIsNone(session["expires_at"])
-        sessions.create_session("rev", token_id="abcdefgh")
-
-
 class TestPermissions(unittest.TestCase):
     def test_create_matrix(self):
         self.assertTrue(can_create_token_for(ADMIN, ANNOTATOR))

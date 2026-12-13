@@ -69,7 +69,7 @@ Examples:
 
 Grouping Strategies:
   collection (default): export/corpus1/, export/corpus2/, ...
-  type:                 export/pdf/, export/tei/, export/versions/
+  type:                 export/pdf/, export/gold/, export/versions/
   variant:              export/pdf/, export/grobid-0.8.1/, export/metatei/, ...
 
 Filename Format:

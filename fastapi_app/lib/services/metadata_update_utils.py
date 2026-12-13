@@ -50,7 +50,7 @@ def has_biblstruct(tei_root: etree._Element) -> bool:
 
 def extract_doi_from_tei(tei_root: etree._Element) -> str | None:
     """
-    Extract DOI from TEI document (try biblStruct first, then publicationStmt).
+    Extract the DOI of the source from the TEI document's ``sourceDesc/biblStruct``.
 
     Args:
         tei_root: Root element of TEI document
@@ -60,11 +60,7 @@ def extract_doi_from_tei(tei_root: etree._Element) -> str | None:
     """
     ns = {"tei": "http://www.tei-c.org/ns/1.0"}
 
-    # Try biblStruct first
-    doi_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct/tei:idno[@type="DOI"]', ns)
-    if doi_elem is None or not doi_elem.text:
-        # Fallback to publicationStmt
-        doi_elem = tei_root.find('.//tei:publicationStmt/tei:idno[@type="DOI"]', ns)
+    doi_elem = tei_root.find('.//tei:sourceDesc/tei:biblStruct//tei:idno[@type="DOI"]', ns)
 
     if doi_elem is not None and doi_elem.text:
         return doi_elem.text.strip()
@@ -256,14 +252,6 @@ def update_biblstruct_in_tei(tei_root: etree._Element, metadata: dict) -> tuple[
             etree.indent(biblStruct, space="  ")
         except AttributeError:
             pass
-
-    # Remove redundant author elements from titleStmt (authors are now in biblStruct)
-    title_stmt = file_desc.find('.//tei:titleStmt', ns)
-    if title_stmt is not None:
-        # Find all author elements in titleStmt
-        author_elems = title_stmt.findall('tei:author', ns)
-        for author_elem in author_elems:
-            title_stmt.remove(author_elem)
 
     # Declare the language from the registry metadata (e.g. CrossRef), replacing a detected one
     language = normalize_language_code(metadata.get('language'))

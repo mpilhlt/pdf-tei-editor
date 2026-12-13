@@ -14,7 +14,7 @@
 import { Plugin } from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { testLog } from '../../modules/test-log.js'
-import { getFileDataById, documentHasPdf } from '../../modules/file-data-utils.js'
+import { getFileDataById, documentHasPdf, findCurrentDescendants } from '../../modules/file-data-utils.js'
 import { registerTemplate, createSingleFromTemplate } from '../../ui.js'
 import { notify } from '../../modules/sl-utils.js'
 import * as tei_utils from '../../modules/tei-utils.js'
@@ -167,7 +167,7 @@ class DocumentActionsPlugin extends Plugin {
     if (filePathsToDelete.length > 0) {
       const versionName = versionLabel || 'current version'
       const msg = `Are you sure you want to delete the current version "${versionName}"?`
-      if (!confirm(msg)) return
+      if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
 
       await this.#hideMergeView()
       await this.#client.apiClient.filesDelete({ files: /** @type {string[]} */ (filePathsToDelete) })
@@ -226,7 +226,7 @@ class DocumentActionsPlugin extends Plugin {
     const msg = files.length > 1
       ? `Are you sure you want to delete the current version and ${files.length - 1} earlier version(s) that no other version is based on? This cannot be undone.\n\n${list}`
       : `No other version would be deleted with "${describe(xml)}": its earlier versions are shared with other versions. Delete the current version?`
-    if (!confirm(msg)) return
+    if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
 
     await this.#hideMergeView()
     const result = await api.filesDeleteHistory({ file_id: xml })
@@ -271,7 +271,7 @@ class DocumentActionsPlugin extends Plugin {
       const variantText = variant === "none" ? "without variant" :
         variant && variant !== "" ? `with variant "${variant}"` : ""
       const msg = `Are you sure you want to delete ${filePathsToDelete.length} version(s) ${variantText}? This cannot be undone.`
-      if (!confirm(msg)) return
+      if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
     } else {
       const variantText = variant === "none" ? "without variant" : `with variant "${variant}"`
       notify(`No versions ${variantText} found to delete.`)
@@ -344,7 +344,7 @@ class DocumentActionsPlugin extends Plugin {
 
     if (filePathsToDelete.length > 0) {
       const msg = `Are you sure you want to delete ${filePathsToDelete.length} files? This cannot be undone.`
-      if (!confirm(msg)) return
+      if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
     }
 
     await this.#hideMergeView()
@@ -373,6 +373,11 @@ class DocumentActionsPlugin extends Plugin {
     const state = this.state
     const dlg = this.#dialogUi
     const userData = /** @type {any} */ (this.getDependency('authentication').getUser())
+
+    if (!(await this.#confirmCopyOfOutdatedVersion())) {
+      this.#logger.info("User cancelled: copy of an outdated version")
+      return
+    }
 
     try {
       if (userData) {
@@ -620,6 +625,27 @@ class DocumentActionsPlugin extends Plugin {
   }
 
   /**
+   * Asks for confirmation before a new version is created from an outdated (frozen) version, that is,
+   * one from which other versions have already been copied. Their changes would be missing from the
+   * new version (#205).
+   * @returns {Promise<boolean>} True if the current version is not outdated or the user confirms
+   */
+  async #confirmCopyOfOutdatedVersion() {
+    const xml = this.state.xml
+    if (!xml || !isFrozenFile(xml)) return true
+    const versions = /** @type {Artifact[]} */ (getFileDataById(xml)?.file?.artifacts ?? [])
+    const newer = findCurrentDescendants(versions, xml)
+    testLog('OUTDATED_VERSION_COPY_WARNING', { fileId: xml, newerVersions: newer.map(a => a.id) })
+    const names = newer.map(a => `• ${a.label || `v${a.version}`}${a.created_by ? ` (${a.created_by})` : ''}`).join('\n')
+    const newerText = names ? `Newer versions have been created from it:\n${names}\n\n` : 'Newer versions have been created from it. '
+    return this.getDependency('dialog').confirm(
+      `This version is outdated. ${newerText}A new version created from this one will not contain their changes. Create a new version from the outdated one anyway?`,
+      'Outdated version',
+      'warning'
+    )
+  }
+
+  /**
    * Asks for confirmation if the unit review summary stored in the document reports units that
    * are not OK, disputed or not reviewed yet.
    * @returns {Promise<boolean>} True if there are none or the user confirms
@@ -686,6 +712,3 @@ class DocumentActionsPlugin extends Plugin {
 }
 
 export default DocumentActionsPlugin
-
-
-export const plugin = DocumentActionsPlugin

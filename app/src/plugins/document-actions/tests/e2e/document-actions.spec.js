@@ -256,6 +256,77 @@ test.describe('Document Actions', () => {
     }
   });
 
+  test('should ask for confirmation before copying an outdated version', async ({ page }) => {
+    // Issue #205: a copy of a version from which newer versions were already copied lacks their changes
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+
+    try {
+      await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
+      await page.waitForTimeout(1000);
+
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+
+      const saveButtonEnabled = () => {
+        /** @type {namedElementsTree} */
+        const ui = /** @type {any} */(window).ui;
+        return !ui.toolbar.documentActions.saveRevision.disabled;
+      };
+      const clickSave = () => {
+        /** @type {namedElementsTree} */
+        const ui = /** @type {any} */(window).ui;
+        ui.toolbar.documentActions.saveRevision.click();
+      };
+
+      // create a new version, which freezes the current one
+      await page.waitForFunction(saveButtonEnabled, { timeout: 5000 });
+      await page.evaluate(clickSave);
+      await page.waitForSelector('sl-dialog[name="saveDocumentDialog"][open]', { timeout: 5000 });
+      await page.waitForTimeout(1000);
+      await page.evaluate(() => {
+        /** @type {namedElementsTree} */
+        const ui = /** @type {any} */(window).ui;
+        ui.saveDocumentDialog.options.saveToNewCopySection.saveToNewCopy.checked = true;
+        ui.saveDocumentDialog.options.saveToNewCopySection.copyLabel.value = 'Newer version E2E';
+        ui.saveDocumentDialog.changeDesc.value = 'E2E newer version';
+        ui.saveDocumentDialog.submit.click();
+      });
+      const { value: { oldFileId, newFileId } } = await waitForTestMessage(consoleLogs, 'NEW_VERSION_CREATED', 10000);
+      await waitForTestMessage(consoleLogs, 'NEW_VERSION_LOADED', 10000);
+
+      // load the now outdated version and try to save a new version from it
+      await page.evaluate((id) => /** @type {any} */(window).app.getDependency('services').load({ xml: id }), oldFileId);
+      await page.waitForFunction(saveButtonEnabled, { timeout: 5000 });
+      await page.evaluate(clickSave);
+
+      const warning = await waitForTestMessage(consoleLogs, 'OUTDATED_VERSION_COPY_WARNING', 5000);
+      expect(warning.value.fileId).toBe(oldFileId);
+      expect(warning.value.newerVersions).toContain(newFileId);
+
+      await page.waitForSelector('sl-dialog[name="dialog"][open]', { timeout: 5000 });
+      const message = await page.evaluate(() => /** @type {any} */(window).ui.dialog.message.textContent);
+      expect(message).toContain('Newer version E2E');
+
+      // cancelling stops before the save dialog
+      await page.evaluate(() => /** @type {any} */(window).ui.dialog.cancelBtn.click());
+      await page.waitForTimeout(1000);
+      expect(await page.locator('sl-dialog[name="saveDocumentDialog"][open]').count()).toBe(0);
+
+      // confirming opens the save dialog
+      await page.evaluate(clickSave);
+      await page.waitForSelector('sl-dialog[name="dialog"][open]', { timeout: 5000 });
+      await page.evaluate(() => /** @type {any} */(window).ui.dialog.confirmBtn.click());
+      await page.waitForSelector('sl-dialog[name="saveDocumentDialog"][open]', { timeout: 5000 });
+      await page.evaluate(() => /** @type {any} */(window).ui.saveDocumentDialog.cancel.click());
+    } finally {
+      await releaseAllLocks(page);
+      await performLogout(page);
+      stopErrorMonitoring();
+      await page.close();
+    }
+  });
+
   test('should save revision for existing document', async ({ page }) => {
 
     // Set up enhanced console log capture for TEST messages
@@ -807,7 +878,6 @@ test.describe('Document Actions', () => {
     // was still its first option and was loaded again ("ApiError: File not found")
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
-    page.on('dialog', dialog => dialog.accept());
 
     try {
       await navigateAndLogin(page, 'testreviewer', 'reviewerpass');
@@ -851,6 +921,12 @@ test.describe('Document Actions', () => {
         /** @type {namedElementsTree} */
         const ui = /** @type {any} */(window).ui;
         ui.toolbar.documentActions.deleteCurrentVersion.click();
+      });
+      await page.waitForSelector('sl-dialog[name="dialog"][open]', { timeout: 5000 });
+      await page.evaluate(() => {
+        /** @type {namedElementsTree} */
+        const ui = /** @type {any} */(window).ui;
+        ui.dialog.confirmBtn.click();
       });
 
       const deletedLog = await waitForTestMessage(consoleLogs, 'VERSION_DELETED', 10000);

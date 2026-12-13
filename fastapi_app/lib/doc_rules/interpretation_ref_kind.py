@@ -49,8 +49,8 @@ def representative_ref(refs: list[AnnotationRuleRefTarget]) -> Optional[Annotati
     return refs[0] if refs else None
 
 
-def legacy_resource_key(url: str) -> str:
-    """The pre-#666 resource key of `url` (line-range fragment kept verbatim), under which older overrides were stored."""
+def line_range_resource_key(url: str) -> str:
+    """The resource key of `url` with a line-range fragment kept verbatim, used where no heading anchor can be derived."""
     return normalize_resource_key(url)
 
 
@@ -107,7 +107,7 @@ class InterpretationRefKind(ResourceKind):
         Key overrides by file + heading anchor, so a machine ref's line range
         shifting as the file is edited upstream doesn't orphan them: a
         line-range fragment whose start line is a Markdown heading maps to
-        that heading's anchor. Falls back to legacy_resource_key() if the
+        that heading's anchor. Falls back to line_range_resource_key() if the
         start line isn't a heading, or if the file can't be fetched - unless
         `strict`, then a fetch failure raises RuleFetchError, so that it does
         not pass for a different resource. `allow_redirects` is passed to the
@@ -124,10 +124,10 @@ class InterpretationRefKind(ResourceKind):
             if strict:
                 raise RuleFetchError(f"Could not fetch {base}: {e}") from e
             logger.warning(f"Could not fetch {base} to derive a heading-anchor resource key, using the line-range key: {e}")
-            return legacy_resource_key(url)
+            return line_range_resource_key(url)
         anchor = heading_anchor_at_line(full_text, start)
         if anchor is None:
-            return legacy_resource_key(url)
+            return line_range_resource_key(url)
         return normalize_resource_key(f"{base}#{anchor}")
 
     def resolve_original(self, url: str) -> str:
@@ -148,11 +148,9 @@ def selected_rule_override_text(
     None if the entry has no layer or the owner uses the original.
 
     Deriving the layer's heading-anchor key may fetch the layer's file (see
-    InterpretationRefKind.resource_key()). Overrides stored under a pre-#666
-    line-range key are moved to the heading-anchor key at startup (see
-    legacy_key_migration.py), not here. For entries from untrusted XML pass
-    `is_safe_url`: a URL it rejects is never fetched (its legacy key is
-    used), and fetches of accepted URLs do not follow redirects.
+    InterpretationRefKind.resource_key()). For entries from untrusted XML
+    pass `is_safe_url`: a URL it rejects is never fetched (its line-range
+    key is used), and fetches of accepted URLs do not follow redirects.
     """
     layers = layer_refs(entry)
     ref = layers.get("machine") or layers.get("human")
@@ -161,7 +159,7 @@ def selected_rule_override_text(
     kind = InterpretationRefKind()
     url = ref["target"]
     if is_safe_url is not None and not is_safe_url(url):
-        key = legacy_resource_key(url)
+        key = line_range_resource_key(url)
     else:
         key = kind.resource_key(url, allow_redirects=is_safe_url is None)
     return store.get_selected_override_text(kind.name, key, owner)

@@ -245,19 +245,16 @@ test.describe('Bookmarks', () => {
       await page.waitForTimeout(500);
       await dialog.locator('sl-button[name="closeBtn"]').click();
 
-      // deleting the document deletes its bookmarks
-      const remaining = await page.evaluate(async (stableId) => {
+      // a document in the trash keeps its bookmarks, shown as unavailable (they are deleted when it is purged)
+      const available = await page.evaluate(async (stableId) => {
         const api = (/** @type {any} */ (window)).client.apiClient;
-        await api.bookmarksCreate({ stable_id: stableId, path: '/TEI/text/listBibl/bibl[1]', element: 'bibl', title: 'Gone with the file' });
+        const bookmark = await api.bookmarksCreate({ stable_id: stableId, path: '/TEI/text/listBibl/bibl[1]', element: 'bibl', title: 'In the trash' });
         await api.filesDelete({ files: [stableId] });
-        for (let i = 0; i < 40; i++) {
-          const { items } = await api.bookmarksList({ stable_id: stableId });
-          if (items.length === 0) return 0;
-          await new Promise(resolve => setTimeout(resolve, 250));
-        }
-        return (await api.bookmarksList({ stable_id: stableId })).items.length;
+        const { items } = await api.bookmarksList({ stable_id: stableId });
+        await api.bookmarksDelete(bookmark.id);
+        return items.map((/** @type {{available: boolean}} */ b) => b.available);
       }, stableId);
-      expect(remaining).toBe(0);
+      expect(available).toEqual([false]);
     } finally {
       if (bookmarkId) {
         await page.evaluate(async (id) => {

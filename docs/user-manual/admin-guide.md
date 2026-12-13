@@ -1,12 +1,37 @@
 # Admin Guide
 
-- [Installation](../development/installation.md)
-- [User Management](./user-management.md)
-- [Personal Access Tokens](./access-tokens.md)
-- [Config Editor](./app-config.md)
-- [Plugin Manager](./plugin-manager.md)
-- [Jobs](./jobs-admin.md)
-- [Import/Export — CLI, API, Backup](./import-export-admin.md)
+This guide is for the people who install, configure and run an instance of the PDF-TEI Editor.
+
+## Installing and deploying
+
+- [Testdrive with Docker](./testdrive-docker.md) - Try the editor in a local container
+- [Docker Deployment](./docker-deployment.md) - Deploy a production instance with the deployment script, nginx and SSL
+- [Installation](../development/installation.md) - Installation without Docker
+- [Environment Variables](./environment-variables.md) - All variables read by the server, the container and the command line tools
+- [Securing the Server](../development/securing-server.md) - Hardening nginx and the host against scanners and brute-force attacks
+
+## Users and access
+
+- [User Management](./user-management.md) - Creating users, roles and passwords
+- [RBAC Manager](./rbac-manager.md) - Users, groups, projects and collections in the web interface
+- [Document Access Control](./access-control.md) - Who may see and edit which documents
+- [Personal Access Tokens](./access-tokens.md) - Tokens for scripts and command line tools
+
+## Configuration and plugins
+
+- [Config Editor](./app-config.md) - The settings of the installation and of projects
+- [Plugin Manager](./plugin-manager.md) - Installing, upgrading and removing plugins
+- [Plugins](./plugins.md) - What the installed plugins add
+
+## Running the instance
+
+- [Jobs](./jobs-admin.md) - Background jobs of all users
+- [Import/Export — CLI, API, Backup](./import-export-admin.md) - Bulk import and export, backups
+- [Batch Processing](./batch-processing.md) - Uploading and extracting many files with scripts
+- [Command Line Interface](./cli.md) - Administration scripts on the server
+- [Remote Management CLI](./cli-manage-remote.md) - Managing users, access control and configuration of a remote instance
+
+## The Admin menu
 
 Administrators reach the administration tools with the <sl-icon name="shield-lock"></sl-icon> **Admin** button of the toolbar, between the Tools group and the user menu. The menu has three sections:
 

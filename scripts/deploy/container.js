@@ -11,6 +11,7 @@ import { execSync, spawn } from 'child_process';
 import fs from 'fs';
 import readline from 'readline';
 import { Command } from 'commander';
+import { buildNginxConfig } from './nginx-config.js';
 
 // ============================================================================
 // Configuration
@@ -1121,79 +1122,13 @@ function checkDeployDependencies(features) {
  * Setup nginx configuration for the deployment
  * @param {string} fqdn
  * @param {number} port
+ * @param {boolean} ssl - Whether certbot adds HTTPS afterwards (enables HSTS)
  */
-async function setupNginx(fqdn, port) {
+async function setupNginx(fqdn, port, ssl) {
   console.log('[INFO] Setting up nginx configuration...');
 
   const configFile = `/etc/nginx/sites-available/${APP_NAME}-${fqdn}`;
-  const nginxConfig = `# PDF TEI Editor configuration for ${fqdn}
-server {
-    server_name ${fqdn};
-
-    # API endpoints - must not be cached by nginx (fixes #114)
-    # This location must come BEFORE the general location / block
-    location /api/ {
-        proxy_pass http://127.0.0.1:${port};
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $host;
-
-        # Disable nginx caching - respect backend Cache-Control headers
-        proxy_cache off;
-        proxy_buffering off;
-        proxy_no_cache 1;
-        proxy_cache_bypass 1;
-
-        # Ensure Cache-Control headers from backend are passed through
-        proxy_pass_header Cache-Control;
-        proxy_pass_header Pragma;
-        proxy_pass_header Expires;
-
-        # Reinforce cache headers at proxy level
-        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
-        add_header Pragma "no-cache" always;
-        add_header Expires "0" always;
-    }
-
-    # Special handling for Server-Sent Events
-    location /sse/ {
-        proxy_pass http://127.0.0.1:${port};
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_buffering off;
-        proxy_cache off;
-        proxy_read_timeout 300;
-        proxy_connect_timeout 75;
-    }
-
-    # General proxy for all other requests
-    location / {
-        proxy_pass http://127.0.0.1:${port};
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_redirect off;
-    }
-
-    # Allow uploads up to 200MB (adjust as needed)
-    client_max_body_size 200M;
-
-    # Increase timeouts for large uploads and long operations such as LLM extraction.
-    # OCR runs as a background job and does not depend on these timeouts.
-    proxy_read_timeout 900s;
-    proxy_connect_timeout 300s;
-    proxy_send_timeout 900s;
-
-    listen 80;
-}
-`;
+  const nginxConfig = buildNginxConfig({ fqdn, port, ssl });
 
   try {
     fs.writeFileSync(configFile, nginxConfig);
@@ -1296,6 +1231,7 @@ async function setupSSL(fqdn, email) {
       '-d', fqdn,
       '--non-interactive',
       '--agree-tos',
+      '--redirect',
       '--email', email
     ]);
 
@@ -1597,7 +1533,7 @@ async function handleDeploy(options) {
   // Setup nginx
   if (useNginx) {
     console.log();
-    if (!(await setupNginx(options.fqdn, port))) {
+    if (!(await setupNginx(options.fqdn, port, useSSL))) {
       console.log('[WARNING] Nginx setup failed, but container is running');
     }
   }

@@ -13,10 +13,11 @@ All queries filter deleted = 0 by default unless explicitly requesting deleted f
 """
 
 import json
+import uuid
 import re
 import sqlite3
 from typing import Dict, Optional, List
-from datetime import datetime
+from datetime import datetime, timedelta
 from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.storage.storage_references import StorageReferenceManager
 from fastapi_app.lib.models.models import (
@@ -126,17 +127,18 @@ class FileRepository:
         """
         Get file by stable_id or full content hash.
 
+        A stable_id names exactly one file. Several files can share a content hash; for a hash,
+        one of them is returned.
+
         Args:
             file_id: Stable ID (6-12 chars) or full SHA-256 hash (64 chars)
 
         Returns:
             FileMetadata if found, None otherwise
         """
-        try:
-            full_hash = self.resolve_file_id(file_id)
-            return self.get_file_by_id(full_hash)
-        except ValueError:
-            return None
+        if len(file_id) == 64:
+            return self.get_file_by_id(file_id)
+        return self.get_file_by_stable_id(file_id)
 
     def get_doc_id_by_file_id(self, file_id: str) -> Optional[str]:
         """
@@ -173,8 +175,8 @@ class FileRepository:
         data['is_gold_standard'] = bool(data['is_gold_standard'])
 
         # Parse datetime fields
-        for field in ['local_modified_at', 'created_at', 'updated_at']:
-            if data[field]:
+        for field in ['local_modified_at', 'created_at', 'updated_at', 'deleted_at']:
+            if data.get(field):
                 data[field] = datetime.fromisoformat(data[field])
 
         return FileMetadata.model_validate(data)
@@ -203,8 +205,8 @@ class FileRepository:
         data['is_gold_standard'] = bool(data['is_gold_standard'])
 
         # Parse datetime fields
-        for field in ['local_modified_at', 'created_at', 'updated_at']:
-            if data[field]:
+        for field in ['local_modified_at', 'created_at', 'updated_at', 'deleted_at']:
+            if data.get(field):
                 data[field] = datetime.fromisoformat(data[field])
 
         return FileWithDocMetadata.model_validate(data)
@@ -276,8 +278,8 @@ class FileRepository:
         # Increment storage reference count (database entry now references this file)
         self.ref_manager.increment_reference(file_data.id, file_data.file_type)
 
-        # Return the inserted file
-        return self.get_file_by_id(file_data.id)
+        # Return the inserted file (other files can share its content hash)
+        return self.get_file_by_stable_id(data['stable_id'])
 
     def update_file(self, file_id: str, updates: FileUpdate, stable_id: Optional[str] = None) -> FileMetadata:
         """
@@ -523,18 +525,29 @@ class FileRepository:
 
             return [self._row_to_model(row) for row in rows]
 
-    def delete_file(self, file_id: str, stable_id: Optional[str] = None) -> None:
+    def delete_file(
+        self,
+        file_id: str,
+        stable_id: Optional[str] = None,
+        deleted_by: Optional[str] = None,
+        deletion_id: Optional[str] = None,
+    ) -> None:
         """
-        Soft delete a file (sets deleted = 1).
+        Soft delete a file (sets deleted = 1): move it to the trash.
 
         Also updates:
+        - deleted_at = CURRENT_TIMESTAMP, deleted_by, deletion_id
         - local_modified_at = CURRENT_TIMESTAMP
         - sync_status = 'pending_delete'
-        - Decrements storage reference count
+
+        The storage reference of the file is kept, so that the file can be restored; the purge
+        of the file (garbage collection, emptying the trash) releases it.
 
         Args:
             file_id: File ID (hash)
             stable_id: Only delete the row with this stable_id (rows can share content)
+            deleted_by: Username of the user who deletes the file
+            deletion_id: Id shared by the files of one delete request (default: a new id)
 
         Raises:
             ValueError: If file_id not found
@@ -542,15 +555,21 @@ class FileRepository:
         query = f"""
             UPDATE files
             SET deleted = 1,
+                deleted_at = CURRENT_TIMESTAMP,
+                deleted_by = ?,
+                deletion_id = ?,
                 local_modified_at = CURRENT_TIMESTAMP,
                 sync_status = 'pending_delete',
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ? AND deleted = 0 {"AND stable_id = ?" if stable_id else ""}
         """
+        params: tuple[Optional[str], ...] = (deleted_by, deletion_id or uuid.uuid4().hex, file_id)
+        if stable_id:
+            params += (stable_id,)
 
         with self.db.transaction() as conn:
             cursor = conn.cursor()
-            cursor.execute(query, (file_id, stable_id) if stable_id else (file_id,))
+            cursor.execute(query, params)
 
             if cursor.rowcount == 0:
                 raise ValueError(f"File not found or already deleted: {file_id}")
@@ -558,38 +577,17 @@ class FileRepository:
             if self.logger:
                 self.logger.debug(f"Soft deleted file: {file_id}")
 
-        # Get file metadata before decrementing (need file_type for physical deletion)
-        file_metadata = self.get_file_by_id(file_id, include_deleted=True)
-        if not file_metadata:
-            return  # Already handled above, but safety check
-
-        # Decrement storage reference count and delete physical file if needed
-        ref_count, should_delete = self.ref_manager.decrement_reference(file_id)
-
-        if should_delete:
-            # Physical file should be deleted
-            from fastapi_app.lib.storage.file_storage import FileStorage
-            from fastapi_app.config import get_settings
-            settings = get_settings()
-            storage = FileStorage(settings.data_root / "files", self.db, self.logger)
-            deleted = storage.delete_file(file_id, file_metadata.file_type, decrement_ref=False)
-
-            # Clean up reference entry after successful deletion
-            if deleted:
-                self.ref_manager.remove_reference_entry(file_id)
-
-            if self.logger:
-                self.logger.info(f"Deleted physical file {file_id[:8]}... (ref_count reached 0)")
-
     def undelete_file(self, file_id: str, label: Optional[str] = None, stable_id: Optional[str] = None) -> FileMetadata:
         """
         Restore a soft-deleted file (sets deleted = 0).
 
         Also updates:
+        - deleted_at, deleted_by, deletion_id = NULL
         - local_modified_at = CURRENT_TIMESTAMP
         - sync_status = 'modified'
-        - Increments storage reference count
         - Optionally updates label
+
+        A deleted file keeps its storage reference, so the reference count is not changed.
 
         Args:
             file_id: File ID (hash)
@@ -602,7 +600,6 @@ class FileRepository:
         Raises:
             ValueError: If file_id not found or not deleted
         """
-        # Get file metadata first (need file_type for reference counting)
         if stable_id:
             file_metadata = self.get_file_by_stable_id(stable_id, include_deleted=True)
             if file_metadata and file_metadata.id != file_id:
@@ -614,14 +611,16 @@ class FileRepository:
         if not file_metadata.deleted:
             raise ValueError(f"File is not deleted: {file_id}")
 
-        # Build SET clause with optional label
         set_parts = [
             "deleted = 0",
+            "deleted_at = NULL",
+            "deleted_by = NULL",
+            "deletion_id = NULL",
             "local_modified_at = CURRENT_TIMESTAMP",
             "sync_status = 'modified'",
             "updated_at = CURRENT_TIMESTAMP"
         ]
-        params = []
+        params: list[str] = []
 
         if label is not None:
             set_parts.append("label = ?")
@@ -647,13 +646,64 @@ class FileRepository:
             if self.logger:
                 self.logger.debug(f"Undeleted file: {file_id}")
 
-        # Increment storage reference count (undoes the decrement from delete)
-        self.ref_manager.increment_reference(file_id, file_metadata.file_type)
+        restored = self.get_file_by_stable_id(stable_id) if stable_id else self.get_file_by_id(file_id)
+        if restored is None:
+            raise ValueError(f"File not found after restore: {file_id}")
+        return restored
 
-        # Return updated file metadata
-        if stable_id:
-            return self.get_file_by_stable_id(stable_id)
-        return self.get_file_by_id(file_id)
+    def get_deleted_files(self) -> List[FileMetadata]:
+        """
+        All soft-deleted files (the trash), most recently deleted first.
+
+        Returns:
+            List of FileMetadata models of deleted files
+        """
+        with self.db.get_connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM files WHERE deleted = 1 ORDER BY deleted_at DESC, rowid DESC"
+            ).fetchall()
+            return [self._row_to_model(row) for row in rows]
+
+    def claim_periodic_run(self, key: str, interval: timedelta, now: datetime) -> bool:
+        """
+        Claim a periodic run shared by all workers: records `now` under `key` in `sync_metadata`
+        if the last recorded run is at least `interval` ago.
+
+        Args:
+            key: Key of the periodic task in `sync_metadata`
+            interval: Minimum time between two runs
+            now: The current time (timezone-aware)
+
+        Returns:
+            True if the caller should run the task now
+        """
+        with self.db.transaction() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO sync_metadata (key, value) VALUES (?, ?)",
+                (key, "1970-01-01T00:00:00+00:00"),
+            )
+            cursor = conn.execute(
+                "UPDATE sync_metadata SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ? AND datetime(value) <= datetime(?)",
+                (now.isoformat(), key, (now - interval).isoformat()),
+            )
+            return cursor.rowcount == 1
+
+    def get_files_by_deletion_id(self, deletion_id: str) -> List[FileMetadata]:
+        """
+        The deleted files of one delete request.
+
+        Args:
+            deletion_id: Id of the delete request
+
+        Returns:
+            List of FileMetadata models
+        """
+        with self.db.get_connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM files WHERE deleted = 1 AND deletion_id = ? ORDER BY rowid",
+                (deletion_id,),
+            ).fetchall()
+            return [self._row_to_model(row) for row in rows]
 
     # List and Filter Operations
 
@@ -1619,13 +1669,13 @@ class FileRepository:
         Filters are additive - all conditions must match if they have a value.
 
         Args:
-            deleted_before: Purge files with updated_at before this timestamp
+            deleted_before: Purge files deleted before this timestamp
             sync_status: Optional filter by sync_status
 
         Returns:
             List of FileMetadata models for deleted files eligible for garbage collection
         """
-        conditions = ["deleted = 1", "updated_at < ?"]
+        conditions = ["deleted = 1", "datetime(COALESCE(deleted_at, updated_at)) < datetime(?)"]
         params = [deleted_before.isoformat()]
 
         if sync_status is not None:
@@ -1649,7 +1699,8 @@ class FileRepository:
         An orphaned XML file is one where:
         - file_type = 'tei' (XML file)
         - deleted = 0 (not soft-deleted)
-        - No non-deleted PDF exists with the same doc_id
+        - No PDF exists with the same doc_id, not even in the trash (a TEI file stays until the
+          deleted PDF of its document is purged, so that the PDF can still be restored)
 
         Returns:
             List of FileMetadata models for orphaned XML files
@@ -1659,7 +1710,6 @@ class FileRepository:
             FROM files xml
             LEFT JOIN files pdf ON xml.doc_id = pdf.doc_id
                 AND pdf.file_type = 'pdf'
-                AND pdf.deleted = 0
             WHERE xml.file_type = 'tei'
                 AND xml.deleted = 0
                 AND pdf.id IS NULL

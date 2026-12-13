@@ -1,0 +1,52 @@
+/* Trash dialog (trash plugin) */
+.trash-intro {
+  margin-top: 0;
+  color: var(--sl-color-neutral-700);
+}
+
+.trash-list {
+  max-height: 55vh;
+  overflow: auto;
+  margin-top: 0.75rem;
+}
+
+.trash-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sl-font-size-small);
+}
+
+.trash-table th,
+.trash-table td {
+  padding: 4px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--sl-color-neutral-200);
+  vertical-align: top;
+}
+
+.trash-table th {
+  font-weight: var(--sl-font-weight-semibold);
+  color: var(--sl-color-neutral-600);
+  position: sticky;
+  top: 0;
+  background: var(--sl-color-neutral-0);
+}
+
+.trash-doc-id,
+.trash-muted {
+  color: var(--sl-color-neutral-500);
+}
+
+.trash-files {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+.trash-missing {
+  color: var(--sl-color-danger-600);
+}
+
+.trash-empty {
+  padding: 1rem 0;
+  color: var(--sl-color-neutral-500);
+}

@@ -22,13 +22,7 @@ from fastapi_app.routers import auth as auth_api
 from fastapi_app.config import get_settings
 from fastapi_app.lib.core.db_utils import close_all_connections
 from fastapi_app.lib.core.login_rate_limit import login_rate_limiter
-from fastapi_app.lib.utils.password_hash import (
-    hash_password,
-    is_legacy_hash,
-    upgrade_legacy_hash,
-    upgrade_stored_hashes,
-    verify_password,
-)
+from fastapi_app.lib.utils.password_hash import hash_password, verify_password
 
 
 def sha256_hex(password: str) -> str:
@@ -50,19 +44,8 @@ class TestPasswordHash(unittest.TestCase):
         self.assertFalse(verify_password(stored, stored))
         self.assertFalse(verify_password(sha256_hex("secret"), stored))
 
-    def test_legacy_hash_verifies(self):
-        legacy = sha256_hex("secret")
-        self.assertTrue(is_legacy_hash(legacy))
-        self.assertTrue(verify_password("secret", legacy))
-        self.assertFalse(verify_password("wrong", legacy))
-        # The legacy digest itself is no longer a password
-        self.assertFalse(verify_password(legacy, legacy))
-
-    def test_upgraded_legacy_hash_verifies_with_the_same_password(self):
-        upgraded = upgrade_legacy_hash(sha256_hex("secret"))
-        self.assertFalse(is_legacy_hash(upgraded))
-        self.assertTrue(verify_password("secret", upgraded))
-        self.assertFalse(verify_password("wrong", upgraded))
+    def test_bare_sha256_digest_is_rejected(self):
+        self.assertFalse(verify_password("secret", sha256_hex("secret")))
 
     def test_malformed_or_empty_hash_is_rejected(self):
         for stored in ["", "scrypt$1$2", "bcrypt$x$y$z$a$b", "scrypt$a$8$1$xx$yy", "plaintext"]:
@@ -81,32 +64,12 @@ class TempUsersTestCase(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
 
-class TestUpgradeStoredHashes(TempUsersTestCase):
-    def test_upgrades_only_legacy_hashes(self):
-        current = hash_password("other")
-        self.users_file.write_text(json.dumps([
-            {"username": "old", "passwd_hash": sha256_hex("secret")},
-            {"username": "new", "passwd_hash": current},
-            {"username": "none"},
-        ]))
-        self.assertEqual(upgrade_stored_hashes(self.users_file), 1)
-        users = {u["username"]: u for u in json.loads(self.users_file.read_text())}
-        self.assertTrue(users["old"]["passwd_hash"].startswith("scrypt$"))
-        self.assertTrue(verify_password("secret", users["old"]["passwd_hash"]))
-        self.assertEqual(users["new"]["passwd_hash"], current)
-        self.assertNotIn("passwd_hash", users["none"])
-        self.assertEqual(upgrade_stored_hashes(self.users_file), 0)
-
-    def test_missing_file(self):
-        self.assertEqual(upgrade_stored_hashes(self.users_file), 0)
-
-
 class TestPasswordLogin(TempUsersTestCase):
     def setUp(self):
         super().setUp()
         self.users_file.write_text(json.dumps([
             {"username": "alice", "roles": ["user"], "passwd_hash": hash_password("secret")},
-            {"username": "bob", "roles": ["user"], "passwd_hash": sha256_hex("legacy")},
+            {"username": "bob", "roles": ["user"], "passwd_hash": sha256_hex("plain-sha256")},
         ]))
         self.env = patch.dict(os.environ, {"DATA_ROOT": str(self.tmp)})
         self.env.start()
@@ -132,12 +95,12 @@ class TestPasswordLogin(TempUsersTestCase):
         response = self.client.post("/auth/login", json={"username": "alice", "password": "wrong"})
         self.assertEqual(response.status_code, 401)
 
-    def test_login_with_password_against_legacy_hash(self):
-        response = self.client.post("/auth/login", json={"username": "bob", "password": "legacy"})
-        self.assertEqual(response.status_code, 200)
+    def test_login_against_bare_sha256_digest_fails(self):
+        response = self.client.post("/auth/login", json={"username": "bob", "password": "plain-sha256"})
+        self.assertEqual(response.status_code, 401)
 
     def test_password_hash_is_not_a_credential(self):
-        for username, digest in [("alice", sha256_hex("secret")), ("bob", sha256_hex("legacy"))]:
+        for username, digest in [("alice", sha256_hex("secret")), ("bob", sha256_hex("plain-sha256"))]:
             response = self.client.post("/auth/login", json={"username": username, "passwd_hash": digest})
             self.assertEqual(response.status_code, 400)
             self.assertIn("password", response.json()["detail"])

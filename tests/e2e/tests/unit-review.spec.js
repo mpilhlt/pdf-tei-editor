@@ -103,7 +103,7 @@ async function cursorTo(page, needle) {
     const view = (/** @type {any} */ (window)).app.getDependency('xmleditor').getView();
     const pos = view.state.doc.toString().indexOf(needle);
     if (pos === -1) throw new Error(`"${needle}" not in document`);
-    view.dispatch({ selection: { anchor: pos } });
+    view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
     view.focus();
     return view.state.doc.lineAt(pos).number;
   }, needle);

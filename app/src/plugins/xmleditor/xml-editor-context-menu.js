@@ -354,7 +354,6 @@ export class XmlEditorContextMenu {
     // the editor's decoration set, NOT at ch.fromA. posAtCoords() on the widget
     // therefore returns a position near fromB. We check both ranges so clicks on
     // either the current (A) or incoming (B) visual area are detected.
-    // DEBUG: enable to inspect position mapping when clicking in merge view.
     let chunkPos = null;
     if (this.#editor.isMergeViewActive()) {
       const clickPos = this.#clickDocPos;

@@ -118,16 +118,6 @@ export function createIdLookupIndex(fileData) {
 }
 
 /**
- * Legacy function for backward compatibility - calls createIdLookupIndex
- * @deprecated Use createIdLookupIndex instead
- * @param {DocumentItem[]} fileData - The file data array
- * @returns {Map<string, LookupItem>} Map of id to item with metadata
- */
-export function createHashLookupIndex(fileData) {
-  return createIdLookupIndex(fileData);
-}
-
-/**
  * Gets file data entry from idLookupIndex based on stable ID
  * @param {string} id - Stable ID of any file (source or artifact)
  * @returns {LookupItem|null} Entry object with {type, item, file, label} or null if not found
@@ -140,16 +130,6 @@ export function getFileDataById(id) {
   }
 
   return idLookupIndex.get(id) || null;
-}
-
-/**
- * Legacy function for backward compatibility - calls getFileDataById
- * @deprecated Use getFileDataById instead
- * @param {string} hash - Hash/ID of any file
- * @returns {LookupItem|null} Entry object or null if not found
- */
-export function getFileDataByHash(hash) {
-  return getFileDataById(hash);
 }
 
 /**
@@ -209,7 +189,7 @@ export function filterFileDataByVariant(fileData, variant) {
 /**
  * Filters file data by label text search
  * @param {DocumentItem[]} fileData - The file data array
- * @param {string} searchText - Text to search for in labels
+ * @param {string} searchText - Text to search for in the displayed label (source label, else title, else document id)
  * @returns {DocumentItem[]} Filtered file data
  */
 export function filterFileDataByLabel(fileData, searchText) {
@@ -218,9 +198,11 @@ export function filterFileDataByLabel(fileData, searchText) {
   }
 
   const search = searchText.toLowerCase();
-  return fileData.filter(file =>
-    file.source.label && file.source.label.toLowerCase().includes(search)
-  );
+  return fileData.filter(file => {
+    // match the label the file drawer displays
+    const label = file.source?.label || file.doc_metadata?.title || file.doc_id;
+    return typeof label === 'string' && label.toLowerCase().includes(search);
+  });
 }
 
 /**
@@ -325,17 +307,6 @@ export function findCollectionById(id) {
 }
 
 /**
- * Legacy function for backward compatibility - calls findCollectionById
- * @deprecated Use findCollectionById instead
- * @param {DocumentItem[]} fileData - The file data array
- * @param {string} hash - ID of the file to find
- * @returns {string|null} Collection name or null if not found
- */
-export function findCollectionByHash(fileData, hash) {
-  return findCollectionById(hash);
-}
-
-/**
  * Finds a file object by source ID, or by the ID of any PDF of the document (#944)
  * @param {DocumentItem[]} fileData - The file data array
  * @param {string} sourceId - Stable ID of the source file or of a PDF of the document
@@ -412,17 +383,6 @@ export function getPdfOfArtifact(fileData, xmlId) {
 }
 
 /**
- * Legacy function for backward compatibility - calls findFileBySourceId
- * @deprecated Use findFileBySourceId instead
- * @param {DocumentItem[]} fileData - The file data array
- * @param {string} pdfHash - ID of the source file
- * @returns {DocumentItem|null} File object or null if not found
- */
-export function findFileByPdfHash(fileData, pdfHash) {
-  return findFileBySourceId(fileData, pdfHash);
-}
-
-/**
  * Gets the display name for a collection
  * @param {string} collectionId - Collection ID
  * @param {Array<{id: string, name: string, description: string}>} collections - Collections array from state
@@ -459,23 +419,6 @@ export function findCorrespondingSource(fileData, artifactId) {
   return null;
 }
 
-/**
- * Legacy function for backward compatibility - calls findCorrespondingSource
- * @deprecated Use findCorrespondingSource instead
- * @param {DocumentItem[]} fileData - The file data array
- * @param {string} xmlHash - ID of the artifact file
- * @returns {{pdfHash: string, collection: string}|null} Object with {pdfHash, collection} or null if not found
- */
-export function findCorrespondingPdf(fileData, xmlHash) {
-  const result = findCorrespondingSource(fileData, xmlHash);
-  if (result) {
-    return {
-      pdfHash: result.sourceId,
-      collection: result.collection
-    };
-  }
-  return null;
-}
 /**
  * A lineage group of versions: the current (non-frozen) versions that share a parent, followed by
  * that parent and its ancestors
@@ -519,4 +462,27 @@ export function groupVersionsByLineage(versions) {
   const rest = versions.filter(v => !shown.has(v.id)).sort(byVersion);
   if (rest.length > 0) groups.push({ leaves: [], ancestors: rest });
   return groups;
+}
+
+/**
+ * Finds the current (non-frozen) versions that descend from the given version, i.e. the versions
+ * that contain the changes made after it was copied.
+ * @param {Artifact[]} versions - Versions of one document, including gold
+ * @param {string} id - Id of the version whose descendants are wanted
+ * @returns {Artifact[]} The current descendants, sorted by version number
+ */
+export function findCurrentDescendants(versions, id) {
+  const byId = new Map(versions.map(v => [v.id, v]));
+  /** @param {Artifact} version */
+  const descendsFrom = version => {
+    const seen = new Set();
+    for (let parentId = version.parent_id; parentId && !seen.has(parentId); parentId = byId.get(parentId)?.parent_id) {
+      if (parentId === id) return true;
+      seen.add(parentId);
+    }
+    return false;
+  };
+  return versions
+    .filter(v => v.id !== id && !v.is_frozen && descendsFrom(v))
+    .sort((a, b) => (a.version || 0) - (b.version || 0));
 }

@@ -2,10 +2,10 @@
 The core's base set of metadata fields: bibliographic fields of articles and books, mapped to Dublin
 Core and PRISM in XMP and to the places where the editor and GROBID keep them in the TEI header.
 
-The read paths of the fields with a ``role`` are those ``extract_tei_metadata()`` used before the
-registry existed, so ``doc_metadata`` stays the same. A value read from a fallback location is
-changed where it is; missing values are written to ``sourceDesc/biblStruct``. ``core.docAuthors``
-(the authors in ``titleStmt``) has no role: it is shown in the header editor only.
+The bibliographic description of the source is held only in ``sourceDesc/biblStruct``; the title
+falls back to ``titleStmt/title`` for documents without one. A value is changed where it is read
+from; missing values are written to ``sourceDesc/biblStruct``. ``core.docAuthors`` (the authors in
+``titleStmt``) has no role: it is shown in the header editor only.
 """
 
 from .fields import MetadataField, PersNameMapping, XmpProperty, XPathMapping
@@ -47,7 +47,7 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
     MetadataField(
         id="core.date", label="Publication date", role="date", kind="date", section="Bibliographic data", order=30,
         tei=XPathMapping(
-            read_paths=(f"{_BIBL}/tei:monogr/tei:imprint/tei:date", ".//tei:publicationStmt/tei:date[@type='publication']"),
+            read_paths=(f"{_BIBL}/tei:monogr/tei:imprint/tei:date",),
             write_path="fileDesc/sourceDesc/biblStruct/monogr/imprint/date",
         ),
         xmp=XmpProperty(DC, "dc", "date", "Seq"),
@@ -75,16 +75,15 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
     MetadataField(
         id="core.publisher", label="Publisher", role="publisher", section="Bibliographic data", order=80,
         tei=XPathMapping(
-            read_paths=(f"{_BIBL}/tei:monogr/tei:imprint/tei:publisher", ".//tei:publicationStmt/tei:publisher"),
+            read_paths=(f"{_BIBL}/tei:monogr/tei:imprint/tei:publisher",),
             write_path="fileDesc/sourceDesc/biblStruct/monogr/imprint/publisher",
-            fallback_on_empty=False,
         ),
         xmp=XmpProperty(DC, "dc", "publisher", "Bag"),
     ),
     MetadataField(
         id="core.doi", label="DOI", role="doi", kind="identifier", section="Identifiers", order=90,
         tei=XPathMapping(
-            read_paths=(f"{_BIBL}/tei:idno[@type='DOI']", ".//tei:publicationStmt/tei:idno[@type='DOI']"),
+            read_paths=(f"{_BIBL}/tei:idno[@type='DOI']", f"{_BIBL}/tei:analytic/tei:idno[@type='DOI']", f"{_BIBL}/tei:monogr/tei:idno[@type='DOI']"),
             write_path="fileDesc/sourceDesc/biblStruct/idno[@type='DOI']",
         ),
         xmp=_prism("doi"),
@@ -92,16 +91,10 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
     MetadataField(
         id="core.url", label="URL", role="url", kind="url", section="Identifiers", order=100,
         tei=XPathMapping(
-            read_paths=(f"{_BIBL}/tei:ptr", ".//tei:publicationStmt/tei:ptr"),
+            read_paths=(f"{_BIBL}/tei:ptr", f"{_BIBL}/tei:analytic/tei:ptr", f"{_BIBL}/tei:monogr/tei:ptr"),
             write_path="fileDesc/sourceDesc/biblStruct/ptr", attribute="target",
         ),
         xmp=_prism("url"),
-    ),
-    MetadataField(
-        id="core.source", label="Source citation", kind="textarea", section="Bibliographic data", order=110,
-        tei=XPathMapping(read_paths=(".//tei:sourceDesc/tei:bibl",), write_path="fileDesc/sourceDesc/bibl"),
-        xmp=XmpProperty(DC, "dc", "source"),
-        help="A free-text bibliographic citation of the source.",
     ),
     MetadataField(
         id="core.language", label="Language", kind="text", section="Bibliographic data", order=120,

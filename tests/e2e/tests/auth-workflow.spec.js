@@ -205,6 +205,18 @@ test.describe('Authentication Workflow', () => {
 
   });
 
+  test('should expose the login fields to password managers', async ({ page }) => {
+    // Password managers find native inputs in a form outside shadow DOM (#1179)
+    await page.goto('/');
+    await page.waitForSelector('sl-dialog[name="loginDialog"][open]', { timeout: 10000 });
+
+    const fields = await page.evaluate(() => {
+      const form = document.querySelector('sl-dialog[name="loginDialog"] form');
+      return [...(form?.querySelectorAll('input') ?? [])].map(input => `${input.name}:${input.type}:${input.autocomplete}`);
+    });
+    expect(fields).toEqual(['username:text:username', 'password:password:current-password']);
+  });
+
   test('should handle Enter key navigation in login form', async ({ page }) => {
     // Navigate to application
     await page.goto('/');
@@ -212,45 +224,17 @@ test.describe('Authentication Workflow', () => {
     // Wait for login dialog
     await page.waitForSelector('sl-dialog[open]', { timeout: 10000 });
 
-    // Focus on username field and enter username
-    await page.evaluate(() => {
-      /** @type {namedElementsTree} */
-      const ui = /** @type {any} */(window).ui;
-      ui.loginDialog.username.focus();
-      ui.loginDialog.username.value = 'testuser';
-    });
+    // Type the username and press Enter: the focus moves to the empty password field
+    // (real key presses, since synthetic keydown events do not submit a form)
+    const username = page.locator('sl-dialog[name="loginDialog"] input[name="username"]');
+    const password = page.locator('sl-dialog[name="loginDialog"] input[name="password"]');
+    await username.fill('testuser');
+    await username.press('Enter');
+    await expect(password).toBeFocused();
 
-    // Press Enter to move to password field
-    await page.evaluate(() => {
-      /** @type {namedElementsTree} */
-      const ui = /** @type {any} */(window).ui;
-      const event = new KeyboardEvent('keydown', { key: 'Enter' });
-      ui.loginDialog.username.dispatchEvent(event);
-    });
-
-    // Verify focus moved to password field
-    await page.waitForTimeout(100);
-    const passwordFocused = await page.evaluate(() => {
-      /** @type {namedElementsTree} */
-      const ui = /** @type {any} */(window).ui;
-      return document.activeElement === ui.loginDialog.password;
-    });
-    expect(passwordFocused).toBe(true);
-
-    // Enter password
-    await page.evaluate(() => {
-      /** @type {namedElementsTree} */
-      const ui = /** @type {any} */(window).ui;
-      ui.loginDialog.password.value = 'testpass';
-    });
-
-    // Press Enter to submit form
-    await page.evaluate(() => {
-      /** @type {namedElementsTree} */
-      const ui = /** @type {any} */(window).ui;
-      const event = new KeyboardEvent('keydown', { key: 'Enter' });
-      ui.loginDialog.password.dispatchEvent(event);
-    });
+    // Type the password and press Enter to submit the form
+    await page.keyboard.type('testpass');
+    await page.keyboard.press('Enter');
 
     // Wait for login dialog to close
     await page.waitForSelector('sl-dialog[name="loginDialog"]', { state: 'hidden', timeout: 5000 });

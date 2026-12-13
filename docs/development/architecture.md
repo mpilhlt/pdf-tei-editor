@@ -121,7 +121,7 @@ See [database.md](./database.md) for schema details.
 
 - Session-based (sessions stored in `data/db/sessions.db`, `fastapi_app/lib/core/sessions.py`)
 - Passwords stored as salted scrypt hashes (`fastapi_app/lib/utils/password_hash.py`)
-- Session ID transmitted via the `X-Session-Id` header (query parameter `sessionId` for SSE)
+- Session ID transmitted via the `X-Session-Id` header only, never in URLs or a session cookie. `EventSource` streams and backend plugin pages use single-use tokens that the server exchanges for the header (`fastapi_app/lib/sse/stream_token.py`, `fastapi_app/lib/plugins/plugin_window_auth.py`)
 
 **Authorization** (RBAC):
 
@@ -284,7 +284,7 @@ For comprehensive state management details, see [state-management.md](./state-ma
   xpath: string | null,
   variant: string | null,
   collection: string | null,
-  fileData: FileListItem[] | null,
+  fileData: DocumentItem[] | null,
   collections: CollectionInfo[] | null,
   editorReadOnly: boolean,
   // ... see state.js
@@ -382,7 +382,7 @@ npm run build
 8. `icons`: the complete Shoelace icon set to `app/dist/assets/icons/` (`scripts/build/copy-icons.js`)
 9. `templates`: `app/dist/templates.json`
 10. `version`: `app/dist/version.js`
-11. `vendor`: third-party files from `node_modules` to `app/dist/third-party/` (PDF.js, Shoelace light theme, highlight.js and GitHub Markdown CSS)
+11. `vendor`: third-party files from `node_modules` to `app/dist/third-party/` (PDF.js, Shoelace light theme, highlight.js and GitHub Markdown CSS; jQuery and DataTables for backend plugin pages, see `VENDOR_URLS` in [backend-plugins.md](../code-assistant/backend-plugins.md#utility-functions))
 12. `bundle`: Rollup bundles `app/dist/app.js`, `manual.js` and `guide.js`
 13. `layout`: writes [Frontend Layout](frontend-layout.md)
 

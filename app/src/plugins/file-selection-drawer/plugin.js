@@ -35,6 +35,7 @@ import {
   formatDocumentPdfLabel
 } from '../../modules/file-data-utils.js'
 import { notify } from '../../modules/sl-utils.js'
+import { insertByOrder } from '../../modules/contributions.js'
 import { filterVariants, getVariantFilter } from '../../modules/variant-options.js'
 import Plugin from '../../modules/plugin-base.js'
 import { canDeleteCollection, isCollectionOwner, getActiveProjects, getArchivedCollectionIds } from '../../modules/collection-utils.js'
@@ -134,7 +135,7 @@ class FileSelectionDrawerPlugin extends Plugin {
       this.#onExpandProjectsChange();
     });
 
-    this.#drawerUi.exportDropdown.exportMenu.addEventListener('sl-select', async (event) => {
+    this.#drawerUi.footerActions.exportDropdown.exportMenu.addEventListener('sl-select', async (event) => {
       if (!this.state) return;
       // @ts-ignore - detail.item exists on SlMenu sl-select events
       const item = event.detail.item;
@@ -150,13 +151,13 @@ class FileSelectionDrawerPlugin extends Plugin {
       }
     });
 
-    this.#drawerUi.deleteButton.addEventListener('click', async () => {
+    this.#drawerUi.footerActions.deleteButton.addEventListener('click', async () => {
       if (this.state) {
         await this.#handleDelete(this.state);
       }
     });
 
-    this.#drawerUi.importButton.addEventListener('click', () => {
+    this.#drawerUi.footerActions.importButton.addEventListener('click', () => {
       this.#drawerUi.importFileInput.click();
     });
 
@@ -166,7 +167,7 @@ class FileSelectionDrawerPlugin extends Plugin {
       }
     });
 
-    this.#drawerUi.newCollectionButton.addEventListener('click', async () => {
+    this.#drawerUi.footerActions.newCollectionButton.addEventListener('click', async () => {
       this.#logger.debug("New collection button clicked");
       if (this.state) {
         await this.#handleNewCollection(this.state);
@@ -175,7 +176,7 @@ class FileSelectionDrawerPlugin extends Plugin {
       }
     });
 
-    this.#drawerUi.moveCopyButton.addEventListener('click', async () => {
+    this.#drawerUi.footerActions.moveCopyButton.addEventListener('click', async () => {
       if (this.state) {
         await this.#handleMoveCopy(this.state);
       }
@@ -214,6 +215,20 @@ class FileSelectionDrawerPlugin extends Plugin {
     }
 
     this.#updateButtonVisibility(state);
+  }
+
+  /**
+   * Collects the footer buttons of other plugins (`ep.fileSelectionDrawer.footerItems`) and places
+   * them after the drawer's own buttons.
+   */
+  async start() {
+    await super.start();
+    const results = await this.context.invokePluginEndpoint(ep.fileSelectionDrawer.footerItems, [], { result: 'values', throws: false });
+    for (const items of /** @type {Array<Array<{element: HTMLElement, order?: number}>>} */ (results)) {
+      for (const { element, order } of items || []) {
+        insertByOrder(this.#drawerUi.footerActions, element, order ?? 0);
+      }
+    }
   }
 
   /**
@@ -274,8 +289,8 @@ class FileSelectionDrawerPlugin extends Plugin {
    * Populates the export format checkboxes in the export menu
    */
   #populateExportFormats() {
-    const container = this.#drawerUi.exportDropdown.exportMenu.exportFormatCheckboxes;
-    const divider = this.#drawerUi.exportDropdown.exportMenu.exportFormatsDivider;
+    const container = this.#drawerUi.footerActions.exportDropdown.exportMenu.exportFormatCheckboxes;
+    const divider = this.#drawerUi.footerActions.exportDropdown.exportMenu.exportFormatsDivider;
 
     if (!container) return;
 
@@ -309,7 +324,7 @@ class FileSelectionDrawerPlugin extends Plugin {
    * @returns {Array<{id: string, url: string}>}
    */
   #getCheckedExportFormats() {
-    const container = this.#drawerUi.exportDropdown.exportMenu.exportFormatCheckboxes;
+    const container = this.#drawerUi.footerActions.exportDropdown.exportMenu.exportFormatCheckboxes;
     if (!container) return [];
 
     const checked = container.querySelectorAll('sl-checkbox[checked]');
@@ -340,12 +355,12 @@ class FileSelectionDrawerPlugin extends Plugin {
     );
     const ownsAnyCollection = (state.collections || []).some(col => isCollectionOwner(user, col));
 
-    const importButton = this.#drawerUi.importButton;
-    const exportDropdown = this.#drawerUi.exportDropdown;
-    const deleteButton = this.#drawerUi.deleteButton;
-    const newCollectionButton = this.#drawerUi.newCollectionButton;
+    const importButton = this.#drawerUi.footerActions.importButton;
+    const exportDropdown = this.#drawerUi.footerActions.exportDropdown;
+    const deleteButton = this.#drawerUi.footerActions.deleteButton;
+    const newCollectionButton = this.#drawerUi.footerActions.newCollectionButton;
 
-    const moveCopyButton = this.#drawerUi.moveCopyButton;
+    const moveCopyButton = this.#drawerUi.footerActions.moveCopyButton;
     if (hasReviewerRole) {
       importButton.style.display = '';
       exportDropdown.style.display = '';
@@ -576,8 +591,13 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     fileTree.innerHTML = '';
 
+    // while the label filter is active, only collections with matching documents are listed,
+    // expanded together with their projects (#409)
+    const isFiltering = this.#currentLabelFilter.trim() !== '';
+
     /** @type { (collection:string) => boolean} */
     const shouldExpandCollection = (collectionName) => {
+      if (isFiltering) return true;
       if (!state.pdf && !state.xml) return false;
       const files = groupedFiles[collectionName];
       if (!files) return false;
@@ -604,7 +624,7 @@ class FileSelectionDrawerPlugin extends Plugin {
     const archivedCollectionIds = getArchivedCollectionIds(state.projects || []);
     const collectionsWithFiles = new Set(Object.keys(groupedFiles));
     const allVisibleCollections = new Set(
-      [...collectionsWithFiles, ...(state.collections || []).map(c => c.id)]
+      [...collectionsWithFiles, ...(isFiltering ? [] : (state.collections || []).map(c => c.id))]
         .filter(colId => !archivedCollectionIds.has(colId))
     );
     const renderedCollections = new Set();
@@ -617,7 +637,7 @@ class FileSelectionDrawerPlugin extends Plugin {
       if (projectCollections.length === 0) continue;
 
       const projectItem = document.createElement('sl-tree-item');
-      projectItem.expanded = this.#getProjectExpanded(`project:${project.id}`);
+      projectItem.expanded = isFiltering || this.#getProjectExpanded(`project:${project.id}`);
       projectItem.className = 'project-item';
       projectItem.dataset.projectKey = `project:${project.id}`;
       projectItem.addEventListener('sl-expand', () => {
@@ -645,7 +665,7 @@ class FileSelectionDrawerPlugin extends Plugin {
     const orphanColIds = [...allVisibleCollections].filter(colId => !renderedCollections.has(colId));
     if (orphanColIds.length > 0) {
       const noProjectItem = document.createElement('sl-tree-item');
-      noProjectItem.expanded = this.#getProjectExpanded('no-project');
+      noProjectItem.expanded = isFiltering || this.#getProjectExpanded('no-project');
       noProjectItem.className = 'project-item';
       noProjectItem.dataset.projectKey = 'no-project';
       noProjectItem.addEventListener('sl-expand', () => {
@@ -978,13 +998,13 @@ class FileSelectionDrawerPlugin extends Plugin {
   }
 
   #updateMoveCopyButtonState() {
-    const moveCopyButton = this.#drawerUi.moveCopyButton;
+    const moveCopyButton = this.#drawerUi.footerActions.moveCopyButton;
     moveCopyButton.disabled = this.#selectedDocuments.size === 0;
   }
 
   #updateExportButtonState() {
-    const exportButton = this.#drawerUi.exportDropdown.exportButton;
-    const deleteButton = this.#drawerUi.deleteButton;
+    const exportButton = this.#drawerUi.footerActions.exportDropdown.exportButton;
+    const deleteButton = this.#drawerUi.footerActions.deleteButton;
     const hasSelection = this.#selectedCollections.size > 0;
     exportButton.disabled = !hasSelection;
 
@@ -1029,7 +1049,7 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     this.#logger.debug(`Exporting collections: ${collections}${selectedVariant ? ` (variant: ${selectedVariant})` : ''}${includeVersions ? ' (with versions)' : ''}${teiOnly ? ' (TEI only)' : ''}`);
 
-    const exportButton = this.#drawerUi.exportDropdown.exportButton;
+    const exportButton = this.#drawerUi.footerActions.exportDropdown.exportButton;
     exportButton.disabled = true;
     exportButton.loading = true;
 
@@ -1082,7 +1102,7 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     this.#logger.info(`Importing file: ${file.name} (${file.size} bytes)`);
 
-    const importButton = this.#drawerUi.importButton;
+    const importButton = this.#drawerUi.footerActions.importButton;
     importButton.disabled = true;
     importButton.loading = true;
 
@@ -1171,7 +1191,7 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     this.#logger.info(`Creating new collection: ${newCollectionId}`);
 
-    const newCollectionButton = this.#drawerUi.newCollectionButton;
+    const newCollectionButton = this.#drawerUi.footerActions.newCollectionButton;
     newCollectionButton.disabled = true;
     newCollectionButton.loading = true;
 
@@ -1222,9 +1242,9 @@ class FileSelectionDrawerPlugin extends Plugin {
       ? `Move ${pdfIds.length} document(s) to "${collectionNames}"?\n\nThis will remove them from their current collection(s).`
       : `Copy ${pdfIds.length} document(s) to "${collectionNames}"?`;
 
-    if (!confirm(confirmMsg)) return;
+    if (!await this.#dialog.confirm(confirmMsg, action === 'move' ? 'Move documents' : 'Copy documents')) return;
 
-    const moveCopyButton = this.#drawerUi.moveCopyButton;
+    const moveCopyButton = this.#drawerUi.footerActions.moveCopyButton;
     moveCopyButton.loading = true;
     moveCopyButton.disabled = true;
 
@@ -1289,7 +1309,7 @@ class FileSelectionDrawerPlugin extends Plugin {
         `This will remove the collections and mark all files that are only in these collections as deleted.`;
     }
 
-    const confirmed = confirm(confirmMessage);
+    const confirmed = await this.#dialog.confirm(confirmMessage, 'Delete collection', 'warning');
 
     if (!confirmed) {
       this.#logger.debug(`Collection deletion cancelled by user: ${collectionIds.join(', ')}`);
@@ -1304,7 +1324,7 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     this.#logger.info(`Deleting collections: ${collectionIds.join(', ')}`);
 
-    const deleteButton = this.#drawerUi.deleteButton;
+    const deleteButton = this.#drawerUi.footerActions.deleteButton;
     deleteButton.disabled = true;
     deleteButton.loading = true;
 
@@ -1369,10 +1389,6 @@ class FileSelectionDrawerPlugin extends Plugin {
 }
 
 export default FileSelectionDrawerPlugin;
-
-
-/** @deprecated Use FileSelectionDrawerPlugin class directly */
-export const plugin = FileSelectionDrawerPlugin;
 
 //
 // Helper function

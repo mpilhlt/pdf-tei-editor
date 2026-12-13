@@ -16,6 +16,8 @@ from fastapi_app.lib.storage.file_storage import FileStorage
 from fastapi_app.lib.repository.file_repository import FileRepository
 from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.models.models import FileCreate, FileUpdate
+from fastapi_app.lib.utils.xml_utils import parse_untrusted_xml
+from fastapi_app.lib.utils.tei_header_migration import migrate_tei_content, migrate_tei_header
 from fastapi_app.lib.utils.tei_utils import extract_tei_metadata
 from fastapi_app.lib.utils.hash_utils import generate_file_hash
 from fastapi_app.lib.utils.doc_id_resolver import DocIdResolver
@@ -23,6 +25,10 @@ from fastapi_app.lib.utils.collection_utils import add_collection, load_entity_d
 from fastapi_app.config import get_settings
 
 logger = logging.getLogger(__name__)
+
+# Organizational directories of an export (gold/, pdf/, versions/) that are not
+# collection names. "tei" is accepted as an alternative name of the gold directory.
+DEFAULT_SKIP_COLLECTION_DIRS: list[str] = ['pdf', 'gold', 'tei', 'versions', 'version']
 
 
 class ImportStats(TypedDict):
@@ -70,16 +76,16 @@ class FileImporter:
             repo: File repository
             dry_run: If True, scan but don't import
             skip_collection_dirs: Directory names to skip when determining collection
-                from path (e.g., ['pdf', 'tei', 'versions']). These are organizational
+                from path (e.g., DEFAULT_SKIP_COLLECTION_DIRS). These are organizational
                 directories that should not be used as collection names.
-            gold_dir_name: Name of directory containing gold standard files (default: 'tei').
+            gold_dir_name: Name of directory containing gold standard files (e.g. 'gold').
                 Only used if gold_pattern is not specified.
             gold_pattern: Regular expression pattern to detect gold standard files.
                 Can match either the full path or the filename. If matched in filename,
                 the pattern is stripped before parsing doc_id. Default: matches files in
-                a directory named 'tei' (platform-independent).
+                the version marker logic (files without '.vN.' are gold).
                 Examples:
-                  - '/tei/' - files in 'tei' directory (default behavior)
+                  - '/gold/' - files in 'gold' directory
                   - r'\\.gold\\.' - files with '.gold.' in name (e.g., 'xyz.gold.tei.xml')
                   - '_gold_' - files with '_gold_' in name
             version_pattern: Regular expression pattern to detect and strip version markers
@@ -110,7 +116,7 @@ class FileImporter:
                 raise ValueError(f"Invalid gold pattern: {e}")
         elif gold_dir_name:
             # If gold_dir_name is provided but no pattern, create directory pattern
-            # Match /tei/ or \tei\ in path
+            # Match /<name>/ or \<name>\ in path
             self.gold_pattern = re.compile(r'[/\\]' + re.escape(gold_dir_name) + r'[/\\]')
         else:
             # No pattern - use version marker logic instead
@@ -213,10 +219,10 @@ class FileImporter:
         Skips organizational directories (configured via skip_collection_dirs)
         and uses the first meaningful subdirectory name as the collection.
 
-        Examples (with skip_collection_dirs=['pdf', 'tei', 'versions']):
+        Examples (with skip_collection_dirs=DEFAULT_SKIP_COLLECTION_DIRS):
             <root>/collection1/file.pdf -> "collection1"
             <root>/collection1/pdf/file.pdf -> "collection1"
-            <root>/collection1/tei/file.xml -> "collection1"
+            <root>/collection1/gold/file.xml -> "collection1"
             <root>/pdf/collection1/file.pdf -> "collection1"
             <root>/file.pdf -> None
 
@@ -343,6 +349,7 @@ class FileImporter:
         for tei_path in tei_files:
             try:
                 tree = etree.parse(str(tei_path))
+                migrate_tei_header(tree.getroot(), record=False)
                 metadata = extract_tei_metadata(tree.getroot())
                 tei_metadata[tei_path] = metadata
             except Exception as e:
@@ -575,14 +582,17 @@ class FileImporter:
         version entry.
         """
 
-        # Read file content
+        # Read file content, converting a header in an older layout
         content = tei_path.read_bytes()
+        try:
+            content = migrate_tei_content(content) or content
+        except etree.XMLSyntaxError:
+            pass
         file_hash = generate_file_hash(content)
 
         # Parse TEI metadata first (needed to determine doc_id and variant for duplicate check)
         try:
-            tree = etree.parse(str(tei_path))
-            metadata = extract_tei_metadata(tree.getroot())
+            metadata = extract_tei_metadata(parse_untrusted_xml(content))
         except Exception as e:
             logger.error(f"Failed to parse TEI metadata from {tei_path}: {e}")
             metadata = {}

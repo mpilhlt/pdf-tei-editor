@@ -1,10 +1,17 @@
 <sl-dialog label="Login" class="login-dialog" name="loginDialog">
-  <div>
+  <!-- Native form fields, not <sl-input>: password managers do not find inputs inside shadow DOM reliably -->
+  <form class="login-form" method="post" action="" autocomplete="on" novalidate>
     <div name="loginMessage" class="login-message" style="display: none;"></div>
-    <sl-input name="username" label="Username" required></sl-input>
-    <br>
-    <sl-input type="password" name="password" label="Password" required></sl-input>
+    <div class="login-field">
+      <label for="login-username">Username</label>
+      <input id="login-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    </div>
+    <div class="login-field">
+      <label for="login-password">Password</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+    </div>
     <div name="message" class="error-message" style="color: red; margin-top: 10px;"></div>
-  </div>
+    <button type="submit" class="login-form-submit" tabindex="-1" aria-hidden="true"></button>
+  </form>
   <sl-button type="submit" name="submit" slot="footer" variant="primary">Login</sl-button>
 </sl-dialog>

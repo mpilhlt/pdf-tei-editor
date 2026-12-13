@@ -2,7 +2,7 @@
 Session management for PDF-TEI-Editor.
 
 This module provides SQLite-based session management with dependency injection.
-No Flask or FastAPI dependencies - all parameters are explicitly passed.
+No FastAPI dependencies - all parameters are explicitly passed.
 """
 
 import hashlib
@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE INDEX IF NOT EXISTS idx_username ON sessions(username);
 CREATE INDEX IF NOT EXISTS idx_last_access ON sessions(last_access);
+CREATE INDEX IF NOT EXISTS idx_token_id ON sessions(token_id);
 
 CREATE TABLE IF NOT EXISTS launch_tokens (
     token_hash TEXT PRIMARY KEY,
@@ -54,10 +55,19 @@ CREATE TABLE IF NOT EXISTS launch_tokens (
 LAUNCH_TOKEN_TTL_SECONDS = 60
 """Lifetime of a plugin window launch token: it only has to survive until the window has loaded"""
 
+STREAM_TOKEN_TTL_SECONDS = 60
+"""Lifetime of an event stream token: it only has to survive until the EventSource has connected"""
 
-def _hash_launch_token(token: str) -> str:
-    """Return the SHA-256 hex digest under which a launch token is stored."""
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+TOKEN_PURPOSE_LAUNCH = "launch"
+"""Purpose of a token that opens a backend plugin window"""
+
+TOKEN_PURPOSE_STREAM = "stream"
+"""Purpose of a token that opens a server-sent event stream"""
+
+
+def _hash_launch_token(token: str, purpose: str = TOKEN_PURPOSE_LAUNCH) -> str:
+    """Return the SHA-256 hex digest under which a single-use token of a purpose is stored."""
+    return hashlib.sha256(f"{purpose}:{token}".encode("utf-8")).hexdigest()
 
 _SESSION_COLUMNS = "session_id, username, created_at, last_access, token_id, expires_at"
 
@@ -96,14 +106,21 @@ class SessionManager:
         self._init_db()
 
     def _init_db(self):
-        """Initialize sessions database and table, and run the sessions migrations."""
+        """
+        Initialize sessions database and tables, and run the sessions migrations.
+
+        Raises:
+            BaselineSchemaError: If the database predates the v1 baseline schema
+        """
         from fastapi_app.lib.core.migration_runner import run_migrations_if_needed
+        from fastapi_app.lib.core.migrations.baseline import SESSIONS_BASELINE, check_baseline
         from fastapi_app.lib.core.migrations.versions import SESSIONS_MIGRATIONS
 
+        if self.db_path.exists():
+            with sqlite3.connect(str(self.db_path)) as conn:
+                check_baseline(conn, self.db_path.name, SESSIONS_BASELINE)
         init_database(self.db_path, SESSIONS_SCHEMA, self.logger)
         run_migrations_if_needed(db_path=self.db_path, migrations=SESSIONS_MIGRATIONS, logger=self.logger)
-        # Needs the token_id column, which databases created before migration 012 only have afterwards
-        init_database(self.db_path, "CREATE INDEX IF NOT EXISTS idx_token_id ON sessions(token_id);", self.logger)
 
     def _release_locks(self, session_ids: list[str]) -> list[str]:
         """
@@ -396,17 +413,25 @@ class SessionManager:
 
         return cursor.rowcount
 
-    def create_launch_token(self, session_id: str, ttl_seconds: int = LAUNCH_TOKEN_TTL_SECONDS) -> str:
+    def create_launch_token(
+        self,
+        session_id: str,
+        ttl_seconds: int = LAUNCH_TOKEN_TTL_SECONDS,
+        purpose: str = TOKEN_PURPOSE_LAUNCH,
+    ) -> str:
         """
-        Create a single-use launch token for a session.
+        Create a single-use token that stands in for the session id in a URL.
 
-        A launch token stands in for the session id in the URL of a backend plugin window: the
-        window opens with ``?launch=<token>``, and the server exchanges the token for a cookie
-        (see ``fastapi_app/lib/plugins/plugin_window_auth.py``). Only the hash of the token is stored.
+        A launch token (purpose ``launch``) opens a backend plugin window with ``?launch=<token>``;
+        the server exchanges it for a cookie (see ``fastapi_app/lib/plugins/plugin_window_auth.py``).
+        A stream token (purpose ``stream``) opens a server-sent event stream with
+        ``?stream_token=<token>`` (see ``fastapi_app/lib/sse/stream_token.py``). A token can only be
+        redeemed for its own purpose. Only the hash of the token is stored.
 
         Args:
             session_id: Session the token authenticates
             ttl_seconds: Seconds until the token expires
+            purpose: What the token may be redeemed for
 
         Returns:
             The token
@@ -417,16 +442,17 @@ class SessionManager:
             conn.execute("DELETE FROM launch_tokens WHERE expires_at <= ?", (now,))
             conn.execute(
                 "INSERT INTO launch_tokens (token_hash, session_id, expires_at) VALUES (?, ?, ?)",
-                (_hash_launch_token(token), session_id, now + ttl_seconds),
+                (_hash_launch_token(token, purpose), session_id, now + ttl_seconds),
             )
         return token
 
-    def consume_launch_token(self, token: str) -> Optional[str]:
+    def consume_launch_token(self, token: str, purpose: str = TOKEN_PURPOSE_LAUNCH) -> Optional[str]:
         """
-        Redeem a launch token. A token can be redeemed once, before it expires.
+        Redeem a single-use token. A token can be redeemed once, before it expires, for the purpose it was created for.
 
         Args:
             token: Token returned by :meth:`create_launch_token`
+            purpose: Purpose the token was created for
 
         Returns:
             The session id the token was created for, or None if the token is unknown, used or expired.
@@ -434,7 +460,7 @@ class SessionManager:
         """
         if not token:
             return None
-        token_hash = _hash_launch_token(token)
+        token_hash = _hash_launch_token(token, purpose)
         with transaction(self.db_path) as conn:
             row = conn.execute(
                 "SELECT session_id, expires_at FROM launch_tokens WHERE token_hash = ?",

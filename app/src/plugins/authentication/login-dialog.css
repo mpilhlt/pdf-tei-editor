@@ -1,0 +1,72 @@
+/* Native login fields styled like a medium <sl-input> with the label style of forms.css */
+
+.login-dialog .login-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.login-dialog .login-field + .login-field {
+  margin-top: 18px;
+}
+
+.login-dialog .login-field label {
+  display: inline-block;
+  margin-bottom: var(--sl-spacing-3x-small);
+  font-family: inherit;
+  font-size: var(--sl-font-size-small);
+  font-weight: var(--sl-font-weight-normal);
+  color: var(--sl-color-neutral-700);
+}
+
+.login-dialog .login-field label::after {
+  content: var(--sl-input-required-content);
+  margin-inline-start: 0.1em;
+  color: var(--sl-input-required-content-color);
+}
+
+.login-dialog .login-field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--sl-input-height-medium);
+  margin: 0;
+  padding: 0 var(--sl-input-spacing-medium);
+  font-family: var(--sl-input-font-family);
+  font-size: var(--sl-input-font-size-medium);
+  font-weight: var(--sl-input-font-weight);
+  letter-spacing: var(--sl-input-letter-spacing);
+  color: var(--sl-input-color);
+  background-color: var(--sl-input-background-color);
+  border: solid var(--sl-input-border-width) var(--sl-input-border-color);
+  border-radius: var(--sl-input-border-radius-medium);
+  outline: none;
+  box-shadow: none;
+  transition:
+    var(--sl-transition-fast) color,
+    var(--sl-transition-fast) border,
+    var(--sl-transition-fast) box-shadow,
+    var(--sl-transition-fast) background-color;
+}
+
+.login-dialog .login-field input:hover {
+  color: var(--sl-input-color-hover);
+  background-color: var(--sl-input-background-color-hover);
+  border-color: var(--sl-input-border-color-hover);
+}
+
+.login-dialog .login-field input:focus {
+  color: var(--sl-input-color-focus);
+  background-color: var(--sl-input-background-color-focus);
+  border-color: var(--sl-input-border-color-focus);
+  box-shadow: 0 0 0 var(--sl-focus-ring-width) var(--sl-input-focus-ring-color);
+}
+
+/* Lets Enter submit the form; the visible button is the <sl-button> in the dialog footer */
+.login-dialog .login-form-submit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

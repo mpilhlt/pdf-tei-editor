@@ -211,14 +211,27 @@ describe('File Garbage Collection API E2E Tests', { concurrency: 1 }, () => {
 
     try {
       await authenticatedApiCall(session.sessionId, '/files/garbage_collect', 'POST', {
-        // Missing required deleted_before field
+        deleted_before: 'not a timestamp'
       }, BASE_URL);
 
-      assert.fail('Should have thrown error for missing required field');
+      assert.fail('Should have thrown error for an invalid timestamp');
     } catch (error) {
-      // Expected to fail with validation error
       assert.ok(error.message.includes('422') || error.message.includes('Unprocessable'), 'Should return validation error');
-      logger.success('Missing required field rejected as expected');
+      logger.success('Invalid timestamp rejected as expected');
+    }
+  });
+
+  test('POST /api/files/garbage_collect without deleted_before applies the trash retention', async () => {
+    const annotatorSession = await login('annotator', 'annotator', BASE_URL);
+    try {
+      // Non-admins may run it: the default cutoff (retention) is older than 24 hours
+      const result = await authenticatedApiCall(annotatorSession.sessionId, '/files/garbage_collect', 'POST', {
+        dry_run: true, tasks: ['deleted-files']
+      }, BASE_URL);
+      assert.strictEqual(result.dry_run, true);
+      assert.deepStrictEqual(result.tasks.map(t => t.id), ['deleted-files']);
+    } finally {
+      await logout(annotatorSession.sessionId, BASE_URL);
     }
   });
 

@@ -518,5 +518,3 @@ function displayName(user) {
 }
 
 export default DocumentPeoplePlugin
-
-export const plugin = DocumentPeoplePlugin

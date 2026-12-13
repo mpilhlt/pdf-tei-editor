@@ -40,7 +40,7 @@ function userHasRole(user, role) {
  */
 function getFileData(hash) {
   /** @type {LookupItem|null} */
-  const fileData = getFileDataByHash(hash)
+  const fileData = getFileDataById(hash)
   return fileData
 }
 ```
@@ -70,6 +70,10 @@ Example: if using `sl-tree-item`, import `SlTreeItem` from `@shoelace-style/shoe
 ### Shoelace Show/Hide Events Bubble
 
 `sl-show`, `sl-after-show`, `sl-hide` and `sl-after-hide` bubble. A listener on a select, dropdown or dialog also receives these events from nested components such as an `sl-tooltip` in an option. Check `event.target` in such listeners, or stop the propagation at the nested component (see `createInfoTooltip()` in `app/src/modules/variant-options.js`).
+
+### No Native Dialogs
+
+Never call the browser's `alert()`, `confirm()` or `prompt()`: they block the page and look out of place. In the application, use the `dialog` plugin (`getDependency('dialog')`: `info()`, `error()`, `success()`, `await confirm(message, title, variant)`, `await prompt(message, title, defaultValue, placeholder)`; `prompt()` returns null for an empty input). In backend plugin pages, use `window.pteDialog` from the sandbox client script (see [Backend Plugins - Dialogs in plugin pages](backend-plugins.md#dialogs-in-plugin-pages)). E2E tests answer the `dialog` plugin with `ui.dialog.confirmBtn.click()` or `ui.dialog.cancelBtn.click()`.
 
 ### Debug Logging
 

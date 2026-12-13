@@ -269,7 +269,7 @@ describe('Extraction API E2E Tests', () => {
       assert.fail(`PDF upload failed with status ${uploadResponse.status}: ${errorText}`);
     }
     const uploadData = await uploadResponse.json();
-    const pdfStableId = uploadData.filename;
+    const pdfStableId = uploadData.stable_id;
 
     logger.success(`Uploaded PDF: ${pdfStableId}`);
 

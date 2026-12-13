@@ -47,6 +47,7 @@ from fastapi_app.lib.utils.collection_utils import (  # type: ignore
     set_collection_property as collection_set_property, list_collections as collection_list_collections,
     get_collections_with_details
 )
+from fastapi_app.lib.utils.project_utils import add_member_to_project  # type: ignore
 from fastapi_app.lib.utils.config_utils import (  # type: ignore
     get_config_value, set_config_value, delete_config_value
 )
@@ -153,12 +154,14 @@ def add_user(args):
             else:
                 print(f"Failed to add role '{role}': {role_message}")
 
-    # Add default group
-    success, group_message = add_group_to_user(db_dir, args.username, "default")
-    if success:
-        print(f"Added user to default group")
-    else:
-        print(f"Warning: Could not add user to default group: {group_message}")
+    # Add the user to the default project, like the users API does
+    default_project_id = get_config_value('rbac.default-project', db_dir)
+    if default_project_id:
+        success, project_message = add_member_to_project(db_dir, default_project_id, args.username)
+        if success:
+            print(f"Added user to project '{default_project_id}'")
+        else:
+            print(f"Warning: Could not add user to project '{default_project_id}': {project_message}")
 
 def remove_user(args):
     """Removes a user from the users.json file."""

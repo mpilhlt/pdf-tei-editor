@@ -106,7 +106,7 @@ db_dir = settings.db_dir        # Path property
 **Settings Properties**:
 
 - Environment variables: `HOST`, `PORT`, `DATA_ROOT`, `LOG_LEVEL`, `LOG_DIR`, etc.
-- Path properties: `data_root`, `db_dir`, `upload_dir`, `config_dir`, `schema_cache_dir`, `log_dir`, `project_root_dir`, `app_root_dir`, `plugins_code_dir`, `plugins_data_dir`
+- Path properties: `data_root`, `db_dir`, `config_dir`, `schema_cache_dir`, `log_dir`, `project_root_dir`, `app_root_dir`, `plugins_code_dir`, `plugins_data_dir`
 - Dynamic properties: `session_timeout` (checks environment, then config.json, then default)
 - The Settings class is cached via `@lru_cache`, so `get_settings()` returns the same instance
 

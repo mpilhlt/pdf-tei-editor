@@ -228,4 +228,4 @@ If you encounter schema caching problems:
 
 - [Installation Guide](installation.md) - Setting up the application
 - [Backend Plugins](../code-assistant/backend-plugins.md) - `register_bundled_schema()`, `register_schema_config()`
-- [Interface Overview](interface-overview.md) - Using the XML editor with validation
+- [Interface Overview](../user-manual/interface-overview.md) - Using the XML editor with validation

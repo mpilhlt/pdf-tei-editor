@@ -306,7 +306,3 @@ class TeiValidationPlugin extends Plugin {
 }
 
 export default TeiValidationPlugin;
-
-
-/** @deprecated Use TeiValidationPlugin class directly */
-export const plugin = TeiValidationPlugin;

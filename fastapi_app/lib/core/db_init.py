@@ -1,7 +1,6 @@
 """
 Database and configuration initialization for FastAPI.
 
-Implements the same pattern as Flask:
 1. Copy default JSON files from config/ to db/ if they don't exist
 2. Merge missing config values from config.json template into db/config.json
 3. SQLite databases (sessions.db, locks.db) are created on demand by their respective modules

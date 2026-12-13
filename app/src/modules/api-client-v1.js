@@ -429,6 +429,12 @@
  */
 
 /**
+ * @typedef {Object} StreamTokenResponse
+ * @property {string} token
+ * @property {number} expires_in
+ */
+
+/**
  * @typedef {Object} OcrOptionInfo
  * @property {'string'|'boolean'|'integer'} type - Value type; a 'string' option with 'options' is a choice
  * @property {string|null=} label - Field label
@@ -733,10 +739,71 @@
 
 /**
  * @typedef {Object} GarbageCollectRequest
- * @property {string} deleted_before - Purge soft-deleted files last updated before this ISO timestamp
- * @property {string=} sync_status - Only purge soft-deleted files with this sync status
+ * @property {string=} deleted_before - Purge files in the trash deleted before this ISO timestamp; default: the trash retention (`files.trash.retention-days`)
+ * @property {string=} sync_status - Only purge files in the trash with this sync status
  * @property {boolean=} dry_run - Report what would be deleted without deleting anything
  * @property {Array<string>=} tasks - Only run these GC task ids (all if omitted)
+ */
+
+/**
+ * @typedef {Object} TrashFileItem
+ * @property {string} stable_id
+ * @property {string} file_type - `pdf`, `tei` or `rng`
+ * @property {string|null=} label
+ * @property {string|null=} variant
+ * @property {boolean} is_gold_standard
+ * @property {boolean} restorable - False if the stored content is missing
+ */
+
+/**
+ * @typedef {Object} TrashGroupItem
+ * @property {string} deletion_id - Id of the delete request
+ * @property {string} doc_id
+ * @property {string} doc_label - Title of the document
+ * @property {Array<string>} collections
+ * @property {string|null=} deleted_at - ISO timestamp
+ * @property {string|null=} deleted_by - Username
+ * @property {string|null=} purge_at - When the retention purges the files; null if the retention is off
+ * @property {Array<TrashFileItem>} files - PDF first
+ */
+
+/**
+ * @typedef {Object} TrashListResponse
+ * @property {Array<TrashGroupItem>} groups - Most recently deleted first
+ * @property {number} retention_days - 0: files stay until an admin purges them
+ * @property {boolean} can_purge - Whether the current user may purge (admins)
+ */
+
+/**
+ * @typedef {Object} RestoreFilesRequest
+ * @property {Array<string>=} deletion_ids - Restore the files of these delete requests
+ * @property {Array<string>=} stable_ids - Restore these files
+ * @property {boolean=} dry_run
+ */
+
+/**
+ * @typedef {Object} RestoreFilesResponse
+ * @property {Array<string>} restored - Stable IDs of the (to be) restored files, PDFs first
+ * @property {Array<string>} gold_removed - Restored gold standard versions that became normal versions
+ * @property {Array<string>} missing_content - Files that cannot be restored, their content is gone
+ * @property {boolean} dry_run
+ */
+
+/**
+ * @typedef {Object} PurgeFilesRequest
+ * @property {Array<string>=} deletion_ids
+ * @property {Array<string>=} stable_ids
+ * @property {boolean=} all - Empty the trash
+ * @property {boolean=} dry_run
+ */
+
+/**
+ * @typedef {Object} PurgeFilesResponse
+ * @property {Array<string>} purged - Stable IDs of the (to be) purged files
+ * @property {number} files_deleted - Stored files deleted
+ * @property {number} bytes_freed
+ * @property {Array<string>} errors
+ * @property {boolean} dry_run
  */
 
 /**
@@ -1753,7 +1820,6 @@
 /**
  * @typedef {Object} UploadResponse
  * @property {string} type
- * @property {string} filename
  * @property {string} stable_id
  * @property {string} doc_id
  */
@@ -3515,7 +3581,7 @@ export class ApiClientV1 {
 
   /**
    * Save TEI XML file with version management.
-   * Simplified logic compared to Flask:
+   * Steps:
    * 1. Extract file_id and variant from XML
    * 2. Query database for existing file
    * 3. Determine save strategy (update, new version, new gold)
@@ -3531,19 +3597,6 @@ export class ApiClientV1 {
    */
   async filesSave(requestBody) {
     const endpoint = `/files/save`
-    return this.callApi(endpoint, 'POST', requestBody);
-  }
-
-  /**
-   * Create a new version from an uploaded temp file.
-   * Note: This endpoint requires temp file upload mechanism to be implemented.
-   * Currently deferred as upload handling needs to be designed.
-   *
-   * @param {Object<string, any>} requestBody
-   * @returns {Promise<SaveFileResponse>}
-   */
-  async filesCreateVersionFromUpload(requestBody) {
-    const endpoint = `/files/create_version_from_upload`
     return this.callApi(endpoint, 'POST', requestBody);
   }
 
@@ -3588,10 +3641,49 @@ export class ApiClientV1 {
   }
 
   /**
-   * Run all garbage-collection tasks (purge of soft-deleted files, orphan scans, message index,
-   * caches, plugin data, tmp dir); each task reports its own statistics.
-   * Soft-deleted files are purged if they were last updated before `deleted_before` and match
-   * `sync_status` (if given). With `dry_run`, tasks only report what they would delete; tasks
+   * The deleted files the current user may restore (files they could delete, in collections they
+   * can access; admins: all), grouped by delete request, most recently deleted first.
+   *
+   * @returns {Promise<TrashListResponse>}
+   */
+  async filesTrash() {
+    const endpoint = `/files/trash`
+    return this.callApi(endpoint, 'GET');
+  }
+
+  /**
+   * Restore files from the trash: the files of the given delete requests that the user may
+   * restore, and the given single files. A restored TEI file brings back the deleted PDF of its
+   * document if the document has no other PDF. With `dry_run`, only the files that would come
+   * back are returned.
+   * Errors: 400 no files given, 403 a given single file may not be restored.
+   *
+   * @param {RestoreFilesRequest} requestBody
+   * @returns {Promise<RestoreFilesResponse>}
+   */
+  async filesRestore(requestBody) {
+    const endpoint = `/files/restore`
+    return this.callApi(endpoint, 'POST', requestBody);
+  }
+
+  /**
+   * Permanently delete files from the trash (admins): the files of the given delete requests and
+   * the given single files, or with `all` the whole trash.
+   * Errors: 400 no files given, 403 not an admin.
+   *
+   * @param {PurgeFilesRequest} requestBody
+   * @returns {Promise<PurgeFilesResponse>}
+   */
+  async filesPurge(requestBody) {
+    const endpoint = `/files/purge`
+    return this.callApi(endpoint, 'POST', requestBody);
+  }
+
+  /**
+   * Run all garbage-collection tasks (purge of expired files in the trash, orphan scans, message
+   * index, caches, plugin data, tmp dir); each task reports its own statistics.
+   * Files in the trash are purged if they were deleted before `deleted_before` (default: the trash
+   * retention) and match `sync_status` (if given). With `dry_run`, tasks only report what they would delete; tasks
    * that cannot do a dry run are skipped. `tasks` restricts the run to these task ids.
    * Admin role required for timestamps younger than 24 hours.
    *
@@ -3720,7 +3812,7 @@ export class ApiClientV1 {
    * sse_service: SSE service (injected)
    * session_manager: Session manager (injected)
    * Returns:
-   * "OK" string on success (matches Flask API)
+   * "OK" string on success
    * Raises:
    * HTTPException: 403 if insufficient permissions, 404 if file not found, 423 if cannot acquire lock,
    * with a LockedDetail that says who holds the lock
@@ -4239,6 +4331,20 @@ export class ApiClientV1 {
    */
   async pluginsLaunchToken() {
     const endpoint = `/plugins/launch-token`
+    return this.callApi(endpoint, 'POST');
+  }
+
+  /**
+   * Create a single-use token that opens an event stream without the session id in its URL.
+   * `EventSource` cannot send the `X-Session-ID` header. Open the stream as
+   * `/api/v1/sse/subscribe?stream_token=<token>` or `/api/v1/jobs/events?stream_token=<token>`.
+   * The token can be used once and expires after `expires_in` seconds; request a new one for
+   * each connection, including reconnects.
+   *
+   * @returns {Promise<StreamTokenResponse>}
+   */
+  async sseToken() {
+    const endpoint = `/sse/token`
     return this.callApi(endpoint, 'POST');
   }
 

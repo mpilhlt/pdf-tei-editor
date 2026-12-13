@@ -2,7 +2,7 @@
 XML utility functions for PDF-TEI-Editor.
 
 This module provides framework-agnostic XML processing utilities.
-No Flask or FastAPI dependencies.
+No FastAPI dependencies.
 """
 
 import re

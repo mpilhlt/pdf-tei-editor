@@ -141,7 +141,3 @@ class ConfigPlugin extends Plugin {
 }
 
 export default ConfigPlugin;
-
-
-/** @deprecated Use ConfigPlugin class directly */
-export const plugin = ConfigPlugin;

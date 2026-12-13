@@ -89,7 +89,7 @@ test.describe('File Drawer Export and Import', () => {
 
         return {
           fileUrl: client.getFileUrl('abc'),
-          eventStreamUrl: client.getEventStreamUrl('s1'),
+          eventStreamUrl: await client.getEventStreamUrl(),
           hasTei: Boolean(tei),
           contentStartsWithXml: content ? content.trimStart().startsWith('<') : null,
           deleted,
@@ -99,7 +99,7 @@ test.describe('File Drawer Export and Import', () => {
       });
 
       expect(result.fileUrl).toBe('/api/v1/files/abc');
-      expect(result.eventStreamUrl).toBe('/api/v1/sse/subscribe?sessionId=s1');
+      expect(result.eventStreamUrl).toMatch(/^\/api\/v1\/sse\/subscribe\?stream_token=[\w-]+$/);
       if (result.hasTei) {
         expect(result.contentStartsWithXml).toBe(true);
       }

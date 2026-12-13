@@ -264,16 +264,8 @@ export class Application {
 
     const { newState, changedKeys } = this.#stateManager.applyStateChanges(currentState, changes);
     
-    // Skip plugin notification if no actual changes (only legacy system)
+    // Without changes, no plugin is notified
     if (changedKeys.length === 0) {
-      this.#isUpdatingState = true;
-      try {
-        const results = await this.#pluginManager.invoke(ep.state.update, currentState, { result: 'full' });
-        this.#checkForStateChangeErrors(results);
-      } finally {
-        this.#endPropagation();
-      }
-      await this.#flushScheduledStateChanges();
       return currentState;
     }
 
@@ -284,19 +276,15 @@ export class Application {
     try {
       // Invoke all state update endpoints by convention:
 
-      // 1. Legacy system: state.update with full state
-      const legacyResults = await this.#pluginManager.invoke(ep.state.update, newState, { result: 'full' });
-      this.#checkForStateChangeErrors(legacyResults);
-
-      // 2. New system: updateInternalState with full state (silent)
+      // 1. updateInternalState with full state (silent)
       const internalResults = await this.#pluginManager.invoke(ep.state.updateInternal, newState, { result: 'full' });
       this.#checkForStateChangeErrors(internalResults);
 
-      // 3. New system: onStateUpdate with changed keys (catch-all)
+      // 2. onStateUpdate with changed keys (catch-all)
       const changeResults = await this.#pluginManager.invoke(ep.state.onStateUpdate, [changedKeys, newState], { result: 'full' });
       this.#checkForStateChangeErrors(changeResults);
 
-      // 4. Per-key dispatch: state.<key>(newVal, prevVal, state) for object plugins
+      // 3. Per-key dispatch: state.<key>(newVal, prevVal, state) for object plugins
       //    and onStateUpdate.<key>(newVal, prevVal) for class plugins (on<Key>Change methods)
       for (const key of changedKeys) {
         const newVal = newState[key];
@@ -331,7 +319,7 @@ export class Application {
     while (this.#isUpdatingState) {
       const remaining = deadline - Date.now();
       if (remaining <= 0) {
-        throw new Error(`State changes are not allowed during state update propagation. The state change waited ${this.stateUpdateWaitTimeout} ms for the running propagation cycle to end, which usually means that a plugin state handler awaits a state change dispatched from within its own propagation cycle. Plugin state.update endpoints must be reactive observers only, not state mutators. Use scheduleStateChange() to dispatch after async work.`);
+        throw new Error(`State changes are not allowed during state update propagation. The state change waited ${this.stateUpdateWaitTimeout} ms for the running propagation cycle to end, which usually means that a plugin state handler awaits a state change dispatched from within its own propagation cycle. Plugin state handlers must be reactive observers only, not state mutators. Use scheduleStateChange() to dispatch after async work.`);
       }
       await new Promise(resolve => {
         const wake = () => {
@@ -403,43 +391,14 @@ export class Application {
     if (this.#isUpdatingState) {
       await this.#waitForIdle();
     }
-
-    // Use current state as base for changes
     const currentState = this.#currentState;
     if (!currentState) {
       throw new Error('Application state not initialized. Call initializeState() first.');
     }
-
-    const { newState, changedKeys } = this.#stateManager.applyExtensionChanges(currentState, extChanges);
-    
-    if (changedKeys.length === 0) {
-      this.#isUpdatingState = true;
-      try {
-        const results = await this.#pluginManager.invoke(ep.state.update, currentState, { result: 'full' });
-        this.#checkForStateChangeErrors(results);
-      } finally {
-        this.#endPropagation();
-      }
-      await this.#flushScheduledStateChanges();
-      return currentState;
-    }
-
-    this.#isUpdatingState = true;
-    let stateToReturn;
-    try {
-      const results = await this.#pluginManager.invoke(ep.state.update, newState, { result: 'full' });
-      this.#checkForStateChangeErrors(results);
-
-      // Update current state after successful plugin notification
-      this.#currentState = newState;
-      stateToReturn = newState;
-    } finally {
-      this.#endPropagation();
-    }
-
-    await this.#flushScheduledStateChanges();
-    return stateToReturn;
+    // No await between reading the current state and updateState(), so no other cycle can start in between
+    return this.updateState({ ext: { ...(currentState.ext || {}), ...extChanges } });
   }
+
 
   /**
    * Check plugin invocation results for errors and rethrow them.

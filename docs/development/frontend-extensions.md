@@ -122,13 +122,16 @@ These modules are pre-registered by `module-registry.js` and are always availabl
 | --- | --- | --- |
 | `'ui'` | `app/src/ui.js` | The UI element tree (`ui.toolbar`, `ui.pdfViewer`, etc.) |
 | `'sl-utils'` | `app/src/modules/sl-utils.js` | `notify(msg, variant, icon)` and other Shoelace utilities |
-| `'tei-utils'` | `app/src/modules/tei-utils.js` | `encodeXmlEntities(xml, opts)` and other TEI helpers |
+| `'tei-utils'` | `app/src/modules/tei-utils.js` | `getEditorialDeclGuides(xmlDoc)`, `addRespStmt()`, `addRevisionChange()` and other TEI helpers |
+| `'xml-utils'` | `app/src/modules/xml-utils.js` | `encodeXmlEntities(xml, opts)`, `escapeXml()`, `unescapeXml()`, `prettyPrintNode()`, `prettyPrintXmlDom()`: generic XML helpers, named like their counterparts in `fastapi_app/lib/utils/xml_utils.py` |
 | `'ui-system'` | `app/src/modules/ui-system.js` | `createFromTemplate`, `createSingleFromTemplate`, `addTemplateHtml`, `registerTemplate`, `updateUi` |
 | `'acl-utils'` | `app/src/modules/acl-utils.js` | `userHasRole(user, role)`, `userIsAdmin(user)` and other role checks |
 | `'session-storage'` | `app/src/modules/session-storage.js` | `SessionStorage` |
 | `'llm-findings'` | `app/src/modules/llm-findings.js` | `FindingsDisplay`, `FindingsCache`: LLM review findings as editor diagnostics |
 | `'lint-utils'` | `app/src/modules/lint-utils.js` | `applyMergedDiagnostics`, `inlineCode` (see [Contributing editor diagnostics](#contributing-editor-diagnostics)) |
 | `'xsl-applicability'` | `app/src/modules/xsl-applicability.js` | `stylesheetAppliesTo(rule, xmlDoc)`, `variantMatches(variants, variant)` |
+
+Since plugin API 1.19, the generic XML helpers (`encodeXmlEntities`, `escapeXml`, `unescapeXml`, `prettyPrintNode`) are in `xml-utils` only; `tei-utils` has the TEI-specific ones.
 
 To expose an additional module, add a `@registerModule` tag to its file header and run `npm run generate`, which regenerates `app/src/generated/module-registry.js` (not under version control; `npm install` and `npm run start:dev` also generate it).
 

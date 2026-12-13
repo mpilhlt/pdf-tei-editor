@@ -8,15 +8,16 @@ Two elements have their own design specs and are only summarized here:
 
 - `encodingDesc/editorialDecl` — see [Annotation Rules in editorialDecl](#encodingdesceditorialdecl-annotation-rules) below and the specs it links to.
 
-For fileDesc/publicationStmt/sourceDesc metadata semantics beyond what's listed here, `fastapi_app/lib/utils/tei_utils.py`'s `extract_tei_metadata()` is the canonical backend reader — read its docstring before adding a new field.
+Bibliographic and descriptive header fields are registered metadata fields (see [document-metadata.md](../code-assistant/document-metadata.md)); `fastapi_app/lib/utils/tei_utils.py`'s `extract_tei_metadata()` reads them for the database. Register a new field rather than adding XPaths.
 
 ## Overview
 
 | Element | Written by | Read by |
 | --- | --- | --- |
 | `fileDesc/@xml:id` | `update_fileref_in_xml()` | `extract_tei_metadata()`, `extract_fileref()` |
-| `fileDesc/titleStmt` | extractors (`create_tei_header()`), metadata-extraction enhancement, `saveRevision()` (respStmt only), `TeiHeaderEditorPlugin` (title only) | `extract_tei_metadata()` (title/author fallback), revision-history UI (respStmt), `TeiHeaderEditorPlugin` (title only) |
-| `fileDesc/publicationStmt`, `fileDesc/sourceDesc` | extractors, metadata-update job, metadata-extraction enhancement, metadata-extraction collection backfill (`sourceDesc/biblStruct` only), `TeiHeaderEditorPlugin` (fixed field list) | `extract_tei_metadata()` (biblStruct-first, publicationStmt-fallback), `TeiHeaderEditorPlugin` (fixed field list) |
+| `fileDesc/titleStmt` | extractors (`create_tei_header()`), `saveRevision()` (respStmt only), header editor (`core.docAuthors`) | `extract_tei_metadata()` (title fallback), revision-history UI (respStmt), header editor |
+| `fileDesc/publicationStmt` | extractors (`create_tei_header()`, licence only) | not read |
+| `fileDesc/sourceDesc/biblStruct` | extractors, metadata-update job, metadata-extraction enhancement and collection backfill, header editor (registered fields) | `extract_tei_metadata()`, header editor |
 | `encodingDesc/appInfo/application` | extractors, `ensureExtractorVariant()` (copy-on-save) | variant/extractor-provenance readers across backend and frontend (see below) |
 | `encodingDesc/editorialDecl` | extractors (at extraction time), "Refresh document rules" action | `getEditorialDeclGuides()`, `extract_annotation_rule_refs()`, Annotation Guide drawer |
 | Schema location (`<?xml-model?>` PI, or `encodingDesc/schemaRef` fallback) | "Refresh document rules" action (PI only - see below) | `extract_schema_locations()`, `SchemaKind.discover()`, document-rules registry decorations |
@@ -24,6 +25,54 @@ For fileDesc/publicationStmt/sourceDesc metadata semantics beyond what's listed 
 | `revisionDesc/change` | `create_tei_header()` (seed), extractors (replace), "Save Revision" action, "Refresh document rules" action | revision-history UI, edit-history/annotation-history reporting plugins, `extract_tei_metadata()` (last status/label) |
 
 Not used anywhere in this app: `notesStmt`, `xenoData`, and `profileDesc` children other than `langUsage`.
+
+## Layout of fileDesc
+
+`fileDesc` describes the TEI document in `titleStmt` and `publicationStmt`, and its source in `sourceDesc`. The bibliographic data of the source is held only in `sourceDesc/biblStruct`:
+
+```xml
+<fileDesc xml:id="_10.5771__2699-1284-2020-1-83">
+  <titleStmt>
+    <title level="a">Urheberrecht und Zugang in einer digitalen Welt</title>
+    <respStmt>
+      <persName xml:id="cboulanger">Christian Boulanger</persName>
+      <resp>Annotator</resp>
+    </respStmt>
+  </titleStmt>
+  <publicationStmt>
+    <availability>
+      <licence target="https://creativecommons.org/licenses/by/4.0/"/>
+    </availability>
+  </publicationStmt>
+  <sourceDesc>
+    <biblStruct>
+      <analytic>
+        <title level="a">Urheberrecht und Zugang in einer digitalen Welt</title>
+        <author><persName><forename>Benjamin</forename><surname>Raue</surname></persName></author>
+      </analytic>
+      <monogr>
+        <title level="j">RuZ - Recht und Zugang</title>
+        <imprint>
+          <publisher>Nomos Verlag</publisher>
+          <date when="2020">2020</date>
+          <biblScope unit="volume">1</biblScope>
+        </imprint>
+      </monogr>
+      <idno type="DOI">10.5771/2699-1284-2020-1-83</idno>
+    </biblStruct>
+  </sourceDesc>
+</fileDesc>
+```
+
+- `titleStmt/title` is the title of the document (TEI requires it). Extractors set it to the title of the source.
+- `titleStmt/author` holds authors of the TEI document itself (`core.docAuthors`), not of the source.
+- `publicationStmt` holds only the licence (`create_tei_header()` writes CC-BY-4.0).
+- `sourceDesc/biblStruct` holds the title, authors, journal, imprint (publisher, date, volume, issue, pages), DOI and URL of the source. The DOI and URL may also be in `analytic` or `monogr`.
+- `sourceDesc/bibl` is only used for sources that have no structured description (e.g. archival documents).
+- Archival documents (archival-edition plugin) describe the source in `sourceDesc/msDesc`; their `titleStmt/author` and `publicationStmt` (authority, document id, availability) describe the document itself.
+- `editionStmt` is not used: the document identifier is `fileDesc/@xml:id`, the label of a version the `note[@type="label"]` of a `revisionDesc/change`.
+
+`migrate_tei_header()` in [tei_header_migration.py](../../fastapi_app/lib/utils/tei_header_migration.py) converts headers in older layouts (bibliographic data in `titleStmt/author`, `publicationStmt` and `sourceDesc/bibl`, `editionStmt/edition` with `idno[@type="fileref"]` and `title`) and records the conversion in `revisionDesc`; headers with an `msDesc` keep their `titleStmt` and `publicationStmt`. The importer applies it to imported files; `bin/migrations/migrate-tei-header-layout.py` applies it to stored files.
 
 ## fileDesc/@xml:id — document identity
 
@@ -34,9 +83,7 @@ The primary identifier for a document. Encoded/decoded for NCName-safety (leadin
 
 ## fileDesc/titleStmt
 
-`titleStmt/title[@level="a"]` and (legacy) `titleStmt/author` are seeded by extractors via `create_tei_header()`, and filled in when missing by the metadata-extraction enhancement ([enrich-tei-header.js](https://github.com/mpilhlt/pte-plugins/tree/main/plugins/metadata-extraction/src/pte_plugin_metadata_extraction/enhancements/enrich-tei-header.js)). Author is considered redundant here once a `sourceDesc/biblStruct/analytic/author` exists — `update_biblstruct_in_tei()` removes `titleStmt/author` once it builds a `biblStruct`. `extract_tei_metadata()` reads title from `sourceDesc/biblStruct/analytic/title[@level="a"]` first, `titleStmt/title` as fallback only; it does not read `titleStmt/author` at all.
-
-`TeiHeaderEditorPlugin` ([tei-header-editor plugin](../../app/src/plugins/tei-header-editor/plugin.js)) adds a toolbar-triggered dialog that also reads/writes `titleStmt/title` specifically — one fixed field out of a small, hand-picked list (see `FIELD_DEFS` in [tei-header-form.js](../../app/src/plugins/tei-header-editor/tei-header-form.js)), not the rest of `titleStmt`. It is hidden for pure-annotator-role users. `titleStmt/respStmt` is untouched by this dialog — that's covered below.
+`titleStmt/title[@level="a"]` is seeded by extractors via `create_tei_header()`. `extract_tei_metadata()` reads the title from `sourceDesc/biblStruct/analytic/title[@level="a"]`, and from `titleStmt/title` only for documents without one.
 
 `titleStmt/respStmt` is a separate concern: it's the **user registry** for this document, not bibliographic metadata. Every human user who has saved a revision gets one entry:
 
@@ -50,16 +97,14 @@ The primary identifier for a document. Encoded/decoded for NCName-safety (leadin
 - Write: `add_resp_stmt()` (Python) / `addRespStmt()` (JS) in `tei_utils.py`/`tei-utils.js`, idempotent per `xml:id` (raises/throws if the id already exists). `resp` is always the literal string `"Annotator"` when written from `saveRevision()` in [document-actions plugin](../../app/src/plugins/document-actions/plugin.js), regardless of the user's actual role.
 - Read: `get_annotator_name(root, who_id)` (Python) resolves a `revisionDesc/change/@who` (`#id`) reference to a display name; `buildRespStmtMap()` in [tei-tools plugin](../../app/src/plugins/tei-tools/plugin.js) does the same for the revision-history panel.
 
-## fileDesc/publicationStmt and fileDesc/sourceDesc
+## fileDesc/sourceDesc/biblStruct
 
-Bibliographic metadata. `sourceDesc/biblStruct` is the source of truth once it exists; `publicationStmt` fields (`publisher`, `date[@type="publication"]`, `idno[@type="DOI"]`, `ptr/@target`) are the fallback `extract_tei_metadata()` uses only when the corresponding `biblStruct` field is absent. `sourceDesc/bibl` is a plain-text citation string kept alongside `biblStruct`, not separately read back.
+Bibliographic metadata of the source. Writers:
 
-Writers:
-
-- `create_tei_header()` — initial creation, hardcodes `licence[@target]` to CC-BY-4.0.
+- `create_tei_header()` — initial creation.
 - `update_biblstruct_in_tei()` (backend bulk job) — rebuilds `sourceDesc/biblStruct` wholesale from a DOI lookup or LLM extraction result, sets `biblStruct/@status="last-updated:<timestamp>"`.
-- `enrich-tei-header.js` — same, client-side, fills only missing/empty fields.
-- `TeiHeaderEditorPlugin` ([tei-header-editor plugin](../../app/src/plugins/tei-header-editor/plugin.js)) — UI-driven writer/reader, via a fixed, hand-picked field list (see `FIELD_DEFS` in [tei-header-form.js](../../app/src/plugins/tei-header-editor/tei-header-form.js)): `publisher`, `date[@type="publication"]`, `idno[@type="DOI"]`, `sourceDesc/bibl`, and `sourceDesc/biblStruct/analytic`'s `author/persName` (repeatable) and `title`, plus `biblStruct/monogr/title`. Nothing else under `publicationStmt`/`sourceDesc` is read or written by this dialog. Does not touch `encodingDesc` or `revisionDesc`, which are covered by the writers/rows elsewhere in this doc.
+- `enrich-tei-header.js` (metadata-extraction plugin) — client-side, fills only missing/empty fields.
+- The header editor ([tei-header-editor plugin](../../app/src/plugins/tei-header-editor/plugin.js)) — reads and writes the registered metadata fields of the document's variant.
 
 ## encodingDesc/appInfo/application — extractor provenance
 
@@ -167,13 +212,11 @@ See [2026-09-28-grobid-schema-fragment-refs-design.md](../superpowers/specs/2026
 
 **Document rules overrides** ("Edit document rules", `InterpretationRefKind` in [interpretation_ref_kind.py](../../fastapi_app/lib/doc_rules/interpretation_ref_kind.py)) are stored per **layer** of a rule category (#666). `discover()` emits one `ResourceDescriptor` per layer, with `layer` (`"human"` or `"machine"`) and a shared `group` (`interpretation-ref:<category>`). `layer_refs()` decides the layers of an interpretation entry: `"human"` is its human ref; `"machine"` is its machine ref, unless that points into the same file as the human ref, in which case it is an excerpt of the human section and is folded into the human layer (no separate machine layer). The frontend shows the layers as the tabs `Guide (human)` and `Machine rules`, each with its own overrides and selection.
 
-- **Resource key** = file + heading anchor (`resource_key()`): a ref whose line-range start is a Markdown heading is keyed by that heading's anchor (`file.md#heading`), so upstream edits that shift line numbers do not orphan overrides. If the start line is no heading or the file cannot be fetched, the legacy line-range key is used (`legacy_resource_key()`).
+- **Resource key** = file + heading anchor (`resource_key()`): a ref whose line-range start is a Markdown heading is keyed by that heading's anchor (`file.md#heading`), so upstream edits that shift line numbers do not orphan overrides. If the start line is no heading or the file cannot be fetched, the line-range key is used (`line_range_resource_key()`).
 - **Human override** = the text of that heading's section only (`fetch_rule_section()`); "Propose change upstream" splices it into the file with `splice_heading_section()`. **Machine override** = the text of the machine ref's excerpt or file; proposals splice with `splice_line_range()`.
-- **Outdated flag**: an override stores the hash of the original it was based on (`base_hash`); `/query` returns `outdated` when it differs from the current original. A migrated row has an empty `base_hash` and is not flagged. Saving an override with `fragment_url` (as the editor's Save does) rebases it on the current original and clears the flag.
+- **Outdated flag**: an override stores the hash of the original it was based on (`base_hash`); `/query` returns `outdated` when it differs from the current original. A row with an empty `base_hash` is not flagged. Saving an override with `fragment_url` (as the editor's Save does) rebases it on the current original and clears the flag.
 - **Reviewer layer choice**: `selected_rule_override_text()` returns the owner's selected override for the machine layer if the entry has one, else for the human layer. Consumers (e.g. the LLM reviewer's `gather_rule_excerpts()`) must use it, or `representative_ref()` where they need the single ref the reviewer reads, rather than picking a subtype themselves. It only reads; it never moves rows.
-- **Legacy line-range keys**: `migrate_legacy_override_keys()` ([legacy_key_migration.py](../../fastapi_app/lib/doc_rules/legacy_key_migration.py)) moves overrides stored under a pre-#666 line-range key to the heading-anchor key. It runs once per process start, in a background thread started from `lifespan()` in `main.py`. Each row is resolved against its own stored, possibly SHA-pinned `base_url` (legacy keys are SHA-stripped) and moved with `DocumentRulesStore.rekey_override()`; the owner's selection of the row moves with it unless the owner already has a selection under the new key, which then wins. Rows whose file cannot be fetched are retried on the next start; rows whose start line is no heading keep their line-range key. Request handlers never migrate.
-- **Strict keys on writes**: `resource_key(url, strict=True)` raises `RuleFetchError` instead of falling back to the legacy key. The routes that write or select (`/overrides` create and update, `/selection`, `/selection/reset`) use it and return 502, so a fetch failure cannot pass for a different resource; read routes keep the fallback.
-- **Migration m011** ([m011_document_rules_section_overrides.py](../../fastapi_app/lib/core/migrations/versions/m011_document_rules_section_overrides.py)) cuts legacy whole-file human overrides (heading-anchor keys written before #645, which held entire guide files) down to their section, sets their `base_hash` to empty, and deletes a row, with its selections, only when its anchor is not found in its text and the text is not a single section (a heading whose section spans the whole text, as rows saved by the new code are); such single-section rows are kept as they are. Line-range and fragment-less rows are untouched.
+- **Strict keys on writes**: `resource_key(url, strict=True)` raises `RuleFetchError` instead of falling back to the line-range key. The routes that write or select (`/overrides` create and update, `/selection`, `/selection/reset`) use it and return 502, so a fetch failure cannot pass for a different resource; read routes keep the fallback.
 - The Annotation Guide drawer ([annotation-guide plugin](../../app/src/plugins/annotation-guide/plugin.js)) replaces the open document's human-ref section with the reviewer's selected human override and shows the `Personal version` badge.
 - The `Overrides active` headerbar widget shows when the caller has selected an override of one of the open document's resources. Like the "Edit document rules" menu it is shown to reviewers and admins only; clicking it opens the Tools menu with the "Edit document rules" submenu expanded (`ToolsPlugin.openMenuItem()`, #686).
 

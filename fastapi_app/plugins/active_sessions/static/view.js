@@ -39,7 +39,7 @@ $(function () {
 
     // Expose action handlers as globals so DataTable-rendered onclick attributes can call them
     window.removeSession = async function (targetId) {
-        if (!confirm('Remove this session?')) return;
+        if (!await pteDialog.confirm('Remove this session?', 'Remove session', { okLabel: 'Remove', danger: true })) return;
         const message = $('#end-all-message').val().trim() || DEFAULT_MESSAGE;
         try {
             await sandbox.callPluginApi(
@@ -49,20 +49,20 @@ $(function () {
             );
             table.ajax.reload(null, false);
         } catch (err) {
-            alert('Error: ' + err.message);
+            await pteDialog.alert(err.message, 'Error');
         }
     };
 
     const DEFAULT_MESSAGE = 'Your session was ended by an administrator.';
 
     window.endAllSessions = async function () {
-        if (!confirm('End all other sessions? This will log out all users except you.')) return;
+        if (!await pteDialog.confirm('End all other sessions? This will log out all users except you.', 'End all sessions', { okLabel: 'End sessions', danger: true })) return;
         const message = $('#end-all-message').val().trim() || DEFAULT_MESSAGE;
         try {
             await sandbox.callPluginApi('/api/plugins/active-sessions/remove-all', 'POST', { message });
             table.ajax.reload(null, false);
         } catch (err) {
-            alert('Error: ' + err.message);
+            await pteDialog.alert(err.message, 'Error');
         }
     };
 

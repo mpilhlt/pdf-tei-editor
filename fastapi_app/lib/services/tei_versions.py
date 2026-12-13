@@ -79,8 +79,6 @@ class TeiVersionResult:
     """A version created by `create_tei_version`."""
 
     file: FileMetadata
-    created: bool
-    """False if a file with the same content existed already and was returned instead."""
 
 
 async def create_tei_version(
@@ -109,8 +107,8 @@ async def create_tei_version(
 
     The version inherits the collections of the document's PDF, gets the default permissions of a
     new file and is announced to the other sessions (`fileDataChanged`) and to plugins
-    (`document.save` before, `document.saved` after). If a file with the same content exists, it is
-    locked and returned instead. The caller checks the user's role.
+    (`document.save` before, `document.saved` after). It is created even if other files have the
+    same content; they share the content hash. The caller checks the user's role.
 
     Args:
         xml_string: Content of the version, ready to be stored (fileref, entity encoding and
@@ -133,7 +131,7 @@ async def create_tei_version(
         logger_inst: Logger
 
     Returns:
-        The created (or existing) file
+        The created file
 
     Raises:
         HTTPException: 403 if the user has no access to the collections, 423 if the lock cannot be acquired
@@ -172,20 +170,9 @@ async def create_tei_version(
     saved_hash, _ = file_storage.save_file(xml_bytes, 'tei', increment_ref=False)
     file_size = len(xml_bytes)
 
-    # Check if this hash already exists (content-addressed storage means same content = same hash)
-    try:
-        existing_hash_file = file_repo.get_file_by_id(saved_hash)
-        if existing_hash_file:
-            # File with this content already exists - return it instead of creating duplicate
-            logger_inst.info(f"File with hash {saved_hash[:8]} already exists, returning existing file")
-            # Acquire lock if we don't have it (using stable_id)
-            if not acquire_lock(existing_hash_file.stable_id, session_id, db_dir, logger_inst):
-                raise HTTPException(status_code=423, detail="Failed to acquire lock")
-            await emit_document_saved(existing_hash_file.stable_id, doc_id, user)
-            return TeiVersionResult(file=existing_hash_file, created=False)
-    except ValueError:
-        pass  # Hash doesn't exist, continue with creation
-
+    # Always a new file row, even if other files have the same content: they can belong to other
+    # documents or users, or be gold or frozen, and the user asked for a new version. Rows can share
+    # a content hash; files are addressed by stable_id.
     # Create file first to get stable_id, then acquire lock
     created_file = file_repo.insert_file(FileCreate(
         id=saved_hash,
@@ -228,7 +215,7 @@ async def create_tei_version(
     )
 
     await emit_document_saved(created_file.stable_id, doc_id, user)
-    return TeiVersionResult(file=created_file, created=True)
+    return TeiVersionResult(file=created_file)
 
 
 async def emit_document_saved(stable_id: str, doc_id: str, user: dict[str, Any]) -> None:

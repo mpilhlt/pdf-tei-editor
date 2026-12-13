@@ -43,7 +43,7 @@ await registerTemplate('rbac-manager-menu-item', new URL('./rbac-manager-menu-it
 class RbacManagerPlugin extends Plugin {
   /** @param {PluginContext} context */
   constructor(context) {
-    super(context, { name: 'rbac-manager', deps: ['client', 'toolbar', 'logger'], lazyDeps: ['filedata'] })
+    super(context, { name: 'rbac-manager', deps: ['client', 'toolbar', 'logger', 'dialog'], lazyDeps: ['filedata'] })
   }
 
   static extensionPoints = [ep.tools.menuItems];
@@ -561,7 +561,7 @@ class RbacManagerPlugin extends Plugin {
     const schema = getEntitySchema(this.#currentEntityType)
     if (!schema) return
 
-    const confirmed = confirm(`Are you sure you want to delete ${schema.singularLabel} "${this.#selectedEntityId}"?`)
+    const confirmed = await this.getDependency('dialog').confirm(`Are you sure you want to delete ${schema.singularLabel} "${this.#selectedEntityId}"?`, `Delete ${schema.singularLabel}`, 'warning')
     if (!confirmed) return
 
     try {

@@ -36,7 +36,7 @@ async function createOwnDocument(page) {
   const uploadPromise = page.evaluate(() => /** @type {any} */ (window).client.uploadFile());
   await (await fileChooserPromise).setFiles({ name: `${unique}.pdf`, mimeType: 'application/pdf', buffer });
   const upload = await uploadPromise;
-  const pdfId = upload.filename;
+  const pdfId = upload.stable_id;
   expect(pdfId).toBeTruthy();
 
   const xml = `<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><titleStmt><title>${unique}</title></titleStmt><publicationStmt><p/></publicationStmt><sourceDesc><p/></sourceDesc></fileDesc></teiHeader><text><body><p>teh text</p></body></text></TEI>`;

@@ -37,7 +37,7 @@ class FakeEventSource {
   fail() { this.onerror?.(new Event('error')) }
 }
 
-function setup({ jobs = {}, api = {}, feed, safetyPollInterval = 60000, ticker } = {}) {
+function setup({ jobs = {}, api = {}, feed, safetyPollInterval = 60000, ticker, eventsUrl = '/api/v1/jobs/events?mine=true' } = {}) {
   const sources = []
   const calls = []
   const store = new Map()
@@ -59,7 +59,7 @@ function setup({ jobs = {}, api = {}, feed, safetyPollInterval = 60000, ticker }
     feed,
     eventSourceFactory: (url) => { const s = new FakeEventSource(url); sources.push(s); return s },
     sessionStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
-    eventsUrl: '/api/v1/jobs/events?mine=true&sessionId=abc',
+    eventsUrl,
     pollInterval: 10,
     safetyPollInterval,
     reconnectBase: 10,
@@ -152,6 +152,35 @@ describe('JobClient.subscribe', () => {
     sources[0].emit(makeEvent({ job_id: 'j1', status: 'done', result: 1 }))
     sources[0].emit(makeEvent({ job_id: 'j2', status: 'done', result: 2 }))
     assert.deepStrictEqual(await Promise.all([p1, p2]), [1, 2])
+  })
+
+  test('a function as eventsUrl gives every connection a new URL', async () => {
+    let n = 0
+    const eventsUrl = async () => `/api/v1/jobs/events?mine=true&stream_token=t${++n}`
+    const { client, sources } = setup({ eventsUrl })
+    client.subscribe(() => {})
+    client.subscribe(() => {})
+    await tick()
+    assert.strictEqual(sources.length, 1, 'only one stream while the URL is resolved')
+    assert.ok(sources[0].url.endsWith('stream_token=t1'), sources[0].url)
+    sources[0].emit(makeEvent({ id: 3, seq: 3 }), '3')
+    sources[0].fail()
+    await tick(40)
+    assert.strictEqual(sources.length, 2)
+    assert.ok(sources[1].url.endsWith('stream_token=t2&last_event_id=3'), sources[1].url)
+  })
+
+  test('a failing eventsUrl function is retried', async () => {
+    let n = 0
+    const eventsUrl = async () => {
+      if (++n === 1) throw new Error('no token')
+      return '/api/v1/jobs/events?stream_token=ok'
+    }
+    const { client, sources } = setup({ eventsUrl })
+    client.subscribe(() => {})
+    await tick(40)
+    assert.strictEqual(sources.length, 1)
+    assert.ok(sources[0].url.endsWith('stream_token=ok'))
   })
 
   test('closes the EventSource after the last unsubscribe', () => {

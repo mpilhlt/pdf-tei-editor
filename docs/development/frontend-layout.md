@@ -50,11 +50,11 @@ Core plugins are listed in `coreDeps` in `app/src/app.js` (`logger`, `client`, `
 | `authentication` | required | `access-control`, `document-actions`, `heartbeat`, `info`, `user-account` |
 | `backend-plugins` | required | `extension:document-search`, `extension:inference-usage` |
 | `bookmarks` | removable | - |
-| `client` | core | `access-control`, `access-tokens`, `annotation-guide`, `api-keys`, `authentication`, `backend-plugins`, `bookmarks`, `config`, `config-editor`, `document-actions`, `document-people`, `document-rules`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `inference-settings`, `info`, `jobs`, `jobs-admin`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `tei-header-editor`, `tei-validation`, `text-corrections`, `unit-comments`, `unit-review`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
+| `client` | core | `access-control`, `access-tokens`, `annotation-guide`, `api-keys`, `authentication`, `backend-plugins`, `bookmarks`, `config`, `config-editor`, `document-actions`, `document-people`, `document-rules`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `inference-settings`, `info`, `jobs`, `jobs-admin`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `tei-header-editor`, `tei-validation`, `text-corrections`, `trash`, `unit-comments`, `unit-review`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
 | `config` | core | `access-tokens`, `authentication`, `backend-plugins`, `document-actions`, `extension:dashboard`, `extension:tei-wizard`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `info`, `messages`, `services`, `sse`, `unit-review`, `url-hash-state` |
 | `config-editor` | removable | - |
 | `diagnostics-drawer` | required | `sync-prompt` |
-| `dialog` | required | `access-tokens`, `annotation-guide`, `api-keys`, `config-editor`, `document-actions`, `document-rules`, `extension:tei-wizard`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `inference-settings`, `info`, `jobs`, `jobs-admin`, `messages`, `move-files`, `ocr-correction`, `ocr-review`, `services` |
+| `dialog` | required | `access-tokens`, `annotation-guide`, `api-keys`, `config-editor`, `document-actions`, `document-rules`, `extension:tei-wizard`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `inference-settings`, `info`, `jobs`, `jobs-admin`, `messages`, `move-files`, `ocr-correction`, `ocr-review`, `pdfviewer`, `rbac-manager`, `services`, `trash`, `xmleditor`, `xpath-navigation` |
 | `document-actions` | required | `services` |
 | `document-people` | removable | - |
 | `document-rules` | removable | - |
@@ -62,7 +62,7 @@ Core plugins are listed in `coreDeps` in `app/src/app.js` (`logger`, `client`, `
 | `extraction` | required | `annotation-guide`, `backend-plugins`, `image-upload`, `unit-review`, `xml-annotation` |
 | `file-selection` | required | `document-actions`, `extraction`, `image-upload`, `ocr-correction`, `pdfviewer`, `services`, `text-corrections`, `xmleditor` |
 | `file-selection-drawer` | removable | - |
-| `filedata` | required | `authentication`, `document-actions`, `file-selection`, `file-selection-drawer`, `rbac-manager`, `xmleditor` |
+| `filedata` | required | `authentication`, `document-actions`, `file-selection`, `file-selection-drawer`, `rbac-manager`, `trash`, `xmleditor` |
 | `heartbeat` | removable | - |
 | `help` | removable | - |
 | `image-upload` | removable | - |
@@ -71,7 +71,7 @@ Core plugins are listed in `coreDeps` in `app/src/app.js` (`logger`, `client`, `
 | `jobs` | required | `extraction`, `image-upload`, `ocr`, `ocr-review`, `text-corrections` |
 | `jobs-admin` | removable | - |
 | `layout` | removable | - |
-| `logger` | core | `access-control`, `annotation-guide`, `authentication`, `backend-plugins`, `bookmarks`, `client`, `config`, `config-editor`, `diagnostics-drawer`, `dialog`, `document-actions`, `document-people`, `document-rules`, `editor-sync`, `extension:tei-wizard`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `info`, `jobs`, `jobs-admin`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `sync-prompt`, `tei-header-editor`, `tei-tools`, `tei-validation`, `text-corrections`, `toolbar`, `tools`, `unit-comments`, `unit-review`, `url-hash-state`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
+| `logger` | core | `access-control`, `annotation-guide`, `authentication`, `backend-plugins`, `bookmarks`, `client`, `config`, `config-editor`, `diagnostics-drawer`, `dialog`, `document-actions`, `document-people`, `document-rules`, `editor-sync`, `extension:tei-wizard`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `info`, `jobs`, `jobs-admin`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `sync-prompt`, `tei-header-editor`, `tei-tools`, `tei-validation`, `text-corrections`, `toolbar`, `tools`, `trash`, `unit-comments`, `unit-review`, `url-hash-state`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
 | `merge-view` | removable | - |
 | `messages` | removable | - |
 | `move-files` | required | `file-selection-drawer` |
@@ -83,7 +83,7 @@ Core plugins are listed in `coreDeps` in `app/src/app.js` (`logger`, `client`, `
 | `plugin-admin` | removable | - |
 | `progress` | required | `jobs`, `text-corrections` |
 | `rbac-manager` | removable | - |
-| `services` | core | `backend-plugins`, `bookmarks`, `document-actions`, `document-rules`, `extension:dashboard`, `extraction`, `file-selection`, `file-selection-drawer`, `image-upload`, `messages`, `ocr-correction`, `pdfviewer`, `plugin-admin`, `text-corrections`, `unit-comments`, `xmleditor` |
+| `services` | core | `backend-plugins`, `bookmarks`, `document-actions`, `document-rules`, `extension:dashboard`, `extraction`, `file-selection`, `file-selection-drawer`, `image-upload`, `messages`, `ocr-correction`, `pdfviewer`, `plugin-admin`, `text-corrections`, `trash`, `unit-comments`, `xmleditor` |
 | `sse` | required | `authentication`, `backend-plugins`, `bookmarks`, `document-people`, `filedata`, `jobs`, `messages`, `progress`, `services`, `unit-comments`, `unit-review`, `xmleditor` |
 | `sync-prompt` | removable | - |
 | `tei-header-editor` | required | `document-people` |
@@ -92,6 +92,7 @@ Core plugins are listed in `coreDeps` in `app/src/app.js` (`logger`, `client`, `
 | `text-corrections` | required | `ocr-review`, `sync-prompt` |
 | `toolbar` | required | `access-tokens`, `api-keys`, `bookmarks`, `filedata`, `info`, `messages`, `rbac-manager`, `user-account` |
 | `tools` | removable | - |
+| `trash` | removable | - |
 | `unit-comments` | required | `messages` |
 | `unit-review` | required | `extension:tei-wizard`, `messages` |
 | `url-hash-state` | removable | - |
@@ -112,7 +113,7 @@ Frontend extensions of the backend plugins in `fastapi_app/plugins`, with the fr
 | `inference-usage` | `inference_usage` | `backend-plugins` |
 | `recent-documents` | `recent_documents` | `dashboard` |
 | `review-queue` | `review_queue` | `dashboard` |
-| `tei-wizard` | `tei_wizard` | `logger`, `xmleditor`, `config`, `acl-utils`, `sl-utils`, `tei-utils`, `ui`, `xsl-applicability`, `unit-review`, `dialog` |
+| `tei-wizard` | `tei_wizard` | `logger`, `xmleditor`, `config`, `acl-utils`, `sl-utils`, `xml-utils`, `ui`, `xsl-applicability`, `unit-review`, `dialog` |
 | `tei-xslt-viewer` | `xslt_export` | `xsl-viewer` |
 
 ## Generated and built files

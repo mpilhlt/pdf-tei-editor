@@ -6,7 +6,7 @@
  * @testCovers app/src/modules/panels/base-panel.js
  */
 
-import { describe, it, mock } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { JSDOM } from 'jsdom';
 
@@ -162,23 +162,13 @@ describe('resolveContributions', () => {
     assert.strictEqual(first.priority, 5);
   });
 
-  it('sorts contributions in the deprecated shape as before', () => {
-    const warn = mock.method(console, 'warn', () => {});
-    try {
-      const items = [
-        item('new-left', { section: 'left', order: 90 }),
-        item('legacy-left', { priority: 9.5, position: 'left' }),
-        item('legacy-center', { priority: 8 }),
-        item('new-center', { section: 'center', order: 91 }),
-        item('legacy-right-b', { position: 'right', order: 2, priority: 0 }),
-        item('legacy-right-a', { position: 'right', order: 1, priority: 9 }),
-        item('legacy-last', { position: -1 }),
-        item('legacy-first', { position: 1 })
-      ];
-      assert.strictEqual(names(items), 'legacy-first new-left legacy-left new-center legacy-center legacy-right-a legacy-right-b legacy-last');
-      assert.ok(warn.mock.callCount() > 0, 'warns about deprecated fields');
-    } finally {
-      warn.mock.restore();
-    }
+  it('puts contributions without a section into the center zone, by ascending order', () => {
+    const items = resolveContributions([
+      item('late', { order: 2, priority: 9 }),
+      item('right', { section: 'right' }),
+      item('early', { order: 1 }),
+      item('left', { section: 'left' })
+    ]);
+    assert.strictEqual(names(items), 'left early late right');
   });
 });

@@ -2,9 +2,9 @@
   {
     "id": "default",
     "name": "Default Project",
-    "description": "Default project for new users. Grants access to the inbox collection.",
+    "description": "Default project for new users. Grants access to the inbox and the default collection.",
     "members": [],
-    "collections": ["_inbox"],
+    "collections": ["_inbox", "default"],
     "config": {}
   }
 ]

@@ -517,6 +517,3 @@ class InfoPlugin extends Plugin {
 }
 
 export default InfoPlugin
-
-
-export const plugin = InfoPlugin

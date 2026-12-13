@@ -31,7 +31,7 @@ import * as tei_utils from '../../modules/tei-utils.js'
 import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
 import Plugin from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
-import { sortContributions, warnDeprecatedField } from '../../modules/contributions.js'
+import { sortContributions } from '../../modules/contributions.js'
 import XmlEditorDraftStore from './xml-editor-draft-store.js'
 import { XmlEditorContextMenu } from './xml-editor-context-menu.js'
 
@@ -128,8 +128,6 @@ const CONTEXT_MENU_SECTIONS = /** @type {const} */ (['top', 'rows', 'bottom']);
  * @property {'top'|'rows'|'bottom'} [section='bottom']
  * @property {number} [order=0] - Position within the section, ascending
  * @property {(ctx: {readOnly: boolean, pos: number}) => void} [onBeforeShow] - Called before the menu opens
- * @property {boolean} [prepend] - Deprecated, use `section: 'top'`
- * @property {boolean} [row] - Deprecated, use `section: 'rows'`
  */
 
 class XmlEditorPlugin extends Plugin {
@@ -148,7 +146,7 @@ class XmlEditorPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'xmleditor',
-      deps: ['logger', 'client', 'sse'],
+      deps: ['logger', 'client', 'sse', 'dialog'],
       // filedata lists xmleditor in deps, so deps would be a cycle; used only in handlers
       lazyDeps: ['filedata', 'file-selection', 'services', 'tei-validation']
     });
@@ -280,12 +278,12 @@ class XmlEditorPlugin extends Plugin {
     this.#statusbar = /** @type {UIPart<StatusBar, xmlEditorStatusbarPart>} */ (ui.xmlEditor.statusbar);
     this.#xmlEditorEl = ui.xmlEditor;
 
-    // Create headerbar widgets from templates and add to headerbar
-    const headerbarLeftWidgets = createFromTemplate('xmleditor-headerbar');
-    headerbarLeftWidgets.forEach(widget => {
-      if (widget instanceof HTMLElement) {
-        this.#headerbar.add(widget, 'left', 1);
-      }
+    // Create headerbar widgets from templates and add to headerbar, in template order (the bars sort
+    // widgets of equal order by name)
+    const headerbarLeftWidgets = createFromTemplate('xmleditor-headerbar')
+      .filter(widget => widget instanceof HTMLElement);
+    headerbarLeftWidgets.forEach((widget, index) => {
+      this.#headerbar.add(/** @type {HTMLElement} */ (widget), 'left', 1, index);
     });
 
     const headerbarRightWidgets = createFromTemplate('xmleditor-headerbar-right');
@@ -309,7 +307,7 @@ class XmlEditorPlugin extends Plugin {
       .filter(widget => widget instanceof HTMLElement));
     const statusbarRightPriorities = [-2, -2, -10]; // indentation, separator, cursor position
     statusbarRightWidgets.forEach((widget, index) => {
-      this.#statusbar.add(widget, 'right', statusbarRightPriorities[index] ?? 0);
+      this.#statusbar.add(widget, 'right', statusbarRightPriorities[index] ?? 0, index);
     });
 
     // Left-hand toolbar sections: [plugin additions, e.g. the merge view buttons] | [view options].
@@ -705,12 +703,7 @@ class XmlEditorPlugin extends Plugin {
     /** @type {ContextMenuContribution[]} */
     const items = (contributions || [])
       .flatMap(results => Array.isArray(results) ? results : [])
-      .filter(item => item?.element instanceof HTMLElement)
-      .map(item => {
-        if (item.section || (!item.row && !item.prepend)) return item;
-        warnDeprecatedField(ep.xmlEditor.contextMenuItems, item.row ? 'row' : 'prepend', `section: '${item.row ? 'rows' : 'top'}'`, item);
-        return { ...item, section: item.row ? 'rows' : 'top' };
-      });
+      .filter(item => item?.element instanceof HTMLElement);
     const sorted = sortContributions(items, CONTEXT_MENU_SECTIONS, 'bottom');
     /** @param {ContextMenuContribution} item */
     const options = item => item.onBeforeShow ? { onBeforeShow: item.onBeforeShow } : undefined;
@@ -1274,12 +1267,13 @@ class XmlEditorPlugin extends Plugin {
 
     const savedAt = new Date(record.savedAt).toLocaleString();
     const wellFormedTag = record.wellFormed ? 'well-formed' : 'MALFORMED';
-    const shouldRestore = confirm(
+    const shouldRestore = await this.getDependency('dialog').confirm(
       `A locally-buffered draft of this document was found from ${savedAt} (${wellFormedTag}).\n\n` +
       'This draft was created because auto-save could not reach the server. ' +
       'Restore the draft into the editor?\n\n' +
-      'OK = restore draft (you can still save to the server once the XML is valid).\n' +
-      'Cancel = discard draft and use the server version.'
+      'Confirm = restore draft (you can still save to the server once the XML is valid).\n' +
+      'Cancel = discard draft and use the server version.',
+      'Restore draft'
     );
 
     if (!shouldRestore) {
@@ -1369,9 +1363,9 @@ class XmlEditorPlugin extends Plugin {
       return;
     }
     const currentLabel = this.#titleWidget.text;
-    const newLabel = prompt('Edit artifact label:', currentLabel);
-    if (newLabel === null || newLabel.trim() === currentLabel) return;
-    const trimmedLabel = newLabel.trim();
+    const newLabel = await this.getDependency('dialog').prompt('Artifact label:', 'Edit artifact label', currentLabel);
+    if (newLabel === null || newLabel === currentLabel) return;
+    const trimmedLabel = newLabel;
 
     try {
       const xmlDoc = this.#xmlEditor.getXmlTree();
@@ -1444,10 +1438,6 @@ class XmlEditorPlugin extends Plugin {
 }
 
 export default XmlEditorPlugin;
-
-/** @deprecated Use XmlEditorPlugin class directly */
-export const plugin = XmlEditorPlugin;
-
 
 // Re-export XMLEditor class (used by external code)
 export { XMLEditor };

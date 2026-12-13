@@ -2,10 +2,7 @@
 File heartbeat API router for FastAPI.
 
 Implements POST /api/files/heartbeat - Refresh file lock (keep-alive).
-
-Key changes from Flask:
-- No cache_status in response (database is always current, no cache in FastAPI)
-- Otherwise identical to Flask (reuses lib/locking.py)
+Uses lib/core/locking.py.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -33,8 +30,6 @@ def heartbeat(
 
     The existing acquire_lock function already handles refreshing
     a lock if it's owned by the same session.
-
-    Note: No cache_status in FastAPI (deprecated - database is always current).
 
     Args:
         request: HeartbeatRequest with file_id (stable_id or full hash)

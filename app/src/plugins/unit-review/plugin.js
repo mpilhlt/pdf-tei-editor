@@ -42,6 +42,7 @@ import { notify } from '../../modules/sl-utils.js'
 import { isFrozenFile, standOffContributions, userHasRole } from '../../modules/acl-utils.js'
 import { testLog } from '../../modules/test-log.js'
 import * as tei_utils from '../../modules/tei-utils.js'
+import { unescapeXml } from '../../modules/xml-utils.js'
 import { readStandOffList, writeStandOffList, ensureUserRespStmt, TEI_NS } from '../../modules/standoff-list.js'
 import { applyMergedDiagnostics, collectDiagnostics, replacesDiagnostics, drawerOnlyDiagnostics, markClassGutterLines, appliedFixRange, addDismissListener, addDeleteListener } from '../../modules/lint-utils.js'
 import {
@@ -261,7 +262,7 @@ class UnitReviewPlugin extends Plugin {
    * Extension point handler for `ep.xmlEditor.contextMenuItems`.
    * Called by the XmlEditorPlugin during start() to collect context menu contributions.
    * Delegates to {@link UnitReviewPlugin#getContextMenuItems}.
-   * @returns {Array<{element: HTMLElement, row: boolean, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
+   * @returns {Array<{element: HTMLElement, section: 'rows', order: number, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
    */
   [ep.xmlEditor.contextMenuItems]() { return this.getContextMenuItems() }
 
@@ -1245,7 +1246,7 @@ class UnitReviewPlugin extends Plugin {
         when: reviewer.when, final: false, was: true
       }))
     ]
-    const text = tei_utils.unescapeXml(view.state.doc.sliceString(unit.from, Math.min(unit.to, unit.from + 200)).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim())
+    const text = unescapeXml(view.state.doc.sliceString(unit.from, Math.min(unit.to, unit.from + 200)).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim())
     const readOnly = !this.#isReviewer() || !this.#canWrite(true)
     openReviewPopover({
       at: { left: coords.left, bottom: coords.bottom },
@@ -1467,7 +1468,7 @@ class UnitReviewPlugin extends Plugin {
   /**
    * Context menu row of review mode: coloured icon buttons that act on the right-clicked unit
    * (or on the selected units, if the click was inside the selection).
-   * @returns {Array<{element: HTMLElement, row: boolean, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
+   * @returns {Array<{element: HTMLElement, section: 'rows', order: number, onBeforeShow: (ctx: {readOnly: boolean, pos: number}) => void}>}
    */
   getContextMenuItems() {
     let pos = 0

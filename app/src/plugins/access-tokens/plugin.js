@@ -44,7 +44,7 @@ class AccessTokensPlugin extends Plugin {
    * Extension point handler for `ep.toolbar.menuItems`.
    * Called by ToolbarPlugin during start() to collect the user menu items; the item is placed below "API Keys".
    * Delegates to {@link AccessTokensPlugin#menuItems}.
-   * @returns {Array<{element: HTMLElement, after: string}>}
+   * @returns {Array<{element: HTMLElement, section: string, order: number}>}
    */
   [ep.toolbar.menuItems]() {
     return this.menuItems()

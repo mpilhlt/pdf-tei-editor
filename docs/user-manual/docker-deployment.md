@@ -147,7 +147,7 @@ See [Plugins in the image](#plugins-in-the-image). `env-templates/production.env
 | Variable | Description | Default |
 | --- | --- | --- |
 | `LOG_LEVEL` | Logging level | `INFO` |
-| `LOG_CATEGORIES` | Log categories | `app,api,plugins` |
+| `LOG_CATEGORIES` | Comma-separated log categories; empty outputs all | empty |
 | `DOCS_FROM_GITHUB` | Load docs from GitHub | `false` |
 | `WEBDAV_ENABLED` | Enable WebDAV integration (`webdav-sync` plugin) | `false` |
 | `WEBDAV_BASE_URL` | WebDAV server URL (`webdav-sync` plugin) | - |
@@ -156,7 +156,7 @@ See [Plugins in the image](#plugins-in-the-image). `env-templates/production.env
 | `SHARED_DATA_DIR` | Host-wide directory for downloaded data shared by all instances, e.g. OCR models (see [Shared Data Directory](#shared-data-directory)) | `<DATA_ROOT>/shared` |
 | `TESSERACT_BEST_LANGS` | Languages whose `tessdata_best` OCR models are downloaded at startup (see [OCR Languages](#ocr-languages)) | none |
 
-See `env-templates/production.env` for complete list.
+See [Environment Variables](environment-variables.md) for the complete list.
 
 ### Plugins in the image
 

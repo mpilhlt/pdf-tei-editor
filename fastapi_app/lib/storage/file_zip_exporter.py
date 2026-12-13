@@ -230,8 +230,8 @@ class FileZipExporter:
                         continue
                     tei_files.append(file_path)
 
-            # Also look in tei/ subdirectories
-            tei_dirs = list(export_dir.glob('*/tei')) + list(export_dir.glob('*/versions'))
+            # Also look in gold/ and versions/ subdirectories
+            tei_dirs = list(export_dir.glob('*/gold')) + list(export_dir.glob('*/versions'))
             for tei_dir in tei_dirs:
                 for pattern in ['**/*.tei.xml']:
                     for file_path in tei_dir.glob(pattern):
@@ -251,14 +251,14 @@ class FileZipExporter:
             tei_files_by_path: Dict[Path, List[Path]] = {}
             for tei_file in tei_files:
                 # Find the top-level collection folder for this file
-                # Files are in structure like: export_dir/collection/tei/file.tei.xml
+                # Files are in structure like: export_dir/collection/gold/file.tei.xml
                 # We want: export_dir/collection/csv/file.csv
                 rel_path = tei_file.relative_to(export_dir)
                 parts = rel_path.parts
                 
                 # Determine the collection/type folder (first part after export_dir)
                 if len(parts) >= 2:
-                    # e.g., "grobid-batch-1/tei/file.xml" -> collection = "grobid-batch-1"
+                    # e.g., "grobid-batch-1/gold/file.xml" -> collection = "grobid-batch-1"
                     collection_folder = parts[0]
                     parent_folder = export_dir / collection_folder
                 elif len(parts) == 1:

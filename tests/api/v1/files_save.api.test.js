@@ -19,6 +19,7 @@ import assert from 'node:assert';
 import { login, authenticatedApiCall } from '../helpers/test-auth.js';
 import { logger } from '../helpers/test-logger.js';
 import { createEventSource } from 'eventsource-client';
+import { encodeFileIdForXmlId } from '../../../app/src/modules/tei-utils.js';
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 
@@ -26,15 +27,10 @@ const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8000';
 const createTeiXmlWithStatus = (docId, status, content = 'Content with revision status') => `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
-    <fileDesc>
+    <fileDesc xml:id="${encodeFileIdForXmlId(docId)}">
       <titleStmt>
         <title>Status Test Document ${docId}</title>
       </titleStmt>
-      <editionStmt>
-        <edition>
-          <idno type="fileref">${docId}</idno>
-        </edition>
-      </editionStmt>
       <publicationStmt><p>Test</p></publicationStmt>
       <sourceDesc><p>Test</p></sourceDesc>
     </fileDesc>
@@ -51,16 +47,10 @@ const createTeiXml = (docId, content, variant = null) => {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
-    <fileDesc>
+    <fileDesc xml:id="${encodeFileIdForXmlId(docId)}">
       <titleStmt>
         <title>Test Document ${docId}</title>
       </titleStmt>
-      <editionStmt>
-        <edition>
-          <title>Original Edition</title>
-          <idno type="fileref">${docId}</idno>
-        </edition>
-      </editionStmt>
       <publicationStmt>
         <p>Test publication</p>
       </publicationStmt>
@@ -71,6 +61,9 @@ const createTeiXml = (docId, content, variant = null) => {
         </application>
       </sourceDesc>
     </fileDesc>
+    <revisionDesc>
+      <change when="2024-01-01T00:00:00Z"><note type="label">Original Edition</note><desc>Test</desc></change>
+    </revisionDesc>
   </teiHeader>
   <text>
     <body>
@@ -88,20 +81,12 @@ const createTeiXmlWithMetadata = (docId, variant = null) => {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
   <teiHeader>
-    <fileDesc>
+    <fileDesc xml:id="${encodeFileIdForXmlId(docId)}">
       <titleStmt>
         <title level="a">Machine Learning in Digital Humanities</title>
       </titleStmt>
-      <editionStmt>
-        <edition>
-          <title>Test Edition</title>
-          <idno type="fileref">${docId}</idno>
-        </edition>
-      </editionStmt>
       <publicationStmt>
-        <publisher>Academic Press</publisher>
-        <date type="publication">2023</date>
-        <idno type="DOI">10.1234/ml.dh.2023</idno>
+        <availability/>
       </publicationStmt>
       <sourceDesc>
         <biblStruct>
@@ -121,6 +106,7 @@ const createTeiXmlWithMetadata = (docId, variant = null) => {
               <date when="2023">2023</date>
             </imprint>
           </monogr>
+          <idno type="DOI">10.1234/ml.dh.2023</idno>
         </biblStruct>
       </sourceDesc>
     </fileDesc>
@@ -131,6 +117,9 @@ const createTeiXmlWithMetadata = (docId, variant = null) => {
         </application>
       </appInfo>
     </encodingDesc>
+    <revisionDesc>
+      <change when="2024-01-01T00:00:00Z"><note type="label">Test Edition</note><desc>Test</desc></change>
+    </revisionDesc>
   </teiHeader>
   <text>
     <body>
@@ -621,60 +610,52 @@ describe('Files Save API E2E Tests', () => {
     );
   });
 
-  // Test 15: Duplicate content handling (same content gets same hash)
-  test('POST /api/files/save should handle duplicate content efficiently', async () => {
-    const xmlContent = createTeiXml(testState.docId, 'Duplicate content test');
+  // Test 15: Same content as an existing file (#1079): a new version is always a new file
+  test('POST /api/files/save with new_version creates a new file even if the content exists', async () => {
+    const xmlContent = createTeiXml(testState.docId, `Duplicate content test ${Date.now()}`);
 
-    // First save
+    // First save: the annotator's copy
     const response1 = await authenticatedApiCall(
       annotatorSession.sessionId,
       '/files/save',
       'POST',
-      {
-        file_id: testState.goldFileId,
-        xml_string: xmlContent,
-        new_version: true
-      },
+      { file_id: testState.goldFileId, xml_string: xmlContent, new_version: true },
       BASE_URL
     );
-
-    assert.ok(response1.file_id, 'First save should succeed');
+    assert.strictEqual(response1.status, 'new', 'First save should create a version');
     const firstFileId = response1.file_id;
+    await authenticatedApiCall(annotatorSession.sessionId, '/files/release_lock', 'POST', { file_id: firstFileId }, BASE_URL);
 
-    // Release lock
-    await authenticatedApiCall(
-      annotatorSession.sessionId,
-      '/files/release_lock',
-      'POST',
-      { file_id: firstFileId },
-      BASE_URL
-    );
-
-    // Second save with identical content (should create new version but detect existing hash)
+    // Second save with identical content by another user: their own new version, not the annotator's file
     const response2 = await authenticatedApiCall(
-      annotatorSession.sessionId,
+      reviewerSession.sessionId,
       '/files/save',
       'POST',
-      {
-        file_id: testState.goldFileId,
-        xml_string: xmlContent,
-        new_version: true
-      },
+      { file_id: testState.goldFileId, xml_string: xmlContent, new_version: true },
       BASE_URL
     );
+    assert.strictEqual(response2.status, 'new', 'Second save should create a version');
+    assert.notStrictEqual(response2.file_id, firstFileId, 'Second save must not return the existing file');
 
-    assert.ok(response2.file_id, 'Second save should succeed');
-    // Content-addressed storage means same content might return existing file
-    logger.success(`Duplicate content handled: ${response2.status}`);
-
-    // Release lock
-    await authenticatedApiCall(
-      annotatorSession.sessionId,
-      '/files/release_lock',
+    // Saving over the second file leaves the first one (same content hash before) unchanged
+    const changed = createTeiXml(testState.docId, `Changed after duplicate ${Date.now()}`);
+    const response3 = await authenticatedApiCall(
+      reviewerSession.sessionId,
+      '/files/save',
       'POST',
-      { file_id: response2.file_id },
+      { file_id: response2.file_id, xml_string: changed, new_version: false },
       BASE_URL
     );
+    assert.strictEqual(response3.file_id, response2.file_id, 'Update should keep the stable_id');
+    const firstXml = await authenticatedApiCall(annotatorSession.sessionId, `/api/v1/files/${firstFileId}`, 'GET', null, BASE_URL);
+    assert.ok(!String(firstXml).includes('Changed after duplicate'), 'First file must keep its content');
+    const secondXml = await authenticatedApiCall(reviewerSession.sessionId, `/api/v1/files/${response2.file_id}`, 'GET', null, BASE_URL);
+    assert.ok(String(secondXml).includes('Changed after duplicate'), 'Second file has the new content');
+
+    await authenticatedApiCall(reviewerSession.sessionId, '/files/release_lock', 'POST', { file_id: response2.file_id }, BASE_URL);
+    for (const [session, id] of [[annotatorSession, firstFileId], [reviewerSession, response2.file_id]]) {
+      await authenticatedApiCall(session.sessionId, '/files/delete', 'POST', { files: [id] }, BASE_URL).catch(() => {});
+    }
   });
 
   // Test: PDF metadata updates when saving gold standard TEI
@@ -696,7 +677,7 @@ describe('Files Save API E2E Tests', () => {
 
     assert.ok(uploadResponse.ok, 'PDF upload should succeed');
     const uploadResult = await uploadResponse.json();
-    const pdfFileId = uploadResult.filename; // filename contains stable_id
+    const pdfFileId = uploadResult.stable_id;
     logger.info(`Uploaded PDF with stable_id: ${pdfFileId}`);
 
     // Get initial PDF metadata (should have no label or doc_metadata)
@@ -802,7 +783,7 @@ describe('Files Save API E2E Tests', () => {
     });
 
     const uploadResult = await uploadResponse.json();
-    const pdfFileId = uploadResult.filename; // filename contains stable_id
+    const pdfFileId = uploadResult.stable_id;
 
     // Create gold standard first with basic metadata
     const goldTeiXml = createTeiXml(versionTestDocId, 'Gold content');
@@ -920,7 +901,7 @@ describe('Files Save API E2E Tests', () => {
     });
     assert.ok(uploadResp.ok, 'PDF upload should succeed');
     const uploadResult = await uploadResp.json();
-    const pdfFileId = uploadResult.filename;
+    const pdfFileId = uploadResult.stable_id;
 
     // Save TEI with revisionDesc status
     const xmlContent = createTeiXmlWithStatus(statusDocId, expectedStatus);

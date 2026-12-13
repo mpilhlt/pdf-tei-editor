@@ -120,10 +120,12 @@ from fastapi_app.lib.plugins.frontend_extension_registry import FrontendExtensio
 from fastapi_app.lib.plugins.plugin_base import Plugin, PluginContext
 from fastapi_app.lib.plugins.plugin_manifest import PLUGIN_API_VERSION
 from fastapi_app.lib.plugins.plugin_tools import (
+    VENDOR_URLS,
     PluginConfigSpec,
     generate_datatable_page,
     get_plugin_config,
     load_plugin_html,
+    wrap_html_with_sandbox_client,
 )
 from fastapi_app.lib.ocr.text_corrections import (
     CorrectedPdfHandler,
@@ -232,6 +234,7 @@ __all__ = [
     "Plugin",
     "PluginConfigSpec",
     "PluginContext",
+    "VENDOR_URLS",
     "clear_directory",
     "clear_directory_result",
     "download_shared_file",
@@ -294,6 +297,7 @@ __all__ = [
     "register_metadata_fields",
     "to_doc_metadata",
     "unregister_metadata_fields",
+    "wrap_html_with_sandbox_client",
     "write_tei",
     # Model of an inference task (plugin API 1.17)
     "MissingSecretError",

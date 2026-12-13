@@ -18,14 +18,14 @@ Shows the artifact type prefix (**Gold:** or **Version:**), the artifact label, 
 **Toolbar** (below the headerbar)
 Contains action buttons grouped by function. What buttons are visible depends on the document state and your role (see [Toolbar buttons](#toolbar-buttons)).
 
-![The headerbar and the toolbar of the XML editor for the version "v1 (anna)"](../images/editing-workflow-headerbar-toolbar.png)
+![The headerbar of the XML editor with the version "v1" and "Status: extraction", above the toolbar](../images/editing-workflow-headerbar-toolbar.png)
 
 *Headerbar and toolbar of the XML editor.*
 
 **Statusbar** (bottom strip)
 Left side: the XML / Visual annotation mode toggle (only visible for variants that define annotation tags). Center: the XPath navigation controls and the **Focus** toggle. Right side: the review progress bar and the open comments counter (when the document has review marks or comments), indentation style, cursor position and, at the far right, the editor theme picker (palette icon). When the editor is narrow, items are hidden in this order: cursor position, theme picker, indentation style, then the left-side items, the review progress bar and the navigation controls. The open comments counter is hidden last.
 
-![The statusbar of the XML editor with the XML/Visual switch, the XPath navigation set to bibl at 5/11 with the focus and close buttons, the indentation, the cursor position and the theme picker](../images/editing-workflow-statusbar.png)
+![The statusbar of the XML editor with the XML/Visual switch, the XPath navigation set to bibl at 5/86 with the focus and close buttons, the indentation, the cursor position and the theme picker](../images/editing-workflow-statusbar.png)
 
 *The statusbar with the XPath navigation in the center.*
 
@@ -50,7 +50,7 @@ The left part of the toolbar holds the editing controls. The right part is divid
 | Revision history (clock icon) | When document has `<revisionDesc>` | Open the revision history panel |
 | Review (clipboard icon) | Always | Switch [unit review](unit-review.md) mode on or off |
 | Upload / Download | Annotator role | Replace the current XML from a local file, or download a copy |
-| XSL viewer (file code icon) | Always; enabled when a plugin provides a stylesheet for the document's namespace | Preview the document rendered via an XSL transformation |
+| Views and formats (file code icon) | Always; enabled when a plugin provides a view for the document | Menu of other representations of the document's data, such as a reference list, a table or CSV, shown over the editor and copyable to the clipboard |
 
 The theme picker sits at the far right of the statusbar. Available themes: **Default (light)**, **Dark**, **Color-blind friendly**, **High contrast**. The selection is saved per user and restored on the next visit.
 
@@ -60,7 +60,7 @@ Plugins can add further buttons to the right-hand section of the toolbar, for ex
 | --- | --- | --- |
 | TEI Wizard (wand icon) | TEI Wizard (ships with the application) | Menu of the TEI enhancements that apply to the document, see [Enhancing the TEI](#enhancing-the-tei) |
 
-The XSL transformations listed by the XSL viewer are also provided by plugins (for example the GROBID plugin).
+The views and formats in this menu are also provided by plugins (for example the XSLT Export plugin for documents with references).
 
 Saving a revision and deleting documents are done with the **Document** buttons in the main toolbar, not in the editor toolbar.
 
@@ -204,9 +204,9 @@ The `<teiHeader>` block is folded by default to keep the annotation text in view
 
 ### Editing the header metadata
 
-**Edit header** (card icon) opens a form with the metadata fields of the document: title, authors of the source, authors of the TEI document, publication date, journal, volume, issue, pages, publisher, DOI, URL, source citation and language. Plugins add the fields of their document types (for example the shelfmark of an archival document) or replace these.
+**Edit header** (card icon) opens a form with the metadata fields of the document: title, authors of the source, authors of the TEI document, publication date, journal, volume, issue, pages, publisher, DOI, URL and language. The bibliographic data of the source is kept in `sourceDesc/biblStruct`. Plugins add the fields of their document types (for example the shelfmark of an archival document) or replace these.
 
-![The dialog "Edit header metadata" with the section "Bibliographic data": the title, an empty author field, seven document authors with family and given name, each with a remove button, the publication date and empty fields for journal, volume, issue and pages; an arrow button after each field](../images/header-editor.png)
+![The dialog "Edit header metadata" with the section "Bibliographic data": the title, seven authors with family and given name, each with a remove button, an empty document author field, the publication date 2024, the journal "RuZ - Recht und Zugang", volume 5, issue 3 and pages 149-172; an arrow button after each field](../images/header-editor.png)
 
 *The header editor with the bibliographic fields of a document.*
 
@@ -215,6 +215,7 @@ The `<teiHeader>` block is folded by default to keep the annotation text in view
 - The arrow after a field (**Show source**) closes the form and selects the element in the XML editor.
 - If the PDF carries metadata (for example a PDF created from images), a field whose value differs from the PDF's shows the PDF's value with **Use PDF value**.
 - Hovering over a field's label shows where the value is stored in the TEI header and in the PDF metadata.
+- In a read-only document (for example a version you cannot edit or one that another user is editing) the same button opens the form for reading: the fields cannot be changed, there is no **Save** button, and **Show source** still selects the element in the XML.
 
 ---
 
@@ -274,7 +275,7 @@ When the other window closes the document, or its user logs out, it becomes edit
 
 ### Superseded versions
 
-As soon as a new version is saved from a version, the source version is superseded and becomes read-only for everyone, including administrators. This also applies to the Gold Standard. The status bar shows *Read-only (superseded by a newer version)*. To change a superseded version, use **Save revision** with *Save to a new personal version*, which is preselected for such versions. Deleting the newer version makes the source version editable again.
+As soon as a new version is saved from a version, the source version is superseded and becomes read-only for everyone, including administrators. This also applies to the Gold Standard. The status bar shows *Read-only (superseded by a newer version)*. To change a superseded version, use **Save revision** with *Save to a new personal version*, which is preselected for such versions. Because a copy of a superseded version lacks the changes made in the newer versions, **Save revision** first shows the dialog *Outdated version*, which lists the current versions descending from it; continue only if you really want to start from the older state, otherwise open one of the listed versions instead. Deleting the newer version makes the source version editable again.
 
 The **Target XML** and **Compare with version** menus list the versions of the document by line: the current versions that were copied from the same version come first, followed by the superseded versions they descend from, joined to them by a line with an arrow pointing up, and a divider separates one line from the next. The Gold Standard is marked with a medal icon wherever it appears in a line, and the lines that contain it come first. When a document is opened without choosing a version, its Gold Standard is loaded. Superseded versions can be opened (read-only), compared with the current one, or copied into a new version. The file drawer lists only the latest version of each line.
 
@@ -283,6 +284,8 @@ The **Target XML** and **Compare with version** menus list the versions of the d
 *The Target XML menu: two lines that descend from the Gold Standard, marked with a medal.*
 
 **Delete > Delete current version with its history** deletes the current version together with the superseded versions it descends from, up to the first one that another version also descends from: that version and everything above it are kept, and so is the Gold Standard. For example, if a version was copied from a version that was itself copied from a third one, all three are deleted, unless another version was copied from the second or third. A confirmation lists the versions that will be deleted. The entry is available for current versions that were copied from another version; you need the right to delete each of the versions.
+
+Deleted documents and versions go to the [trash](trash.md), from where they can be restored until they are deleted permanently.
 
 Each saved revision records a short hash of the document text in its `<change xml:id="h-…">`, chained to the hash of the previous revision. This makes it possible to check that the text of a recorded revision has not been changed afterwards.
 

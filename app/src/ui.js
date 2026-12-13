@@ -11,7 +11,7 @@
  * properties and allow autocompletion in IDEs that support JSDoc.
  */
 
-import { createNavigableElement, createHtmlElements, registerTemplate, createFromTemplate, createSingleFromTemplate } from './modules/ui-system.js';
+import { createNavigableElement, registerTemplate, createFromTemplate, createSingleFromTemplate } from './modules/ui-system.js';
 
 import { Spinner } from './modules/spinner.js'
 import SlDialog from '@shoelace-style/shoelace/dist/components/dialog/dialog.js'
@@ -104,7 +104,7 @@ function updateUi() {
 updateUi()
 
 export {
-  updateUi, createHtmlElements, registerTemplate, createFromTemplate, createSingleFromTemplate,
+  updateUi, registerTemplate, createFromTemplate, createSingleFromTemplate,
   SlDialog, SlButton, SlButtonGroup, SlTextarea, SlInput, SlOption, SlIcon, SlTooltip, SlMenu,
   SlMenuItem, SlSelect, SlDropdown, SlPopup, SlCheckbox, Spinner, SlDivider, SlSwitch, SlDrawer,
   SlTree, SlTreeItem, SlIconButton, SlProgressBar, SlProgressRing, SlSpinner, SlSplitPanel, SlBadge,

@@ -12,14 +12,14 @@ The PDF-TEI Editor features a two-panel layout designed for efficient comparison
 
 The left panel contains the PDF document viewer, which offers the following functionality shipped with the standard PDF.js viewer.
 
-- **Header Bar**: Document title and document id 
+- **Header Bar**: Document title and document id
 - **Document Navigation**: Page controls, zoom, and search functionality
 - **PDF Toolbar**: Standard PDF viewing tools including zoom, page navigation, and text selection
 - **Page Display**: Shows the source PDF document with footnotes and bibliographic references
 
 The header bar of the PDF viewer provides the following information:
 
-- on the left, the PDF document title which is taken from document metadata. 
+- on the left, the PDF document title which is taken from document metadata.
 - on the right, the document id which is used to identify the PDF and all TEI annotations (regardless of variant) that belong to it.
 
 Both values can be copied by single-click, in addition, administrators can change title and id by double-clicking.
@@ -33,18 +33,6 @@ The <sl-icon name="info-circle"></sl-icon> button in the toolbar of the PDF view
 ![The toolbar of the PDF viewer with the tooltip "PDF information" over the info button, left of the download button](../images/pdf-info-button.png)
 
 *The "PDF information" button in the toolbar of the PDF viewer.*
-
-#### Copies for printing
-
-The <sl-icon name="printer"></sl-icon> button, right of the download button, downloads a copy of the PDF for printing. Below each page, the copy has a strip with the document ID and the page label, for example "EXAMPLE-1906-001 · 1v", so that printed pages can be told apart and put back in order. PDFs that were built from photographs have the page labels given at the upload (such as 1r, 1v); other PDFs show the page number. The stored PDF is not changed.
-
-![The toolbar of the PDF viewer with the tooltip "Download a copy for printing, with the document ID and page label below each page" over the printer button](../images/pdf-print-copy-button.png)
-
-*The button for a copy for printing.*
-
-![A page of a copy for printing: a photographed sheet, below it the line "EXAMPLE-1906-001 · 1v"](../images/pdf-print-copy-page.png)
-
-*A page of the copy, with the document ID and the page label below it.*
 
 If the text layer of the PDF was made by [text recognition](extraction-workflow.md#text-recognition-ocr), the dialog starts with two highlighted sections:
 
@@ -67,6 +55,18 @@ Values that name a text recognition tool, such as the creating application "ocrm
 
 *Document information, XMP metadata and stored file.*
 
+#### Copies for printing
+
+The <sl-icon name="printer"></sl-icon> button, right of the download button, downloads a copy of the PDF for printing. Below each page, the copy has a strip with the document ID and the page label, for example "EXAMPLE-1906-001 · 1v", so that printed pages can be told apart and put back in order. PDFs that were built from photographs have the page labels given at the upload (such as 1r, 1v); other PDFs show the page number. The stored PDF is not changed.
+
+![The toolbar of the PDF viewer with the tooltip "Download a copy for printing, with the document ID and page label below each page" over the printer button](../images/pdf-print-copy-button.png)
+
+*The button for a copy for printing.*
+
+![A page of a copy for printing: a photographed sheet, below it the line "EXAMPLE-1906-001 · 1v"](../images/pdf-print-copy-page.png)
+
+*A page of the copy, with the document ID and the page label below it.*
+
 ### Right Panel: XML Editor  
 
 The right panel contains the CodeMirror-based XML editor and provides the following features:
@@ -77,7 +77,7 @@ The right panel contains the CodeMirror-based XML editor and provides the follow
 It consists of the following components:
 
 - **Header Bar**: Displays version title and document status (left) and document information (locked status, saving indicator, etc.) on the right. The version title can be updated by double-clicking on it.
-- **Toolbar**: Editing controls on the left (diff navigation, wrapping, TEI header, validation, undo/redo). On the right, three sections: document history and review, import and export (<sl-icon name="cloud-upload"></sl-icon> upload, <sl-icon name="cloud-download"></sl-icon> download), and the buttons that plugins add, such as the <sl-icon name="magic"></sl-icon> TEI Wizard and the XSL transformation viewer. See [Toolbar Buttons](editing-workflow.md#toolbar-buttons).
+- **Toolbar**: Editing controls on the left (diff navigation, wrapping, TEI header, validation, undo/redo). On the right, three sections: document history and review, import and export (<sl-icon name="cloud-upload"></sl-icon> upload, <sl-icon name="cloud-download"></sl-icon> download), and the buttons that plugins add, such as the <sl-icon name="magic"></sl-icon> TEI Wizard and the <sl-icon name="file-code"></sl-icon> views and formats of the document. See [Toolbar Buttons](editing-workflow.md#toolbar-buttons).
 - **Status Bar**: Shows the XPath navigation, review and comment counters, indentation settings and cursor position. The editor theme picker (<sl-icon name="palette"></sl-icon>) sits at the far right. When the panel is narrow, the cursor position is hidden first.
 
 ## Top Toolbar
@@ -114,7 +114,7 @@ The toolbar is organized into logical sections. The application itself provides 
 The **Tools** group has one menu per kind of task. Core functions and plugins add their entries to the menu and section that fits the task; a menu without entries is not shown.
 
 - <sl-icon name="stars"></sl-icon> **AI tools**: everything that uses a language model: the model in use (section **Model**), the LLM Reviewer and automatic annotation (**Annotation**), and finding and correcting OCR errors (**OCR**)
-- <sl-icon name="tools"></sl-icon> **Tools**: document rules, writing text corrections to the PDF, GROBID training data and feature file, schema generation, synchronization
+- <sl-icon name="tools"></sl-icon> **Tools**: document rules, writing text corrections to the PDF, GROBID training data and feature file, schema generation, synchronization, the [trash](trash.md)
 - <sl-icon name="graph-up-arrow"></sl-icon> **Reports**: views of the open document (annotation history, inter-annotator agreement) and of the collections (annotation progress, coverage, edit history)
 - <sl-icon name="shield-lock"></sl-icon> **Admin**: the administration tools, only shown to administrators (see [Admin Guide](admin-guide.md))
 - <sl-icon name="person"></sl-icon> **User menu**: Account settings and logout

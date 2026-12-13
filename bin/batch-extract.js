@@ -471,7 +471,7 @@ async function batchUpload(options) {
           await extractMetadata(
             baseUrl,
             sessionId,
-            uploadResult.filename,
+            uploadResult.stable_id,
             extractor,
             variant ? { ...fileExtractorOptions, variant_id: variant } : fileExtractorOptions
           );

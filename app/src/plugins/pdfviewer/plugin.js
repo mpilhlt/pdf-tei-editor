@@ -17,7 +17,6 @@
  * @property {'left'|'center'|'right'} [section='left']
  * @property {number} [order=0] - Position within the section, ascending
  * @property {number} [priority=0] - Higher priority widgets stay visible longer when space is short
- * @property {'left'|'center'|'right'} [position] - Deprecated, use `section`
  */
 
 import { PDFJSViewer } from '../../modules/pdfviewer.js'
@@ -30,7 +29,6 @@ import { userHasRole } from '../../modules/acl-utils.js'
 import { encodeFilename, decodeFilename } from '../../modules/doi-utils.js'
 import Plugin from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
-import { warnDeprecatedField } from '../../modules/contributions.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { buildPdfInfoSections, renderPdfInfoSections } from './pdf-info.js'
 
@@ -56,7 +54,7 @@ class PdfViewerPlugin extends Plugin {
   constructor(context) {
     super(context, {
       name: 'pdfviewer',
-      deps: ['logger', 'client'], lazyDeps: ['file-selection', 'services']
+      deps: ['logger', 'client', 'dialog'], lazyDeps: ['file-selection', 'services']
     });
     this.#pdfViewer = new PDFJSViewer('pdf-viewer');
     this.#pdfViewer.hide();
@@ -350,6 +348,11 @@ class PdfViewerPlugin extends Plugin {
     }
 
     // Listen to PDF viewer events to update controls and persist state
+    // PDF.js fires `pagechanging` only when the page number changes, not for the first page of a
+    // newly loaded document: set the counter when the pages of a document are set up
+    this.#pdfViewer.eventBus.on('pagesinit', () => {
+      this.#updatePageInfo(this.#pdfViewer.pdfViewer.currentPageNumber, this.#pdfViewer.pdfDoc?.numPages || 0);
+    });
     this.#pdfViewer.eventBus.on('pagechanging', (evt) => {
       this.#updatePageInfo(evt.pageNumber, this.#pdfViewer.pdfDoc?.numPages || 0);
       this.#schedulePageChanged(evt.pageNumber);
@@ -411,10 +414,7 @@ class PdfViewerPlugin extends Plugin {
     /** @type {PdfViewerStatusbarContribution[]} */
     const contributions = results.flatMap(items => Array.isArray(items) ? items : []);
     for (const contribution of contributions) {
-      if (contribution.position !== undefined) {
-        warnDeprecatedField(ep.pdfViewer.statusbarItems, 'position', '"section"', contribution);
-      }
-      const { element, section = contribution.position ?? 'left', order = 0, priority = 0 } = contribution;
+      const { element, section = 'left', order = 0, priority = 0 } = contribution;
       if (element instanceof HTMLElement && !element.isConnected) {
         statusBar.add(element, section, priority, order);
       }
@@ -488,8 +488,8 @@ class PdfViewerPlugin extends Plugin {
       return;
     }
     const currentTitle = this.#titleWidget.text;
-    const newTitle = prompt('Edit document label:', currentTitle);
-    if (newTitle === null || newTitle.trim() === currentTitle) return;
+    const newTitle = await this.getDependency('dialog').prompt('Document label:', 'Edit document label', currentTitle);
+    if (newTitle === null || newTitle === currentTitle) return;
     try {
       await this.#client.apiClient.filesPatchMetadata(this.state.pdf, { label: newTitle.trim() });
       notify('Document title updated', 'success', 'check-circle');
@@ -510,15 +510,16 @@ class PdfViewerPlugin extends Plugin {
       return;
     }
     const currentDocId = this.#filenameWidget.text;
-    const newDocId = prompt('Edit document ID:', currentDocId);
-    if (newDocId === null || newDocId.trim() === currentDocId) return;
+    const newDocId = await this.getDependency('dialog').prompt('Document ID:', 'Edit document ID', currentDocId);
+    if (newDocId === null || newDocId === currentDocId) return;
 
-    let finalDocId = newDocId.trim();
+    let finalDocId = newDocId;
     const decoded = decodeFilename(finalDocId);
     const encoded = encodeFilename(decoded);
     if (encoded !== finalDocId) {
-      const useEncoded = confirm(
-        `The document ID contains characters that need encoding.\n\nEntered: ${finalDocId}\nEncoded: ${encoded}\n\nUse the encoded version?`
+      const useEncoded = await this.getDependency('dialog').confirm(
+        `The document ID contains characters that need encoding.\n\nEntered: ${finalDocId}\nEncoded: ${encoded}\n\nUse the encoded version?`,
+        'Encode document ID'
       );
       if (!useEncoded) return;
       finalDocId = encoded;
@@ -717,7 +718,3 @@ class PdfViewerPlugin extends Plugin {
 }
 
 export default PdfViewerPlugin;
-
-/** @deprecated Use PdfViewerPlugin class directly */
-export const plugin = PdfViewerPlugin;
-

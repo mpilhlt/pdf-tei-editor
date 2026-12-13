@@ -39,14 +39,14 @@ class MoveFilesPlugin extends Plugin {
     this.#dialogUi = this.createUi(dialog)
 
     this.#dialogUi.newCollectionBtn.addEventListener('click', async () => {
-      const newCollectionId = prompt("Enter new collection ID (Only letters, numbers, '-' and '_'):")
+      const newCollectionId = await this.#dialog.prompt("Enter new collection ID (Only letters, numbers, '-' and '_'):", 'New collection')
       if (!newCollectionId) return
       if (!/^[a-zA-Z0-9_-]+$/.test(newCollectionId)) {
         this.#dialog.error("Invalid collection ID. Only letters, numbers, hyphens, and underscores are allowed.")
         return
       }
-      const newCollectionName = prompt("Enter collection display name (optional, leave blank to use ID):")
-      if (newCollectionName === null) return
+      // the dialog returns null for an empty name, which then defaults to the ID
+      const newCollectionName = await this.#dialog.prompt("Enter collection display name (optional, leave blank to use ID):", 'New collection', '', newCollectionId)
       try {
         await this.#client.apiClient.createCollections({ id: newCollectionId, name: newCollectionName || newCollectionId, description: '' })
         this.#appendCollectionCheckbox(newCollectionId, newCollectionName || newCollectionId, true)
@@ -174,4 +174,3 @@ class MoveFilesPlugin extends Plugin {
 }
 
 export default MoveFilesPlugin
-export const plugin = MoveFilesPlugin

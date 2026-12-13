@@ -208,15 +208,6 @@ export async function ensureUserRespStmt(xmlEditor, user, resp) {
 }
 
 /**
- * Escapes text for XML content and attribute values.
- * @param {string} text
- * @returns {string}
- */
-export function escapeXml(text) {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}
-
-/**
  * Removes the stand-off lists of a type (and a `standOff` left empty) from a TEI document.
  * @param {Document} xmlDoc
  * @param {string} listType

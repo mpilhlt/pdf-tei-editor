@@ -2,28 +2,28 @@
   {
     "username": "admin",
     "fullname": "Administrator",
-    "passwd_hash": "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918",
+    "passwd_hash": "scrypt$16384$8$1$JV+e7mVddGHGpFAS2TfMTQ==$bC+C84eqdSeTN6GEhdz4hwp9pRrFkVbgRNFlcJN9XN4=",
     "roles": ["*"],
     "groups": ["*"]
   },
   {
     "username": "user",
     "fullname": "Test User",
-    "passwd_hash": "04f8996da763b7a969b1028ee3007569eaf3a635486ddab211d512c85b9df8fb",
+    "passwd_hash": "scrypt$16384$8$1$zBAeA30cLdbyyaGipyPU3Q==$zxZJJn++nQ4tlT8BbiGAGqn2TRGqu5bZkRIj0Z1WyWU=",
     "roles": ["user"],
     "groups": ["default"]
   },
   {
     "username": "annotator",
     "fullname": "Test Annotator",
-    "passwd_hash": "8d2797a4caea8a275cdf46871dc14cbffa3e6d4b4fc2bcaae2310a74c776873a",
+    "passwd_hash": "scrypt$16384$8$1$PxslE2gjedtRgVAR24N0sw==$EgKU2hJFFvG3gjHAXp6Ia4meKTvfG7G3PRLfPg2BBT0=",
     "roles": ["user", "annotator"],
     "groups": ["default"]
   },
   {
     "username": "reviewer",
     "fullname": "Test Reviewer",
-    "passwd_hash": "2d70999ae1805e4bcef9b4ab3a4b827f578c61740f30076fcdc35c7ae7f586b3",
+    "passwd_hash": "scrypt$16384$8$1$0o+qTUNyK8hJ7RVu4VlEow==$3D/g4icrgtcqnBl1/c7kHxAt5N3B8SgILg5AzCMQsPU=",
     "roles": ["user", "reviewer"],
     "groups": ["default"]
   }

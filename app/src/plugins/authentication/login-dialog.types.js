@@ -4,8 +4,8 @@
 /**
  * @typedef {object} loginDialogPart
  * @property {HTMLDivElement} loginMessage
- * @property {import('../../ui.js').SlInput} username
- * @property {import('../../ui.js').SlInput} password
+ * @property {HTMLInputElement} username
+ * @property {HTMLInputElement} password
  * @property {HTMLDivElement} message
  * @property {import('../../ui.js').SlButton} submit
  */

@@ -1,8 +1,17 @@
 # PDF-TEI Editor
 
-A comprehensive viewer/editor web application for comparing PDF sources with TEI extraction and annotation results, specifically designed for creating gold standard datasets of TEI documents from legal and humanities literature.
+A comprehensive viewer/editor web application for comparing PDF sources with TEI extraction and annotation results, specifically designed for creating gold standard datasets of TEI documents from legal and humanities literature. With plugins that define the metadata fields and the schema of a document type, it is also used to transcribe and annotate archival documents such as handwritten letters.
 
-![grafik](docs/images/interface-overview.png)
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/interface-overview.png" alt="PDF viewer and XML editor side by side, with the reference list of an article annotated in TEI"></td>
+    <td width="50%"><img src="docs/images/archival-edition-visual-mode.png" alt="The photograph of a handwritten letter next to its TEI transcription in visual mode, with colored badges such as DATELINE, PLACENAME, SALUTE and PERSNAME"></td>
+  </tr>
+  <tr>
+    <td><em>Reference annotation in a scholarly article</em></td>
+    <td><em>Transcription of a handwritten letter in visual mode (archival edition plugin)</em></td>
+  </tr>
+</table>
 
 ## Key Features
 
@@ -10,6 +19,7 @@ A comprehensive viewer/editor web application for comparing PDF sources with TEI
 - **AI-powered extraction and validation** supporting multiple extraction engines (GROBID or LLM-based extraction workflows) as well as LLM-based annotation reviews
 - **Visual annotation mode** — hide raw XML and annotate text with colored badges using a point-and-click interface
 - **Search-in-PDF navigation** — automatically locates and highlights the PDF region corresponding to the cursor position in the XML editor
+- **Archival documents** — plugins add document types with their own metadata fields and schema; the [archival edition plugin](https://github.com/mpilhlt/pte-plugins/tree/main/plugins/archival-edition) creates a facsimile PDF from photographs of a document and its description, and a TEI transcription that is annotated and validated against the plugin's schema
 - **Version management** with branching, merging, and comparison tools
 - **Schema validation** with automatic TEI compliance checking
 - **Access control** with role-based permissions and collection management
@@ -27,6 +37,7 @@ A comprehensive viewer/editor web application for comparing PDF sources with TEI
 - Collaborative annotation of legal and humanities literature
 - Training data preparation for machine learning models
 - Quality assurance for large-scale digitization projects
+- Transcription and edition of archival documents such as letters and records
 
 ## 🚀 Quick Start
 
@@ -80,27 +91,38 @@ Visit: **<http://localhost:8000>**
 
 ## Documentation
 
-**📚 [Complete Documentation](docs/index.md)**
+The documentation has a separate entry point for each audience. The user manual is also available inside the application (help button in the lower right corner, **User Manual**), including the pages contributed by the installed plugins.
 
-### For End Users
+### For users
 
-- [User Manual](docs/user-manual/getting-started.md) - How to use the application
-- [Getting Started](docs/user-manual/getting-started.md) - First-time user guide
-- [Interface Overview](docs/user-manual/interface-overview.md) - Understanding the interface
-- [Workflows](docs/user-manual/extraction-workflow.md) - Extraction, editing, and sync workflows
+The **[User Manual](docs/index.md)** explains how to work with the editor:
 
-### For Developers
+- [Getting Started](docs/user-manual/getting-started.md) - First login and basic workflow
+- [Interface Overview](docs/user-manual/interface-overview.md) - The parts of the interface
+- [Extraction](docs/user-manual/extraction-workflow.md), [Editing](docs/user-manual/editing-workflow.md) and [Review](docs/user-manual/review-workflow.md) workflows
+- [Plugins](docs/user-manual/plugins.md) - Functions added by plugins
 
-- [Developer Documentation](docs/development/index.md) - Architecture and development guides
+### For server administrators
+
+The **[Admin Guide](docs/user-manual/admin-guide.md)** covers installing, configuring and running an instance:
+
+- [Docker Deployment](docs/user-manual/docker-deployment.md) - Production deployment with nginx and SSL ([testdrive](docs/user-manual/testdrive-docker.md) for a quick local trial)
+- [Environment Variables](docs/user-manual/environment-variables.md) - All variables of the server, the container and the command line tools
+- [User Management](docs/user-manual/user-management.md) and [Document Access Control](docs/user-manual/access-control.md)
+- [Plugin Manager](docs/user-manual/plugin-manager.md) - Installing and upgrading plugins
+- [Import/Export and Backup](docs/user-manual/import-export-admin.md) and the [CLI](docs/user-manual/cli.md)
+
+### For developers
+
+The **[Developer Documentation](docs/development/index.md)** describes the code base:
+
+- [Installation](docs/development/installation.md) - Development environment setup
 - [Architecture Overview](docs/development/architecture.md) - System design and structure
+- [Plugin System](docs/development/plugin-system.md) - Writing frontend and backend plugins
 - [Testing Guide](docs/development/testing.md) - Running and writing tests
+- [Contributing](docs/development/contributing.md) - Branches, commits and pull requests
 
-### General reference
-
-- [Installation Guide](docs/development/installation.md) - Development environment setup
-- [CLI](docs/user-manual/cli.md) - Command line interface
-
-### For Code Assistants
+### For code assistants
 
 - [Code Assistant Documentation](docs/code-assistant/README.md) - Concise technical guides
 
@@ -131,7 +153,6 @@ Related repositories:
 
 - [llamore](https://github.com/mpilhlt/llamore)
 - [bibliographic-tei](https://github.com/mpilhlt/bibliographic-tei)
-
 
 ---
 

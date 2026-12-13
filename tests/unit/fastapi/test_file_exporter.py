@@ -162,7 +162,7 @@ class TestFileExporter(unittest.TestCase):
         self.assertEqual(exported_file.read_bytes(), pdf_content)
 
         # Verify TEI file exists
-        tei_file = self.export_dir / "tei" / "10.1111__test.grobid.tei.xml"
+        tei_file = self.export_dir / "gold" / "10.1111__test.grobid.tei.xml"
         self.assertTrue(tei_file.exists())
 
     def test_export_tei_with_variant(self):
@@ -183,7 +183,7 @@ class TestFileExporter(unittest.TestCase):
         stats = exporter.export_files(self.export_dir)
 
         # Verify file exists with variant in name
-        exported_file = self.export_dir / "tei" / "10.1111__test.grobid-0.8.1.tei.xml"
+        exported_file = self.export_dir / "gold" / "10.1111__test.grobid-0.8.1.tei.xml"
         self.assertTrue(exported_file.exists())
         self.assertEqual(exported_file.read_bytes(), tei_content)
 
@@ -205,7 +205,7 @@ class TestFileExporter(unittest.TestCase):
         stats = exporter.export_files(self.export_dir)
 
         # Verify file exists without variant in name
-        exported_file = self.export_dir / "tei" / "10.1111__test.tei.xml"
+        exported_file = self.export_dir / "gold" / "10.1111__test.tei.xml"
         self.assertTrue(exported_file.exists())
         self.assertEqual(exported_file.read_bytes(), tei_content)
 
@@ -253,7 +253,7 @@ class TestFileExporter(unittest.TestCase):
 
         # Should only export gold file (is_gold_standard=True)
         self.assertEqual(stats['files_exported'], 1)
-        gold_file = self.export_dir / "tei" / "10.1111__test.grobid-0.8.1.tei.xml"
+        gold_file = self.export_dir / "gold" / "10.1111__test.grobid-0.8.1.tei.xml"
         self.assertTrue(gold_file.exists())
 
         # Versions should not exist when include_versions=False
@@ -268,7 +268,7 @@ class TestFileExporter(unittest.TestCase):
 
         # Should export all files (1 gold + 2 non-gold versions)
         self.assertEqual(stats2['files_exported'], 3)
-        gold_file2 = export_dir2 / "tei" / "10.1111__test.grobid-0.8.1.tei.xml"
+        gold_file2 = export_dir2 / "gold" / "10.1111__test.grobid-0.8.1.tei.xml"
         v1_file2 = export_dir2 / "versions" / "10.1111__test.grobid-0.8.1.v1.tei.xml"
         v2_file2 = export_dir2 / "versions" / "10.1111__test.grobid-0.8.1.v2.tei.xml"
         self.assertTrue(gold_file2.exists())
@@ -309,9 +309,9 @@ class TestFileExporter(unittest.TestCase):
 
         # Should export 2 grobid files
         self.assertEqual(stats['files_exported'], 2)
-        self.assertTrue((self.export_dir / "tei" / "10.1111__test.grobid-0.7.0.tei.xml").exists())
-        self.assertTrue((self.export_dir / "tei" / "10.1111__test.grobid-0.8.1.tei.xml").exists())
-        self.assertFalse((self.export_dir / "tei" / "10.1111__test.metatei-1.0.tei.xml").exists())
+        self.assertTrue((self.export_dir / "gold" / "10.1111__test.grobid-0.7.0.tei.xml").exists())
+        self.assertTrue((self.export_dir / "gold" / "10.1111__test.grobid-0.8.1.tei.xml").exists())
+        self.assertFalse((self.export_dir / "gold" / "10.1111__test.metatei-1.0.tei.xml").exists())
 
     def test_filter_by_regex(self):
         """Test filtering filenames by regex."""
@@ -349,7 +349,7 @@ class TestFileExporter(unittest.TestCase):
 
         # Verify structure
         self.assertTrue((self.export_dir / "pdf" / "10.1111__test.pdf").exists())
-        self.assertTrue((self.export_dir / "tei" / "10.1111__test.grobid.tei.xml").exists())
+        self.assertTrue((self.export_dir / "gold" / "10.1111__test.grobid.tei.xml").exists())
 
     def test_group_by_collection(self):
         """Test grouping by collection."""
@@ -365,7 +365,7 @@ class TestFileExporter(unittest.TestCase):
 
         # Verify structure
         self.assertTrue((self.export_dir / "corpus1" / "pdf" / "10.1111__test.pdf").exists())
-        self.assertTrue((self.export_dir / "corpus1" / "tei" / "10.1111__test.grobid.tei.xml").exists())
+        self.assertTrue((self.export_dir / "corpus1" / "gold" / "10.1111__test.grobid.tei.xml").exists())
 
     def test_group_by_variant(self):
         """Test grouping by variant."""
@@ -496,9 +496,9 @@ class TestFileExporter(unittest.TestCase):
 
         # Verify files exist in both collections
         self.assertTrue((self.export_dir / "corpus1" / "pdf" / "10.1111__test.pdf").exists())
-        self.assertTrue((self.export_dir / "corpus1" / "tei" / "10.1111__test.grobid.tei.xml").exists())
+        self.assertTrue((self.export_dir / "corpus1" / "gold" / "10.1111__test.grobid.tei.xml").exists())
         self.assertTrue((self.export_dir / "corpus2" / "pdf" / "10.1111__test.pdf").exists())
-        self.assertTrue((self.export_dir / "corpus2" / "tei" / "10.1111__test.grobid.tei.xml").exists())
+        self.assertTrue((self.export_dir / "corpus2" / "gold" / "10.1111__test.grobid.tei.xml").exists())
 
     def test_invalid_group_by_raises_error(self):
         """Test that invalid group_by raises ValueError."""

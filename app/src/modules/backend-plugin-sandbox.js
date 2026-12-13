@@ -25,6 +25,7 @@ import ep from '../extension-points.js';
  * @property {() => {addEventListener: (type: string, listener: Function) => void, removeEventListener: (type: string, listener: Function) => void}} sse - The sse plugin
  * @property {() => {get: (key: string, defaultValue?: any) => Promise<any>}} config - The config plugin
  * @property {(stableId: string, lineNumber: number, column?: number) => Promise<void>} openDocumentAtLine - Opens a document in the XML editor at a line
+ * @property {(pluginId: string, endpointName: string, params: Record<string, any>) => Promise<void>} executePlugin - Runs a backend plugin endpoint and shows its result in the result dialog, with a Back button to the current result
  */
 
 /**
@@ -189,6 +190,21 @@ export class PluginSandbox {
       throw new Error('No iframe found in dialog');
     }
     iframe.src = await this.createLaunchUrl(url);
+  }
+
+  /**
+   * Run a backend plugin endpoint and show its result in the result dialog in place of the
+   * current page, as if it had been chosen from its menu. The dialog shows a Back button that
+   * returns to the current page. `params` are passed to the endpoint as they are; the state
+   * parameters of the endpoint are not added from the application state. Called from a page in
+   * its own window, the result opens in the application window's dialog.
+   * @param {string} pluginId - Id of the backend plugin
+   * @param {string} endpointName - Name of the endpoint
+   * @param {Record<string, any>} [params] - Parameters of the endpoint
+   * @returns {Promise<void>}
+   */
+  async executePlugin(pluginId, endpointName, params = {}) {
+    await this.host.executePlugin(pluginId, endpointName, params);
   }
 
   /**

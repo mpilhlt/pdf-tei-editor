@@ -14,6 +14,7 @@ A viewer/editor web application for comparing PDF sources with TEI extraction an
 - **[Unit Comments](user-manual/unit-comments.md)** - Commenting on elements of a document, with replies
 - **[Messages](user-manual/messages.md)** - Not-OK reviews of your documents and comments addressed to you
 - **[Bookmarks](user-manual/bookmarks.md)** - Private bookmarks on elements of a document's text
+- **[Trash](user-manual/trash.md)** - Restoring deleted documents and versions
 - **[People of a Document](user-manual/document-people.md)** - Who worked on a document, adding people, sending them messages
 - **[Collection Management](user-manual/collection-management.md)** - Organizing documents
 - **[Import & Export](user-manual/import-export.md)** - Bulk import/export of files
@@ -27,12 +28,11 @@ A viewer/editor web application for comparing PDF sources with TEI extraction an
 
 ## Administration
 
-Information on setting up, configuring , and maintaining  the editor can be found in the dedicated [Admin Guide](./user-manual/admin-guide.md).
-
+Installing, configuring and running an instance of the editor is described in the [Admin Guide](./user-manual/admin-guide.md), including the [environment variables](./user-manual/environment-variables.md).
 
 ## Developer Information
 
-Information on how to add new features or fix program bugs, please consult the [Developer Documentation](./development/index.md).
+To add new features or fix bugs, see the [Developer Documentation](./development/index.md).
 
 ## About
 

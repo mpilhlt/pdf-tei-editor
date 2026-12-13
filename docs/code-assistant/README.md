@@ -131,7 +131,7 @@ When working on this codebase:
 
 - Plugin endpoints are **observers, not mutators**
 - Never call `updateState()` in endpoints that receive state
-- Use `onStateUpdate()` for reactions, not state.update
+- Use `onStateUpdate()` or the per-key `state.<key>` / `on<Key>Change` handlers for reactions
 - Store plugin-specific state in `state.ext`
 
 ### Testing

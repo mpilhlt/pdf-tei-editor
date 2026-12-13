@@ -21,6 +21,12 @@ export const VENDOR_FILES = {
   'light.css': '@shoelace-style/shoelace/dist/themes/light.css',
   'highlight-light.css': 'highlight.js/styles/github.css',
   'github-markdown.css': 'github-markdown-css/github-markdown.css',
+  // For backend plugin pages (fastapi_app/lib/plugins/plugin_tools.py, VENDOR_URLS)
+  'jquery/jquery.min.js': 'jquery/dist/jquery.min.js',
+  'jquery/LICENSE.txt': 'jquery/LICENSE.txt',
+  'datatables/jquery.dataTables.min.js': 'datatables.net/js/jquery.dataTables.min.js',
+  'datatables/jquery.dataTables.min.css': 'datatables.net-dt/css/jquery.dataTables.min.css',
+  'datatables/License.txt': 'datatables.net/License.txt',
 };
 
 /** The parts of pdfjs-dist that the PDF viewer loads (see app/src/modules/pdfviewer.js), copied to third-party/pdfjs/ */

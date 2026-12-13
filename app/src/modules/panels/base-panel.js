@@ -3,7 +3,7 @@
  * Provides common functionality for StatusBar, MenuBar, and ToolBar
  */
 
-import { sortContributions, warnDeprecatedField } from '../contributions.js';
+import { sortContributions } from '../contributions.js';
 
 class BasePanel extends HTMLElement {
   constructor() {
@@ -409,50 +409,21 @@ class BasePanel extends HTMLElement {
  * @property {'left'|'center'|'right'} [section] - Zone of the panel. Default: 'center'.
  * @property {number} [order] - Position within the zone, ascending from left to right. Default: 0.
  * @property {number} [priority] - Overflow priority: higher values stay visible longer when the panel runs out of space. Default: 0.
- * @property {'left'|'center'|'right'|number} [position] - Deprecated, use `section`.
  */
 
 /** Zones of a panel, in display order */
 const PANEL_SECTIONS = Object.freeze(['left', 'center', 'right']);
 
 /**
- * Convert a contribution in the deprecated shape (`position`, and `priority` or `order` sorted
- * downwards in the left and center zones) to `section` and ascending `order`, keeping its place:
- * in the left and center zones, the order becomes `100 - value`, in the right zone it stays.
- * Numeric positions (1, 2, ... from the start, -1, -2, ... from the end) become the outermost
- * places of the left and right zones.
- * @param {PanelContribution} contribution
- * @param {string} container - Name of the container, for the deprecation warning
- * @returns {PanelContribution}
- */
-function normalizeLegacyContribution(contribution, container) {
-  if (contribution.section !== undefined) return contribution;
-  const { position, priority, order } = contribution;
-  if (position !== undefined) warnDeprecatedField(container, 'position', '"section"', contribution);
-  if (order === undefined && priority !== undefined) warnDeprecatedField(container, 'priority (as order)', '"section" and "order"', contribution);
-  const value = order ?? priority ?? 0;
-  if (typeof position === 'number') {
-    return position > 0
-      ? { ...contribution, section: 'left', order: -1e6 + position }
-      : { ...contribution, section: 'right', order: 1e6 + position };
-  }
-  const section = position ?? 'center';
-  return { ...contribution, section, order: section === 'right' ? value : 100 - value };
-}
-
-/**
  * Sort panel contributions into display order: by zone (`left`, `center`, `right`), then by
- * ascending `order`, then by element name (see app/src/modules/contributions.js). Contributions
- * in the deprecated shape are converted first, see {@link normalizeLegacyContribution}. The
- * `priority` only decides which items are hidden first on overflow.
+ * ascending `order`, then by element name (see app/src/modules/contributions.js). The `priority`
+ * only decides which items are hidden first on overflow.
  *
  * @param {PanelContribution[]} contributions
- * @param {string} [container='panel'] - Name of the container, for deprecation warnings
  * @returns {PanelContribution[]} Contributions in display order
  */
-function resolveContributions(contributions, container = 'panel') {
-  const normalized = contributions.map(c => normalizeLegacyContribution(c, container));
-  return sortContributions(normalized, PANEL_SECTIONS, 'center');
+function resolveContributions(contributions) {
+  return sortContributions(contributions, PANEL_SECTIONS, 'center');
 }
 
 export { BasePanel, resolveContributions };

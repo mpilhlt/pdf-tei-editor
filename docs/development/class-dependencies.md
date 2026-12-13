@@ -185,11 +185,7 @@ async def optional_auth(
         pass
 ```
 
-**Session ID Sources (in order of precedence):**
-
-1. `X-Session-ID` header (case-insensitive)
-2. `sessionId` query parameter (for `EventSource` connections, which cannot set headers)
-3. `sessionId` cookie
+**Session ID source:** the `X-Session-ID` header (case-insensitive) only. Requests that cannot send it carry a single-use token that a middleware exchanges for the header: `EventSource` streams (`?stream_token=`, `fastapi_app/lib/sse/stream_token.py`) and backend plugin pages (`?launch=` and the plugin session cookie, `fastapi_app/lib/plugins/plugin_window_auth.py`).
 
 #### `require_session_id(request: Request) -> str`
 
@@ -351,7 +347,9 @@ async def update_file(
 
 **Common Events:**
 
-- `file.deleted` - File removed (`stable_id`)
+- `file.deleted` - File moved to the trash (`stable_id`); it can still be restored, so keep data that belongs to it
+- `file.restored` - File restored from the trash (`stable_id`, `doc_id`)
+- `file.purged` - File permanently deleted from the trash (`stable_id`, `doc_id`); delete the data that belongs to it here. Emitted from worker threads with `emit_from_thread()`, so it is dropped where no event loop runs (scripts); a GC task should also remove data of files that no longer exist
 - `file.lock_changed` - A lock was acquired or released (`stable_id`)
 - `document.save` - Emitted before a TEI file is saved (payload includes the XML content; `file_id` is `None` for new versions)
 - `document.saved` - Emitted after a TEI file was saved (`stable_id`, `doc_id`, `username`)
@@ -367,12 +365,12 @@ from fastapi_app.lib.sse.event_bus import get_event_bus
 
 class MyPlugin(Plugin):
     async def initialize(self, context: PluginContext) -> None:
-        get_event_bus().on("file.deleted", self._handle_file_deleted)
+        get_event_bus().on("file.purged", self._handle_file_purged)
 
     async def cleanup(self) -> None:
-        get_event_bus().off("file.deleted", self._handle_file_deleted)
+        get_event_bus().off("file.purged", self._handle_file_purged)
 
-    async def _handle_file_deleted(self, stable_id: str, **kwargs: object) -> None:
+    async def _handle_file_purged(self, stable_id: str, **kwargs: object) -> None:
         # Handle the event
         pass
 ```

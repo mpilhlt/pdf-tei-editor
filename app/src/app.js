@@ -29,6 +29,7 @@ import { loadExtensionsFromServer } from './modules/frontend-extension-registry.
 import { FrontendExtensionPlugin } from './modules/frontend-extension-plugin.js'
 import { registerModules } from './generated/module-registry.js'
 import { seededShuffle } from './modules/seeded-shuffle.js'
+import { configureSplash, hideSplash } from './modules/splash.js'
 
 //
 // Application bootstrapping
@@ -101,6 +102,9 @@ Object.assign(state, sessionState)
 // Configure test logger based on application mode (read from publicConfig)
 const applicationMode = serverState.publicConfig?.['application.mode']
 configureTestLog(applicationMode)
+
+// The splash screen closes without delays in testing mode, so that E2E logins do not wait for it
+if (applicationMode === 'testing') configureSplash({ minDuration: 0, fadeDuration: 0 })
 
 // Plugins whose hard dependencies are missing are not loaded; in testing mode this is an error
 app.reportMissingDependencies({
@@ -190,6 +194,9 @@ const startupPhases = [
   },
 ]
 await app.start(startupPhases)
+
+// The splash screen closes before the login dialog opens; with a valid session, it closes here
+await hideSplash()
 
 // E2E tests wait for this after a login (tests/e2e/tests/helpers/login-helper.js)
 setAppReady(true)

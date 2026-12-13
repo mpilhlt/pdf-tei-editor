@@ -10,12 +10,15 @@
  * selected, wrapping around to the first one at the end of the document, also for an expression
  * whose nodes have different parents, and starting from the element at the cursor within the current
  * node.
+ * Checks that the navigation widgets (‹ dropdown › counter focus ×), the indentation and cursor
+ * position in the statusbar and the label and status in the headerbar keep their order.
  * Checks that in focus mode, the up/down arrow keys move the focus to the previous/next node, and
  * that in the visual annotation mode, they always go to the previous/next node like ‹ ›.
  *
  * @testCovers app/src/plugins/xpath-navigation/plugin.js
  * @testCovers app/src/plugins/xpath-navigation/xpath-navigation-dialog.html
  * @testCovers app/src/modules/navigation-xpath-utils.js
+ * @testCovers app/src/plugins/xmleditor/plugin.js
  * @testCovers app/src/modules/panels/widgets/status-dropdown.js
  * @testCovers fastapi_app/routers/navigation_xpath.py
  * @testCovers fastapi_app/lib/utils/navigation_xpath.py
@@ -68,6 +71,8 @@ async function loadNavigationDocument(page, text = TEXT) {
     const w = /** @type {any} */ (window);
     const xml = w.app.getDependency('xmleditor').getXML()
       .replace(/<standOff[\s\S]*?<\/standOff>\s*/, '')
+      // the source description holds a <biblStruct>, which the default XPath would also match
+      .replace(/<sourceDesc>[\s\S]*?<\/sourceDesc>/, '<sourceDesc><p>Test document</p></sourceDesc>')
       .replace(/(<label type="variant-id">)[^<]*(<\/label>)/, `$1${variant}$2`)
       .replace(/<text[\s>][\s\S]*<\/text>/, text);
     const res = await w.client.apiClient.filesSave({ xml_string: xml, file_id: 'xpath-navigation-probe', new_version: true });
@@ -261,6 +266,33 @@ test.describe('XPath navigation', () => {
           await (/** @type {any} */ (window)).client.apiClient.navigationXpathSave(variant, { entries: [] });
         } catch { /* nothing to clean up */ }
       }, VARIANT).catch(() => {});
+      await releaseAllLocks(page).catch(() => {});
+      stopErrorMonitoring();
+    }
+  });
+
+  test('the navigation widgets and the editor bars keep their order', async ({ page }) => {
+    const consoleLogs = setupTestConsoleCapture(page);
+    const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
+
+    try {
+      await navigateAndLogin(page, 'testannotator', 'annotatorpass');
+      const loadResult = await selectFirstDocuments(page);
+      expect(loadResult.success).toBe(true);
+      const names = await page.evaluate(() => {
+        /** @param {string} selector */
+        const named = selector => [...document.querySelectorAll(selector)]
+          .map(el => el.getAttribute('name')).filter(Boolean);
+        return {
+          center: named('[name="xmlEditor"] > status-bar[name="statusbar"] > [slot="center"]'),
+          right: named('[name="xmlEditor"] > status-bar[name="statusbar"] > [slot="right"]'),
+          headerLeft: named('[name="xmlEditor"] > status-bar[name="headerbar"] > [slot="left"]')
+        };
+      });
+      expect(names.center).toEqual(['prevNodeBtn', 'xpathDropdown', 'nextNodeBtn', 'nodeCounterWidget', 'focusToggle', 'clearNodeBtn']);
+      expect(names.right.indexOf('indentationStatusWidget')).toBeLessThan(names.right.indexOf('cursorPositionWidget'));
+      expect(names.headerLeft.slice(0, 3)).toEqual(['titlePrefixWidget', 'titleWidget', 'documentStatusWidget']);
+    } finally {
       await releaseAllLocks(page).catch(() => {});
       stopErrorMonitoring();
     }

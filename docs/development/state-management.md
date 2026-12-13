@@ -160,8 +160,8 @@ const previousPdf = stateManager.getPreviousStateValue(state, 'pdf');
 The `Application` class ([app/src/modules/application.js](../../app/src/modules/application.js)) coordinates state updates with plugin notifications. `updateState(changes)`:
 
 1. Waits if another notification cycle is running (`Application.stateUpdateWaitTimeout`)
-2. Applies the changes with `StateManager.applyStateChanges()`; without changes, it notifies only the legacy `state.update` handlers
-3. Invokes `state.update` (legacy), `updateInternalState` (silent sync of Plugin instances) and `onStateUpdate(changedKeys, newState)`
+2. Applies the changes with `StateManager.applyStateChanges()`; without changes, it returns the current state without notifying any plugin
+3. Invokes `updateInternalState` (silent sync of Plugin instances) and `onStateUpdate(changedKeys, newState)`
 4. Invokes the per-key handlers for each changed key: `state.<key>(newValue, prevValue, state)` of object plugins and `onStateUpdate.<key>(newValue, prevValue)`, i.e. the `on<Key>Change` methods of Plugin classes
 5. Stores the new state, then flushes the changes queued with `scheduleStateChange()`
 
@@ -184,7 +184,7 @@ The ApplicationState type is defined in [app/src/state.js](../../app/src/state.j
  * @property {boolean} offline - Whether backend disconnected
  * @property {UserData|null} user - Currently logged-in user
  * @property {string|null} collection - Current collection ID
- * @property {FileListItem[]|null} fileData - File list from server
+ * @property {DocumentItem[]|null} fileData - File list from server
  * @property {CollectionInfo[]|null} collections - Accessible collections
  * @property {boolean} hasInternet - Whether backend has internet
  * @property {Record<string, any>} ext - Plugin-specific state extensions
@@ -373,7 +373,7 @@ await this.dispatchStateChange({
 });
 ```
 
-Or use the plugin context's helper, which merges into the existing `ext`:
+Or use the plugin context's helper, which merges into the existing `ext` and dispatches it through `updateState()`, so plugins see `ext` among the changed keys:
 
 ```javascript
 await this.context.updateStateExt({ 'my-plugin': { data: 'value' } });
@@ -383,29 +383,25 @@ await this.context.updateStateExt({ 'my-plugin': { data: 'value' } });
 
 ### Session Storage
 
-The StateManager supports automatic persistence to sessionStorage:
+The StateManager writes the application state to the `sessionStorage` key `pdf-tei-editor.state` on every change, so that a reload of the tab restores it:
 
 ```javascript
 // app.js: persist the keys of the `state.persistedVars` config, and the session ID
 stateManager.preserveState(true, [...persistedStateVars, 'sessionId'])
 
-// State automatically saved on updates
-
 // On reload, app.js composes the initial state from the saved state
 let sessionState = stateManager.getStateFromSessionStorage();
 ```
 
-**Use Cases:**
-
-- Preserve session across page reloads
-- Maintain state during development
-- Restore user context after authentication
+The config key `state.persistedVars` lists the persisted state keys (`["*"]`, the default, persists all keys with a value). On load, the saved state replaces the server's initial state, the server's `hasInternet` overrides the saved one, and URL hash parameters allowed by `state.allowSetFromUrl` override both.
 
 **Limitations:**
 
 - Only JSON-serializable data persists
 - sessionStorage limited to ~5-10MB
-- Cleared when tab closes
+- Cleared when the tab closes; each tab has its own copy
+
+For per-document values outside the application state (PDF page and zoom), plugins use the `SessionStorage` class, see [UI Storage](../code-assistant/ui-storage.md#session-storage).
 
 ## Memory Management
 

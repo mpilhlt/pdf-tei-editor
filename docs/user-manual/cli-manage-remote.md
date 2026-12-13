@@ -243,15 +243,15 @@ npm run manage-remote -- maintenance reload
 
 | Task id | What it cleans up |
 | --- | --- |
-| `deleted-files` | Records and physical files of soft-deleted files last updated before `--deleted-before` (default: now) |
+| `deleted-files` | Files in the [trash](trash.md) deleted before `--deleted-before` (default: the retention, `files.trash.retention-days`): records, stored files, permissions, bookmarks |
 | `superseded-pdfs` | PDFs that no file record (also no soft-deleted one) references and that are neither the main nor the newest PDF of their document |
 | `orphaned-storage-files` | Files in storage without a database record |
 | `duplicate-entries` | Duplicate file records (not run with `--dry-run`) |
 | `tei-collections` | Gives TEI files the collections of their PDF (not run with `--dry-run`) |
 | `inbox-assignment` | Moves files without a collection to `_inbox` (not run with `--dry-run`) |
-| `orphaned-xml` | TEI files whose document has no PDF |
+| `orphaned-xml` | TEI files whose document has no PDF, not even in the trash |
 | `message-index` | Stale rows of the [messages](messages.md) index |
-| `bookmarks` | [Bookmarks](bookmarks.md) of deleted files and removed users that are left over, e.g. after files were deleted by synchronization |
+| `bookmarks` | [Bookmarks](bookmarks.md) of permanently deleted files and removed users that are left over, e.g. after files were deleted by synchronization |
 | `user-preferences` | Preferences of removed users, e.g. their [favorite models](language-models.md#favorite-models) |
 | `schema-cache`, `annotation-rules-cache`, `tmp` | Caches and temporary files |
 | `plugin:<id>` | Reproducible data of a plugin (not run with `--dry-run`) |

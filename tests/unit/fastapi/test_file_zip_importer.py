@@ -23,6 +23,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fastapi_app.lib.storage.file_zip_importer import FileZipImporter
+from fastapi_app.lib.storage.file_importer import DEFAULT_SKIP_COLLECTION_DIRS
 from fastapi_app.lib.core.database import DatabaseManager
 from fastapi_app.lib.repository.file_repository import FileRepository
 from fastapi_app.lib.storage.file_storage import FileStorage
@@ -98,7 +99,7 @@ class TestFileZipImporter(unittest.TestCase):
         Args:
             zip_name: Name of zip file
             structure: Dict mapping paths to content (bytes)
-                      e.g., {"pdf/test.pdf": b"...", "tei/test.tei.xml": b"..."}
+                      e.g., {"pdf/test.pdf": b"...", "gold/test.tei.xml": b"..."}
             root_dir: Root directory name inside zip (None for files at root)
 
         Returns:
@@ -118,10 +119,10 @@ class TestFileZipImporter(unittest.TestCase):
 
     def test_import_basic_structure(self):
         """Test importing ZIP with basic type-grouped structure."""
-        # Create ZIP with pdf/ and tei/ directories
+        # Create ZIP with pdf/ and gold/ directories
         structure = {
             "pdf/10.1234__test.pdf": self.create_test_pdf("doc1"),
-            "tei/10.1234__test.tei.xml": self.create_test_tei("10.1234/test", "Document 1")
+            "gold/10.1234__test.tei.xml": self.create_test_tei("10.1234/test", "Document 1")
         }
         zip_path = self.create_zip_with_structure("test.zip", structure)
 
@@ -149,7 +150,7 @@ class TestFileZipImporter(unittest.TestCase):
         """Test importing ZIP that has a single root directory."""
         structure = {
             "pdf/test.pdf": self.create_test_pdf(),
-            "tei/test.tei.xml": self.create_test_tei()
+            "gold/test.tei.xml": self.create_test_tei()
         }
         zip_path = self.create_zip_with_structure("test.zip", structure, root_dir="export")
 
@@ -164,7 +165,7 @@ class TestFileZipImporter(unittest.TestCase):
         """Test importing ZIP with files directly at root (no single root dir)."""
         structure = {
             "pdf/test.pdf": self.create_test_pdf(),
-            "tei/test.tei.xml": self.create_test_tei()
+            "gold/test.tei.xml": self.create_test_tei()
         }
         # Create without root directory
         zip_path = self.create_zip_with_structure("test.zip", structure, root_dir=None)
@@ -180,7 +181,7 @@ class TestFileZipImporter(unittest.TestCase):
         """Test importing with collection assignment."""
         structure = {
             "pdf/test.pdf": self.create_test_pdf(),
-            "tei/test.tei.xml": self.create_test_tei()
+            "gold/test.tei.xml": self.create_test_tei()
         }
         zip_path = self.create_zip_with_structure("test.zip", structure)
 
@@ -196,10 +197,10 @@ class TestFileZipImporter(unittest.TestCase):
             self.assertIn("corpus1", file.doc_collections)
 
     def test_import_with_recursive_collections(self):
-        """Test importing with recursive collections mode."""
+        """Test importing with recursive collections mode (gold/ and legacy tei/ directories)."""
         structure = {
             "collection1/pdf/doc1.pdf": self.create_test_pdf("doc1"),
-            "collection1/tei/doc1.tei.xml": self.create_test_tei("doc1", "Doc 1"),
+            "collection1/gold/doc1.tei.xml": self.create_test_tei("doc1", "Doc 1"),
             "collection2/pdf/doc2.pdf": self.create_test_pdf("doc2"),
             "collection2/tei/doc2.tei.xml": self.create_test_tei("doc2", "Doc 2")
         }
@@ -209,7 +210,7 @@ class TestFileZipImporter(unittest.TestCase):
         stats = importer.import_from_zip(
             zip_path,
             recursive_collections=True,
-            skip_dirs=['pdf', 'tei']
+            skip_dirs=DEFAULT_SKIP_COLLECTION_DIRS
         )
         importer.cleanup()
 
@@ -291,7 +292,7 @@ class TestFileZipImporter(unittest.TestCase):
         """Test dry run mode doesn't import files."""
         structure = {
             "pdf/test.pdf": self.create_test_pdf(),
-            "tei/test.tei.xml": self.create_test_tei()
+            "gold/test.tei.xml": self.create_test_tei()
         }
         zip_path = self.create_zip_with_structure("test.zip", structure)
 
@@ -311,7 +312,7 @@ class TestFileZipImporter(unittest.TestCase):
         """Test that collections are auto-created during recursive import."""
         structure = {
             "new_collection/pdf/doc1.pdf": self.create_test_pdf("doc1"),
-            "new_collection/tei/doc1.tei.xml": self.create_test_tei("doc1", "Doc 1")
+            "new_collection/gold/doc1.tei.xml": self.create_test_tei("doc1", "Doc 1")
         }
         zip_path = self.create_zip_with_structure("test.zip", structure)
 
@@ -328,7 +329,7 @@ class TestFileZipImporter(unittest.TestCase):
             stats = importer.import_from_zip(
                 zip_path,
                 recursive_collections=True,
-                skip_dirs=['pdf', 'tei']
+                skip_dirs=['pdf', 'gold']
             )
             importer.cleanup()
             get_settings.cache_clear()  # Clear cache again after test

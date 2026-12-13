@@ -65,15 +65,15 @@ Example directory structure:
 
 Result: `corpus1/doc1.*` → collection `corpus1`, `corpus2/doc2.*` → collection `corpus2`.
 
-**Skip organisational subdirectories** (e.g. `pdf/`, `tei/` inside a collection folder):
+**Skip organisational subdirectories** (e.g. `pdf/`, `gold/` inside a collection folder):
 
 ```bash
 uv run python bin/import_files.py /path/to/data \
   --recursive-collections \
-  --skip-dirs pdf tei versions version
+  --skip-dirs pdf gold tei versions version
 ```
 
-The intermediate directory names are ignored and the parent directory is used as the collection name.
+These names are the default of `--skip-dirs` (`tei` is accepted as an alternative name of `gold`). The intermediate directory names are ignored and the parent directory is used as the collection name.
 
 ### Gold Standard Detection
 
@@ -127,7 +127,7 @@ This deletes all existing files and metadata before importing. Use with caution.
 ```bash
 uv run python bin/import_files.py source-data \
   --recursive-collections \
-  --skip-dirs pdf tei versions \
+  --skip-dirs pdf gold versions \
   --db-path ./data/db/metadata.db \
   --storage-root ./data/files \
   --verbose
@@ -141,11 +141,10 @@ The export endpoint is available for programmatic or scripted exports.
 
 `GET /api/v1/export`
 
-Authentication: pass the session ID as the `sessionId` query parameter.
+Authentication: send the session ID in the `X-Session-ID` header. Scripts get a session from a personal access token (see [Personal Access Tokens](access-tokens.md)).
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `sessionId` | string | Required. Session ID for authentication |
 | `collections` | string | Comma-separated collection IDs. Omit to export all accessible collections |
 | `variants` | string | Comma-separated variant names; supports glob patterns (e.g. `grobid*`) |
 | `include_versions` | boolean | Include versioned TEI files (default: `false`) |
@@ -157,14 +156,14 @@ Response: a `application/zip` attachment named `export.zip`.
 
 ```text
 export.zip/collection1/pdf/doc.pdf
-export.zip/collection1/tei/doc.tei.xml
+export.zip/collection1/gold/doc.tei.xml
 ```
 
 **`group_by=type`**:
 
 ```text
 export.zip/pdf/doc.pdf
-export.zip/tei/doc.tei.xml
+export.zip/gold/doc.tei.xml
 export.zip/versions/doc.v1.tei.xml
 ```
 
@@ -179,16 +178,16 @@ export.zip/grobid-0.8.1/doc.tei.xml
 
 ```bash
 # Export all accessible collections
-curl -O "http://localhost:8000/api/v1/export?sessionId=SESSION"
+curl -H "X-Session-ID: $SESSION" -o export.zip "http://localhost:8000/api/v1/export?download=true"
 
 # Specific collections
-curl -O "http://localhost:8000/api/v1/export?sessionId=SESSION&collections=corpus1,corpus2"
+curl -H "X-Session-ID: $SESSION" -o export.zip "http://localhost:8000/api/v1/export?download=true&collections=corpus1,corpus2"
 
 # Grobid variants only
-curl -O "http://localhost:8000/api/v1/export?sessionId=SESSION&variants=grobid*"
+curl -H "X-Session-ID: $SESSION" -o export.zip "http://localhost:8000/api/v1/export?download=true&variants=grobid*"
 
 # Include versioned TEI files
-curl -O "http://localhost:8000/api/v1/export?sessionId=SESSION&include_versions=true"
+curl -H "X-Session-ID: $SESSION" -o export.zip "http://localhost:8000/api/v1/export?download=true&include_versions=true"
 ```
 
 Access control: only collections the current user has access to are exported.

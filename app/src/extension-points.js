@@ -91,13 +91,6 @@ const extensionPoints = {
   },
   state: {
     /**
-     * Allows all plugins to react to application state changes (legacy).
-     * Function signature: (state: ApplicationState) => void
-     * @deprecated Use "onStateUpdate" instead
-     */
-    update: "state.update",
-
-    /**
      * Internal state update for Plugin class instances (silent, no side effects).
      * Function signature: (state: ApplicationState) => void
      */
@@ -139,6 +132,15 @@ const extensionPoints = {
     /** (loading: boolean) => void — signal that file data is being loaded */
     loading: "filedata.loading"
   },
+  fileSelectionDrawer: {
+    /**
+     * Contribute buttons to the footer of the file selection drawer, after its own buttons.
+     * Called once by FileSelectionDrawerPlugin.start(), after all plugins are installed.
+     * Function signature: () => Array<{element: HTMLElement, order?: number}>
+     * Sorted by ascending `order`, then the element's name. In-repo orders: 10 trash.
+     */
+    footerItems: "fileSelectionDrawer.footerItems"
+  },
   export_formats: {
     /**
      * Get additional export formats from plugins.
@@ -179,7 +181,7 @@ const extensionPoints = {
      * sorted by ascending `order`, then `name`. In-repo orders: inference 0 default model;
      * ocr 10 find errors, 20 correct without review; document-rules 10 edit, 20 refresh;
      * text-layer 10 text corrections; admin-access 10 access & projects; admin-system 10
-     * configuration, 20 plugins, 30 jobs; admin-data 10 garbage collection; endpoints of backend
+     * configuration, 20 plugins, 30 jobs; admin-data 10 garbage collection; files 10 trash; endpoints of backend
      * plugins 100 (added at runtime with ToolsPlugin#addMenuItems).
      */
     menuItems: "tools.menuItems",
@@ -193,8 +195,6 @@ const extensionPoints = {
      * (app/src/modules/contributions.js). `priority` only decides what is hidden first on overflow.
      * In-repo orders: left 90 file drawer, 90.5 dashboard, 91 search; center 86-89 file selects,
      * 90 compare-with, 92 document actions, 93 extraction; right 0 tools, 1 admin.
-     * Deprecated: `position` (use `section`) and `priority` as order; such contributions are sorted
-     * as before, with order `100 - priority` in the left and center sections.
      */
     contentItems: "toolbar.contentItems",
     /**
@@ -204,8 +204,7 @@ const extensionPoints = {
      * Sorted by section, then ascending `order`, then element name (app/src/modules/contributions.js),
      * with a divider between sections. In-repo orders: user 0 name, 10 messages, 20 bookmarks;
      * account 0 profile, 10 API keys, 20 access tokens, 30 inference usage; session 0 logout.
-     * Deprecated: `after` (the `name` of an item to insert the element after); such items, and
-     * items without a section, are placed after the others.
+     * Items without a section are placed after the others, behind a divider.
      */
     menuItems: "toolbar.menuItems",
   },
@@ -217,7 +216,7 @@ const extensionPoints = {
      * Sections: `top` above the editor's own items, `rows` above the "History" row (see
      * XmlEditorContextMenu.prependRow), `bottom` (default) after the editor's own items. Within a
      * section, items are sorted by ascending `order`, then element name, independent of the plugin
-     * order. Deprecated: `prepend: true` (= `section: 'top'`), `row: true` (= `section: 'rows'`).
+     * order.
      * In-repo orders: top 10 bookmark, 20 add comment, 21 its divider; rows 10 unit review.
      */
     contextMenuItems: "xmlEditor.contextMenuItems",
@@ -244,7 +243,7 @@ const extensionPoints = {
      * Function signature: () => Array<{element: HTMLElement, section?: 'left'|'center'|'right', order?: number, priority?: number}>
      * Within a section, widgets are sorted by ascending `order` (default 0), independent of the
      * plugin order; `priority` (default 0) decides which widgets stay visible when space is short.
-     * `position` is a deprecated alias of `section`. In-repo orders: left 10 "Locate in PDF" (editor-sync).
+     * In-repo orders: left 10 "Locate in PDF" (editor-sync).
      */
     statusbarItems: "pdfViewer.statusbarItems",
     /**

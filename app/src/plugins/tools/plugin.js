@@ -31,6 +31,7 @@
 import { Plugin } from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
+import { disableTooltipWhileOpen } from '../../modules/sl-utils.js'
 
 // Register templates
 await registerTemplate('tools-button', new URL('./tools-button.html', import.meta.url))
@@ -54,6 +55,7 @@ export const SECTIONS = {
   'grobid': { menu: 'tools', label: 'GROBID' },
   'schema': { menu: 'tools', label: 'Schema' },
   'sync': { menu: 'tools', label: 'Sync' },
+  'files': { menu: 'tools', label: 'Files' },
   'document': { menu: 'reports', label: 'This document' },
   'collection': { menu: 'reports', label: 'Collections' },
   'admin-access': { menu: 'admin', label: 'Users & access' },
@@ -152,14 +154,7 @@ class ToolsPlugin extends Plugin {
     ]
     for (const [id, group, dropdown, menu] of dropdowns) {
       const wrapper = /** @type {SlTooltip} */ (dropdown.parentElement)
-      // the tooltip would show again while the pointer is over the open menu, which is inside it
-      // (tooltips inside the menu send the same events)
-      dropdown.addEventListener('sl-show', event => {
-        if (event.target === dropdown) { wrapper.disabled = true; wrapper.hide() }
-      })
-      dropdown.addEventListener('sl-after-hide', event => {
-        if (event.target === dropdown) wrapper.disabled = false
-      })
+      disableTooltipWhileOpen(dropdown, wrapper)
       this.#menus.set(id, { id, group, wrapper, dropdown, menu, sections: [] })
       wrapper.remove()
     }
