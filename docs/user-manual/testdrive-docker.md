@@ -7,7 +7,7 @@ The fastest way to try PDF TEI Editor is using the pre-built Docker container.
 Pull and run the latest version:
 
 ```bash
-docker run -p 8000:8000 cboulanger/pdf-tei-editor:latest
+docker run -p 8000:8000 cboulanger/pdf-tei-editor:demo
 ```
 
 Then visit: **<http://localhost:8000>**
@@ -27,7 +27,7 @@ For production use or public instances, set custom passwords:
 docker run -p 8000:8000 \
   -e APP_ADMIN_PASSWORD=your_secure_password \
   -e APP_DEMO_PASSWORD=demo_password \
-  cboulanger/pdf-tei-editor:latest
+  cboulanger/pdf-tei-editor:demo
 ```
 
 ## What's Next?

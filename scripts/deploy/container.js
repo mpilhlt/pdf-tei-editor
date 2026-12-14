@@ -224,9 +224,10 @@ async function buildImage(tag, noCache) {
   console.log(`[INFO] Building container image: ${fullTag}`);
 
   try {
+    // Dockerfile stage: `production` (default) or `demo` (default accounts and demo data)
     const buildArgs = [
       'build',
-      '--target', 'production'
+      '--target', process.env.PTE_BUILD_TARGET || 'production'
     ];
 
     if (noCache) {

@@ -133,6 +133,8 @@ const program = new Command()
   .option('--keep', 'keep the container and image afterwards');
 
 program.parse();
+// The demo image has the default accounts and the demo data
+process.env.PTE_BUILD_TARGET = 'demo';
 const opts = program.opts();
 const name = `pte-${opts.tag}`;
 let baseUrl = opts.baseUrl;
