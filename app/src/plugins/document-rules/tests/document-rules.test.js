@@ -114,8 +114,7 @@ function makePlugin(roles = ['user']) {
 
 /**
  * A minimal stand-in for `_editorDialogUi` mirroring the exact nested shape
- * document-rules-editor-dialog.html's typedef produces (see Task 2 of
- * docs/superpowers/plans/2026-09-28-document-rules-frontend.md), so dialog
+ * document-rules-editor-dialog.html's typedef produces, so dialog
  * logic can be tested without going through install()'s real template/DOM
  * pipeline.
  * @returns {any}

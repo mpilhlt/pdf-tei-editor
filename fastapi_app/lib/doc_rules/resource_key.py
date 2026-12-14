@@ -1,6 +1,6 @@
 """
 Resource key normalization and format inference for the document rules
-registry. See docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+registry. See docs/history/2026-09/2026-09-27-document-rules-registry-design.md
 ("Resource key").
 """
 

@@ -1,5 +1,5 @@
 /**
- * Core logic of unit review marking (see docs/history/2026-10-23-unit-review-marking.md).
+ * Core logic of unit review marking (see docs/history/2026-10/2026-10-23-unit-review-marking.md).
  *
  * Reviewers mark "review units" (elements under `<text>`, selected by a simple path such as
  * `.//listBibl/bibl`) as OK or not OK. A unit is identified by a fingerprint of its canonical

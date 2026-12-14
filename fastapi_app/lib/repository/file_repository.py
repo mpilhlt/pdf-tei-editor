@@ -1085,7 +1085,7 @@ class FileRepository:
     def is_frozen(self, stable_id: str) -> bool:
         """
         Check whether a file is frozen: another version was copied from it, so it is part of the
-        history and must not change (see docs/history/2026-10-24-version-freeze.md).
+        history and must not change (see docs/history/2026-10/2026-10-24-version-freeze.md).
 
         Args:
             stable_id: Stable ID of the file

@@ -196,7 +196,7 @@ export function isGoldFile(hash) {
 
 /**
  * Checks if a file is frozen: another version was copied from it, so it is part of the
- * history and read-only for everyone (see docs/history/2026-10-24-version-freeze.md)
+ * history and read-only for everyone (see docs/history/2026-10/2026-10-24-version-freeze.md)
  * @param {string} hash - The file hash identifier
  * @returns {boolean}
  */

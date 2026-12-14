@@ -12,7 +12,7 @@ too (e.g. the alternatives grouped in `choice`), and the chips that are only
 displayed (e.g. the `text` root): they are rendered as a badge, but cannot be
 edited, are not offered in the palette and do not color their content.
 
-See docs/superpowers/specs/2026-09-05-annotation-chip-schema-redesign-design.md.
+See docs/history/2026-09/2026-09-05-annotation-chip-schema-redesign-design.md.
 """
 
 import copy

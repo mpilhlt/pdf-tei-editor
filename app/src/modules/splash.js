@@ -7,7 +7,7 @@
  * This module removes it when the application is ready for the user: before the login dialog opens
  * (authentication plugin) or at the end of the startup when the session is still valid (app.js).
  *
- * See docs/history/2026-12-12-splash-screen.md.
+ * See docs/history/2026-12/2026-12-12-splash-screen.md.
  */
 
 /** `sessionStorage` key set when the splash screen closes; the same literal is in bootstrap.js */

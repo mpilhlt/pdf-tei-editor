@@ -29,7 +29,7 @@
  * is next opened). The outline star of a non-favorite only shows while
  * its row is hovered (inference-settings.css). A star click toggles the favorite without selecting the model.
  *
- * See docs/superpowers/specs/2026-09-24-llm-annotation-review-design.md
+ * See docs/history/2026-09/2026-09-24-llm-annotation-review-design.md
  * (Part F) for the design rationale.
  *
  * Refresh on next submenu open: sl-menu-item exposes no public "submenu

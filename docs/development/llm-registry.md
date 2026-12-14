@@ -137,5 +137,4 @@ The `inference-settings` plugin (`app/src/plugins/inference-settings/plugin.js`)
 
 ## Design documents
 
-- `docs/superpowers/specs/2026-09-24-llm-annotation-review-design.md` (design rationale)
-- `docs/superpowers/plans/2026-09-24-llm-provider-registry.md` (implementation plan)
+- `docs/history/2026-09/2026-09-24-llm-annotation-review-design.md` (design rationale)

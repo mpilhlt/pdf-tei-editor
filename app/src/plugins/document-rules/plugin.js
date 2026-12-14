@@ -17,7 +17,7 @@
  * public fields/methods, not true #private ones, so this plugin's own unit
  * tests can reach them directly - see that file's module doc-comment).
  *
- * See docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+ * See docs/history/2026-09/2026-09-27-document-rules-registry-design.md
  * ("Frontend design").
  */
 
@@ -1533,7 +1533,7 @@ class DocumentRulesPlugin extends Plugin {
    * configuration would generate today - not just whatever URL is already
    * pinned, which (once SHA-pinned) can never reflect a newer upstream
    * commit on its own (see
-   * docs/superpowers/specs/2026-09-29-document-rules-reset-to-original-design.md).
+   * docs/history/2026-09/2026-09-29-document-rules-reset-to-original-design.md).
    * The document edit happens before override deletion, so a failure
    * updating the document leaves overrides intact. `schema` resources keep
    * the simpler delete-and-requery behavior unchanged - their URL is never
@@ -1826,7 +1826,7 @@ class DocumentRulesPlugin extends Plugin {
    * the text is too long to embed in the URL, can't prefill the content) and
    * open the forge's page in a new tab. No server-side git write happens
    * anywhere in this flow - see
-   * docs/superpowers/specs/2026-09-28-document-rules-propose-upstream-design.md.
+   * docs/history/2026-09/2026-09-28-document-rules-propose-upstream-design.md.
    * @returns {Promise<void>}
    */
   async _onProposeUpstream() {

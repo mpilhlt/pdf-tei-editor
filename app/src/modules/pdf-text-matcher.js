@@ -17,7 +17,7 @@
  *    Queries shorter than a 4-gram (e.g. printed page numbers) are looked
  *    up as exact, token-bounded strings instead (findShortMatch).
  *
- * Design spec: docs/superpowers/specs/2026-07-19-pdf-text-lookup-design.md
+ * Design spec: docs/history/2026-07/2026-07-19-pdf-text-lookup-design.md
  *
  * Reliability: on the tests/pdf-match/ gold set (68 real bibliography
  * entries from 6 documents), page accuracy and region hit rate are both

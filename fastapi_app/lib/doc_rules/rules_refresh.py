@@ -4,10 +4,10 @@ document's interpretation-ref editorialDecl entries and its schema
 processing instruction from its extractor's current DocumentRulesProvider,
 re-resolving permalinks/schema URLs to what's current now. Generalizes what
 was GROBID-plugin-specific annotation_rules_refresh.py (see
-docs/superpowers/specs/2026-09-22-editorial-decl-annotation-rules-design.md
+docs/history/2026-09/2026-09-22-editorial-decl-annotation-rules-design.md
 Part G) to any registered extractor, and adds schema-PI regeneration
 (replacing the removed tei_wizard "Add RNG Schema Definition" enhancement).
-See docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+See docs/history/2026-09/2026-09-27-document-rules-registry-design.md
 ("Refreshing document rules").
 """
 
@@ -339,7 +339,7 @@ def plan_resource_refresh(tei_content: str, url: str, cache: UrlCache) -> Resour
     against a freshly-built entries list - a SHA-pinned ref can never be
     re-resolved to a newer commit from the pinned URL alone; only the
     provider's *configured* source URL (via build_editorial_decl_entries())
-    can. See docs/superpowers/specs/2026-09-29-document-rules-reset-to-original-design.md.
+    can. See docs/history/2026-09/2026-09-29-document-rules-reset-to-original-design.md.
 
     `url` is the target of any of the entry's current refs (human or
     machine layer), exactly as exposed by ResourceDescriptor.url /

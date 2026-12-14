@@ -1,7 +1,7 @@
 """
 Bridges the document rules registry's per-user schema overrides into
 schema_validator.validate()'s schema_text_override seam. See
-docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+docs/history/2026-09/2026-09-27-document-rules-registry-design.md
 ("Schema validation integration").
 """
 

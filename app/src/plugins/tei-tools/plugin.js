@@ -133,7 +133,7 @@ class TeiToolsPlugin extends Plugin {
     const isAnnotatorOnly = userIsAnnotatorOnly(this.state.user)
     this.#headerFoldToggle.disabled = !hasDocument || inAnnotationMode
     // Reduce clutter: the toggle is hidden, not just disabled, for pure annotators
-    // (docs/superpowers/specs/2026-09-28-annotator-teiheader-safeguard.md) and in annotation
+    // (docs/history/2026-09/2026-09-28-annotator-teiheader-safeguard.md) and in annotation
     // mode, which always keeps the header folded (#660). Manual fold/unfold via the gutter
     // remains available regardless.
     this.#headerFoldToggle.style.display = isAnnotatorOnly || inAnnotationMode ? 'none' : ''

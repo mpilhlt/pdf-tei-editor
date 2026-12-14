@@ -2,7 +2,7 @@
 Registry mapping a document's extractor identity to the plugin that can
 regenerate its document rules (interpretation-ref editorialDecl entries and
 schema PI). See
-docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+docs/history/2026-09/2026-09-27-document-rules-registry-design.md
 ("Refreshing document rules").
 
 Provenance is read from encodingDesc/appInfo/application[@type="extractor"]

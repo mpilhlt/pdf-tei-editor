@@ -792,7 +792,7 @@ class XmlEditorPlugin extends Plugin {
     }
 
     // Soft, UI-only guard restricting pure annotators to editing <text>'s content
-    // (docs/superpowers/specs/2026-09-28-annotator-teiheader-safeguard.md): whitelisting
+    // (docs/history/2026-09/2026-09-28-annotator-teiheader-safeguard.md): whitelisting
     // <text> (rather than blacklisting teiHeader) also covers the TEI root tag and any
     // leading processing instructions; contentOnly further excludes <text>'s own tags
     // (e.g. its xml:lang attribute), so only its children are editable. Does not affect

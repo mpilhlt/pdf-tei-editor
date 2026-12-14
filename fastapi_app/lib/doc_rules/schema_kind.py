@@ -1,7 +1,7 @@
 """
 The "schema" resource kind: the RelaxNG schema referenced by a document's
 <?xml-model?> PI or schemaRef. See
-docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+docs/history/2026-09/2026-09-27-document-rules-registry-design.md
 ("Schema validation integration"). XSD is out of scope for v1 (deferred):
 a multi-file XSD has no single "original text" to present as one
 editable resource.
