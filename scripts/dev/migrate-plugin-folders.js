@@ -145,7 +145,7 @@ const ALIASES = [
 ];
 
 /** Paths (prefixes, relative to the root) whose text is never rewritten. */
-const FROZEN = ['scripts/dev/migrate-plugin-folders.js', 'tests/unit/js/migrate-plugin-folders.test.js', 'CHANGELOG.md', 'docs/history/', 'docs/superpowers/', 'dev/', '.claude/', 'node_modules/',
+const FROZEN = ['scripts/dev/migrate-plugin-folders.js', 'tests/unit/js/migrate-plugin-folders.test.js', 'CHANGELOG.md', 'docs/history/', 'dev/', '.claude/', 'node_modules/',
   'app/dist/', 'app/src/generated/', 'data/', '.git/'];
 
 const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.md', '.json', '.py', '.yml', '.yaml', '.html', '.txt', '.toml']);

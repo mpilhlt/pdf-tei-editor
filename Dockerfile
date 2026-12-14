@@ -124,7 +124,13 @@ COPY --from=builder /app/app/public /app/app/public
 COPY --from=builder /app/app/dist /app/app/dist
 COPY --from=builder /app/fastapi_app /app/fastapi_app
 COPY --from=builder /app/config /app/config
-COPY --from=builder /app/docs /app/docs
+# Only what the server serves at runtime: the user manual (manual search, /docs static mount), its images and the
+# developer pages it links to. The generated api docs and the history are left out
+COPY --from=builder /app/docs/index.md /app/docs/about.md /app/docs/
+COPY --from=builder /app/docs/user-manual /app/docs/user-manual
+COPY --from=builder /app/docs/images /app/docs/images
+COPY --from=builder /app/docs/development /app/docs/development
+COPY --from=builder /app/docs/code-assistant /app/docs/code-assistant
 # Note: data/db/ is created at runtime from config/ by db_init.py
 
 # Set production mode in the container

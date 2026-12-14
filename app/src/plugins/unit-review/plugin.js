@@ -4,7 +4,7 @@
  * Lets reviewers mark the review units of a document (e.g. each `<bibl>`) as OK or not OK, shows
  * the combined result of all reviewers as a status strip left of the XML editor's line numbers,
  * and stores the marks stand-off in `TEI/standOff/listAnnotation[@type="unit-review"]`.
- * See docs/history/2026-10-23-unit-review-marking.md for the design and
+ * See docs/history/2026-10/2026-10-23-unit-review-marking.md for the design and
  * docs/user-manual/unit-review.md for the user documentation.
  *
  * The marks are part of the document text: marking a unit edits the `standOff` element, so undo,

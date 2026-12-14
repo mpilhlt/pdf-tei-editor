@@ -2,7 +2,7 @@
  * Client-side mirror of the GitHub/GitLab blob-to-raw URL transforms in
  * fastapi_app/lib/core/git_forge_adapters.py. Deliberately duplicated
  * (rather than shared) since one runs in Python and one in the browser -
- * see docs/superpowers/specs/2026-09-22-editorial-decl-annotation-rules-design.md
+ * see docs/history/2026-09/2026-09-22-editorial-decl-annotation-rules-design.md
  * (Part F). Only the two built-in forges are mirrored here; a URL from an
  * unrecognized host is returned unchanged.
  */

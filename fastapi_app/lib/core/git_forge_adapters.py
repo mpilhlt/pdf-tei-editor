@@ -5,7 +5,7 @@ Each adapter recognizes one forge's blob-URL shape and knows how to turn it
 into a raw-fetchable URL and how to resolve a branch/tag ref to the current
 commit SHA, so annotation-rules links (see annotation_rules_utils.py) can be
 permalink-pinned and fetched as raw text regardless of which forge hosts
-them. See docs/superpowers/specs/2026-09-22-editorial-decl-annotation-rules-design.md
+them. See docs/history/2026-09/2026-09-22-editorial-decl-annotation-rules-design.md
 (Part D) for the rationale. Modeled on the existing ExtractorRegistry pattern
 (fastapi_app/lib/extraction/registry.py).
 

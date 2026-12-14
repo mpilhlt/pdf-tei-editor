@@ -4,7 +4,7 @@ Generic, directory-backed, TTL-based cache for content fetched from a URL.
 Extracted from schema_validator.py so the same caching behavior can be
 reused by the git-forge adapters (git_forge_adapters.py) and the
 annotation-rules fetcher (annotation_rules_utils.py). See
-docs/superpowers/specs/2026-09-22-editorial-decl-annotation-rules-design.md
+docs/history/2026-09/2026-09-22-editorial-decl-annotation-rules-design.md
 (Part E) for the rationale.
 """
 

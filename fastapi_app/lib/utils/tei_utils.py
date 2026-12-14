@@ -307,7 +307,7 @@ def create_encoding_desc_with_extractor(
     Works for any extractor. It always includes the PDF-TEI-Editor application first,
     followed by the extractor-specific application, and - if editorial_decl_entries
     is given - an editorialDecl before both, documenting the annotation rules that
-    apply to this document. See docs/superpowers/specs/2026-09-22-editorial-decl-annotation-rules-design.md
+    apply to this document. See docs/history/2026-09/2026-09-22-editorial-decl-annotation-rules-design.md
     (Part A) for the editorialDecl shape.
 
     Args:

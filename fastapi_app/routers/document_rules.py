@@ -2,7 +2,7 @@
 REST API for the document rules registry: discovering, querying, and
 overriding the resources a TEI document references (interpretation-ref
 prompt/rule fragments and its schema). See
-docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+docs/history/2026-09/2026-09-27-document-rules-registry-design.md
 ("REST API"). Write endpoints only ever touch the caller's own rows.
 
 Handlers that may fetch a rule file (blocking `requests` calls, e.g. via
@@ -429,7 +429,7 @@ def propose_change_url(
     Build a URL that lets the caller's own GitHub/GitLab session propose
     `text` as the resource's new upstream content - no server-side git write
     or stored credential involved (see
-    docs/superpowers/specs/2026-09-28-document-rules-propose-upstream-design.md).
+    docs/history/2026-09/2026-09-28-document-rules-propose-upstream-design.md).
     Returns url=None when the resource's host isn't a recognized git forge.
 
     `text` is first passed through derelativize_markdown_urls() to undo this
@@ -491,7 +491,7 @@ def refresh_resource(
     """
     Compute what one interpretation-ref resource's <ref>s should be now,
     without writing anything - the document edit itself happens client-side
-    (see docs/superpowers/specs/2026-09-29-document-rules-reset-to-original-design.md,
+    (see docs/history/2026-09/2026-09-29-document-rules-reset-to-original-design.md,
     "Frontend design").
     """
     file_repo = FileRepository(db)

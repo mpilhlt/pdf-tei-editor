@@ -1,5 +1,5 @@
 """
-Revision hash chain for the document history (see docs/history/2026-10-24-version-freeze.md).
+Revision hash chain for the document history (see docs/history/2026-10/2026-10-24-version-freeze.md).
 
 Each `teiHeader/revisionDesc/change` records, in its `@xml:id`, a hash of the canonical content
 of `TEI/text` at the time of the revision, chained with the hash of the previous change:

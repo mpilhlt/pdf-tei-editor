@@ -152,7 +152,7 @@ jobs:
 
   core-unit-api:
     # Core must work with every plugin removed, so that any plugin can be moved out of
-    # the repository without core changes (docs/history/plugin-extraction-plan.md).
+    # the repository without core changes (docs/history/2026-10/2026-10-21-plugin-extraction-plan.md).
     # Runs the core suites with fastapi_app/plugins/ emptied; only the fixture plugins
     # in tests/fixtures/plugins/ are loaded.
     name: Unit and API tests without plugins

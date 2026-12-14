@@ -7,7 +7,7 @@ registry any backend plugin can register a connector into, and any
 consumer can query, without hardcoding provider-specific HTTP logic or
 env var names.
 
-See docs/superpowers/specs/2026-09-24-llm-annotation-review-design.md
+See docs/history/2026-09/2026-09-24-llm-annotation-review-design.md
 (Part A) for the design rationale.
 """
 

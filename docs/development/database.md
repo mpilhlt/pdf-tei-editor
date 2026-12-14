@@ -130,7 +130,7 @@ CREATE TABLE files (
 
 **Indexes** (`CREATE_INDEXES` in `db_schema.py` plus migrations): `idx_content_hash` (`id`), `idx_doc_id`, `idx_doc_id_type`, `idx_file_type`, `idx_variant`, `idx_status`, `idx_created_at`, `idx_is_gold`, `idx_sync_status`, `idx_deleted`, `idx_local_modified`, `idx_remote_version`, `idx_created_by`, `idx_parent_stable_id`, `idx_pdf_stable_id`.
 
-A TEI file is **frozen** (superseded, read-only) while a non-deleted file has its `stable_id` as `parent_stable_id`. The state is derived, never stored: deleting the copy unfreezes the source. See `FileRepository.is_frozen()` / `get_frozen_stable_ids()` and [docs/history/2026-10-24-version-freeze.md](../history/2026-10-24-version-freeze.md).
+A TEI file is **frozen** (superseded, read-only) while a non-deleted file has its `stable_id` as `parent_stable_id`. The state is derived, never stored: deleting the copy unfreezes the source. See `FileRepository.is_frozen()` / `get_frozen_stable_ids()` and [docs/history/2026-10/2026-10-24-version-freeze.md](../history/2026-10/2026-10-24-version-freeze.md).
 
 ### Sync Metadata Table
 

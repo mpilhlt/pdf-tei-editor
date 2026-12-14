@@ -52,6 +52,6 @@ db/
 
 # Docker build context optimization
 README.md
-docs/code-assistant/
+docs/history/
 .github/
 LICENSE

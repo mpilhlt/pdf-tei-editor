@@ -155,7 +155,7 @@ A plugin can add Markdown pages, such as tutorials, to the user manual. It decla
 
 ## Moving a Feature from Core to a Plugin
 
-Checklist for moving behavior out of core into a plugin (built-in in `fastapi_app/plugins/` or a package in pte-plugins). It was derived from walking the document rules feature (#666) through an extraction; the result is recorded in [docs/superpowers/specs/2026-10-29-extension-html-templates-design.md](../superpowers/specs/2026-10-29-extension-html-templates-design.md#validation-case-document-rules-666-as-a-plugin).
+Checklist for moving behavior out of core into a plugin (built-in in `fastapi_app/plugins/` or a package in pte-plugins). It was derived from walking the document rules feature (#666) through an extraction; the result is recorded in [docs/history/2026-10/2026-10-29-extension-html-templates-design.md](../history/2026-10/2026-10-29-extension-html-templates-design.md#validation-case-document-rules-666-as-a-plugin).
 
 Run each step against the feature and record the outcome in the plan before writing code. A step that finds a missing piece in core (a "gap") blocks the extraction until core provides it in a separate PR.
 

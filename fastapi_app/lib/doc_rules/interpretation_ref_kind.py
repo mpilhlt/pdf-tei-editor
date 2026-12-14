@@ -1,7 +1,7 @@
 """
 The "interpretation-ref" resource kind: prompt/rule fragments referenced
 by editorialDecl/interpretation. See
-docs/superpowers/specs/2026-09-27-document-rules-registry-design.md.
+docs/history/2026-09/2026-09-27-document-rules-registry-design.md.
 
 Each rule category exposes up to two layers (#666): the human-readable
 guide and the machine rules the LLM annotation reviewer consumes, each with

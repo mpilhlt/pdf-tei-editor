@@ -3,7 +3,7 @@
  *
  * Displays variant-specific annotation guidelines in a left-side drawer.
  * Prefers the currently open document's own editorialDecl (Part A/F of
- * docs/superpowers/specs/2026-09-22-editorial-decl-annotation-rules-design.md);
+ * docs/history/2026-09/2026-09-22-editorial-decl-annotation-rules-design.md);
  * falls back to the runtime, per-variant config for documents extracted
  * before that feature existed.
  *
