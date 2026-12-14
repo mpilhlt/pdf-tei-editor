@@ -81,7 +81,7 @@
         "@shoelace-style/shoelace": "2.20",
         "codemirror": "^6.0.2",
         "commander": "^15.1.0",
-        "datatables.net": "1.13.11",
+        "datatables.net": "3.1.8",
         "datatables.net-dt": "1.13.11",
         "diff": "^9.0.0",
         "dompurify": "^3.5.1",
