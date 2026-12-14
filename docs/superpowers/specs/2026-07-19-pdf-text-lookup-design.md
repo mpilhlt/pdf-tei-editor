@@ -11,7 +11,7 @@ current implementation (`app/src/modules/pdf-text-search.js`) treats the node
 text as a bag of words and reconstructs the location via per-span scoring,
 noise ratios, union-find spatial clustering, column-gap splitting, and
 footnote tracing. Despite a documented eight-fix repair round
-(`docs/history/fix-pdf-search.md`), it fails in almost all real cases. The
+(`docs/history/2026-02-07-fix-pdf-search.md`), it fails in almost all real cases. The
 failure is structural: word order — the strongest available signal — is
 discarded, and ~15 interacting thresholds make the heuristics untunable.
 Existing unit tests use synthetic JSDOM spans and cannot detect real-world

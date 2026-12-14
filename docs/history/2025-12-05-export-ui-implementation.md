@@ -295,7 +295,7 @@ The export functionality is now fully implemented with both UI and backend compo
 - **Select All/None**: Toggle to quickly select or deselect all collections
 - **Export Button**: Enabled only when collections are selected, respects variant filter
 - **Variant Filter**: Dropdown filter automatically applied to exports
-- **Import Button**: Companion feature for uploading ZIP archives (see [import-ui-implementation.md](import-ui-implementation.md))
+- **Import Button**: Companion feature for uploading ZIP archives (see [import-ui-implementation.md](2025-12-05-import-ui-implementation.md))
 
 ### Backend Features
 - **PDF-TEI Pairing**: Only exports PDFs that have matching gold standard TEI files

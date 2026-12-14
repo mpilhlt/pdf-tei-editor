@@ -23,7 +23,7 @@
 
 ## Implementation
 
-**Note:** This feature was implemented as part of the document-actions plugin refactoring. See [refactor-document-actions.md](refactor-document-actions.md) for details on the plugin separation.
+**Note:** This feature was implemented as part of the document-actions plugin refactoring. See [refactor-document-actions.md](2025-12-29-refactor-document-actions.md) for details on the plugin separation.
 
 ### Frontend
 
