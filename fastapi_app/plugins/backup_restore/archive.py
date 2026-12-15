@@ -31,6 +31,9 @@ BACKUP_DIRS = ("db", "files")
 SQLITE_SIDECAR_SUFFIXES = ("-wal", "-shm", "-journal")
 
 
+# Database copies that migrations leave in db/ (`<stem>_backup_<YYYYMMDD>_<HHMMSS>.db`) are not
+# archived either: they are only needed to undo a migration on the instance itself.
+
 # Files (relative to the data root) that are never archived: the job queue is transient and its
 # SQLite file may be mid-write. The job output directory `jobs/` is outside BACKUP_DIRS, so the
 # ZIP, which a backup job writes there, is not archived into itself.
@@ -62,9 +65,26 @@ def _is_sqlite_sidecar(path: Path) -> bool:
     return path.name.endswith(SQLITE_SIDECAR_SUFFIXES)
 
 
+def _is_migration_backup(path: Path) -> bool:
+    """Whether the file is a database copy that the migration manager made before migrating.
+
+    These are named ``<stem>_backup_<YYYYMMDD>_<HHMMSS>.db``
+    (see ``MigrationManager._backup_database()``).
+    """
+    if path.suffix != ".db":
+        return False
+    stem, sep, timestamp = path.stem.rpartition("_backup_")
+    date, _, time = timestamp.partition("_")
+    return bool(stem and sep) and len(date) == 8 and len(time) == 6 and (date + time).isdigit()
+
+
 def _is_excluded(path: Path, data_root: Path) -> bool:
-    """Whether the file is a SQLite sidecar or one of EXCLUDED_FILES (or a sidecar of one)."""
-    return _is_sqlite_sidecar(path) or path.relative_to(data_root).as_posix() in EXCLUDED_FILES
+    """Whether the file is a SQLite sidecar, a migration backup or one of EXCLUDED_FILES (or a sidecar of one)."""
+    return (
+        _is_sqlite_sidecar(path)
+        or _is_migration_backup(path)
+        or path.relative_to(data_root).as_posix() in EXCLUDED_FILES
+    )
 
 
 def _list_files(directory: Path, data_root: Path) -> list[Path]:

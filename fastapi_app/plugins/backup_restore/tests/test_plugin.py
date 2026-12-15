@@ -492,6 +492,25 @@ class TestBackupArchive(unittest.TestCase):
         self.assertFalse([n for n in names if n.startswith("jobs/")], names)
         self.assertIn("db/users.json", names)
 
+    def test_migration_backups_are_excluded(self):
+        from fastapi_app.plugins.backup_restore.archive import create_backup_zip
+
+        for name in (
+            "metadata_backup_20261103_120005.db",
+            "metadata_backup_20261103_120005.db-wal",
+            "locks_backup_20260318_100531.db",
+        ):
+            (self.data / "db" / name).write_text("x")
+        # not the migration manager's naming scheme: archived
+        (self.data / "db" / "my_backup_notes.db").write_text("x")
+
+        zip_path, _ = create_backup_zip(self.data, self.data / "tmp", "0.76.0")
+        with zipfile.ZipFile(zip_path) as zf:
+            names = zf.namelist()
+        self.assertFalse([n for n in names if "_backup_2026" in n], names)
+        self.assertIn("db/my_backup_notes.db", names)
+        self.assertIn("db/metadata.db", names)
+
     def test_progress_and_cancel(self):
         from fastapi_app.plugins.backup_restore.archive import create_backup_zip
 
