@@ -1,0 +1,275 @@
+<?xml-model href="https://mpilhlt.github.io/pte-plugins/archival-edition/schema/tei-archival.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc xml:id="schlote-letter-1906">
+      <titleStmt>
+        <title level="a" type="supplied">Letter from Ernst Schlote to Maria Lüdeke, Lifang (Tsingtao), 10 June 1906</title>
+        <author>
+          <persName>
+            <surname>Schlote</surname>
+            <forename>Ernst</forename>
+          </persName>
+        </author>
+        <respStmt>
+          <resp when="2026">photography</resp>
+          <persName>
+            <surname>Schwabe</surname>
+            <forename>Bernd</forename>
+          </persName>
+        </respStmt>
+        <respStmt>
+          <resp>automatic transcription</resp>
+          <orgName>Anthropic Claude / claude-opus-5-5</orgName>
+        </respStmt>
+      </titleStmt>
+      <publicationStmt>
+        <authority>Unpublished archival edition</authority>
+        <idno type="document-id">EXAMPLE-1906-001</idno>
+        <availability status="free">
+          <licence>public domain (CC0 1.0 for the scans)</licence>
+        </availability>
+      </publicationStmt>
+      <notesStmt>
+        <note type="entities">
+          <persName>
+            <surname>Lüdeke</surname>
+            <forename>Maria</forename>
+          </persName>
+        </note>
+        <note>Envelope (not included) postmarked Tsingtau 1906-09-19, arrival stamp Linden 1906-10-30.</note>
+      </notesStmt>
+      <sourceDesc>
+        <msDesc>
+          <msIdentifier>
+            <country>Germany</country>
+            <settlement>Hannover</settlement>
+            <repository>private collection</repository>
+            <collection>Scans: Wikimedia Commons, Category:Ernst Schlote</collection>
+          </msIdentifier>
+          <msContents>
+            <msItem>
+              <author>
+                <persName>
+                  <surname>Schlote</surname>
+                  <forename>Ernst</forename>
+                </persName>
+              </author>
+            </msItem>
+          </msContents>
+          <physDesc>
+            <objectDesc form="original">
+              <supportDesc>
+                <support>squared paper</support>
+                <extent>1 folded sheet, 4 pages written</extent>
+                <condition>folds, slight staining</condition>
+              </supportDesc>
+            </objectDesc>
+            <handDesc>
+              <handNote scope="major" script="handwritten" xml:id="hand-main">Main hand of the document.</handNote>
+              <handNote scope="minor" xml:id="hand-later">Chinese numerals written in ink on pages 3 and 4</handNote>
+            </handDesc>
+            <additions type="later">Chinese numerals written in ink on pages 3 and 4</additions>
+          </physDesc>
+          <history>
+            <origin>
+              <origDate when="1906-06-10" evidence="internal">1906-06-10</origDate>
+              <origPlace>Lifang (Tsingtao)</origPlace>
+            </origin>
+          </history>
+        </msDesc>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <editorialDecl>
+        <interpretation type="primary" n="Archival edition annotation guidelines">
+          <p>
+            <ref target="https://mpilhlt.github.io/pte-plugins/archival-edition/guidelines.md" subtype="human" type="markdown"/>
+          </p>
+        </interpretation>
+      </editorialDecl>
+      <appInfo>
+        <application version="1.0" ident="pdf-tei-editor" type="editor">
+          <label>PDF-TEI Editor</label>
+          <ref target="https://github.com/mpilhlt/pdf-tei-editor"/>
+        </application>
+        <application version="0.1.0" ident="archival-edition" when="2026-10-20T10:10:33.709109Z" type="extractor">
+          <label>Archival edition</label>
+          <label type="variant-id">archival-edition</label>
+          <label type="form-pages">6</label>
+          <label type="provider">Anthropic Claude</label>
+          <label type="model">claude-opus-5-5</label>
+          <ref target="https://github.com/mpilhlt/pte-plugins/tree/main/plugins/archival-edition"/>
+          <ref target="https://mpilhlt.github.io/pte-plugins/archival-edition/schema/tei-archival.rng"/>
+        </application>
+      </appInfo>
+      <classDecl>
+        <taxonomy xml:id="doctype">
+          <category xml:id="doctype-letter">
+            <catDesc>Letter</catDesc>
+          </category>
+          <category xml:id="doctype-postcard">
+            <catDesc>Postcard</catDesc>
+          </category>
+          <category xml:id="doctype-telegram">
+            <catDesc>Telegram</catDesc>
+          </category>
+          <category xml:id="doctype-program">
+            <catDesc>Conference program or other printed matter</catDesc>
+          </category>
+          <category xml:id="doctype-manuscript">
+            <catDesc>Manuscript of a paper or talk</catDesc>
+          </category>
+          <category xml:id="doctype-offprint">
+            <catDesc>Printed paper or offprint</catDesc>
+          </category>
+          <category xml:id="doctype-notes">
+            <catDesc>Notes</catDesc>
+          </category>
+          <category xml:id="doctype-other">
+            <catDesc>Other</catDesc>
+          </category>
+        </taxonomy>
+      </classDecl>
+    </encodingDesc>
+    <profileDesc>
+      <abstract>
+        <p>Schlote thanks his fiancée for her letters, writes about growing potatoes in China, the German-style town of Tsingtao and the Chinese numerals he is learning to write.</p>
+      </abstract>
+      <langUsage>
+        <language ident="de"/>
+        <language ident="zh"/>
+      </langUsage>
+      <textClass>
+        <catRef target="#doctype-letter" scheme="#doctype"/>
+        <keywords>
+          <term>Kiautschou</term>
+          <term>Tsingtao</term>
+          <term>everyday life</term>
+          <term>Chinese script</term>
+        </keywords>
+      </textClass>
+      <correspDesc>
+        <correspAction type="sent">
+          <persName>
+            <surname>Schlote</surname>
+            <forename>Ernst</forename>
+          </persName>
+          <placeName>Lifang (Tsingtao)</placeName>
+          <date when="1906-06-10">1906-06-10</date>
+        </correspAction>
+        <correspAction type="received">
+          <persName>
+            <surname>Lüdeke</surname>
+            <forename>Maria</forename>
+          </persName>
+          <placeName>Linden bei Hannover</placeName>
+          <date when="1906-10-30">1906-10-30</date>
+        </correspAction>
+      </correspDesc>
+    </profileDesc>
+    <revisionDesc>
+      <change when="2026-10-20T10:10:33.709109Z" status="extraction">
+        <note type="label">Extraction</note>
+        <desc>Header from the description form; transcription by Anthropic Claude / claude-opus-5-5</desc>
+      </change>
+    </revisionDesc>
+  </teiHeader>
+  <facsimile xmlns="http://www.tei-c.org/ns/1.0"><surface n="1r" xml:id="surface-1"><graphic url="Seite_1"/></surface><surface n="1v-2r" xml:id="surface-2"><graphic url="Seite_2_und_3"/></surface><surface n="2v" xml:id="surface-3"><graphic url="Seite_4"/></surface></facsimile>
+  <text xmlns="http://www.tei-c.org/ns/1.0" xml:lang="de"><body><div type="letter"><pb n="1r" facs="#surface-1"/><opener>
+<dateline><lb/><placeName>Lifang</placeName>, den <date>10. Juni 06</date>.</dateline>
+<salute><lb/>Meine innigstgeliebte <persName>Maria</persName>!</salute>
+</opener>
+<p><lb/>Deinen lieben Briefe vom 27.IV und 4.V.
+<lb/>habe ich gestern erhalten, und zu meiner Freude
+<lb/>gelesen, daß du meine liebe braut nebst guten
+<lb/>Eltern noch gesund und wohl seid. Was
+<lb/>meiner Gesundheit betrifft, so bin ich auch
+<lb/>noch immer wohl und zufrieden. Über den
+<lb/>Besuch bei meiner lieben Mutter habe ich
+<lb/>mich sehr gefreut, und darf annehmen, daß
+<lb/>es dir meine gute braut nebst Mutter gut
+<lb/>bekommen ist. dann frägst du liebe <persName>Maria</persName>
+<lb/>über das Gedeihen der Kartoffeln solle ich berichten.
+<lb/>Man kann die Kartoffeln hier in <placeName>China</placeName> sogar
+<lb/>2 mal ernten, es gibt aber deshalb keine
+<lb/>weil die Chinesen keine pflanzen und auch
+<lb/>diese <del rend="strikethrough">Preise</del> kosteten die selbene dies Jahr
+<lb/>50 <del rend="strikethrough">M</del> 3–4 M. man ist so mit Genehmigung
+<lb/>selbst welche zu pflanzen und kostet nur
+<lb/>einige Dollar Kulilöhne. Die Gerste
+<lb/>ist <unclear cert="low">wie</unclear> ich heute gesehen schon reif
+<lb/>und wird vielfach schon abgeschnitten.</p><pb n="1v-2r" facs="#surface-2"/><p><lb/>Auf diese Felder pflanzen dann die
+<lb/>Chinesen ihre Chinesenkartoffeln welche
+<lb/>bedeutend länger und größer sind wie
+<lb/>die unsrigen. dieselben schmecken natür<lb break="no"/>lich süß und werden <subst><del rend="overwritten"><gap reason="illegible" quantity="1" unit="words"/></del><add place="inline"><unclear cert="low">ehe</unclear></add></subst> sie gegessen
+<lb/>an der Sonne getrocknet auch halten sie
+<lb/>sich den Winter über besser, sonst würden
+<lb/>sie auch wieder leicht faulen. Dann schreibst
+<lb/>du liebe <persName>Maria</persName> die Häuser auf der Ansichts
+<lb/>karte wären nach deutschem Stil gebaut.
+<lb/>dann muß ich dir noch mitteilen daß
+<lb/><placeName>Tsingtau</placeName> eine vollständige deutsche
+<lb/>Stadt wo fast<add place="above">×</add> nur deutsche wohnen
+<lb/>das Chinesenviertel ist ein Ort für sich
+<lb/>und heißt <placeName>Tabautau</placeName> auch hier sind
+<lb/>die Häuser schon nach deutscher Art
+<lb/>gebaut und genau nach Polizeivorschrift
+<lb/>bekanntlich wie die preußische Polizei ist da
+<lb/>setzt es gleich hohe Strafen und
+<lb/>die werden von den Chinesen
+<lb/>sehr gefürchtet.</p>
+<p><lb/>Nun will ich dir gute <persName>Maria</persName> einiges
+<lb/>aus meinem Chinesischen mitteilen
+<lb/>besonders über das Zahlen schreiben
+<lb/>welche ich bereits alle kann dieselben
+<lb/>sind alle mit einem Pinsel geschrieben.
+<lb/>Auch muß man diese Zeichen von
+<lb/>hinten lesen nämlich der Chinese liest
+<lb/>ein Buch von hinten nach vorn wie
+<lb/>die Juden.</p>
+<p><lb/>diese Zahlen kann
+<lb/>ich vollständig <unclear cert="medium">ohne</unclear>
+<lb/>eine Vorlage schreiben
+<lb/>und habe nicht
+<lb/>gemacht wie
+<lb/>andere Herren
+<lb/>von einem Chinesen
+<lb/>schreiben es ist
+<lb/>sehr schwer dieselben
+<lb/>zubehalten man
+<lb/>muß täglich
+<lb/>üben. Auch
+<lb/>habe ich eine
+<lb/>besondere Lust
+<lb/>auch geht die Zeit
+<lb/>damit sehr schön
+<lb/>hin.</p>
+<ab><add hand="#hand-later"><foreign xml:lang="zh">壹千萬貳千叁百肆拾伍個</foreign></add></ab>
+<ab><add hand="#hand-later"><foreign xml:lang="zh">壹千玖百零陸</foreign> <lb/>1906 <lb/>1002345</add></ab>
+<ab><add hand="#hand-later"><foreign xml:lang="zh">千</foreign> 1000 <lb/><foreign xml:lang="zh">百</foreign> 100 <lb/><foreign xml:lang="zh">萬</foreign> 10000 <lb/><foreign xml:lang="zh">零</foreign> 0</add></ab>
+<list>
+<item><add hand="#hand-later"><foreign xml:lang="zh">壹</foreign> 1</add></item>
+<item><add hand="#hand-later"><foreign xml:lang="zh">貳</foreign> 2</add></item>
+<item><add hand="#hand-later"><foreign xml:lang="zh">叁</foreign> 3</add></item>
+<item><add hand="#hand-later"><foreign xml:lang="zh">肆</foreign> 4</add></item>
+<item><add hand="#hand-later"><foreign xml:lang="zh">伍</foreign> 5</add></item>
+<item><add hand="#hand-later"><foreign xml:lang="zh">陸</foreign> 6</add></item>
+<item><add hand="#hand-later"><foreign xml:lang="zh">柒</foreign> 7</add></item>
+<item><add hand="#hand-later"><foreign xml:lang="zh">捌</foreign> 8</add></item>
+<item><add hand="#hand-later"><foreign xml:lang="zh">玖</foreign> 9</add></item>
+<item><add hand="#hand-later"><foreign xml:lang="zh">拾</foreign> 10</add></item>
+</list><pb n="2v" facs="#surface-3"/><ab><foreign xml:lang="zh">一 二 三 四 五 六 七 八 九 十</foreign></ab>
+<p><lb/>dieses sind die einfachen Zahlen die sich
+<lb/>leicht verändern lassen, welche man
+<lb/>bei wichtigen Angelegenheiten nicht
+<lb/>anwendet von 1–10 die schweren Zahlen
+<lb/>werden immer wie die <unclear cert="medium">ersten</unclear> geschrieben.</p>
+<p><lb/>Nun will ich schließen mit
+<lb/>vielen Grüßen an die lieben
+<lb/>Eltern und besonders schönen
+<lb/>Gruß und Kuß für Dich mein
+<lb/>traute Braut</p>
+<closer><salute><lb/>verbleibe ich
+<lb/>dein treuliebender</salute>
+<signed><lb/><persName>Ernst.</persName></signed></closer></div></body></text>
+</TEI>

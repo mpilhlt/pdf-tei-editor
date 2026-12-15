@@ -17,7 +17,12 @@ Default credentials:
 - Admin: `admin` / `admin`
 - Demo user: `demo` / `demo`, with the roles annotator and reviewer
 
-The container includes demo data and is ready to use immediately: the demo user can annotate the demo document, mark its parts as reviewed and make a version the gold standard. The demo cannot run any extractions as this requires configuring an extraction backend and API keys.
+The container includes all first-party plugins and demo data and is ready to use immediately:
+
+- the article `10.5771__2699-1284-2024-3-149` with GROBID extractions of its segmentation, reference segmentation and references;
+- the handwritten letter `schlote-letter-1906` from the [archival edition tutorial](https://github.com/mpilhlt/pte-plugins/blob/main/plugins/archival-edition/src/pte_plugin_archival_edition/docs/archival-edition.md), transcribed by a vision model.
+
+The demo user can annotate these documents, mark their parts as reviewed and make a version the gold standard. New extractions need an extraction backend (such as a GROBID server) or an API key of an LLM provider.
 
 ## Custom Passwords
 

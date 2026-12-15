@@ -52,7 +52,7 @@ jobs:
           tags: ${{ inputs.version }},latest
           target: production
 
-      # The test drive image: production plus default accounts and demo data
+      # The test drive image: production with all plugins, plus default accounts and demo data
       - name: Build and push demo image
         uses: mr-smithers-excellent/docker-build-push@v7
         with:
@@ -63,6 +63,7 @@ jobs:
           pushImage: true
           tags: ${{ inputs.version }}-demo,demo
           target: demo
+          buildArgs: PTE_PLUGIN_EXTRAS=all
 
       - name: Image digest
         run: echo ${{ steps.docker_build.outputs.digest }}
