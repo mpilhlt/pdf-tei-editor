@@ -267,7 +267,8 @@ class AuthenticationPlugin extends Plugin {
         sessionId: null,
         xml: null,
         pdf: null,
-        diff: null
+        diff: null,
+        xpath: null
       });
       // re-login
       await this.showLoginDialog();
