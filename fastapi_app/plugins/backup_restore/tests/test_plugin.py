@@ -492,13 +492,36 @@ class TestBackupArchive(unittest.TestCase):
         self.assertFalse([n for n in names if n.startswith("jobs/")], names)
         self.assertIn("db/users.json", names)
 
+    def test_migration_backups_are_excluded(self):
+        from fastapi_app.plugins.backup_restore.archive import create_backup_zip
+
+        for name in (
+            "metadata_backup_20261103_120005.db",
+            "metadata_backup_20261103_120005.db-wal",
+            "locks_backup_20260318_100531.db",
+        ):
+            (self.data / "db" / name).write_text("x")
+        # not the migration manager's naming scheme: archived
+        (self.data / "db" / "my_backup_notes.db").write_text("x")
+
+        zip_path, _ = create_backup_zip(self.data, self.data / "tmp", "0.76.0")
+        with zipfile.ZipFile(zip_path) as zf:
+            names = zf.namelist()
+        self.assertFalse([n for n in names if "_backup_2026" in n], names)
+        self.assertIn("db/my_backup_notes.db", names)
+        self.assertIn("db/metadata.db", names)
+
     def test_progress_and_cancel(self):
         from fastapi_app.plugins.backup_restore.archive import create_backup_zip
 
+        from fastapi_app.plugins.backup_restore.archive import PROGRESS_PHASE, SNAPSHOT_PHASE
+
         calls: list[tuple[int, int, str]] = []
         create_backup_zip(self.data, self.data / "tmp", "0.76.0", progress=lambda *a: calls.append(a))
-        self.assertEqual([c[0] for c in calls], [1, 2, 3, 4])
-        self.assertEqual({c[1] for c in calls}, {4})
+        self.assertEqual(
+            calls,
+            [(i, 4, SNAPSHOT_PHASE) for i in range(1, 5)] + [(i, 4, PROGRESS_PHASE) for i in range(1, 5)],
+        )
 
         def cancel() -> None:
             raise RuntimeError("cancelled")
@@ -507,6 +530,67 @@ class TestBackupArchive(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             create_backup_zip(self.data, out, "0.76.0", check_cancelled=cancel)
         self.assertEqual(list(out.iterdir()), [])
+
+    def test_cancel_while_archiving_removes_snapshot(self):
+        from fastapi_app.plugins.backup_restore.archive import PROGRESS_PHASE, create_backup_zip
+
+        def progress(done: int, total: int, phase: str) -> None:
+            if phase == PROGRESS_PHASE:
+                raise RuntimeError("cancelled")
+
+        out = self.data / "cancel"
+        with self.assertRaises(RuntimeError):
+            create_backup_zip(self.data, out, "0.76.0", progress=progress)
+        self.assertEqual(list(out.iterdir()), [])
+
+    def test_files_deleted_during_backup_are_archived(self):
+        """A file the app deletes after the snapshot was taken is still in the ZIP."""
+        from fastapi_app.plugins.backup_restore.archive import PROGRESS_PHASE, create_backup_zip
+
+        doc = self.data / "files" / "ab" / "doc.xml"
+
+        def progress(done: int, total: int, phase: str) -> None:
+            if phase == PROGRESS_PHASE:
+                doc.unlink(missing_ok=True)
+                (self.data / "db" / "config.json").write_text('{"changed": true}')
+
+        zip_path, _ = create_backup_zip(self.data, self.data / "tmp", "0.76.0", progress=progress)
+        self.assertFalse(doc.exists())
+        with zipfile.ZipFile(zip_path) as zf:
+            self.assertEqual(zf.read("files/ab/doc.xml"), b"<TEI/>")
+            self.assertEqual(zf.read("db/config.json"), b"{}")
+        self.assertEqual([p.name for p in (self.data / "tmp").iterdir() if p.name != "ignored.txt"], [zip_path.name])
+
+    def test_files_vanishing_during_snapshot_are_skipped(self):
+        from fastapi_app.plugins.backup_restore.archive import create_backup_zip
+
+        (self.data / "files" / "cd").mkdir()
+        gone = self.data / "files" / "cd" / "gone.pdf"
+        gone.write_bytes(b"%PDF")
+        added = self.data / "files" / "ef" / "added.xml"
+
+        def progress(done: int, total: int, phase: str) -> None:
+            # after the first storage file ("files/ab/doc.xml") is linked
+            if done == 1:
+                gone.unlink(missing_ok=True)
+                added.parent.mkdir(exist_ok=True)
+                added.write_text("<TEI/>")
+
+        zip_path, _ = create_backup_zip(self.data, self.data / "tmp", "0.76.0", progress=progress)
+        with zipfile.ZipFile(zip_path) as zf:
+            names = zf.namelist()
+        self.assertNotIn("files/cd/gone.pdf", names)
+        self.assertIn("files/ab/doc.xml", names)
+        # written while the snapshot was taken: picked up by the second pass over files/
+        self.assertIn("files/ef/added.xml", names)
+
+    def test_falls_back_to_copy_when_linking_fails(self):
+        from fastapi_app.plugins.backup_restore.archive import create_backup_zip
+
+        with patch("fastapi_app.plugins.backup_restore.archive.os.link", side_effect=OSError("EXDEV")):
+            zip_path, _ = create_backup_zip(self.data, self.data / "tmp", "0.76.0")
+        with zipfile.ZipFile(zip_path) as zf:
+            self.assertEqual(zf.read("files/ab/doc.xml"), b"<TEI/>")
 
 
 class TestDownloadRoute(unittest.TestCase):
