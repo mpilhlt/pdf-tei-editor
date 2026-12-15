@@ -253,6 +253,8 @@ npm run manage-remote -- maintenance reload
 | `message-index` | Stale rows of the [messages](messages.md) index |
 | `bookmarks` | [Bookmarks](bookmarks.md) of permanently deleted files and removed users that are left over, e.g. after files were deleted by synchronization |
 | `user-preferences` | Preferences of removed users, e.g. their [favorite models](language-models.md#favorite-models) |
+| `migration-backups` | Database copies that migrations left in `db/` (`<name>_backup_<date>_<time>.db`) older than `--deleted-before`; the newest copy of each database is kept |
+| `restore-snapshots` | Data that a [restore](import-export-admin.md#backup--restore-plugin) replaced (`.restore-previous/<date>_<time>/`), older than `--deleted-before`; only if the Backup & Restore plugin is installed |
 | `schema-cache`, `annotation-rules-cache`, `tmp` | Caches and temporary files |
 | `plugin:<id>` | Reproducible data of a plugin (not run with `--dry-run`) |
 
