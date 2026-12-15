@@ -51,6 +51,23 @@ def canonical_text(root: etree._Element) -> bytes:  # type: ignore[name-defined]
     return re.sub(rb" ?([<>]) ?", rb"\1", canon).strip()
 
 
+def text_fingerprint(xml: str) -> str:
+    """
+    Fingerprint of the text of a TEI document: the hash of its canonical `TEI/text` without a
+    previous revision. Equal for documents whose text differs only in formatting.
+
+    Args:
+        xml: TEI document
+
+    Returns:
+        16 hex characters
+
+    Raises:
+        etree.XMLSyntaxError: If the document is not well-formed
+    """
+    return chain_hash("", canonical_text(parse_untrusted_xml(xml)))
+
+
 def chain_hash(previous: str, canon: bytes) -> str:
     """
     Compute the hash of a revision from the previous revision's hash and the canonical text.

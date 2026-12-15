@@ -1054,6 +1054,16 @@ class XmlEditorPlugin extends Plugin {
       testLog('XML_EDITOR_FOLLOWED_SAVE', { stableId, incremental: true });
       return;
     }
+    await this.#reloadKeepingPosition(xml);
+    notify('The document was updated by another user.', 'primary', 'arrow-clockwise');
+    testLog('XML_EDITOR_FOLLOWED_SAVE', { stableId, incremental: false });
+  }
+
+  /**
+   * Loads a text into the editor, keeping the cursor line and the scroll position.
+   * @param {string} xml
+   */
+  async #reloadKeepingPosition(xml) {
     const view = this.#xmlEditor.getView();
     const line = view.state.doc.lineAt(view.state.selection.main.head).number;
     const scrollTop = view.scrollDOM.scrollTop;
@@ -1061,8 +1071,31 @@ class XmlEditorPlugin extends Plugin {
     const target = view.state.doc.line(Math.min(line, view.state.doc.lines));
     view.dispatch({ selection: { anchor: target.from } });
     view.scrollDOM.scrollTop = scrollTop;
-    notify('The document was updated by another user.', 'primary', 'arrow-clockwise');
-    testLog('XML_EDITOR_FOLLOWED_SAVE', { stableId, incremental: false });
+  }
+
+  /**
+   * Replaces the text of a read-only document whose review marks and comments the server refused
+   * to save because another user changed the text (`StaleDocumentError` of the `filedata` plugin).
+   * The marks that are not saved yet refer to the old text and are dropped; the user is told.
+   * @param {string} stableId
+   */
+  async #reloadStaleDocument(stableId) {
+    let xml;
+    try {
+      xml = await this.#client.getFileContent(stableId);
+    } catch (error) {
+      this.#logger.warn('Cannot reload the document: ' + String(error));
+      notify('The document was changed by another user and cannot be reloaded.', 'danger', 'exclamation-octagon');
+      return;
+    }
+    if (stableId !== this.state?.xml) return;
+    clearTimeout(this.#draftSaveTimeout ?? undefined);
+    this.#draftSaveTimeout = null;
+    this.#draftStore.clearDraft(stableId);
+    await this.#reloadKeepingPosition(xml);
+    this.#setSaveBlocked(false);
+    notify('The text of the document was changed by another user and has been reloaded. Review marks or comments that you made just before were not saved: please check them.', 'warning', 'exclamation-triangle');
+    testLog('XML_EDITOR_STALE_RELOAD', { stableId });
   }
 
   async #saveIfDirty() {
@@ -1147,6 +1180,11 @@ class XmlEditorPlugin extends Plugin {
       // Successful server save clears any previously shown warning.
       this.#setSaveBlocked(false);
     } catch (error) {
+      if (error instanceof Error && error.name === 'StaleDocumentError') {
+        this.#logger.warn('The text of the document was changed by another user: ' + error.message);
+        await this.#reloadStaleDocument(fileHash);
+        return;
+      }
       this.#logger.error(error);
       notify(`Save failed: ${String(error)}`, 'danger', 'exclamation-octagon');
       this.#setSaveBlocked(true, 'Unsaved – save failed', 'exclamation-octagon-fill', 'danger');

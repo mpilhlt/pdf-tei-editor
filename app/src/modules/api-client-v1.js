@@ -3506,7 +3506,9 @@ export class ApiClientV1 {
 
   /**
    * Saves the user's review marks and comments in a file they cannot edit: the server takes the
-   * user's own review annotation and comments from the text and ignores everything else.
+   * user's own review annotation and comments from the text and ignores everything else. Answers
+   * 409 with `detail.code` `document_text_changed` if the text differs from the stored text
+   * (another user changed it), since the marks refer to units of the text.
    *
    * @param {string} stable_id
    * @param {StandOffSaveRequest} requestBody

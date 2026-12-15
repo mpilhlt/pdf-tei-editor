@@ -175,14 +175,20 @@ describe('Messages API tests', () => {
     </listAnnotation>`;
     const editorText = stored
       .replace(/<\/listAnnotation>\s*<\/standOff>/, comment)
-      .replace('Doe 2020', 'Tampered 2020')
       .replace(/<\/listAnnotation>/, review);
     const response = await authenticatedApiCall(annotator.sessionId, `/files/${state.fileId}/standoff`, 'PUT', { xml_string: editorText }, BASE_URL);
     assert.strictEqual(response.status, 'saved');
     const xml = await authenticatedApiCall(reviewer.sessionId, `/api/v1/files/${state.fileId}`, 'GET', null, BASE_URL);
     assert.ok(xml.includes('xml:id="uc-ann001"'), 'own comment saved');
-    assert.ok(!xml.includes('Tampered'), 'text unchanged');
     assert.ok(!xml.includes('ur-annotator2'), 'annotators set no review marks');
+
+    // an editor whose text differs from the stored text (another user changed it) is refused, since
+    // review marks refer to units of the text; the stored text stays as it is
+    const tampered = await authenticatedRequest(annotator.sessionId, `/files/${state.fileId}/standoff`, 'PUT', { xml_string: editorText.replace('Doe 2020', 'Tampered 2020') }, BASE_URL);
+    assert.strictEqual(tampered.status, 409);
+    assert.strictEqual((await tampered.json()).detail.code, 'document_text_changed');
+    const after = await authenticatedApiCall(reviewer.sessionId, `/api/v1/files/${state.fileId}`, 'GET', null, BASE_URL);
+    assert.ok(!after.includes('Tampered'), 'text unchanged');
 
     const again = await authenticatedApiCall(annotator.sessionId, `/files/${state.fileId}/standoff`, 'PUT', { xml_string: editorText }, BASE_URL);
     assert.strictEqual(again.status, 'unchanged');
