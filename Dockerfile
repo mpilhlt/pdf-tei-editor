@@ -141,8 +141,7 @@ COPY --from=builder /app/schema /app/schema
 COPY --from=builder /app/pyproject.toml /app/pyproject.toml
 COPY --from=builder /app/run_fastapi.py /app/run_fastapi.py
 
-# Copy demo data and import script
-COPY docker/demo-data /app/docker/demo-data
+# Import script, used when IMPORT_DATA_PATH is set
 COPY docker/import-demo-data.sh /app/docker/import-demo-data.sh
 RUN chmod +x /app/docker/import-demo-data.sh
 
@@ -155,7 +154,16 @@ RUN chmod +x /entrypoint.sh
 
 ENTRYPOINT ["/entrypoint.sh"]
 
-# Stage 4: CI test runner (runs tests internally, not as a server)
+# Stage 4: Demo image (production plus default accounts and demo data, for test drives)
+FROM production AS demo
+
+COPY docker/demo-data /app/docker/demo-data
+COPY docker/entrypoint-demo.sh /entrypoint-demo.sh
+RUN chmod +x /entrypoint-demo.sh
+
+ENTRYPOINT ["/entrypoint-demo.sh"]
+
+# Stage 5: CI test runner (runs tests internally, not as a server)
 FROM base AS ci
 
 # Install Playwright browsers first: this large layer only depends on the Playwright

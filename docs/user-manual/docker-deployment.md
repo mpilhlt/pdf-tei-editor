@@ -117,9 +117,9 @@ These variables are passed to the running container:
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `APP_ADMIN_PASSWORD` | Admin user password | `admin` (demo only) |
-| `APP_DEMO_PASSWORD` | Demo user password | `demo` (demo only) |
-| `APP_LOGIN_MESSAGE` | Custom HTML login message | Security warning |
+| `APP_ADMIN_PASSWORD` | Admin user password. Without it, no admin user is created | none (`admin` in the `:demo` image) |
+| `APP_DEMO_PASSWORD` | Demo user password | none (`demo` in the `:demo` image) |
+| `APP_LOGIN_MESSAGE` | Custom HTML login message | none (security warning in the `:demo` image) |
 
 **Default accounts:**
 

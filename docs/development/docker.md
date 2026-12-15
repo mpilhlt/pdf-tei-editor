@@ -11,7 +11,8 @@ The multi-stage [Dockerfile](../../Dockerfile) has these stages:
 | `base` | `python:3.13-slim` (build argument `PYTHON_VERSION`), Node.js 26 from NodeSource (`NODE_VERSION`), uv, system packages (libmagic, poppler-utils, ghostscript, tesseract with the languages in `TESSERACT_LANGS`) |
 | `deps-manifest` | Copies of `package.json`/`package-lock.json` with `"version"` neutralized, so that semantic-release version bumps do not invalidate the dependency layers; the Playwright version for the browser layer of `ci` |
 | `builder` | Installs the dependencies (`uv sync --frozen` with the plugin extras in `PTE_PLUGIN_EXTRAS`, default `default`; `npm install --ignore-scripts`), runs the build into `app/dist/`, prunes dev dependencies and removes build-time files |
-| `production` | The runtime image: `.venv`, `app/public`, `app/dist`, `fastapi_app`, `config` (with `application.mode` set to `production`), `docs`, `bin`, `schema`, demo data and import script. Entry point `docker/entrypoint.sh` |
+| `production` | The runtime image: `.venv`, `app/public`, `app/dist`, `fastapi_app`, `config` (with `application.mode` set to `production`), `docs`, `bin`, `schema` and the import script. No default accounts, no data. Entry point `docker/entrypoint.sh` |
+| `demo` | `production` plus `docker/demo-data` and the entry point `docker/entrypoint-demo.sh`, built with `PTE_PLUGIN_EXTRAS=all`. Published as `:demo` for test drives |
 | `ci` | Test runner: Playwright browsers, all dependencies including dev and all plugin extras, the whole source tree, the build without the `layout` step. Entry point `docker/entrypoint-ci.sh`. `REMOVE_PLUGINS` (e.g. `--all`) deletes removable frontend plugins before the build, see [Plugin Isolation](plugin-isolation.md#verifying-isolation) |
 
 ## Building Images
@@ -63,7 +64,7 @@ Development-specific variables:
 | Variable | Description | Default |
 | --- | --- | --- |
 | `DATA_ROOT` | Parent directory of `files/` and `db/` | `data` |
-| `IMPORT_DATA_PATH` | Directory below `/app` that the entrypoint imports on startup | `docker/demo-data` |
+| `IMPORT_DATA_PATH` | Directory below `/app` that the entrypoint imports on startup | Not set (`docker/demo-data` in the `demo` image) |
 | `PORT` | Port of the server in the container | `8000` |
 | `FASTAPI_APPLICATION_MODE` | Application mode; takes precedence over `application.mode` in `config.json` | `production` in the image config |
 | `TEST_IN_PROGRESS` | Set in the `ci` image; enables test mode features | Not set |
@@ -73,11 +74,16 @@ Development-specific variables:
 ### Production Entrypoint (`docker/entrypoint.sh`)
 
 1. Creates `/app/data/db` and copies the default config files from `/app/config/` that do not exist there yet
-2. If neither `APP_ADMIN_PASSWORD` nor `APP_DEMO_PASSWORD` is set: sets a demo warning as login message and uses the default passwords `admin` and `demo`
-3. Sets the login message from `APP_LOGIN_MESSAGE`, if set
-4. Creates the users `admin` and `demo` (roles `user`, `annotator`, `reviewer`) if they do not exist and sets their passwords. `bin/manage.py user add` adds new users to the project named by `rbac.default-project` (`default`, which grants access to the `_inbox` and `default` collections), so the demo user sees the demo data
-5. Imports the files in `IMPORT_DATA_PATH` (`docker/import-demo-data.sh`)
-6. Starts the production server: `bin/start-prod 0.0.0.0 $PORT` (uvicorn with 4 workers)
+2. Sets the login message from `APP_LOGIN_MESSAGE`, if set
+3. Creates the user `admin` (role `admin`) if `APP_ADMIN_PASSWORD` is set, and the user `demo` (roles `user`, `annotator`, `reviewer`) if `APP_DEMO_PASSWORD` is set, and sets their passwords. Without these variables no user is created. `bin/manage.py user add` adds new users to the project named by `rbac.default-project` (`default`, which grants access to the `_inbox` and `default` collections)
+4. Imports the files in `IMPORT_DATA_PATH` (`docker/import-demo-data.sh`), if set
+5. Starts the production server: `bin/start-prod 0.0.0.0 $PORT` (uvicorn with 4 workers)
+
+### Demo Entrypoint (`docker/entrypoint-demo.sh`)
+
+Used by the `demo` stage. Defaults `APP_ADMIN_PASSWORD` to `admin`, `APP_DEMO_PASSWORD` to `demo` and `IMPORT_DATA_PATH` to `docker/demo-data`, sets the demo warning as login message if neither password is set (and `APP_LOGIN_MESSAGE` is not), then runs `docker/entrypoint.sh`. `npm run container:build` and `container:start` build the `demo` stage when `PTE_BUILD_TARGET=demo` is set (`scripts/dev/ui-screenshot.js` does), with all plugins unless `PTE_PLUGIN_EXTRAS` is set.
+
+The demo data in `docker/demo-data/default/` lets test drive users see documents without an extraction backend or API key: the article `10.5771__2699-1284-2024-3-149` with the GROBID extractions of the variants `grobid.training.segmentation`, `grobid.training.references.referenceSegmenter` and `grobid.training.references`, and the letter `schlote-letter-1906` of the archival edition tutorial with its transcription (variant `archival-edition`). The production image has no demo data.
 
 ### CI Entrypoint (`docker/entrypoint-ci.sh`)
 
@@ -136,10 +142,11 @@ Releases (version bump, changelog, GitHub Release, Docker image build and push) 
 ├── .dockerignore
 ├── docker/
 │   ├── entrypoint.sh           # Production entrypoint
+│   ├── entrypoint-demo.sh      # Demo entrypoint (default accounts and demo data)
 │   ├── entrypoint-ci.sh        # CI test runner entrypoint
 │   ├── import-demo-data.sh     # Data import script
 │   ├── podman-healthwatch.*    # systemd units for container health checks with Podman
-│   └── demo-data/              # Demo PDF/XML files
+│   └── demo-data/              # Demo PDF/XML files (demo image only)
 └── scripts/deploy/
     ├── container.js            # build, push, start, stop, restart, logs, deploy
     ├── deploy.js               # Deployment from an env file (npm run deploy)

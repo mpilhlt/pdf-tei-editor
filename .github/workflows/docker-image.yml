@@ -52,5 +52,18 @@ jobs:
           tags: ${{ inputs.version }},latest
           target: production
 
+      # The test drive image: production with all plugins, plus default accounts and demo data
+      - name: Build and push demo image
+        uses: mr-smithers-excellent/docker-build-push@v7
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          image: ${{ secrets.DOCKERHUB_USERNAME }}/pdf-tei-editor
+          registry: docker.io
+          pushImage: true
+          tags: ${{ inputs.version }}-demo,demo
+          target: demo
+          buildArgs: PTE_PLUGIN_EXTRAS=all
+
       - name: Image digest
         run: echo ${{ steps.docker_build.outputs.digest }}

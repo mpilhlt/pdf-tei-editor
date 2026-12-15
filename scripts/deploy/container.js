@@ -224,18 +224,21 @@ async function buildImage(tag, noCache) {
   console.log(`[INFO] Building container image: ${fullTag}`);
 
   try {
+    // Dockerfile stage: `production` (default) or `demo` (default accounts, demo data and all plugins)
+    const target = process.env.PTE_BUILD_TARGET || 'production';
     const buildArgs = [
       'build',
-      '--target', 'production'
+      '--target', target
     ];
 
     if (noCache) {
       buildArgs.push('--no-cache');
     }
 
-    // Plugins to install (optional dependency names, see PTE_PLUGIN_EXTRAS in the Dockerfile)
-    if (process.env.PTE_PLUGIN_EXTRAS !== undefined) {
-      buildArgs.push('--build-arg', `PTE_PLUGIN_EXTRAS=${process.env.PTE_PLUGIN_EXTRAS}`);
+    // Plugins to install (optional dependency names, see PTE_PLUGIN_EXTRAS in the Dockerfile); the demo image has all
+    const pluginExtras = process.env.PTE_PLUGIN_EXTRAS ?? (target === 'demo' ? 'all' : undefined);
+    if (pluginExtras !== undefined) {
+      buildArgs.push('--build-arg', `PTE_PLUGIN_EXTRAS=${pluginExtras}`);
     }
 
     buildArgs.push('-t', fullTag);
