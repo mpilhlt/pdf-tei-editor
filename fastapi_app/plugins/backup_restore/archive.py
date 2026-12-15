@@ -1,15 +1,18 @@
 """
 Backup archive creation for the Backup & Restore plugin.
 
-Builds the backup ZIP on disk (not in memory) and snapshots SQLite databases
-with the SQLite backup API so the archive is consistent while the database is
-in use.
+Builds the backup ZIP on disk (not in memory) from a snapshot of the data, so
+that files the application changes or deletes while the ZIP is written do not
+make the backup fail. The snapshot hard-links the content-addressed storage
+files, which are never changed in place, copies the other files of ``db/`` and
+snapshots SQLite databases with the SQLite backup API.
 """
 
 import hashlib
 import json
 import logging
 import os
+import shutil
 import sqlite3
 import tempfile
 import zipfile
@@ -33,6 +36,7 @@ SQLITE_SIDECAR_SUFFIXES = ("-wal", "-shm", "-journal")
 # ZIP, which a backup job writes there, is not archived into itself.
 EXCLUDED_FILES = ("db/jobs.db",)
 
+SNAPSHOT_PHASE = "Creating snapshot"
 PROGRESS_PHASE = "Adding files"
 
 
@@ -63,14 +67,106 @@ def _is_excluded(path: Path, data_root: Path) -> bool:
     return _is_sqlite_sidecar(path) or path.relative_to(data_root).as_posix() in EXCLUDED_FILES
 
 
-def _backup_files(data_root: Path) -> list[Path]:
-    """The files to archive, in archive order."""
+def _list_files(directory: Path, data_root: Path) -> list[Path]:
+    """The files of ``directory`` to archive, sorted; vanished files and directories are ignored."""
+    if not directory.exists():
+        return []
     files: list[Path] = []
-    for name in BACKUP_DIRS:
-        backup_dir = data_root / name
-        if backup_dir.exists():
-            files.extend(p for p in sorted(backup_dir.rglob("*")) if p.is_file() and not _is_excluded(p, data_root))
+    for p in sorted(directory.rglob("*")):
+        try:
+            if p.is_file() and not _is_excluded(p, data_root):
+                files.append(p)
+        except OSError:
+            continue
     return files
+
+
+def _link_or_copy(source: Path, target: Path) -> bool:
+    """Hard-link ``source`` to ``target``, or copy it if linking is not possible.
+
+    Returns:
+        False if ``source`` no longer exists, True otherwise
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.link(source, target)
+        return True
+    except FileNotFoundError:
+        return False
+    except OSError:
+        pass
+    try:
+        shutil.copy2(source, target)
+        return True
+    except FileNotFoundError:
+        return False
+
+
+def _copy_db_file(source: Path, target: Path) -> bool:
+    """Copy a file of ``db/``: SQLite databases through the backup API, other files byte for byte.
+
+    Returns:
+        False if ``source`` no longer exists, True otherwise
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        if source.suffix == ".db":
+            if not source.exists():
+                return False
+            snapshot_sqlite(source, target)
+        else:
+            shutil.copy2(source, target)
+        return True
+    except FileNotFoundError:
+        return False
+
+
+def create_snapshot(
+    data_root: Path,
+    snap_root: Path,
+    progress: Callable[[int, int, str], None] | None = None,
+    check_cancelled: Callable[[], None] | None = None,
+) -> None:
+    """Snapshot the archived directories of ``data_root`` into ``snap_root``.
+
+    ``files/`` is linked before and after ``db/`` is snapshotted, so that every storage file
+    the database snapshot references is in the snapshot unless it was created and deleted
+    again while the snapshot was taken. Files that vanish while the snapshot is taken are
+    skipped: they were deleted before it was complete.
+
+    Args:
+        data_root: Application data root
+        snap_root: Empty directory that receives the snapshot, on the same file system as
+            ``data_root`` so that hard links can be used
+        progress: Called with (files done, total files, phase) after each file
+        check_cancelled: Called before each file; raises to abort
+    """
+    storage_files = _list_files(data_root / "files", data_root)
+    db_files = _list_files(data_root / "db", data_root)
+    total = len(storage_files) + len(db_files)
+    done = 0
+
+    def add(source: Path, copy: Callable[[Path, Path], bool]) -> None:
+        nonlocal done
+        if check_cancelled is not None:
+            check_cancelled()
+        if not copy(source, snap_root / source.relative_to(data_root)):
+            logger.debug(f"Skipping {source}: deleted while the backup snapshot was taken")
+        done += 1
+        if progress is not None:
+            progress(min(done, total), total, SNAPSHOT_PHASE)
+
+    for source in storage_files:
+        add(source, _link_or_copy)
+    for source in db_files:
+        add(source, _copy_db_file)
+    # storage files written while the database was snapshotted
+    for source in _list_files(data_root / "files", data_root):
+        target = snap_root / source.relative_to(data_root)
+        if not target.exists():
+            if check_cancelled is not None:
+                check_cancelled()
+            _link_or_copy(source, target)
 
 
 def create_backup_zip(
@@ -82,12 +178,17 @@ def create_backup_zip(
 ) -> tuple[Path, str]:
     """Create the backup ZIP of ``db/`` and ``files/`` in ``tmp_dir``.
 
+    The ZIP is built from a snapshot (see ``create_snapshot()``) in ``tmp_dir``, which is
+    deleted afterwards, also when the backup fails or is cancelled.
+
     Args:
         data_root: Application data root
-        tmp_dir: Directory in which the ZIP and temporary snapshots are created.
-            Must not be inside any of the archived directories.
+        tmp_dir: Directory in which the ZIP and the snapshot are created.
+            Must not be inside any of the archived directories, and should be on the
+            same file system as ``data_root``.
         pte_version: Application version recorded in the backup manifest
-        progress: Called with (files added, total files, phase) after each file
+        progress: Called with (files done, total files, phase) after each file, first in the
+            phase ``SNAPSHOT_PHASE``, then in ``PROGRESS_PHASE``
         check_cancelled: Called before each file; raises to abort. The partial ZIP is deleted.
 
     Returns:
@@ -100,22 +201,16 @@ def create_backup_zip(
     os.close(fd)
 
     try:
-        with tempfile.TemporaryDirectory(dir=tmp_dir) as snap_dir_name:
-            snap_dir = Path(snap_dir_name)
+        with tempfile.TemporaryDirectory(prefix="backup_snapshot_", dir=tmp_dir) as snap_dir_name:
+            snap_root = Path(snap_dir_name)
+            create_snapshot(data_root, snap_root, progress, check_cancelled)
             with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
                 zf.writestr(BACKUP_MANIFEST, json.dumps(build_manifest(pte_version), indent=2))
-                files = _backup_files(data_root)
+                files = [p for name in BACKUP_DIRS for p in _list_files(snap_root / name, snap_root)]
                 for done, file_path in enumerate(files, 1):
                     if check_cancelled is not None:
                         check_cancelled()
-                    arcname = str(file_path.relative_to(data_root))
-                    if file_path.suffix == ".db":
-                        snapshot = snap_dir / f"{len(list(snap_dir.iterdir()))}.db"
-                        snapshot_sqlite(file_path, snapshot)
-                        zf.write(snapshot, arcname)
-                        snapshot.unlink()
-                    else:
-                        zf.write(file_path, arcname)
+                    zf.write(file_path, file_path.relative_to(snap_root).as_posix())
                     if progress is not None:
                         progress(done, len(files), PROGRESS_PHASE)
 
