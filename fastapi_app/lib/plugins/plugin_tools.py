@@ -27,7 +27,7 @@ VENDOR_URLS: dict[str, str] = {
     "datatables.js": "/third-party/datatables/jquery.dataTables.min.js",
     "datatables.css": "/third-party/datatables/jquery.dataTables.min.css",
 }
-"""URLs of the third-party libraries the server serves for plugin pages (jQuery 3.7, DataTables 1.13), so that pages work without access to public CDNs. The build copies them from node_modules (``scripts/build/copy-vendor.js``); the paths stay the same when the versions change."""
+"""URLs of the third-party libraries the server serves for plugin pages (jQuery 4.1, DataTables 3.1), so that pages work without access to public CDNs. The build copies them from node_modules (``scripts/build/copy-vendor.js``); the paths stay the same when the versions change."""
 
 
 def get_plugin_config(
@@ -810,7 +810,7 @@ def generate_datatable_page(
         #{table_id} tbody tr:hover {{
             background-color: #f0f0f0;
         }}
-        .dataTables_wrapper .dataTables_paginate .paginate_button {{
+        .dt-container .dt-paging .dt-paging-button {{
             padding: 0.3em 0.8em;
         }}
         {custom_css}
