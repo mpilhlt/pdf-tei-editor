@@ -136,8 +136,16 @@ class BackupRestorePlugin(Plugin):
     async def initialize(self, context: PluginContext) -> None:
         from fastapi_app.config import get_settings
 
+        from fastapi_app.plugins.backup_restore.snapshots import register_snapshot_gc_task
+
         ensure_roles(get_settings().db_dir)
         register_job_types()
+        register_snapshot_gc_task()
+
+    async def cleanup(self) -> None:
+        from fastapi_app.plugins.backup_restore.snapshots import unregister_snapshot_gc_task
+
+        unregister_snapshot_gc_task()
 
     def get_endpoints(self) -> dict[str, Callable]:
         return {

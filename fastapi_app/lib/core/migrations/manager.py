@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import List, Optional, Type
 import logging
 
+from .backups import migration_backup_path
 from .base import Migration
 
 
@@ -127,8 +128,7 @@ class MigrationManager:
         if not self.db_path.exists():
             raise IOError(f"Database file does not exist: {self.db_path}")
 
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        backup_path = self.db_path.parent / f"{self.db_path.stem}_backup_{timestamp}{self.db_path.suffix}"
+        backup_path = migration_backup_path(self.db_path, datetime.now())
 
         self.logger.info(f"Creating database backup: {backup_path}")
         shutil.copy2(self.db_path, backup_path)

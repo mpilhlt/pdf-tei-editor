@@ -20,6 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from fastapi_app.lib.core.data_restore import BACKUP_MANIFEST
+from fastapi_app.lib.core.migrations.backups import is_migration_backup
 from fastapi_app.plugins.backup_restore.manifest import build_manifest
 
 logger = logging.getLogger(__name__)
@@ -65,24 +66,11 @@ def _is_sqlite_sidecar(path: Path) -> bool:
     return path.name.endswith(SQLITE_SIDECAR_SUFFIXES)
 
 
-def _is_migration_backup(path: Path) -> bool:
-    """Whether the file is a database copy that the migration manager made before migrating.
-
-    These are named ``<stem>_backup_<YYYYMMDD>_<HHMMSS>.db``
-    (see ``MigrationManager._backup_database()``).
-    """
-    if path.suffix != ".db":
-        return False
-    stem, sep, timestamp = path.stem.rpartition("_backup_")
-    date, _, time = timestamp.partition("_")
-    return bool(stem and sep) and len(date) == 8 and len(time) == 6 and (date + time).isdigit()
-
-
 def _is_excluded(path: Path, data_root: Path) -> bool:
     """Whether the file is a SQLite sidecar, a migration backup or one of EXCLUDED_FILES (or a sidecar of one)."""
     return (
         _is_sqlite_sidecar(path)
-        or _is_migration_backup(path)
+        or is_migration_backup(path)
         or path.relative_to(data_root).as_posix() in EXCLUDED_FILES
     )
 

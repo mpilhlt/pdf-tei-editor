@@ -18,6 +18,7 @@ from ..config import get_settings
 from ..lib.core.dependencies import get_file_repository, get_file_storage, require_authenticated_user
 from ..lib.core.gc_hooks import PLUGIN_TASK_PREFIX
 from ..lib.core.gc_registry import GcContext, GcTaskRun, run_gc
+from ..lib.core.migrations import backups as migration_backups  # noqa: F401  (registers the migration-backups task on import)
 from ..lib.models.models_files import (
     GarbageCollectRequest,
     GarbageCollectResponse,

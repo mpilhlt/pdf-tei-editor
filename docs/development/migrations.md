@@ -390,6 +390,8 @@ ls data/db/locks_backup_*.db
 cp data/db/locks_backup_20231219_120000.db data/db/locks.db
 ```
 
+Garbage collection (task `migration-backups`) keeps the newest backup of each database and deletes the older ones once they are older than the trash retention (or the `deleted_before` of the run), with their `-wal`, `-shm` and `-journal` files. Name generation and matching are in `fastapi_app/lib/core/migrations/backups.py`.
+
 ### Manual Rollback
 
 To rollback a migration manually:
