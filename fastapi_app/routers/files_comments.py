@@ -7,7 +7,10 @@ server writes the user's contribution into the stored file in place (same stable
 version, no revision change); only the standOff and the respStmts change.
 
 - `PUT /files/{stable_id}/standoff`: the editor of a read-only document sends its text; the
-  server takes the user's own review annotation and comments from it (`standoff_merge.py`).
+  server takes the user's own review annotation and comments from it (`standoff_merge.py`). Review
+  marks refer to units of the text, so the request is refused with 409 (`document_text_changed`)
+  if the text of the editor differs from the stored text, e.g. because an annotator saved changes
+  that the editor has not followed yet.
 - `POST /files/{stable_id}/comments/{thread_id}/replies`: a reply from the Messages dialog.
 - `POST /files/{stable_id}/people`: a reviewer gives a user a responsibility (People dialog); only
   the respStmts change.
@@ -48,10 +51,14 @@ from ..lib.sse.sse_service import SSEService
 from ..lib.sse.sse_utils import broadcast_to_other_sessions
 from ..lib.storage.file_storage import FileStorage
 from ..lib.utils.auth import AuthManager
+from ..lib.utils.revision_hash import text_fingerprint
 from ..lib.utils.xml_utils import parse_untrusted_xml
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/files", tags=["files"])
+
+# `detail.code` of the 409 response when the editor's text is not the stored text
+TEXT_CHANGED_CODE = "document_text_changed"
 
 REPLY_ROLES = ("annotator", "reviewer", "admin", "*")
 REVIEW_ROLES = ("reviewer", "admin", "*")
@@ -136,6 +143,11 @@ async def save_standoff_contribution(
             raise HTTPException(status_code=404, detail="File content not found")
         stored = content.decode("utf-8")
         try:
+            if text_fingerprint(request.xml_string) != text_fingerprint(stored):
+                raise HTTPException(status_code=409, detail={
+                    "code": TEXT_CHANGED_CODE,
+                    "message": "The text of the document was changed by another user. Reload it and repeat your review marks or comments.",
+                })
             merged = apply_contribution(stored, request.xml_string, username, user.get("fullname") or username, reviews=reviews, comments=comments)
         except etree.XMLSyntaxError as e:
             raise HTTPException(status_code=400, detail=f"The XML is not well-formed: {e}")

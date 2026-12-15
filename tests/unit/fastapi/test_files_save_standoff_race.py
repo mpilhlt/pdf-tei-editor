@@ -27,7 +27,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi_app.lib.core import content_lock
 from fastapi_app.lib.models.models_files import SaveFileRequest
-from fastapi_app.lib.models.models_messages import ReplyRequest
+from fastapi import HTTPException
+
+from fastapi_app.lib.models.models_messages import ReplyRequest, StandOffSaveRequest
 from fastapi_app.routers import files_comments, files_save
 
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "standoff" / "messages-sample.tei.xml"
@@ -127,6 +129,23 @@ class TestAnnotatorSaveVersusReviewerContribution(unittest.IsolatedAsyncioTestCa
             )
         self.assertEqual(response.status, "saved")
 
+    def with_new_comment(self, xml: str) -> str:
+        """`xml` with a comment of the reviewer added to the comment list."""
+        comment = (
+            '<annotation xml:id="uc-new001" motivation="commenting" target="#xpath(/TEI/text/back/listBibl/bibl[1])" resp="#asmith">'
+            '<revisionDesc><change when="2026-12-15T10:00:00Z" who="#asmith"/></revisionDesc>'
+            '<note type="fingerprint">aaaaaaaa</note><note type="comment">New comment</note></annotation>\n    '
+        )
+        marker = "</listAnnotation>\n  </standOff>"
+        self.assertIn(marker, xml)
+        return xml.replace(marker, comment + marker, 1)
+
+    async def reviewer_saves_standoff(self, xml: str) -> Any:
+        return await files_comments.save_standoff_contribution(
+            STABLE_ID, StandOffSaveRequest(xml_string=xml), user=REVIEWER, session_id="reviewer-session",
+            file_repo=self.repo, file_storage=self.storage, sse_service=MagicMock(), session_manager=MagicMock(),
+        )
+
     def reviewer_patches(self) -> Any:
         bus = MagicMock()
         bus.emit = AsyncMock()
@@ -157,6 +176,34 @@ class TestAnnotatorSaveVersusReviewerContribution(unittest.IsolatedAsyncioTestCa
         result = self.stored_text()
         self.assertIn(BODY_EDIT, result)
         self.assertIn(REPLY_TEXT, result)
+
+    async def test_standoff_of_an_editor_with_a_changed_text_is_refused(self) -> None:
+        """The annotator saved text changes that the reviewer's editor has not followed yet."""
+        stale_editor_text = self.with_new_comment(self.original)
+        stored = self.annotator_text
+        self.storage.files.clear()
+        self.file.id, _ = self.storage.save_file(stored.encode("utf-8"), "tei")
+
+        with self.reviewer_patches(), self.assertRaises(HTTPException) as raised:
+            await self.reviewer_saves_standoff(stale_editor_text)
+
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertEqual(raised.exception.detail["code"], files_comments.TEXT_CHANGED_CODE)
+        self.assertEqual(self.stored_text(), stored)
+
+    async def test_standoff_of_an_editor_with_the_stored_text_is_saved(self) -> None:
+        with self.reviewer_patches():
+            response = await self.reviewer_saves_standoff(self.with_new_comment(self.original))
+        self.assertEqual(response.status, "saved")
+        self.assertIn("New comment", self.stored_text())
+
+    async def test_formatting_of_the_text_is_no_change(self) -> None:
+        """The editor serializes the text differently (indentation, line breaks) from the stored file."""
+        reformatted = self.original.replace("\n    <front/>", "\n\n        <front/>", 1)
+        self.assertNotEqual(reformatted, self.original)
+        with self.reviewer_patches():
+            response = await self.reviewer_saves_standoff(self.with_new_comment(reformatted))
+        self.assertEqual(response.status, "saved")
 
 
 class TestContentLock(unittest.IsolatedAsyncioTestCase):

@@ -25,6 +25,9 @@ import { standOffContributions, userIsAdmin } from '../../modules/acl-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import { sortCollections, sortProjectCollections } from '../../modules/collection-utils.js'
 
+/** `detail.code` of the 409 response of `PUT /files/{stable_id}/standoff` when the editor's text is not the stored text */
+const TEXT_CHANGED_CODE = 'document_text_changed';
+
 /** Delay of the file data reload after a `fileDataChanged` event, so that a burst of events causes one reload */
 const SSE_RELOAD_DEBOUNCE_MS = 1000;
 
@@ -83,6 +86,20 @@ export class ReadOnlyDocumentError extends Error {
   constructor(message) {
     super(message);
     this.name = 'ReadOnlyDocumentError';
+  }
+}
+
+/**
+ * Thrown by {@link FiledataPlugin#saveXml} when the review marks and comments of a read-only document
+ * cannot be saved because another user changed its text since the editor loaded it (the server
+ * answers 409 `document_text_changed`). `xmleditor` reacts by loading the current text; it
+ * identifies the error by its `name`, since plugins do not import each other.
+ */
+export class StaleDocumentError extends Error {
+  /** @param {string} message */
+  constructor(message) {
+    super(message);
+    this.name = 'StaleDocumentError';
   }
 }
 
@@ -523,6 +540,8 @@ class FiledataPlugin extends Plugin {
    * @returns {Promise<{file_id:string, status:string}>} An object with file_id (stable file identifier) and status
    * @throws {ReadOnlyDocumentError} when the document is read-only and a new version was not requested
    * @throws {NoValidXmlError} when the editor has no parseable XML tree
+   * @throws {StaleDocumentError} when the text in the editor is not the stored text, so that review
+   *   marks and comments cannot be saved (another user changed the text)
    * @throws {Error} on transport/server failures
    */
   async saveXml(fileHash, saveAsNewVersion = false) {
@@ -547,8 +566,13 @@ class FiledataPlugin extends Plugin {
       }
       const xmlContent = this.#xmlEditor.getXML()
       if (standOffOnly) {
-        const response = await this.#client.apiClient.filesSaveStandOff(fileHash, { xml_string: xmlContent });
-        return { file_id: response.stable_id, status: response.status };
+        try {
+          const response = await this.#client.apiClient.filesSaveStandOff(fileHash, { xml_string: xmlContent });
+          return { file_id: response.stable_id, status: response.status };
+        } catch (error) {
+          if (error?.statusCode === 409 && error.detail?.code === TEXT_CHANGED_CODE) throw new StaleDocumentError(error.message);
+          throw error;
+        }
       }
       const result = await this.#client.apiClient.filesSave({ xml_string: xmlContent, file_id: fileHash, new_version: saveAsNewVersion });
       return /** @type {{file_id: string, status: string}} */ (result);
