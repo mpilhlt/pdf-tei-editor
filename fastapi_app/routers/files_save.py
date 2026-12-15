@@ -25,6 +25,7 @@ from ..lib.core.dependencies import (
 )
 from ..lib.repository.file_repository import FileRepository
 from ..lib.storage.file_storage import FileStorage
+from ..lib.core.content_lock import ContentLockTimeout, locked_content
 from ..lib.core.locking import acquire_lock, release_lock, get_all_active_locks
 from ..lib.utils.revision_hash import stamp_revision_hashes
 from ..lib.utils.xml_utils import parse_untrusted_xml
@@ -253,7 +254,10 @@ async def save_file(
 
         # Saving over a file keeps the comments and review marks others added in place meanwhile
         # (users who cannot edit a file still review and comment it). Admins may delete others' comments.
-        if existing_file and not request.new_version and reference_xml and not _user_has_role(user, 'admin'):
+        # The merge is repeated under the content lock if the stored file changes before it is written.
+        unmerged_xml = xml_string
+        merges_standoff = bool(existing_file and not request.new_version and reference_xml and not _user_has_role(user, 'admin'))
+        if merges_standoff:
             xml_string = merge_foreign_standoff(reference_xml, xml_string, user.get('username') or '')
 
         # Refresh existing_gold after resolving doc_id
@@ -331,44 +335,56 @@ async def save_file(
                 base_url=base_url
             )
 
-        # Save to storage (hash might change if content changed)
-            xml_bytes = xml_string.encode('utf-8')
-            saved_hash, storage_path = file_storage.save_file(xml_bytes, existing_file.file_type, increment_ref=False)
-            file_size = len(xml_bytes)
+        # Save to storage (hash might change if content changed). Users who cannot edit the file add
+        # review marks and comments to the stored file in place, so the stored file is read again
+        # and merged under the content lock if it changed since this request read it.
+            try:
+                async with locked_content(existing_file.stable_id):
+                    stored_file = file_repo.get_file_by_stable_id(existing_file.stable_id) or existing_file
+                    if merges_standoff and stored_file.id != existing_file.id:
+                        stored_bytes = file_storage.read_file(stored_file.id, existing_file.file_type)
+                        if stored_bytes is not None:
+                            logger_inst.info(f"Stored file changed during the save, merging again: {existing_file.stable_id}")
+                            xml_string = merge_foreign_standoff(stored_bytes.decode('utf-8'), unmerged_xml, user.get('username') or '')
+                    xml_bytes = xml_string.encode('utf-8')
+                    saved_hash, storage_path = file_storage.save_file(xml_bytes, existing_file.file_type, increment_ref=False)
+                    file_size = len(xml_bytes)
 
-            # Only update if hash actually changed
-            if saved_hash != existing_file.id:
-                logger_inst.debug(f"Content changed: {existing_file.id[:8]} -> {saved_hash[:8]}")
+                    # Only update if hash actually changed
+                    if saved_hash != stored_file.id:
+                        logger_inst.debug(f"Content changed: {stored_file.id[:8]} -> {saved_hash[:8]}")
 
-                # No need to transfer lock - stable_id never changes!
+                        # No need to transfer lock - stable_id never changes!
 
-                # Update database (FileRepository handles reference counting automatically)
-                file_repo.update_file(
-                    existing_file.id,
-                    FileUpdate(
-                        id=saved_hash,  # Update hash if content changed
-                        label=label,  # Update label from edition title
-                        status=tei_status,  # Update status from last revision
-                        last_revision=last_revision,  # Update timestamp from last revision
-                        file_size=file_size,
-                        file_metadata={}  # Could extract more metadata from XML
-                    ),
-                    stable_id=existing_file.stable_id,
-                )
-            else:
-                logger_inst.debug(f"Content unchanged: {existing_file.id[:8]}")
-                # Just update metadata without changing ID
-                file_repo.update_file(
-                    existing_file.id,
-                    FileUpdate(
-                        label=label,  # Still update label even if content unchanged
-                        status=tei_status,  # Update status from last revision
-                        last_revision=last_revision,  # Update timestamp from last revision
-                        file_size=file_size,
-                        file_metadata={}
-                    ),
-                    stable_id=existing_file.stable_id,
-                )
+                        # Update database (FileRepository handles reference counting automatically)
+                        file_repo.update_file(
+                            stored_file.id,
+                            FileUpdate(
+                                id=saved_hash,  # Update hash if content changed
+                                label=label,  # Update label from edition title
+                                status=tei_status,  # Update status from last revision
+                                last_revision=last_revision,  # Update timestamp from last revision
+                                file_size=file_size,
+                                file_metadata={}  # Could extract more metadata from XML
+                            ),
+                            stable_id=existing_file.stable_id,
+                        )
+                    else:
+                        logger_inst.debug(f"Content unchanged: {stored_file.id[:8]}")
+                        # Just update metadata without changing ID
+                        file_repo.update_file(
+                            stored_file.id,
+                            FileUpdate(
+                                label=label,  # Still update label even if content unchanged
+                                status=tei_status,  # Update status from last revision
+                                last_revision=last_revision,  # Update timestamp from last revision
+                                file_size=file_size,
+                                file_metadata={}
+                            ),
+                            stable_id=existing_file.stable_id,
+                        )
+            except ContentLockTimeout:
+                raise HTTPException(status_code=503, detail="The file is being changed by another request. Try again.")
 
         # Whether the save changed what the file list shows: other sessions only need to reload it then
             metadata_changed = not lock_was_held or label != existing_file.label or tei_status != existing_file.status

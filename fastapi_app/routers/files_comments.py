@@ -14,11 +14,13 @@ version, no revision change); only the standOff and the respStmts change.
 
 A session that has the file open for editing merges new replies (`commentReplyAdded`) and persons
 (`documentPersonAdded`) into its editor, and saving over the file keeps the other users' contributions (see
-`files_save.py`).
+`files_save.py`). Every read-modify-write of the stored file, here and in `files_save.py`, holds the
+content lock (`lib/core/content_lock.py`).
 """
 
-import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, HTTPException
 from lxml import etree
@@ -32,6 +34,7 @@ from ..lib.core.dependencies import (
     get_sse_service,
     require_authenticated_user,
 )
+from ..lib.core.content_lock import ContentLockTimeout, locked_content
 from ..lib.core.sessions import SessionManager
 from ..lib.messages.comment_edit import ThreadNotFoundError, _element_span, add_person_role, add_reply
 from ..lib.messages.standoff_merge import apply_contribution, comment_list, review_annotation
@@ -61,8 +64,15 @@ PERSON_ROLES: dict[str, tuple[str, str | None]] = {
     "commenter": ("Commenter", None),
 }
 
-# Serializes the read-modify-write of one file's contributions
-_file_locks: dict[str, asyncio.Lock] = {}
+
+@asynccontextmanager
+async def _locked(stable_id: str) -> AsyncIterator[None]:
+    """Serializes the read-modify-write of one file's content, also with saves and across workers."""
+    try:
+        async with locked_content(stable_id):
+            yield
+    except ContentLockTimeout:
+        raise HTTPException(status_code=503, detail="The file is being changed by another request. Try again.")
 
 
 def _has_role(user: dict, roles: tuple[str, ...]) -> bool:
@@ -119,8 +129,7 @@ async def save_standoff_contribution(
     if not reviews and not comments:
         raise HTTPException(status_code=403, detail="Only annotators and reviewers can review or comment")
     username = user["username"]
-    lock = _file_locks.setdefault(stable_id, asyncio.Lock())
-    async with lock:
+    async with _locked(stable_id):
         file = _writable_file(stable_id, user, file_repo)
         content = file_storage.read_file(file.id, "tei")
         if content is None:
@@ -185,8 +194,7 @@ async def add_comment_reply(
     if not _has_role(user, REPLY_ROLES):
         raise HTTPException(status_code=403, detail="Only annotators and reviewers can reply to comments")
     username = user["username"]
-    lock = _file_locks.setdefault(stable_id, asyncio.Lock())
-    async with lock:
+    async with _locked(stable_id):
         file = _writable_file(stable_id, user, file_repo)
         content = file_storage.read_file(file.id, "tei")
         if content is None:
@@ -234,8 +242,7 @@ async def add_person(
     if required_role and not _has_role(person, (required_role, "*")):
         raise HTTPException(status_code=400, detail=f"The user does not have the role required to be {resp.lower()}")
     fullname = person.get("fullname") or request.username
-    lock = _file_locks.setdefault(stable_id, asyncio.Lock())
-    async with lock:
+    async with _locked(stable_id):
         file = _writable_file(stable_id, user, file_repo)
         content = file_storage.read_file(file.id, "tei")
         if content is None:
