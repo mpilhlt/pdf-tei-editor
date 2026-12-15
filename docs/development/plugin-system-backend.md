@@ -928,9 +928,9 @@ html = generate_datatable_page(
 
 | Key | Library |
 | --- | --- |
-| `jquery` | jQuery 3.7 |
-| `datatables.js` | DataTables 1.13 (jQuery plugin) |
-| `datatables.css` | DataTables 1.13 default styling |
+| `jquery` | jQuery 4.1 |
+| `datatables.js` | DataTables 3.1 (registers `$.fn.DataTable` when jQuery is loaded first) |
+| `datatables.css` | DataTables 3.1 default styling |
 
 ```python
 from fastapi_app.plugin_api import VENDOR_URLS
@@ -938,7 +938,7 @@ from fastapi_app.plugin_api import VENDOR_URLS
 head = f'<script src="{VENDOR_URLS["jquery"]}"></script>'
 ```
 
-In static HTML files, use the same paths (`/third-party/jquery/jquery.min.js`, `/third-party/datatables/jquery.dataTables.min.js`, `/third-party/datatables/jquery.dataTables.min.css`); they do not change with the library versions. The `vendor` build step copies the files from `node_modules` (`scripts/build/copy-vendor.js`). A library that only one plugin uses is shipped in that plugin's `static/` folder and loaded from `/api/plugins/<plugin-id>/static/...` (e.g. the diff viewer of iaa-analyzer in `static/third-party/`). Do not load scripts or stylesheets from public CDNs: a unit test (`tests/unit/js/copy-vendor.test.js`, and `tests/test_packages.py` in pte-plugins) fails on CDN URLs in shipped files.
+In static HTML files, use the same paths (`/third-party/jquery/jquery.min.js`, `/third-party/datatables/jquery.dataTables.min.js`, `/third-party/datatables/jquery.dataTables.min.css`); they do not change with the library versions. DataTables 2 and later renamed the classes and IDs it generates: style `.dt-container`, `.dt-search`, `.dt-paging` and `.dt-ordering-asc` instead of `.dataTables_wrapper`, `#<table-id>_filter`, `.dataTables_paginate` and `.sorting_asc`. The `vendor` build step copies the files from `node_modules` (`scripts/build/copy-vendor.js`). A library that only one plugin uses is shipped in that plugin's `static/` folder and loaded from `/api/plugins/<plugin-id>/static/...` (e.g. the diff viewer of iaa-analyzer in `static/third-party/`). Do not load scripts or stylesheets from public CDNs: a unit test (`tests/unit/js/copy-vendor.test.js`, and `tests/test_packages.py` in pte-plugins) fails on CDN URLs in shipped files.
 
 **`escape_html()`** - Escape HTML to prevent XSS:
 
