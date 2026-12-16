@@ -13,6 +13,7 @@
 
 import { updateUi } from '../ui.js';
 import { createNavigableElement } from './navigable-element.js';
+import { translateNodes } from './i18n.js';
 
 /**
  * @typedef {object} Template
@@ -210,7 +211,8 @@ function replaceTemplateParameters(html, params = {}) {
 
 /**
  * Creates DOM elements from a registered template with optional parameter substitution.
- * Template must be registered first with registerTemplate(). If a parentNode is given, 
+ * Template must be registered first with registerTemplate(). Text and attributes marked with
+ * `data-i18n` and `data-i18n-attr` are translated into the active locale (see i18n.js). If a parentNode is given,
  * the elements are appended to it. If no parentNode is given, the generated nodes are 
  * returned as an array.
  * 
@@ -235,6 +237,9 @@ export function createFromTemplate(id, parentNode = null, params = {}) {
   const div = document.createElement('div');
   div.innerHTML = processedHtml;
   const nodes = Array.from(div.childNodes);
+
+  // Translate the text and attributes marked with data-i18n / data-i18n-attr (see i18n.js)
+  translateNodes(nodes);
   
   // If a parent node has been given, add nodes to it and update UI
   if (parentNode instanceof Element || parentNode instanceof Document) {

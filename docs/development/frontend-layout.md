@@ -28,6 +28,7 @@ app/
 │   ├── generated/  # written by `npm run generate` and `npm run build`, gitignored
 │   ├── guide.js
 │   ├── highlight-bundle.js
+│   ├── locales/  # translation catalogs of the core (namespace `common`), see modules/i18n.js
 │   ├── manual.js
 │   ├── modules/  # library modules, no plugin imports
 │   ├── plugins/  # one folder per frontend plugin, see below
@@ -127,12 +128,14 @@ Written by the steps of `scripts/build/build.js` (from `app/src/generated/build-
 | `app/dist/assets/` | `icons` |
 | `app/dist/guide.js` | `bundle` |
 | `app/dist/highlight.js` | `highlight` |
+| `app/dist/locales/` | `locales` |
 | `app/dist/manual.js` | `bundle` |
 | `app/dist/templates.json` | `templates` |
 | `app/dist/third-party/` | `vendor` |
 | `app/dist/version.js` | `version` |
 | `app/src/generated/highlight.js` | `highlight` |
 | `app/src/generated/importmap.json` | `importmap` |
+| `app/src/generated/locales/` | `locales` |
 | `app/src/generated/module-registry.js` | `modules` |
 | `app/src/generated/plugin-deps.json` | `plugins` |
 | `app/src/generated/plugin-registry.js` | `plugins` |
