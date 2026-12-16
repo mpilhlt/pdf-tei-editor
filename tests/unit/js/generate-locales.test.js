@@ -10,7 +10,7 @@ import assert from 'node:assert';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
-import { collectCatalogSources, buildCatalogs, renderComponentTranslations } from '../../../scripts/build/generate-locales.js';
+import { collectCatalogSources, buildCatalogs, renderComponentTranslations, pseudoLocalize } from '../../../scripts/build/generate-locales.js';
 
 /** @type {string} */
 let root;
@@ -57,6 +57,10 @@ describe('generate-locales', () => {
     assert.match(module, /import '@shoelace-style\/shoelace\/dist\/translations\/de\.js';/);
     assert.match(module, /import '@shoelace-style\/shoelace\/dist\/translations\/pt-br\.js';/);
     assert.doesNotMatch(module, /en\.js|xx\.js/);
+  });
+
+  it('pseudo-localizes letters, keeps placeholders and lengthens the text', () => {
+    assert.strictEqual(pseudoLocalize('Save {{name}}'), '[Šåvé {{name}}··]');
   });
 
   it('fails on invalid JSON, a non-object file and a file name that is not a locale', () => {

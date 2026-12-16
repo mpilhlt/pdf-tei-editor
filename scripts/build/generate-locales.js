@@ -16,6 +16,10 @@
  *     strings ("Clear entry", "Close") for the locales that have a catalog and that Shoelace translates. It
  *     is imported by app.js, so the importmap step, which runs after this step, maps them in development mode.
  *
+ * With the environment variable `I18N_PSEUDO=1`, the step adds the pseudo-locale `en-XA`: every English
+ * message with accented letters in brackets (`[Šåṿé]`), to find strings that are not translated yet
+ * (they stay plain English) and layouts that break with longer text. Not for production builds.
+ *
  * A removed plugin takes its catalogs with it. Invalid JSON, a non-string message or a file name
  * that is not a locale code fails the step.
  *
@@ -34,6 +38,24 @@ export const CORE_NAMESPACE = 'common';
 
 /** Directory of the translations of the Shoelace components, relative to the project root */
 export const SHOELACE_TRANSLATIONS = 'node_modules/@shoelace-style/shoelace/dist/translations';
+
+/** The pseudo-locale, written with `I18N_PSEUDO=1` */
+export const PSEUDO_LOCALE = 'en-XA';
+
+/** @type {Record<string, string>} */
+const PSEUDO_LETTERS = Object.fromEntries([...'abcdeghiklnorstuyzABCDEGHIKLNORSTUYZ'].map((c, i) => [c, [...'åƀçđéĝĥîķļñöŕšţûýžÅßÇĐÉĜĤÎĶĻÑÖŔŠŢÛÝŽ'][i]]));
+
+/**
+ * A message in the pseudo-locale: letters accented, in brackets, a third longer; placeholders kept.
+ * @param {string} message
+ * @returns {string}
+ */
+export function pseudoLocalize(message) {
+  const parts = message.split(/(\{\{\s*\w+\s*\}\})/);
+  const text = parts.map((part, i) => (i % 2 === 1 ? part : [...part].map(c => PSEUDO_LETTERS[c] ?? c).join(''))).join('');
+  const padding = '·'.repeat(Math.ceil(message.replace(/\{\{\s*\w+\s*\}\}/g, '').length / 3));
+  return `[${text}${padding}]`;
+}
 
 /** A BCP 47 locale code as used for file names: `de`, `pt-BR`, `zh-Hans` */
 const LOCALE_FILE = /^([a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)\.json$/;
@@ -141,6 +163,10 @@ export function renderComponentTranslations(locales, exists) {
 
 function main() {
   const catalogs = buildCatalogs(collectCatalogSources(srcDir), file => readFileSync(file, 'utf-8'));
+  if (process.env.I18N_PSEUDO === '1') {
+    const english = catalogs.get(FALLBACK_LOCALE) ?? {};
+    catalogs.set(PSEUDO_LOCALE, Object.fromEntries(Object.entries(english).map(([key, message]) => [key, pseudoLocalize(message)])));
+  }
   const targets = [path.join(generatedDir, 'locales')];
   if (process.argv.includes('--dist')) targets.push(path.join(distDir, 'locales'));
   for (const dir of targets) {

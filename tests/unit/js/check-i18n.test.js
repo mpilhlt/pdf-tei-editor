@@ -1,0 +1,70 @@
+/**
+ * The translation catalog check: key uses in the code, catalogs against English, and the check of
+ * this repository, which fails the unit tests when a used key has no English message.
+ *
+ * @testCovers scripts/build/check-i18n.js
+ * @testCovers *locales/*.json
+ * @testCovers app/src/*
+ * @testCovers fastapi_app/*
+ */
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert';
+import { findKeyUses, checkCatalogs, placeholders, baseKey, checkProject } from '../../../scripts/build/check-i18n.js';
+
+describe('check-i18n', () => {
+  describe('findKeyUses', () => {
+    it('finds literal keys in JavaScript', () => {
+      const js = `notify(t('trash:emptied', { count })); if (hasTranslation("common:ok")) x(); t(\`toolbar:\${name}\`); t('no-namespace')`;
+      assert.deepStrictEqual(findKeyUses(js, 'js'), ['trash:emptied', 'common:ok']);
+    });
+
+    it('finds marker attributes in templates', () => {
+      const html = '<sl-input data-i18n="a:b" data-i18n-attr="label=a:c; help-text = a:d"></sl-input>';
+      assert.deepStrictEqual(findKeyUses(html, 'html'), ['a:b', 'a:c', 'a:d']);
+    });
+
+    it('finds message codes in Python', () => {
+      const py = `raise user_error(404, "files.not_found", file_id=x)\nm = user_message('plugin.review-queue:empty')\nuser_error(status, code)`;
+      assert.deepStrictEqual(findKeyUses(py, 'py'), ['server:files.not_found', 'plugin.review-queue:empty']);
+    });
+  });
+
+  describe('checkCatalogs', () => {
+    const catalogs = new Map([
+      ['en', { 'a:greeting': 'Hello {{name}}', 'a:files_one': '{{count}} file', 'a:files_other': '{{count}} files', 'a:unused': 'x' }],
+      ['de', { 'a:greeting': 'Hallo {{nom}}', 'a:extra': 'y' }],
+      ['pl', { 'a:files_few': '{{count}} pliki', 'a:files_other': '{{count}} plików', 'a:greeting': 'Cześć {{name}}' }]
+    ]);
+
+    it('reports used keys, keys of other locales and placeholders that do not match English', () => {
+      const { errors } = checkCatalogs(catalogs, [
+        { key: 'a:greeting', file: 'x.js' },
+        { key: 'a:files', file: 'x.js' },
+        { key: 'a:missing', file: 'y.js' }
+      ]);
+      assert.deepStrictEqual(errors, [
+        'y.js: "a:missing" has no English message',
+        'de: "a:greeting" has the placeholders {nom}, English {name}',
+        'de: "a:extra" has no English message'
+      ]);
+    });
+
+    it('lists unused and untranslated keys without failing', () => {
+      const { unused, untranslated } = checkCatalogs(catalogs, [{ key: 'a:greeting', file: 'x.js' }, { key: 'a:files', file: 'x.js' }]);
+      assert.deepStrictEqual(unused, ['a:unused']);
+      assert.deepStrictEqual(untranslated.de, ['a:files_one', 'a:files_other', 'a:unused']);
+      assert.deepStrictEqual(untranslated.pl, ['a:unused']);
+    });
+  });
+
+  it('extracts placeholders and plural bases', () => {
+    assert.deepStrictEqual(placeholders('{{b}} {{ a }} {{b}}'), ['a', 'b']);
+    assert.strictEqual(baseKey('x:files_other'), 'x:files');
+    assert.strictEqual(baseKey('x:other_files'), 'x:other_files');
+  });
+
+  it('finds no errors in this repository', () => {
+    assert.deepStrictEqual(checkProject().errors, []);
+  });
+});
