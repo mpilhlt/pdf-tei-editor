@@ -134,9 +134,9 @@ describe('i18n', () => {
       resetCatalogs();
       /** @type {Record<string, any>} */
       const files = {
-        'locales/index.json': { locales: ['en', 'de'] },
-        'locales/en.json': { 'common:save': 'Save', 'common:close': 'Close' },
-        'locales/de.json': { 'common:save': 'Speichern' }
+        '/locales/index.json': { locales: ['en', 'de'] },
+        '/locales/en.json': { 'common:save': 'Save', 'common:close': 'Close' },
+        '/locales/de.json': { 'common:save': 'Speichern' }
       };
       /** @type {string[]} */
       const requested = [];
@@ -147,7 +147,7 @@ describe('i18n', () => {
       assert.strictEqual(locale, 'de');
       assert.strictEqual(getLocale(), 'de');
       assert.deepStrictEqual(getAvailableLocales(), ['en', 'de']);
-      assert.deepStrictEqual(requested, ['locales/index.json', 'locales/de.json', 'locales/en.json']);
+      assert.deepStrictEqual(requested, ['/locales/index.json', '/locales/de.json', '/locales/en.json']);
       assert.strictEqual(t('common:save'), 'Speichern');
       assert.strictEqual(t('common:close'), 'Close');
       assert.strictEqual(document.documentElement.lang, 'de');

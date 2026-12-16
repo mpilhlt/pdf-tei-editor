@@ -11,6 +11,7 @@
  */
 
 import { buildIndex, highlightParts, parseQuery, search } from './manual-search.js'
+import { getLocale, resolveLocale } from './i18n.js'
 import { pickManualFile, pluginPagePath } from './manual-slots.js'
 
 /**
@@ -330,7 +331,12 @@ export function clearSectionMarks(container) {
  */
 export async function loadManualIndex(viewer, corePages, contributions, languages = navigator.languages) {
   /** @type {{path: string, title?: string, source?: string, description?: string}[]} */
-  const pages = corePages.map(page => ({ path: page.path, title: page.title }))
+  // titles in the locale the viewer shows the pages in (see ManualViewer.fetchPage())
+  const locale = getLocale()
+  const pages = corePages.map(page => {
+    const translated = resolveLocale([locale], Object.keys(page.translations ?? {}), '')
+    return { path: page.path, title: translated ? /** @type {Record<string, string>} */ (page.translations)[translated] : page.title }
+  })
   const seen = new Set()
   for (const contribution of contributions) {
     if (!contribution.active) continue

@@ -129,6 +129,7 @@ COPY --from=builder /app/config /app/config
 COPY --from=builder /app/docs/index.md /app/docs/about.md /app/docs/
 COPY --from=builder /app/docs/user-manual /app/docs/user-manual
 COPY --from=builder /app/docs/images /app/docs/images
+COPY --from=builder /app/docs/i18n /app/docs/i18n
 COPY --from=builder /app/docs/development /app/docs/development
 COPY --from=builder /app/docs/code-assistant /app/docs/code-assistant
 # Note: data/db/ is created at runtime from config/ by db_init.py

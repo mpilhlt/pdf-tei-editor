@@ -296,13 +296,13 @@ export function cacheLocale(locale, storage = globalThis.localStorage) {
 
 /**
  * The URL of a file in the generated locales directory: `/src/generated/locales/` in development
- * mode (`?dev`), `locales/` next to the bundle otherwise.
+ * mode (`?dev`), `/locales/` next to the bundle otherwise (absolute, for pages below `/manual/`).
  * @param {string} file
  * @returns {string}
  */
 export function localesUrl(file) {
   const isDev = new URLSearchParams(globalThis.location?.search ?? '').has('dev')
-  return (isDev ? '/src/generated/locales/' : 'locales/') + file
+  return (isDev ? '/src/generated/locales/' : '/locales/') + file
 }
 
 /**
