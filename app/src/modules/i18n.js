@@ -1,4 +1,8 @@
 /**
+ * @registerModule
+ */
+
+/**
  * Translation of user-facing strings (#1227, design in docs/history/2026-12/2026-12-16-i18n-design.md).
  *
  * Catalogs are JSON files in the i18next JSON v4 format: nested objects whose leaves are messages,
@@ -20,6 +24,12 @@
  *   `data-i18n="ns:key"`                         sets the element's own text, keeping its child elements
  *   `data-i18n-attr="label=ns:key; title=ns:key2"`  sets attributes, of any name
  * Text already in the template stays when the key has no message in any locale.
+ *
+ * The server and the backend plugins have their own catalogs (namespaces `server` and `plugin.<id>`,
+ * fastapi_app/lib/i18n/), loaded by `initI18n()` through `loadServerCatalog`. Server messages arrive as
+ * `{code, params, message}` (fastapi_app/lib/i18n/messages.py); `translateServerMessage()` shows the
+ * message of the code and falls back to the English `message`. Backend plugin extensions reach this
+ * module with `getDependency('i18n')`.
  */
 
 /** The source locale and last fallback */
@@ -312,6 +322,8 @@ async function fetchJson(url) {
  * @property {ReadonlyArray<string | null | undefined>} candidates - Requested locales, in order of
  *   precedence (cached locale, instance default, browser languages)
  * @property {(url: string) => Promise<any>} [fetchJson] - Loads a JSON file, null if missing (for tests)
+ * @property {(locale: string) => Promise<FlatCatalog | null>} [loadServerCatalog] - Loads the catalog of the
+ *   server and the backend plugins for a locale (`apiClient.i18nCatalog()`)
  */
 
 /**
@@ -321,7 +333,7 @@ async function fetchJson(url) {
  * @param {InitOptions} options
  * @returns {Promise<string>} The active locale
  */
-export async function initI18n({ candidates, fetchJson: load = fetchJson }) {
+export async function initI18n({ candidates, fetchJson: load = fetchJson, loadServerCatalog }) {
   try {
     const index = await load(localesUrl('index.json'))
     setAvailableLocales(Array.isArray(index?.locales) ? index.locales : [])
@@ -336,9 +348,46 @@ export async function initI18n({ candidates, fetchJson: load = fetchJson }) {
     } catch (error) {
       console.error(`i18n: could not load the catalog of "${candidate}"`, error)
     }
+    if (loadServerCatalog) {
+      try {
+        const catalog = await loadServerCatalog(candidate)
+        if (catalog) addCatalog(candidate, catalog)
+      } catch (error) {
+        console.error(`i18n: could not load the server catalog of "${candidate}"`, error)
+      }
+    }
   }
   setLocale(locale)
   return locale
+}
+
+/**
+ * A message for the user from the server (fastapi_app/lib/i18n/messages.py)
+ * @typedef {object} ServerMessage
+ * @property {string} code - Catalog key; without `:` a key of the `server` namespace
+ * @property {MessageParams} [params] - Placeholder values
+ * @property {string} [message] - The English text
+ */
+
+/**
+ * The catalog key of a server message code: `server:<code>` unless the code names a namespace.
+ * @param {string} code
+ * @returns {string}
+ */
+export function serverMessageKey(code) {
+  return code.includes(':') ? code : `server:${code}`
+}
+
+/**
+ * The text of a server message in the active locale: the message of its code, else the English
+ * `message`, else the code.
+ * @param {ServerMessage} serverMessage
+ * @returns {string}
+ */
+export function translateServerMessage({ code, params = {}, message }) {
+  const key = serverMessageKey(code)
+  if (hasTranslation(key)) return t(key, params ?? {})
+  return message || code
 }
 
 /**
