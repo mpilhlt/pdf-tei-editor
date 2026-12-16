@@ -3,6 +3,8 @@
  * This module provides reusable functionality for filtering, grouping, and processing fileData
  */
 
+import { getLocale } from './i18n.js'
+
 /**
  * Access control metadata
  * @typedef {object} AccessControl
@@ -355,10 +357,10 @@ export function getDocumentPdfs(file) {
 /**
  * Returns the label of a PDF of a document, e.g. "27/11/2026, 10:15 · main · 2 versions"
  * @param {DocumentPdfInfo} info
- * @param {string} [locale] - Locale of the date, default: the browser's
+ * @param {string} [locale] - Locale of the date, default: the locale of the user interface
  * @returns {string}
  */
-export function formatDocumentPdfLabel(info, locale) {
+export function formatDocumentPdfLabel(info, locale = getLocale()) {
   // the server sends UTC timestamps without an offset
   const iso = /[zZ]|[+-]\d\d:?\d\d$/.test(info.created_at) ? info.created_at : `${info.created_at.replace(' ', 'T')}Z`
   const date = new Date(iso)
