@@ -623,7 +623,7 @@ class TestOcrRouter(OcrJobsHarness, unittest.TestCase):
         with self.assertLogs("fastapi_jobqueue", level="ERROR"):
             job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
         self.assertEqual(job["status"], "error")
-        self.assertEqual(job["error"], {"message": "The PDF is protected by a password", "status": 400})
+        self.assertEqual(job["error"], {"message": "The PDF is protected by a password", "status": 400, "code": None, "params": {}})
         self.engine.error = RuntimeError("tesseract crashed")
         with self.assertLogs("fastapi_app.lib.ocr.job_types", level="ERROR"), self.assertLogs("fastapi_jobqueue", level="ERROR"):
             job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})

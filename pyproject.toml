@@ -25,7 +25,7 @@ dependencies = [
     "pypdfium2>=5.15.2",
     "pillow>=13.0.0",
     "pikepdf>=10.18.2",
-    "fastapi-jobqueue @ git+https://github.com/cboulanger/fastapi-jobqueue@v0.2.3",
+    "fastapi-jobqueue @ git+https://github.com/cboulanger/fastapi-jobqueue@v0.3.0",
     "pillow-heif>=1.1",
 ]
 

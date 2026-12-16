@@ -1,5 +1,12 @@
 {
  "errors": {
   "unexpected": "An unexpected error occurred: {{error}}"
+ },
+ "jobqueue": {
+  "input_changed": "The input of the job changed, so it was not resumed.",
+  "not_resumed": "The job was not resumed in time.",
+  "no_worker": "The job was interrupted, and no worker can run it.",
+  "interrupted_too_often": "The job was interrupted too often.",
+  "worker_lost": "The job was interrupted: its worker restarted or stopped responding."
  }
 }

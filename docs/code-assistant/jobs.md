@@ -57,7 +57,8 @@ async def run_import(ctx: JobContext, params: ImportParams) -> dict:
 - `ctx.report()`, `ctx.save_step()` and `ctx.check_cancelled()` raise `JobCancelled` when the user cancelled the job. It is a `BaseException`, so `except Exception` blocks do not swallow it; never catch it with `except BaseException` without re-raising.
 - Blocking work belongs in `asyncio.to_thread()`; from the thread, report with `ctx.report_threadsafe(...)` and check `ctx.check_cancelled()`.
 - An awaited call that can take long between two reports (e.g. a request to an LLM) does not see a cancel until it returns. Inside an OCR `progress_reporter()`, await it through `await_cancellable()` (`fastapi_app/lib/ocr/progress.py`), which checks for a cancel every second and then cancels the call; the LLM correction pass does so for each window.
-- An exception fails the job with its message (status 500, or the exception's integer `status_code`). The result must be JSON-serializable.
+- A message for users is reported with a code: `await ctx.report(message_code="plugin.<id>:<key>", message_params={...})` (or a core key without `:`, see [Server messages](i18n.md#server-messages)). The job manager renders the English `message` from the catalogs (`render_job_message()` in `fastapi_app/lib/jobs/manager.py`), and the `jobs` and `jobs-admin` plugins show the code in the user's locale (`jobMessage()`, `jobErrorMessage()` in `app/src/modules/job-client.js`). A plain `message=` has no translation.
+- An exception fails the job with its message (status 500, or the exception's integer `status_code`); an exception with a string `code` attribute (and a `params` mapping) gives the error that message code. The result must be JSON-serializable.
 
 ## Job Types of the Editor
 
