@@ -51,7 +51,7 @@ Core plugins are listed in `coreDeps` in `app/src/app.js` (`logger`, `client`, `
 | `authentication` | required | `access-control`, `document-actions`, `heartbeat`, `info`, `user-account` |
 | `backend-plugins` | required | `extension:document-search`, `extension:inference-usage` |
 | `bookmarks` | removable | - |
-| `client` | core | `access-control`, `access-tokens`, `annotation-guide`, `api-keys`, `authentication`, `backend-plugins`, `bookmarks`, `config`, `config-editor`, `document-actions`, `document-people`, `document-rules`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `inference-settings`, `info`, `jobs`, `jobs-admin`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `tei-header-editor`, `tei-validation`, `text-corrections`, `trash`, `unit-comments`, `unit-review`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
+| `client` | core | `access-control`, `access-tokens`, `annotation-guide`, `api-keys`, `authentication`, `backend-plugins`, `bookmarks`, `config`, `config-editor`, `document-actions`, `document-people`, `document-rules`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `inference-settings`, `info`, `jobs`, `jobs-admin`, `language`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `tei-header-editor`, `tei-validation`, `text-corrections`, `trash`, `unit-comments`, `unit-review`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
 | `config` | core | `access-tokens`, `authentication`, `backend-plugins`, `document-actions`, `extension:dashboard`, `extension:tei-wizard`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `info`, `messages`, `services`, `sse`, `unit-review`, `url-hash-state` |
 | `config-editor` | removable | - |
 | `diagnostics-drawer` | required | `sync-prompt` |
@@ -71,8 +71,9 @@ Core plugins are listed in `coreDeps` in `app/src/app.js` (`logger`, `client`, `
 | `info` | removable | - |
 | `jobs` | required | `extraction`, `image-upload`, `ocr`, `ocr-review`, `text-corrections` |
 | `jobs-admin` | removable | - |
+| `language` | removable | - |
 | `layout` | removable | - |
-| `logger` | core | `access-control`, `annotation-guide`, `authentication`, `backend-plugins`, `bookmarks`, `client`, `config`, `config-editor`, `diagnostics-drawer`, `dialog`, `document-actions`, `document-people`, `document-rules`, `editor-sync`, `extension:tei-wizard`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `info`, `jobs`, `jobs-admin`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `sync-prompt`, `tei-header-editor`, `tei-tools`, `tei-validation`, `text-corrections`, `toolbar`, `tools`, `trash`, `unit-comments`, `unit-review`, `url-hash-state`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
+| `logger` | core | `access-control`, `annotation-guide`, `authentication`, `backend-plugins`, `bookmarks`, `client`, `config`, `config-editor`, `diagnostics-drawer`, `dialog`, `document-actions`, `document-people`, `document-rules`, `editor-sync`, `extension:tei-wizard`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `info`, `jobs`, `jobs-admin`, `language`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `sync-prompt`, `tei-header-editor`, `tei-tools`, `tei-validation`, `text-corrections`, `toolbar`, `tools`, `trash`, `unit-comments`, `unit-review`, `url-hash-state`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
 | `merge-view` | removable | - |
 | `messages` | removable | - |
 | `move-files` | required | `file-selection-drawer` |
@@ -133,6 +134,7 @@ Written by the steps of `scripts/build/build.js` (from `app/src/generated/build-
 | `app/dist/templates.json` | `templates` |
 | `app/dist/third-party/` | `vendor` |
 | `app/dist/version.js` | `version` |
+| `app/src/generated/component-translations.js` | `locales` |
 | `app/src/generated/highlight.js` | `highlight` |
 | `app/src/generated/importmap.json` | `importmap` |
 | `app/src/generated/locales/` | `locales` |
