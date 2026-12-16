@@ -34,6 +34,7 @@ For comprehensive guides, see the documentation in the `docs/code-assistant/` di
 - **[Backend Plugins](docs/code-assistant/backend-plugins.md)** - Creating backend plugins, role-based access, custom routes
 - **[Testing Guide](docs/code-assistant/testing-guide.md)** - E2E tests, backend tests, debugging, test logging
 - **[Database Connections](docs/code-assistant/database-connections.md)** - SQLite connection pooling, WAL mode, and transaction handling
+- **[Internationalization](docs/code-assistant/i18n.md)** - Translating user-facing strings: `t()`, catalogs per plugin in `locales/`, `data-i18n` markers in templates, locale choice
 - **[Document Metadata](docs/code-assistant/document-metadata.md)** - Metadata fields per variant: TEI paths, XMP properties, registering plugin fields, PDF/TEI sync
 - **[PDFs from Images](docs/code-assistant/pdf-from-images.md)** - Images-to-PDF service and job, upload methods (split button, `category: "upload"`), `<pte-photographs>`, `<pte-metadata-form>`, copies for printing
 - **[Long-Running Jobs](docs/code-assistant/jobs.md)** - Background jobs on fastapi-jobqueue: job types, handlers, progress, cancel, file locks, job output files
@@ -47,7 +48,7 @@ Read [docs/code-assistant/architecture-frontend.md](docs/code-assistant/architec
 - `app` - frontend code
   - `app/src` - the source files which are bundles for production, but get served in development mode.
   - `app/src/modules` - library files which should never directly depend on plugin files - use dependency injection if necessary
-  - `app/src/plugins` - one folder per plugin: `<name>/plugin.js`, its templates (`*.html`, `*.types.js`) and its tests (`<name>/tests/`) (Read [docs/code-assistant/plugin-development.md](docs/code-assistant/plugin-development.md) when creating new plugins)
+  - `app/src/plugins` - one folder per plugin: `<name>/plugin.js`, its templates (`*.html`, `*.types.js`), its translation catalogs (`<name>/locales/<locale>.json`) and its tests (`<name>/tests/`) (Read [docs/code-assistant/plugin-development.md](docs/code-assistant/plugin-development.md) when creating new plugins)
   - `app/src/templates` - html templates shared by several plugins or used by modules
   - `app/src/generated` - files written by `npm run generate` (registries, `plugin-deps.json`, importmap), gitignored
   - `app/public` - committed static files served at `/` (`index.html`, `bootstrap.js`, favicons, own stylesheets in `css/`)

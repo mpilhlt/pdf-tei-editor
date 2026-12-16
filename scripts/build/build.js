@@ -20,6 +20,8 @@
  *   - importmap: Generate generated/importmap.json
  *   - highlight: Bundle highlight.js to generated/highlight.js; the build also copies it to dist/
  *   - css: Write generated/styles.css (the stylesheet pieces in cascade layers); the build also writes dist/app.css
+ *   - locales: Merge the translation catalogs into generated/locales/<locale>.json and index.json; the build also
+ *     writes them to dist/locales/ (scripts/build/generate-locales.js)
  *   - icons: Copy the Shoelace icon set to dist/assets/icons/ (scripts/build/copy-icons.js)
  *   - templates: Bundle templates to dist/templates.json
  *   - version: Generate dist/version.js from package.json
@@ -38,9 +40,9 @@ import path from 'path';
 import { distDir, generatedDir, projectRoot } from './lib/paths.js';
 
 /** Steps of `npm run build`, in order */
-const BUILD_STEPS = ['clean', 'plugins', 'boundaries', 'modules', 'importmap', 'highlight', 'css', 'icons', 'templates', 'version', 'vendor', 'bundle', 'layout'];
+const BUILD_STEPS = ['clean', 'plugins', 'boundaries', 'modules', 'importmap', 'highlight', 'css', 'locales', 'icons', 'templates', 'version', 'vendor', 'bundle', 'layout'];
 /** Steps of `npm run generate`: they write only to app/src/generated/ */
-const GENERATE_STEPS = ['plugins', 'boundaries', 'modules', 'importmap', 'highlight', 'css'];
+const GENERATE_STEPS = ['plugins', 'boundaries', 'modules', 'importmap', 'highlight', 'css', 'locales'];
 
 /**
  * @param {string} command
@@ -93,6 +95,7 @@ const buildSteps = {
   version: () => runCommand('node scripts/build/generate-version.js', 'Generating version file'),
   vendor: () => runCommand('node scripts/build/copy-vendor.js', 'Copying third-party files'),
   css: () => runCommand(`node scripts/build/generate-css.js${generateOnly ? '' : ' --dist'}`, 'Assembling the stylesheet'),
+  locales: () => runCommand(`node scripts/build/generate-locales.js${generateOnly ? '' : ' --dist'}`, 'Merging the translation catalogs'),
   highlight: () => {
     const rollupPath = path.join('node_modules', '.bin', 'rollup');
     runCommand(`"${rollupPath}" -c rollup.config.highlight.js`, 'Bundling highlight.js');
