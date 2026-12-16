@@ -165,6 +165,10 @@ server_log = settings.server_log_file  # Path to server.log
 log_dir = settings.log_dir            # Log directory
 ```
 
+## User-facing messages
+
+- **Errors and messages for users have a code** - Raise `user_error(status, code, **params)` from `fastapi_app/lib/i18n/messages.py` instead of `HTTPException(detail="...")` for an error that users see, and add the English text of the code to `fastapi_app/locales/en.json` (core) or the plugin's `locales/en.json`, the German one to `de.json`. Log messages stay in English. See [Server messages](../docs/code-assistant/i18n.md#server-messages)
+
 ## FastAPI and Plugin Patterns
 
 - **FastAPI routes must use dependency injection** - ALWAYS use `Depends(get_db)` and `Depends(get_file_storage)` as route parameters, NEVER call `db = get_db()` or `file_storage = get_file_storage()` inside route functions. This enables proper test mocking via `app.dependency_overrides` and prevents CI failures when databases don't exist. See [docs/code-assistant/testing-guide.md](../docs/code-assistant/testing-guide.md) for details
