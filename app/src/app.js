@@ -31,6 +31,8 @@ import { registerModules } from './generated/module-registry.js'
 import { seededShuffle } from './modules/seeded-shuffle.js'
 import { configureSplash, hideSplash } from './modules/splash.js'
 import { initI18n, getCachedLocale } from './modules/i18n.js'
+// Translations of the Shoelace components' own strings, selected by <html lang>
+import './generated/component-translations.js'
 
 //
 // Application bootstrapping

@@ -10,7 +10,7 @@ import assert from 'node:assert';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
-import { collectCatalogSources, buildCatalogs } from '../../../scripts/build/generate-locales.js';
+import { collectCatalogSources, buildCatalogs, renderComponentTranslations } from '../../../scripts/build/generate-locales.js';
 
 /** @type {string} */
 let root;
@@ -50,6 +50,13 @@ describe('generate-locales', () => {
     assert.deepStrictEqual([...catalogs.keys()], ['en', 'de', 'pt-BR']);
     assert.deepStrictEqual(catalogs.get('en'), { 'common:save': 'Save', 'toolbar:open.label': 'Open' });
     assert.deepStrictEqual(catalogs.get('pt-BR'), { 'toolbar:open.label': 'Abrir' });
+  });
+
+  it('imports the Shoelace translations of the locales that Shoelace has, not English', () => {
+    const module = renderComponentTranslations(['en', 'de', 'pt-BR', 'xx'], file => !file.endsWith('/xx.js'));
+    assert.match(module, /import '@shoelace-style\/shoelace\/dist\/translations\/de\.js';/);
+    assert.match(module, /import '@shoelace-style\/shoelace\/dist\/translations\/pt-br\.js';/);
+    assert.doesNotMatch(module, /en\.js|xx\.js/);
   });
 
   it('fails on invalid JSON, a non-object file and a file name that is not a locale', () => {

@@ -12,6 +12,9 @@
  *   - app/src/generated/locales/<locale>.json: `{ "<namespace>:<a.b.c>": message }`
  *   - app/src/generated/locales/index.json: `{ "locales": [...] }`, English first
  *   - the same files in app/dist/locales/ (with `--dist`)
+ *   - app/src/generated/component-translations.js: imports the translations of the Shoelace components' own
+ *     strings ("Clear entry", "Close") for the locales that have a catalog and that Shoelace translates. It
+ *     is imported by app.js, so the importmap step, which runs after this step, maps them in development mode.
  *
  * A removed plugin takes its catalogs with it. Invalid JSON, a non-string message or a file name
  * that is not a locale code fails the step.
@@ -28,6 +31,9 @@ import { flattenCatalog, FALLBACK_LOCALE } from '../../app/src/modules/i18n.js';
 
 /** Namespace of the catalogs in app/src/locales/ */
 export const CORE_NAMESPACE = 'common';
+
+/** Directory of the translations of the Shoelace components, relative to the project root */
+export const SHOELACE_TRANSLATIONS = 'node_modules/@shoelace-style/shoelace/dist/translations';
 
 /** A BCP 47 locale code as used for file names: `de`, `pt-BR`, `zh-Hans` */
 const LOCALE_FILE = /^([a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)\.json$/;
@@ -111,6 +117,28 @@ function writeCatalogs(dir, catalogs) {
   writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ locales: [...catalogs.keys()] }, null, 1) + '\n');
 }
 
+/**
+ * The module that registers the Shoelace translations of the given locales. Shoelace names its
+ * files in lower case (`de.js`, `pt-br.js`) and needs none for English.
+ * @param {Iterable<string>} locales
+ * @param {(file: string) => boolean} exists - Whether a file relative to the project root exists
+ * @returns {string}
+ */
+export function renderComponentTranslations(locales, exists) {
+  const imports = [...locales]
+    .filter(locale => locale !== FALLBACK_LOCALE)
+    .map(locale => `@shoelace-style/shoelace/dist/translations/${locale.toLowerCase()}.js`)
+    .filter(specifier => exists(specifier.replace('@shoelace-style/shoelace/dist/translations', SHOELACE_TRANSLATIONS)))
+    .map(specifier => `import '${specifier}';`);
+  return [
+    '// Built by scripts/build/generate-locales.js — do not edit.',
+    '// Translations of the Shoelace components\' own strings, selected by <html lang>.',
+    ...imports,
+    'export {};',
+    ''
+  ].join('\n');
+}
+
 function main() {
   const catalogs = buildCatalogs(collectCatalogSources(srcDir), file => readFileSync(file, 'utf-8'));
   const targets = [path.join(generatedDir, 'locales')];
@@ -119,6 +147,9 @@ function main() {
     writeCatalogs(dir, catalogs);
     console.log(`Generated ${path.relative(projectRoot, dir)}/ (${[...catalogs.keys()].join(', ') || 'no catalogs'})`);
   }
+  const componentTranslations = path.join(generatedDir, 'component-translations.js');
+  writeFileSync(componentTranslations, renderComponentTranslations(catalogs.keys(), rel => existsSync(path.join(projectRoot, rel))));
+  console.log(`Generated ${path.relative(projectRoot, componentTranslations)}`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
