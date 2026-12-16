@@ -1,0 +1,5 @@
+{
+ "errors": {
+  "unexpected": "Ein unerwarteter Fehler ist aufgetreten: {{error}}"
+ }
+}

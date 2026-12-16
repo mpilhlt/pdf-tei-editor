@@ -17,7 +17,8 @@ global.Node = dom.window.Node;
 
 const i18n = await import('../../../app/src/modules/i18n.js');
 const { t, addCatalog, resetCatalogs, setLocale, resolveLocale, flattenCatalog, initI18n, translateElement,
-  parseAttributeKeys, hasTranslation, getLocale, getAvailableLocales, getCachedLocale, cacheLocale } = i18n;
+  parseAttributeKeys, hasTranslation, getLocale, getAvailableLocales, getCachedLocale, cacheLocale,
+  translateServerMessage, serverMessageKey } = i18n;
 
 /**
  * @param {string} html
@@ -152,6 +153,23 @@ describe('i18n', () => {
       assert.strictEqual(document.documentElement.lang, 'de');
     });
 
+    it('adds the server catalogs of the locale and its fallbacks', async () => {
+      resetCatalogs();
+      /** @type {string[]} */
+      const serverRequests = [];
+      await initI18n({
+        candidates: ['de'],
+        fetchJson: async url => (url.endsWith('index.json') ? { locales: ['en', 'de'] } : {}),
+        loadServerCatalog: async locale => {
+          serverRequests.push(locale);
+          if (locale === 'en') throw new Error('offline');
+          return { 'server:files.not_found': 'Datei nicht gefunden' };
+        }
+      });
+      assert.deepStrictEqual(serverRequests, ['de', 'en']);
+      assert.strictEqual(t('server:files.not_found'), 'Datei nicht gefunden');
+    });
+
     it('stays in English without generated catalogs', async () => {
       resetCatalogs();
       const locale = await initI18n({ candidates: ['de'], fetchJson: async () => null });
@@ -203,6 +221,28 @@ describe('i18n', () => {
       translateElement(span);
       assert.strictEqual(span.textContent, 'Old');
       assert.strictEqual(span.getAttribute('title'), 'Old');
+    });
+  });
+
+  describe('translateServerMessage', () => {
+    beforeEach(() => {
+      addCatalog('de', { 'server:files.not_found': 'Datei {{file_id}} nicht gefunden', 'plugin.review_queue:empty': 'Leer' });
+      setLocale('de');
+    });
+
+    it('translates the code with its parameters', () => {
+      assert.strictEqual(translateServerMessage({ code: 'files.not_found', params: { file_id: 'x' }, message: 'File not found: x' }), 'Datei x nicht gefunden');
+      assert.strictEqual(translateServerMessage({ code: 'plugin.review_queue:empty', message: 'Empty' }), 'Leer');
+    });
+
+    it('falls back to the English message, then to the code', () => {
+      assert.strictEqual(translateServerMessage({ code: 'document_text_changed', message: 'The text changed' }), 'The text changed');
+      assert.strictEqual(translateServerMessage({ code: 'files.unknown' }), 'files.unknown');
+    });
+
+    it('maps codes without a namespace to the server namespace', () => {
+      assert.strictEqual(serverMessageKey('a.b'), 'server:a.b');
+      assert.strictEqual(serverMessageKey('plugin.x:a'), 'plugin.x:a');
     });
   });
 

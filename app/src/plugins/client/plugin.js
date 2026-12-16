@@ -20,6 +20,7 @@
 
 import Plugin from '../../modules/plugin-base.js';
 import { ApiClientV1 } from '../../modules/api-client-v1.js';
+import { translateServerMessage } from '../../modules/i18n.js';
 
 /**
  * Parent class for all API errors
@@ -262,10 +263,11 @@ async function callApi(endpoint, method = 'GET', body = null, retryAttempts = 3,
 
     // handle error responses
     let message = result.detail
-    // structured errors ({code, message, ...}) keep the object for callers that react to the code
+    // structured errors ({code, message, ...}) keep the object for callers that react to the code;
+    // the message is shown in the user's locale if the code has a translation (see i18n.js)
     const detail = (message && typeof message === 'object' && !Array.isArray(message)) ? message : undefined
     if (detail) {
-      message = detail.message || JSON.stringify(detail)
+      message = typeof detail.code === 'string' ? translateServerMessage(detail) : (detail.message || JSON.stringify(detail))
     }
 
     // FastAPI validation errors (422) return detail as an array of error objects

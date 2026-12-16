@@ -3458,6 +3458,18 @@ export class ApiClientV1 {
   }
 
   /**
+   * The translation catalog of the server and the active backend plugins for a locale, with flat
+   * `<namespace>:<key>` keys (`server:...`, `plugin.<id>:...`). No login needed.
+   *
+   * @param {string} locale - Locale code, e.g. `de`
+   * @returns {Promise<Record<string, string>>}
+   */
+  async i18nCatalog(locale) {
+    const endpoint = `/i18n/catalogs/${encodeURIComponent(locale)}`
+    return this.callApi(endpoint, 'GET');
+  }
+
+  /**
    * A preference of the current user; `value` is null if it is not set.
    *
    * @param {string} key - Namespaced key, e.g. `inference-settings.favorites`

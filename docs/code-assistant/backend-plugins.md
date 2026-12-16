@@ -627,6 +627,10 @@ def is_available(cls) -> bool:
 
 **Reference Implementation**: See [local_sync plugin](https://github.com/mpilhlt/pte-plugins/tree/main/plugins/local-sync/src/pte_plugin_local_sync) for complete example.
 
+## Translations
+
+A plugin translates its user-facing strings with catalogs in `<plugin dir>/locales/<locale>.json` (namespace `plugin.<id>`): server messages with `user_error(status_code, "plugin.<id>:<key>", **params)`, strings of frontend extensions with `this.getDependency('i18n').t('plugin.<id>:<key>')`. English is required, other locales are optional. See [i18n.md](i18n.md#server-messages).
+
 ## Role-Based Access
 
 - `required_roles: ["admin"]` - Only admin users
