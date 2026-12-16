@@ -25,7 +25,8 @@ from fastapi_app.lib.i18n.catalog import (
     load_catalog,
     read_catalog_file,
 )
-from fastapi_app.lib.i18n.messages import interpolate, message_key, render_english, user_error, user_message
+from fastapi_app.lib.i18n.messages import find_english, interpolate, message_key, render_english, user_error, user_message
+from fastapi_app.lib.jobs.manager import render_job_message
 from fastapi_app.lib.plugins.plugin_registry import PluginRecord
 from fastapi_app.routers import i18n as i18n_router
 
@@ -152,6 +153,17 @@ class TestMessages(unittest.TestCase):
 
     def test_core_catalogs_render_outside_the_server(self) -> None:
         self.assertEqual(render_english("errors.unexpected", {"error": "boom"}), "An unexpected error occurred: boom")
+
+    def test_job_messages_render_from_the_catalogs(self) -> None:
+        from fastapi_app.lib.jobs.manager import create_job_manager
+        from fastapi_jobqueue import MESSAGES, MemoryJobStore
+
+        self.assertIsNone(find_english("files.unknown", {}, self.catalog))
+        manager = create_job_manager(MemoryJobStore())
+        for code in MESSAGES:
+            self.assertEqual(manager.render_message(code), MESSAGES[code], code)
+        self.assertEqual(render_job_message("errors.unexpected", {"error": {"a": 1}}), 'An unexpected error occurred: {"a": 1}')
+        self.assertIsNone(render_job_message("plugin.nope:unknown", {}))
 
 
 class TestCatalogEndpoint(unittest.TestCase):

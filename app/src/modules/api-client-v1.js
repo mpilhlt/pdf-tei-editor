@@ -1932,7 +1932,16 @@
  * Error of a failed job
  * @typedef {Object} JobErrorInfo
  * @property {string} message
+ * @property {string|null=} code - Message code, for a message in the user's locale
+ * @property {Record<string, *>=} params - Parameters of the message code
  * @property {number} status - HTTP-like status: below 500 for errors caused by the request, 500 and above for failures
+ */
+
+/**
+ * Code and parameters of the message of a job, for a message in the user's locale
+ * @typedef {Object} JobMessageDetail
+ * @property {string} code - Message code, e.g. 'jobqueue.not_resumed' or 'plugin.<id>:<key>'
+ * @property {Record<string, *>} params
  */
 
 /**
@@ -1953,6 +1962,7 @@
  * @property {string} status - 'queued', 'active', 'interrupted', 'done', 'error', 'cancelled' or 'expired'
  * @property {JobProgress} progress
  * @property {string|null=} message
+ * @property {JobMessageDetail|null=} message_detail - Code of `message`, if it has one
  * @property {*=} data
  * @property {*=} params
  * @property {string|null=} input_hash
@@ -1981,6 +1991,7 @@
  * @property {string} status
  * @property {JobProgress} progress
  * @property {string|null=} message
+ * @property {JobMessageDetail|null=} message_detail - Code of `message`, if it has one
  * @property {*=} data
  * @property {*=} result - Only in the 'done' event
  * @property {JobErrorInfo|null=} error - Only in the 'error' event

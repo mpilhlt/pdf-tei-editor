@@ -21,7 +21,7 @@ import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { userIsAdmin } from '../../modules/acl-utils.js'
 import { notify } from '../../modules/sl-utils.js'
-import { formatJobProgress } from '../../modules/job-client.js'
+import { formatJobProgress, jobMessage, jobErrorMessage } from '../../modules/job-client.js'
 
 await registerTemplate('jobs-admin-dialog', new URL('./jobs-admin-dialog.html', import.meta.url))
 await registerTemplate('jobs-admin-menu-item', new URL('./jobs-admin-menu-item.html', import.meta.url))
@@ -204,7 +204,7 @@ class JobsAdminPlugin extends Plugin {
       const action = unfinished
         ? `<sl-button size="small" variant="warning" data-action="cancel"${job.cancel_requested ? ' disabled' : ''}>Cancel</sl-button>`
         : '<sl-button size="small" variant="danger" data-action="delete"><sl-icon slot="prefix" name="trash"></sl-icon>Delete</sl-button>'
-      const progress = unfinished ? (job.message || formatJobProgress(job)) : (job.error?.message ?? job.message ?? '')
+      const progress = unfinished ? (jobMessage(job) || formatJobProgress(job)) : (jobErrorMessage(job.error) ?? jobMessage(job) ?? '')
       const cell = 'style="padding: 0.4rem 0.6rem; border-top: 1px solid var(--sl-color-neutral-200);"'
       return `<tr data-job-id="${esc(job.id)}">` +
         `<td ${cell} data-column="type">${esc(this.#titles.get(job.type) ?? job.type)}</td>` +

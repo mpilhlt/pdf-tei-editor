@@ -681,7 +681,7 @@ class TestExtractionJob(unittest.TestCase):
             with self.assertLogs("fastapi_jobqueue", level="ERROR"):
                 job = self.wait_for(self.submit({"extractor": "mock-extractor", "file_id": self.pdf.stable_id}))
         self.assertEqual(job["status"], "error")
-        self.assertEqual(job["error"], {"message": "Anthropic needs your API key", "status": 428})
+        self.assertEqual(job["error"], {"message": "Anthropic needs your API key", "status": 428, "code": None, "params": {}})
 
 
 if __name__ == '__main__':

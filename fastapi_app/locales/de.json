@@ -1,5 +1,12 @@
 {
  "errors": {
   "unexpected": "Ein unerwarteter Fehler ist aufgetreten: {{error}}"
+ },
+ "jobqueue": {
+  "input_changed": "Die Eingabe des Auftrags hat sich geändert, deshalb wurde er nicht fortgesetzt.",
+  "not_resumed": "Der Auftrag wurde nicht rechtzeitig fortgesetzt.",
+  "no_worker": "Der Auftrag wurde unterbrochen, und kein Worker kann ihn ausführen.",
+  "interrupted_too_often": "Der Auftrag wurde zu oft unterbrochen.",
+  "worker_lost": "Der Auftrag wurde unterbrochen: Sein Worker wurde neu gestartet oder reagiert nicht mehr."
  }
 }

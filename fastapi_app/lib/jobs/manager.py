@@ -7,9 +7,14 @@ routes and runs it in the app's lifespan. Tests create one on a `MemoryJobStore`
 
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping
+
 from fastapi_jobqueue import JobAuth, JobManager, SqliteJobStore
+from pydantic import JsonValue
 
 from fastapi_app.config import get_settings
+from fastapi_app.lib.i18n.messages import ParamValue, find_english
 
 from .auth import current_principal, may_submit_or_forbid
 from .hooks import EditorJobHooks
@@ -32,9 +37,23 @@ def create_job_manager(store: SqliteJobStore | None = None) -> JobManager:
         hooks=EditorJobHooks(),
         retention=3600,
         resume_window=900,
+        messages=render_job_message,
     )
     register_all_on_manager(manager)
     return manager
+
+
+def render_job_message(code: str, params: Mapping[str, JsonValue]) -> str | None:
+    """
+    The English text of the message code of a job (the job manager's formatter). Codes follow the
+    server messages: ``jobqueue.not_resumed`` is ``server:jobqueue.not_resumed``, a plugin uses
+    ``plugin.<id>:<key>``. None if no catalog has the code, so that the job queue uses its own text.
+    """
+    values: dict[str, ParamValue] = {
+        name: value if value is None or isinstance(value, (str, int, float, bool)) else json.dumps(value)
+        for name, value in params.items()
+    }
+    return find_english(code, values)
 
 
 def current_job_manager() -> JobManager | None:

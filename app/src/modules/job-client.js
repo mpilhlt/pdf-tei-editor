@@ -4,8 +4,10 @@
  * Has no plugin imports; everything it needs is passed to the constructor. See
  * docs/code-assistant/jobs.md for the concepts.
  *
- * @import { ApiClientV1, Job, JobEvent, JobListFilter, JobProgress, JobSubmitRequest, JobTypeInfo } from './api-client-v1.js'
+ * @import { ApiClientV1, Job, JobErrorInfo, JobEvent, JobListFilter, JobProgress, JobSubmitRequest, JobTypeInfo } from './api-client-v1.js'
  */
+
+import { translateServerMessage } from './i18n.js'
 
 const HOLDER_KEY = 'job-holder'
 const HEARTBEAT_INTERVAL = 10000
@@ -346,7 +348,7 @@ export class JobClient {
           case 'error':
           case 'expired':
             cleanup()
-            reject(new JobFailedError(state.error?.message ?? `The job ${state.status === 'expired' ? 'expired' : 'failed'}`, state.error?.status ?? 500))
+            reject(new JobFailedError(jobErrorMessage(state.error) ?? `The job ${state.status === 'expired' ? 'expired' : 'failed'}`, state.error?.status ?? 500))
             break
           case 'cancelled':
             cleanup()
@@ -527,4 +529,27 @@ export function formatJobProgress(job, heading = '') {
     }
   }
   return heading ? `${heading}: ${message}` : message
+}
+
+/**
+ * The message of a job or event in the active locale: the text of its message code, else its
+ * plain `message`.
+ * @param {Pick<Job, 'message'|'message_detail'>} job
+ * @returns {string|null}
+ */
+export function jobMessage(job) {
+  const detail = job.message_detail
+  if (detail?.code) return translateServerMessage({ code: detail.code, params: detail.params, message: job.message ?? '' })
+  return job.message ?? null
+}
+
+/**
+ * The message of a job error in the active locale: the text of its code, else its `message`.
+ * @param {JobErrorInfo|null|undefined} error
+ * @returns {string|null} Null without an error
+ */
+export function jobErrorMessage(error) {
+  if (!error) return null
+  if (error.code) return translateServerMessage({ code: error.code, params: error.params ?? {}, message: error.message })
+  return error.message
 }

@@ -65,9 +65,15 @@ def _english_catalog() -> FlatCatalog:
 
 
 def render_english(code: str, params: dict[str, ParamValue], catalog: FlatCatalog | None = None) -> str:
+    """The English text of a message (see :func:`find_english`); the code itself if the catalog has none."""
+    text = find_english(code, params, catalog)
+    return code if text is None else text
+
+
+def find_english(code: str, params: dict[str, ParamValue], catalog: FlatCatalog | None = None) -> str | None:
     """
     The English text of a message: the plural form ``_one`` for ``count == 1``, else ``_other``,
-    then the plain key; the code itself if the catalog has none of them.
+    then the plain key; None if the catalog has none of them.
     """
     catalog = _english_catalog() if catalog is None else catalog
     key = message_key(code)
@@ -78,7 +84,7 @@ def render_english(code: str, params: dict[str, ParamValue], catalog: FlatCatalo
     for candidate in candidates:
         if candidate in catalog:
             return interpolate(catalog[candidate], params)
-    return code
+    return None
 
 
 def user_message(code: str, params: dict[str, ParamValue] | None = None, catalog: FlatCatalog | None = None) -> UserMessage:
