@@ -1,7 +1,8 @@
 /**
  * Entry point of the standalone user manual window (app/public/manual.html), served by the backend for every path below
  * `/manual/`. The URL names the page and section, e.g. `/manual/user-manual/review-workflow#unit-review`, and
- * `?lang=de` the language of plugin pages (see `manualWindowUrl()` in modules/manual-links.js). The window does not
+ * `?lang=de` the language of the pages (see `manualWindowUrl()` in modules/manual-links.js); without it, the pages are
+ * shown in the locale last chosen in this browser, else the browser's (modules/i18n.js). The window does not
  * start the application: it needs no login and shows the pages of all active plugins, since roles only keep the
  * manual in the app free of pages that do not concern the user.
  *
@@ -26,6 +27,7 @@ import { ManualSearchBox, loadManualIndex, markSectionMatches } from './modules/
 import { manualWindowUrl, parseManualWindowUrl } from './modules/manual-links.js'
 import { addHeadingLinkButtons } from './modules/markdown-toc.js'
 import { notify } from './modules/sl-utils.js'
+import { getCachedLocale, initI18n } from './modules/i18n.js'
 
 /**
  * The named elements of the window
@@ -73,10 +75,35 @@ function getContributions() {
   return contributions
 }
 
+/** @type {Promise<ManualPagesResponse['pages']> | null} */
+let pages = null
+
+/**
+ * The core manual pages with their translations, loaded once.
+ * @returns {Promise<ManualPagesResponse['pages']>}
+ */
+function getPages() {
+  pages ??= fetch('/api/v1/manual/pages')
+    .then(response => {
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+      return response.json()
+    })
+    .then(data => /** @type {ManualPagesResponse} */ (data).pages)
+    .catch(error => {
+      pages = null
+      throw error
+    })
+  return pages
+}
+
+// the locale of the pages: `?lang`, else the one last chosen in the application, else the browser's
+await initI18n({ candidates: [lang, getCachedLocale(), ...navigator.languages] })
+
 const viewer = new ManualViewer({
   container: ui.content,
   getDocsBases: async () => [DOCS_BASE],
   getContributions,
+  getPages,
   onNavigate: target => navigate(target)
 })
 
@@ -245,10 +272,7 @@ const searchBox = new ManualSearchBox({
   input: ui.searchInput,
   panel: ui.searchResults,
   loadIndex: async () => {
-    const response = await fetch('/api/v1/manual/pages')
-    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
-    const { pages } = /** @type {ManualPagesResponse} */ (await response.json())
-    return loadManualIndex(viewer, pages, await getContributions(), lang ? [lang, ...navigator.languages] : navigator.languages)
+    return loadManualIndex(viewer, await getPages(), await getContributions(), lang ? [lang, ...navigator.languages] : navigator.languages)
   },
   onOpen: (/** @type {ManualSearchTarget} */ target) => {
     ui.searchInput.blur()

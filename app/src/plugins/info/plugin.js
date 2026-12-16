@@ -23,7 +23,7 @@
  * @import { SlDrawer, SlMenuItem } from '../../ui.js'
  * @import { MarkdownHeading } from '../../modules/markdown-utils.js'
  * @import { infoDrawerPart } from './info-drawer.types.js'
- * @import { ManualContributionItem } from '../../modules/api-client-v1.js'
+ * @import { ManualContributionItem, ManualPageItem, ManualPagesResponse } from '../../modules/api-client-v1.js'
  * @import { ManualSearchTarget } from '../../modules/manual-search-box.js'
  */
 
@@ -88,6 +88,9 @@ class InfoPlugin extends Plugin {
    */
   #contributions = null
 
+  /** The core manual pages, see #getPages() @type {Promise<ManualPageItem[]> | null} */
+  #pages = null
+
   #localDocsBasePath = "../../docs"
 
   #remoteDocsBasePath = "https://raw.githubusercontent.com/mpilhlt/pdf-tei-editor/refs/heads/main/docs"
@@ -125,6 +128,7 @@ class InfoPlugin extends Plugin {
       container: this.#ui.content,
       getDocsBases: () => this.#getDocsBases(),
       getContributions: () => this.#getContributions(),
+      getPages: () => this.#getPages(),
       onNavigate: target => this.load(target),
       isCacheEnabled: () => this.#enableCache
     })
@@ -153,8 +157,7 @@ class InfoPlugin extends Plugin {
       panel: this.#ui.searchResults,
       loadIndex: async () => {
         const viewer = /** @type {ManualViewer} */ (this.#viewer)
-        const { pages } = await this.getDependency('client').apiClient.manualPages()
-        return loadManualIndex(viewer, pages, await this.#getContributions())
+        return loadManualIndex(viewer, await this.#getPages(), await this.#getContributions())
       },
       onOpen: target => this.#openSearchResult(target),
       onClose: () => this.#toggleSearch(false)
@@ -251,6 +254,22 @@ class InfoPlugin extends Plugin {
    * Loaded once per user.
    * @returns {Promise<ManualContributionItem[]>}
    */
+  /**
+   * The core manual pages with their translations, loaded once (the manual is served without login).
+   * @returns {Promise<ManualPageItem[]>}
+   */
+  #getPages() {
+    if (!this.#pages) {
+      this.#pages = this.getDependency('client').apiClient.manualPages()
+        .then(/** @param {ManualPagesResponse} response */ response => response.pages)
+        .catch(/** @param {unknown} error */ error => {
+          this.#pages = null
+          throw error
+        })
+    }
+    return this.#pages
+  }
+
   async #getContributions() {
     const username = this.state?.user?.username
     if (!username) return []

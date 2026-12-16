@@ -1202,6 +1202,7 @@
  * @typedef {Object} ManualPageItem
  * @property {string} path - Path relative to docs/, e.g. "user-manual/review-workflow.md"
  * @property {string} title - First level-1 heading of the page
+ * @property {Record<string, string>} [translations] - Locale -> title of the translation in docs/i18n/<locale>/<path>
  */
 
 /**
