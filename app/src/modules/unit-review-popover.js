@@ -9,6 +9,7 @@
  */
 
 import { attachMentionAutocomplete, renderWithMentions } from './mention-autocomplete.js';
+import { formatDateTime } from './locale-format.js';
 
 /**
  * One review as shown in the popover
@@ -103,9 +104,7 @@ export function el(tag, className, text) {
  */
 export function formatWhen(when) {
   if (!when) return '';
-  const date = new Date(when);
-  if (isNaN(date.getTime())) return '';
-  return date.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return formatDateTime(when, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 /**
