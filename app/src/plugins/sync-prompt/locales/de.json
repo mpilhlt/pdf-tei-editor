@@ -1,0 +1,26 @@
+{
+ "dialog": {
+  "title": "Textänderungen synchronisieren?",
+  "undo": "Um ungewollte Änderungen rückgängig zu machen, verwenden Sie „Auf PDF-Text zurücksetzen“ in der Diagnoseleiste.",
+  "show_changes": "Änderungen anzeigen",
+  "dont_ask": "Für dieses Dokument nicht mehr fragen. Ich führe Werkzeuge › PDF-Textebene › Textkorrekturen ins PDF schreiben selbst aus.",
+  "not_now": "Nicht jetzt",
+  "synchronize": "Synchronisieren"
+ },
+ "write_label": "Ins PDF schreiben",
+ "write_tooltip": "Die Änderungen auf diesen Seiten in das PDF schreiben",
+ "reviewers_only": "Nur Prüfer können Textkorrekturen in das PDF schreiben.",
+ "not_by_page": "Diese Unterschiede können nicht seitenweise geschrieben werden. Verwenden Sie Werkzeuge › PDF-Textebene › Textkorrekturen ins PDF schreiben.",
+ "sync_changes": "Änderungen synchronisieren",
+ "text_layer": "PDF-Textebene",
+ "target": "{{target}}",
+ "list": "{{items}} und {{last}}",
+ "update_one": "muss {{targets}} entsprechend angepasst werden.",
+ "update_other": "müssen {{targets}} entsprechend angepasst werden.",
+ "pages_one": "Seite {{pages}}",
+ "pages_other": "Seiten {{pages}}",
+ "where_one": "{{count}} Stelle ({{pages}})",
+ "where_other": "{{count}} Stellen ({{pages}})",
+ "load": "Der Text dieses Dokuments weicht an {{where}} vom PDF ab. Wenn diese Unterschiede beabsichtigt sind, zum Beispiel Korrekturen, die noch nicht in das PDF geschrieben wurden, {{update}}",
+ "edit": "Sie haben den Text dieses Dokuments geändert. Wenn die Änderungen beabsichtigt sind, {{update}}"
+}

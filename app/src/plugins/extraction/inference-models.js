@@ -4,6 +4,8 @@
  * with whose key each provider runs on.
  */
 
+import { t } from '../../modules/i18n.js'
+
 /**
  * @import { ProviderResponse } from '../../modules/api-client-v1.js'
  */
@@ -26,9 +28,9 @@
  * @type {Record<string, string>}
  */
 export const KEY_SOURCE_LABELS = {
-  user_key: 'your key',
-  user_account: 'your account',
-  shared: 'shared key'
+  get user_key() { return t('extraction:key_source.user_key') },
+  get user_account() { return t('extraction:key_source.user_account') },
+  get shared() { return t('extraction:key_source.shared') }
 }
 
 /**
@@ -36,8 +38,8 @@ export const KEY_SOURCE_LABELS = {
  * @type {Record<string, string>}
  */
 export const CAPABILITY_LABELS = {
-  chat: 'text input',
-  vision: 'image input'
+  get chat() { return t('extraction:capability.chat') },
+  get vision() { return t('extraction:capability.vision') }
 }
 
 /**

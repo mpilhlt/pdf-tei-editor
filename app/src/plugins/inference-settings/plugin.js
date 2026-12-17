@@ -56,6 +56,7 @@ import { Plugin } from '../../modules/plugin-base.js';
 import ep from '../../extension-points.js';
 import { notify } from '../../modules/sl-utils.js';
 import { userIsAdmin } from '../../modules/acl-utils.js';
+import { t } from '../../modules/i18n.js';
 
 const SESSION_MODEL_KEY = 'inference-settings.sessionModel';
 const FAVORITES_PREFERENCE_KEY = 'inference-settings.favorites';
@@ -332,7 +333,7 @@ export class InferenceSettingsPlugin extends Plugin {
     } catch (error) {
       this._favorites = previous;
       this._syncFavoriteInSubmenu(providerId, modelId);
-      notify(`Could not save your favorite models: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon');
+      notify(t('inference-settings:save_favorites_failed', { error: error instanceof Error ? error.message : error }), 'danger', 'exclamation-octagon');
     }
   }
 
@@ -391,7 +392,7 @@ export class InferenceSettingsPlugin extends Plugin {
   _buildFavoritesLabel() {
     const label = document.createElement('small');
     label.className = 'inference-favorites-label';
-    label.textContent = 'Favorites';
+    label.textContent = t('inference-settings:favorites');
     return label;
   }
 
@@ -458,12 +459,12 @@ export class InferenceSettingsPlugin extends Plugin {
     if (!this._labelNode) return;
     const current = this.getDefaultModel();
     if (!current) {
-      this._labelNode.nodeValue = 'Default Model';
+      this._labelNode.nodeValue = t('inference-settings:default_model');
       return;
     }
     const provider = this._providers.find(p => p.id === current.providerId);
     const model = provider?.models.find(m => m.id === current.modelId);
-    this._labelNode.nodeValue = provider && model ? `${provider.label}/${model.label}` : 'Default Model';
+    this._labelNode.nodeValue = provider && model ? `${provider.label}/${model.label}` : t('inference-settings:default_model');
   }
 
   /**
@@ -483,7 +484,7 @@ export class InferenceSettingsPlugin extends Plugin {
       this._submenu.appendChild(label);
       if (provider.key_required && provider.secret_service) {
         const item = document.createElement('sl-menu-item');
-        item.textContent = 'Add your API key…';
+        item.textContent = t('inference-settings:add_key');
         item.dataset.secretService = provider.secret_service;
         this._submenu.appendChild(item);
       } else if (provider.error) {
@@ -530,7 +531,7 @@ export class InferenceSettingsPlugin extends Plugin {
     const item = document.createElement('sl-menu-item');
     item.classList.add('inference-favorite-unavailable');
     item.setAttribute('aria-disabled', 'true');
-    item.title = 'Not available at the moment. Click the star to remove it.';
+    item.title = t('inference-settings:unavailable_favorite');
     item.textContent = favorite.label;
     item.appendChild(this._buildFavoriteButton(favorite.provider_id, favorite.model_id));
     return item;
@@ -566,7 +567,7 @@ export class InferenceSettingsPlugin extends Plugin {
   _setFavoriteButtonState(button, favorite) {
     // <sl-icon name="star"></sl-icon> <sl-icon name="star-fill"></sl-icon>
     button.name = favorite ? 'star-fill' : 'star';
-    button.label = favorite ? 'Remove from favorites' : 'Add to favorites';
+    button.label = favorite ? t('inference-settings:remove_favorite') : t('inference-settings:add_favorite');
     button.title = button.label;
     button.classList.toggle('is-favorite', favorite);
   }
@@ -580,7 +581,7 @@ export class InferenceSettingsPlugin extends Plugin {
    */
   _buildErrorItem(provider) {
     const item = /** @type {HTMLElement & {disabled: boolean}} */ (document.createElement('sl-menu-item'));
-    item.textContent = provider.secret_service ? 'Models unavailable, check your API key…' : 'Models unavailable';
+    item.textContent = provider.secret_service ? t('inference-settings:models_unavailable_key') : t('inference-settings:models_unavailable');
     item.title = provider.error ?? '';
     if (provider.secret_service) {
       item.dataset.secretService = provider.secret_service;
@@ -628,8 +629,10 @@ export class InferenceSettingsPlugin extends Plugin {
     if (model.status && model.status.availability !== 'available') {
       const tooltip = /** @type {HTMLElement & {content: string, slot: string}} */ (document.createElement('sl-tooltip'));
       tooltip.slot = 'suffix';
-      tooltip.content = `This model is currently ${model.status.availability.replaceAll('_', ' ')}`
-        + (model.status.detail ? ` (${model.status.detail})` : '') + ' and may time out.';
+      const availability = model.status.availability.replaceAll('_', ' ');
+      tooltip.content = model.status.detail
+        ? t('inference-settings:status_detail', { availability, detail: model.status.detail })
+        : t('inference-settings:status', { availability });
       const icon = /** @type {HTMLElement & {name: string}} */ (document.createElement('sl-icon'));
       icon.name = 'exclamation-triangle';
       tooltip.appendChild(icon);
@@ -638,7 +641,7 @@ export class InferenceSettingsPlugin extends Plugin {
     if (model.capabilities?.includes('vision')) {
       const tooltip = /** @type {HTMLElement & {content: string, slot: string}} */ (document.createElement('sl-tooltip'));
       tooltip.slot = 'suffix';
-      tooltip.content = 'This model accepts images, e.g. the page images in the OCR error review';
+      tooltip.content = t('inference-settings:vision');
       tooltip.innerHTML = '<sl-icon name="eye" data-test-id="inference-model-vision"></sl-icon>';
       item.appendChild(tooltip);
     }
@@ -661,8 +664,8 @@ export class InferenceSettingsPlugin extends Plugin {
     const button = /** @type {HTMLElement & {name: string, label: string, slot: string}} */
       (document.createElement('sl-icon-button'));
     button.name = 'clipboard';
-    button.label = `Copy model id ${fullId}`;
-    button.title = `Copy "${fullId}"`;
+    button.label = t('inference-settings:copy_label', { id: fullId });
+    button.title = t('inference-settings:copy_tooltip', { id: fullId });
     button.slot = 'suffix';
     button.classList.add('inference-copy-model-id');
     button.dataset.copyModelId = fullId;
@@ -682,9 +685,9 @@ export class InferenceSettingsPlugin extends Plugin {
   async _copyModelId(fullId) {
     try {
       await navigator.clipboard.writeText(fullId);
-      notify(`Copied model id: ${fullId}`, 'success', 'clipboard-check');
+      notify(t('inference-settings:copied', { id: fullId }), 'success', 'clipboard-check');
     } catch (error) {
-      notify(`Could not copy the model id: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon');
+      notify(t('inference-settings:copy_failed', { error: error instanceof Error ? error.message : error }), 'danger', 'exclamation-octagon');
     }
   }
 
@@ -705,7 +708,7 @@ export class InferenceSettingsPlugin extends Plugin {
       const provider = this._providers.find(p => p.secret_service === secretService);
       const message = provider?.error
         ? `${provider.label}: ${provider.error}`
-        : `${provider?.label ?? secretService} needs your API key to list its models.`;
+        : t('inference-settings:needs_key', { provider: provider?.label ?? secretService });
       const saved = await this.#apiKeys.show(message, secretService);
       if (saved) await this._refresh();
       return;
@@ -716,18 +719,18 @@ export class InferenceSettingsPlugin extends Plugin {
     const name = provider && model ? `${provider.label}/${model.label}` : `${providerId}/${modelId}`;
     if (!this._isAdmin()) {
       this.setSessionModel(providerId, modelId);
-      notify(`Inference model for this session is now: ${name}`);
+      notify(t('inference-settings:session_model', { name }));
       return;
     }
-    if (!await this.#dialog.confirm(`Set ${name} as default model for all users?`, 'Default Model')) {
+    if (!await this.#dialog.confirm(t('inference-settings:confirm_default', { name }), t('inference-settings:default_model'))) {
       this._afterSelectionChange();
       return;
     }
     try {
       await this.setDefaultModel(providerId, modelId);
-      notify(`Default inference model is now: ${name}`);
+      notify(t('inference-settings:default_set', { name }));
     } catch (error) {
-      notify(`Could not set the default model: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon');
+      notify(t('inference-settings:default_failed', { error: error instanceof Error ? error.message : error }), 'danger', 'exclamation-octagon');
     }
   }
 
@@ -749,7 +752,7 @@ export class InferenceSettingsPlugin extends Plugin {
   #createMenuItem() {
     if (this._menuItem) return this._menuItem;
     const parentItem = document.createElement('sl-menu-item');
-    const labelNode = document.createTextNode('Default Model');
+    const labelNode = document.createTextNode(t('inference-settings:default_model'));
     parentItem.appendChild(labelNode);
     this._menuItem = parentItem;
     this._labelNode = labelNode;

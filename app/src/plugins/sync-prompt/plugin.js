@@ -34,6 +34,7 @@ import { notify } from '../../modules/sl-utils.js'
 import { replacesDiagnostics, syncSourceNames } from '../../modules/lint-utils.js'
 import { newEntries, pagesOf, promptText, syncEntries } from './sync-prompt.js'
 import { testLog } from '../../modules/test-log.js'
+import { t } from '../../modules/i18n.js'
 
 await registerTemplate('sync-prompt-dialog', new URL('./sync-prompt-dialog.html', import.meta.url))
 
@@ -78,8 +79,8 @@ class SyncPromptPlugin extends Plugin {
     this.#ui = this.createUi(createSingleFromTemplate('sync-prompt-dialog', document.body))
     this.getDependency('xmleditor').addUpdateListener(update => this.#onEditorUpdate(update))
     this.getDependency('diagnostics-drawer').setSyncAction({
-      label: 'Write to PDF',
-      title: 'Write the changes on these pages into the PDF',
+      label: t('sync-prompt:write_label'),
+      title: t('sync-prompt:write_tooltip'),
       run: diagnostics => this.#writeDiagnostics(diagnostics)
     })
   }
@@ -202,13 +203,13 @@ class SyncPromptPlugin extends Plugin {
   async #writeDiagnostics(diagnostics) {
     const user = this.state?.user ?? null
     if (!userHasReviewerRole(user) && !userIsAdmin(user)) {
-      notify('Only reviewers can write text corrections into the PDF.', 'warning', 'lock')
+      notify(t('sync-prompt:reviewers_only'), 'warning', 'lock')
       return
     }
     const pages = [...new Set(diagnostics.map(d => d.page).filter(p => Number.isInteger(p)))]
       .map(p => /** @type {number} */ (p)).sort((a, b) => a - b)
     if (pages.length === 0) {
-      notify('These differences cannot be written page by page. Use Tools › PDF text layer › Write text corrections to PDF.', 'primary', 'info-circle')
+      notify(t('sync-prompt:not_by_page'), 'primary', 'info-circle')
       return
     }
     testLog('SYNC_WRITE_PAGES', { pages })
@@ -229,7 +230,7 @@ class SyncPromptPlugin extends Plugin {
       testLog('SYNC_PROMPT_CLOSED', { choice, pages, reason, dontAsk: this.#ui.dontAsk.checked })
       if (this.#ui.dontAsk.checked) this.#setDontAsk()
       if (choice === 'show') {
-        this.getDependency('diagnostics-drawer').showSources(syncSourceNames(), 'Sync changes')
+        this.getDependency('diagnostics-drawer').showSources(syncSourceNames(), t('sync-prompt:sync_changes'))
       } else if (choice === 'synchronize') {
         await this.getDependency('text-corrections').writePages(pages)
       }

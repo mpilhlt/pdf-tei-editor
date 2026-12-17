@@ -77,6 +77,8 @@ import { notify } from '../../modules/sl-utils.js'
 import { registerTemplate, createSingleFromTemplate } from '../../ui.js'
 import { testLog } from '../../modules/test-log.js'
 import { baseName, configFromEndpoint, sharedValues } from './image-upload-config.js'
+import { t } from '../../modules/i18n.js'
+import { formatNumber } from '../../modules/locale-format.js'
 
 await registerTemplate('image-upload-dialog', new URL('./image-upload-dialog.html', import.meta.url))
 
@@ -157,14 +159,14 @@ class ImageUploadPlugin extends Plugin {
     this.#config = config
     const edit = ui.main.editView
     const check = ui.main.checkView
-    ui.label = config.title || 'Document from images'
+    ui.label = config.title || t('image-upload:title')
     edit.intro.textContent = config.description || ''
     edit.intro.hidden = !config.description
     check.docId.hidden = Boolean(config.docIdField)
-    ui.create.textContent = config.extractor ? 'Create PDF and extract…' : 'Create PDF'
+    ui.create.textContent = config.extractor ? t('image-upload:create_extract') : t('image-upload:create_pdf')
     check.createInfo.createInfoText.textContent = config.extractor
-      ? 'Creates the PDF from the images, with the description in its metadata. The extraction options open next: choose the model there and whether to transcribe the pages.'
-      : 'Creates the PDF from the images, with the description in its metadata, and opens it.'
+      ? t('image-upload:create_info_extract')
+      : t('image-upload:create_info')
 
     const photographs = /** @type {PhotographsElement} */ (document.createElement('pte-photographs'))
     photographs.setAttribute('label-scheme', config.labelScheme || 'recto-verso')
@@ -189,7 +191,7 @@ class ImageUploadPlugin extends Plugin {
     const saved = this.#readLocalDraft()
     if (saved) {
       this.#applyDraft(saved)
-      this.#status('The last unsaved description was restored.')
+      this.#status(t('image-upload:restored'))
     }
     this.#showEdit('photographs')
     await ui.show()
@@ -276,9 +278,9 @@ class ImageUploadPlugin extends Plugin {
       this.#applyDraft(JSON.parse(await file.text()))
       this.#saveLocalDraft()
       this.#updateProgress()
-      this.#status(`Loaded ${file.name}.`)
+      this.#status(t('image-upload:loaded', { file: file.name }))
     } catch (error) {
-      this.#status(`Cannot load ${file.name}: ${error instanceof Error ? error.message : String(error)}`)
+      this.#status(t('image-upload:load_failed', { file: file.name, error: error instanceof Error ? error.message : String(error) }))
     }
     input.value = ''
   }
@@ -291,7 +293,7 @@ class ImageUploadPlugin extends Plugin {
     this.#fieldWarnings = []
     this.#saveLocalDraft()
     this.#showEdit('photographs')
-    this.#status('New document: the values shared by the batch were kept.')
+    this.#status(t('image-upload:new_document'))
   }
 
   /**
@@ -302,10 +304,10 @@ class ImageUploadPlugin extends Plugin {
     const pages = this.#photographs?.pages ?? []
     const bytes = pages.reduce((sum, page) => sum + page.file.size, 0)
     ui.main.editView.photographsSummary.textContent = pages.length
-      ? `${pages.length} ${pages.length === 1 ? 'image' : 'images'} · ${(bytes / (1024 * 1024)).toFixed(1)} MB · reading order = order below`
+      ? t('image-upload:images', { count: pages.length, size: formatNumber(bytes / (1024 * 1024), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })
       : ''
     const missing = (this.#form?.sections ?? []).reduce((sum, section) => sum + section.missing.length, 0)
-    ui.missing.textContent = missing ? `${missing} required ${missing === 1 ? 'field' : 'fields'} missing` : ''
+    ui.missing.textContent = missing ? t('image-upload:missing_fields', { count: missing }) : ''
     this.#renderSteps()
   }
 
@@ -313,17 +315,17 @@ class ImageUploadPlugin extends Plugin {
   #renderSteps() {
     const pages = this.#photographs?.pages.length ?? 0
     /** @type {Array<{id: string, title: string, status: string, state: string, notApplicable?: boolean, separated?: boolean}>} */
-    const steps = [{ id: 'photographs', title: 'Photographs', status: pages ? `${pages} ✓` : 'none yet', state: pages ? 'done' : 'missing' }]
+    const steps = [{ id: 'photographs', title: t('image-upload:photographs'), status: pages ? `${pages} ✓` : t('image-upload:step.none_yet'), state: pages ? 'done' : 'missing' }]
     for (const section of this.#form?.sections ?? []) {
       if (section.hidden) {
         steps.push({ id: section.id, title: section.title, status: '—', state: '', notApplicable: true })
       } else if (section.missing.length) {
-        steps.push({ id: section.id, title: section.title, status: `${section.missing.length} missing`, state: 'missing' })
+        steps.push({ id: section.id, title: section.title, status: t('image-upload:step.missing', { count: section.missing.length }), state: 'missing' })
       } else {
-        steps.push({ id: section.id, title: section.title, status: section.required ? '✓' : 'optional', state: section.required ? 'done' : '' })
+        steps.push({ id: section.id, title: section.title, status: section.required ? '✓' : t('image-upload:step.optional'), state: section.required ? 'done' : '' })
       }
     }
-    steps.push({ id: 'check', title: 'Check & create', status: '', state: '', separated: true })
+    steps.push({ id: 'check', title: t('image-upload:step.check'), status: '', state: '', separated: true })
     this.#ui.steps.replaceChildren(...steps.map(step => {
       const button = document.createElement('button')
       button.type = 'button'
@@ -332,7 +334,7 @@ class ImageUploadPlugin extends Plugin {
       button.classList.toggle('not-applicable', Boolean(step.notApplicable))
       button.classList.toggle('separated', Boolean(step.separated))
       button.dataset.step = step.id
-      if (step.notApplicable) button.title = 'Does not apply to the document type'
+      if (step.notApplicable) button.title = t('image-upload:step.not_applicable')
       const title = Object.assign(document.createElement('span'), { className: 'image-upload-step-title', textContent: step.title })
       const status = Object.assign(document.createElement('span'), { className: `image-upload-step-status ${step.state}`, textContent: step.status })
       button.append(title, status)
@@ -391,9 +393,9 @@ class ImageUploadPlugin extends Plugin {
   #blockingProblems() {
     /** @type {Array<{text: string, blocking: boolean}>} */
     const problems = []
-    if (!this.#docId()) problems.push({ text: 'The document ID is missing.', blocking: true })
-    if (!this.#ui.main.checkView.collection.value) problems.push({ text: 'Choose a collection.', blocking: true })
-    if (!this.#photographs?.pages.length) problems.push({ text: 'Add the photographs.', blocking: true })
+    if (!this.#docId()) problems.push({ text: t('image-upload:problem.doc_id'), blocking: true })
+    if (!this.#ui.main.checkView.collection.value) problems.push({ text: t('image-upload:problem.collection'), blocking: true })
+    if (!this.#photographs?.pages.length) problems.push({ text: t('image-upload:problem.photographs'), blocking: true })
     return problems
   }
 
@@ -413,12 +415,14 @@ class ImageUploadPlugin extends Plugin {
       const warnings = await this.#client.apiClient.metadataCheck({ variant: config.variant, values: this.#form.values })
       this.#fieldWarnings = warnings.map(warning => ({ text: warning.message, blocking: false }))
     } catch (error) {
-      this.#fieldWarnings = [{ text: `The fields could not be checked: ${error instanceof Error ? error.message : String(error)}`, blocking: false }]
+      this.#fieldWarnings = [{ text: t('image-upload:problem.check_failed', { error: error instanceof Error ? error.message : String(error) }), blocking: false }]
     } finally {
       ui.next.loading = false
     }
     const pages = this.#photographs.pages
-    check.pdfSummary.textContent = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}${this.#docId() ? ` · ${this.#docId()}.pdf` : ''}`
+    check.pdfSummary.textContent = this.#docId()
+      ? t('image-upload:pages_file', { count: pages.length, file: `${this.#docId()}.pdf` })
+      : t('image-upload:pages', { count: pages.length })
     check.pdfPages.replaceChildren(...pages.map((page, index) => {
       const figure = document.createElement('figure')
       figure.className = 'image-upload-pdf-page'
@@ -459,10 +463,10 @@ class ImageUploadPlugin extends Plugin {
     const shown = this.#form.fields.filter(field => !field.derived).length
     /** @type {Array<[string, string, string]>} */
     const rows = [
-      ['Document ID', this.#docId() || 'missing', this.#docId() ? '' : 'missing'],
-      ['Pages', String(this.#photographs.pages.length), this.#photographs.pages.length ? '' : 'missing'],
-      ['Required fields', missing.length ? `${missing.length} missing, see below` : 'all filled ✓', missing.length ? 'missing' : 'done'],
-      ['Fields filled in', `${filled} of ${shown}`, '']
+      [t('image-upload:row.doc_id'), this.#docId() || t('image-upload:row.missing'), this.#docId() ? '' : 'missing'],
+      [t('image-upload:row.pages'), String(this.#photographs.pages.length), this.#photographs.pages.length ? '' : 'missing'],
+      [t('image-upload:row.required'), missing.length ? t('image-upload:row.required_missing', { count: missing.length }) : t('image-upload:row.all_filled'), missing.length ? 'missing' : 'done'],
+      [t('image-upload:row.filled'), t('image-upload:row.filled_count', { filled, shown }), '']
     ]
     check.summary.replaceChildren(...rows.flatMap(([term, value, state]) => [
       Object.assign(document.createElement('dt'), { textContent: term }),
@@ -472,7 +476,7 @@ class ImageUploadPlugin extends Plugin {
     check.warnings.replaceChildren(...messages.map(({ text, blocking }) =>
       Object.assign(document.createElement('li'), { textContent: text, className: blocking ? 'blocking' : '' })))
     ui.create.disabled = problems.length > 0
-    this.#status(problems.length ? 'Fix the problems in the summary to create the document.' : '')
+    this.#status(problems.length ? t('image-upload:fix_problems') : '')
   }
 
   async #create() {
@@ -492,7 +496,7 @@ class ImageUploadPlugin extends Plugin {
       data.set('collection', collection)
       data.set('variant', config.variant)
       data.set('metadata', JSON.stringify(this.#form.values))
-      this.#status('Uploading the images…')
+      this.#status(t('image-upload:uploading'))
       const job = await this.#client.apiClient.filesFromImages(data)
       testLog('IMAGE_UPLOAD_SUBMITTED', { jobId: job.id })
       this.uiStorage.remove(this.#draftKey())
@@ -516,7 +520,7 @@ class ImageUploadPlugin extends Plugin {
     const config = /** @type {ImageUploadConfig} */ (this.#config)
     const result = /** @type {{stable_id: string, doc_id: string, pages: number}} */ (await this.getDependency('jobs').wait(jobId))
     testLog('IMAGE_UPLOAD_FINISHED', { stableId: result.stable_id, docId: result.doc_id, pages: result.pages })
-    notify(`Document ${result.doc_id} was created with ${result.pages} page(s).`, 'success', 'check-circle')
+    notify(t('image-upload:created', { doc: result.doc_id, count: result.pages }), 'success', 'check-circle')
     await this.getDependency('file-selection').reload({ refresh: true })
     if (config.extractor) {
       await this.getDependency('extraction').extractFromPDF({

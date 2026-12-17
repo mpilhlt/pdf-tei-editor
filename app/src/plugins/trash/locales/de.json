@@ -1,0 +1,32 @@
+{
+ "title": "Papierkorb",
+ "button": "Papierkorb: gelöschte Dokumente und Versionen wiederherstellen",
+ "filter": "Nach Titel oder Dokument-ID filtern",
+ "empty": "Der Papierkorb ist leer.",
+ "empty_trash": "Papierkorb leeren",
+ "purge": "Endgültig löschen",
+ "restore": "Wiederherstellen",
+ "load_failed": "Der Papierkorb konnte nicht geladen werden: {{error}}",
+ "intro_days": "Gelöschte Dateien werden {{days}} Tage aufbewahrt und dann endgültig gelöscht. „Wiederherstellen“ holt alle gemeinsam gelöschten Dateien zurück.",
+ "intro": "Gelöschte Dateien werden aufbewahrt, bis ein Administrator sie endgültig löscht. „Wiederherstellen“ holt alle gemeinsam gelöschten Dateien zurück.",
+ "no_match": "Kein gelöschtes Dokument entspricht dem Filter.",
+ "column": {
+  "document": "Dokument",
+  "files": "Dateien",
+  "deleted": "Gelöscht",
+  "purge_at": "Endgültig gelöscht am"
+ },
+ "missing": " (Inhalt fehlt, kann nicht wiederhergestellt werden)",
+ "by": "von {{user}}",
+ "gold": "{{label}} (Gold)",
+ "pdf": "PDF",
+ "restored": "{{count}} Datei(en) wiederhergestellt.",
+ "gold_removed": "{{count}} wiederhergestellte Gold-Version(en) wurden zu normalen Versionen, weil das Dokument eine andere Gold-Version hat.",
+ "missing_content": "{{count}} Datei(en) konnten nicht wiederhergestellt werden, weil ihr Inhalt fehlt.",
+ "restore_failed": "Die Dateien konnten nicht wiederhergestellt werden: {{error}}",
+ "confirm_purge_one": "Die Dateien von {{count}} ausgewählten Eintrag endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
+ "confirm_purge_other": "Die Dateien von {{count}} ausgewählten Einträgen endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
+ "confirm_empty": "Alle Dateien im Papierkorb endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
+ "purged": "{{count}} Datei(en) endgültig gelöscht.",
+ "purge_failed": "Die Dateien konnten nicht gelöscht werden: {{error}}"
+}

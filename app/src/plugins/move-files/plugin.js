@@ -14,6 +14,7 @@
 import { Plugin } from '../../modules/plugin-base.js'
 import { notify } from '../../modules/sl-utils.js'
 import { registerTemplate, createSingleFromTemplate } from '../../ui.js'
+import { t } from '../../modules/i18n.js'
 
 await registerTemplate('move-files-dialog', new URL('./move-files-dialog.html', import.meta.url))
 
@@ -39,20 +40,20 @@ class MoveFilesPlugin extends Plugin {
     this.#dialogUi = this.createUi(dialog)
 
     this.#dialogUi.newCollectionBtn.addEventListener('click', async () => {
-      const newCollectionId = await this.#dialog.prompt("Enter new collection ID (Only letters, numbers, '-' and '_'):", 'New collection')
+      const newCollectionId = await this.#dialog.prompt(t('move-files:id_prompt'), t('move-files:new_title'))
       if (!newCollectionId) return
       if (!/^[a-zA-Z0-9_-]+$/.test(newCollectionId)) {
-        this.#dialog.error("Invalid collection ID. Only letters, numbers, hyphens, and underscores are allowed.")
+        this.#dialog.error(t('move-files:invalid_id'))
         return
       }
       // the dialog returns null for an empty name, which then defaults to the ID
-      const newCollectionName = await this.#dialog.prompt("Enter collection display name (optional, leave blank to use ID):", 'New collection', '', newCollectionId)
+      const newCollectionName = await this.#dialog.prompt(t('move-files:name_prompt'), t('move-files:new_title'), '', newCollectionId)
       try {
         await this.#client.apiClient.createCollections({ id: newCollectionId, name: newCollectionName || newCollectionId, description: '' })
         this.#appendCollectionCheckbox(newCollectionId, newCollectionName || newCollectionId, true)
-        notify(`Collection '${newCollectionName || newCollectionId}' created`, 'success', 'check-circle')
+        notify(t('move-files:created', { name: newCollectionName || newCollectionId }), 'success', 'check-circle')
       } catch (error) {
-        this.#dialog.error(`Error creating collection: ${String(error)}`)
+        this.#dialog.error(t('move-files:create_failed', { error: String(error) }))
       }
     })
   }
@@ -96,7 +97,7 @@ class MoveFilesPlugin extends Plugin {
    */
   async showBatchDialog({ pdfIds, collections, projects }) {
     const dlg = this.#dialogUi
-    dlg.docCount.textContent = String(pdfIds.length)
+    dlg.intro.textContent = t('move-files:intro', { count: pdfIds.length })
     dlg.collectionsList.innerHTML = ''
 
     /** @param {CollectionInfo[]} cols */
@@ -126,7 +127,7 @@ class MoveFilesPlugin extends Plugin {
       if (renderedIds.size > 0) {
         const heading = document.createElement('div')
         heading.style.cssText = headingStyle
-        heading.textContent = 'No project'
+        heading.textContent = t('move-files:no_project')
         dlg.collectionsList.appendChild(heading)
       }
       appendGroup(orphans)
@@ -135,7 +136,7 @@ class MoveFilesPlugin extends Plugin {
     if (collections.length === 0) {
       const msg = document.createElement('p')
       msg.style.color = 'var(--sl-color-neutral-500)'
-      msg.textContent = 'No collections available. Click "New" to create one.'
+      msg.textContent = t('move-files:no_collections')
       dlg.collectionsList.appendChild(msg)
     }
 

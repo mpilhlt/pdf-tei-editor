@@ -1,5 +1,5 @@
 <!-- File selection drawer -->
-<sl-drawer name="fileDrawer" label="Collection &amp; Files" placement="start" style="--size: 400px;">
+<sl-drawer name="fileDrawer" label="Collection &amp; Files" data-i18n-attr="label=file-selection-drawer:title" placement="start" style="--size: 400px;">
   <div style="display: flex; flex-direction: column; height: 100%;">
     
     <!-- Filter area at top -->
@@ -7,16 +7,16 @@
       
       <!-- Variant selection -->
       <div style="margin-bottom: 1rem;">
-        <label style="display: block; margin-bottom: 0.5rem; font-weight: bold;">Variant:</label>
-        <sl-select name="variantSelect" placeholder="Select variant..." size="small" hoist>
+        <label style="display: block; margin-bottom: 0.5rem; font-weight: bold;" data-i18n="file-selection-drawer:variant">Variant:</label>
+        <sl-select name="variantSelect" placeholder="Select variant..." data-i18n-attr="placeholder=file-selection-drawer:variant_placeholder" size="small" hoist>
           <!-- Will be populated dynamically -->
         </sl-select>
       </div>
       
       <!-- Label filter input -->
       <div>
-        <label style="display: block; margin-bottom: 0.5rem; font-weight: bold;">Filter by label:</label>
-        <sl-input name="labelFilter" placeholder="Search documents..." size="small" clearable>
+        <label style="display: block; margin-bottom: 0.5rem; font-weight: bold;" data-i18n="file-selection-drawer:filter">Filter by label:</label>
+        <sl-input name="labelFilter" placeholder="Search documents..." data-i18n-attr="placeholder=file-selection-drawer:filter_placeholder" size="small" clearable>
           <sl-icon name="search" slot="prefix"></sl-icon>
         </sl-input>
       </div>
@@ -27,8 +27,8 @@
     <div style="flex: 1; padding: 1rem; overflow-y: auto; min-height: 0; display: block; width: 100%;">
       <!-- Select all/none checkbox (hidden by default, shown when collections exist) -->
       <div name="selectAllContainer" style="display: none; margin-bottom: 0.5rem; gap: 1rem; align-items: center;">
-        <sl-checkbox name="selectAllCheckbox" size="small">Select all/none</sl-checkbox>
-        <sl-checkbox name="expandProjectsCheckbox" size="small" checked>Expand projects</sl-checkbox>
+        <sl-checkbox name="selectAllCheckbox" size="small" data-i18n="file-selection-drawer:select_all">Select all/none</sl-checkbox>
+        <sl-checkbox name="expandProjectsCheckbox" size="small" checked data-i18n="file-selection-drawer:expand_projects">Expand projects</sl-checkbox>
       </div>
 
       <sl-tree name="fileTree" selection="leaf" style="width: 100%; min-height: 200px; display: block;">
@@ -41,47 +41,47 @@
   <!-- Footer with import, export, delete, new, and close buttons -->
   <div slot="footer" style="display: flex; justify-content: space-between; gap: 0.5rem; padding: 1rem; border-top: 1px solid var(--sl-color-neutral-200);">
     <div name="footerActions" style="display: flex; gap: 0.375rem;">
-      <sl-tooltip content="Import files from ZIP archive">
+      <sl-tooltip content="Import files from ZIP archive" data-i18n-attr="content=file-selection-drawer:import">
         <sl-button name="importButton" variant="default" size="small">
           <sl-icon name="upload"></sl-icon>
         </sl-button>
       </sl-tooltip>
-      <sl-tooltip content="Export selected collections">
+      <sl-tooltip content="Export selected collections" data-i18n-attr="content=file-selection-drawer:export.tooltip">
         <sl-dropdown name="exportDropdown" placement="bottom-start">
           <sl-button name="exportButton" variant="primary" size="small" slot="trigger" caret disabled>
             <sl-icon name="download"></sl-icon>
           </sl-button>
           <sl-menu name="exportMenu">
-            <sl-menu-item name="exportDefault">Export Gold XML + PDF</sl-menu-item>
-            <sl-menu-item name="exportWithVersions">Export all XML + PDF</sl-menu-item>
+            <sl-menu-item name="exportDefault" data-i18n="file-selection-drawer:export.gold">Export Gold XML + PDF</sl-menu-item>
+            <sl-menu-item name="exportWithVersions" data-i18n="file-selection-drawer:export.all">Export all XML + PDF</sl-menu-item>
             <sl-divider></sl-divider>
-            <sl-menu-item name="exportTeiOnly">Export Gold XML only</sl-menu-item>
-            <sl-menu-item name="exportTeiAllVersions">Export all XML only</sl-menu-item>
+            <sl-menu-item name="exportTeiOnly" data-i18n="file-selection-drawer:export.gold_xml">Export Gold XML only</sl-menu-item>
+            <sl-menu-item name="exportTeiAllVersions" data-i18n="file-selection-drawer:export.all_xml">Export all XML only</sl-menu-item>
             <sl-divider name="exportFormatsDivider" style="display: none;"></sl-divider>
             <div name="exportFormatCheckboxes" style="display: none; padding: 0.5rem;">
-              <div>Additional Formats</div>
+              <div data-i18n="file-selection-drawer:export.formats">Additional Formats</div>
               <!-- Checkboxes will be injected here dynamically -->
             </div>
           </sl-menu>
         </sl-dropdown>
       </sl-tooltip>
-      <sl-tooltip content="Delete selected collection">
+      <sl-tooltip content="Delete selected collection" data-i18n-attr="content=file-selection-drawer:delete_tooltip">
         <sl-button name="deleteButton" variant="danger" size="small" disabled>
           <sl-icon name="trash"></sl-icon>
         </sl-button>
       </sl-tooltip>
-      <sl-tooltip content="Create new collection">
+      <sl-tooltip content="Create new collection" data-i18n-attr="content=file-selection-drawer:new_tooltip">
         <sl-button name="newCollectionButton" variant="success" size="small">
           <sl-icon name="plus"></sl-icon>
         </sl-button>
       </sl-tooltip>
-      <sl-tooltip content="Move or copy selected documents to a collection">
+      <sl-tooltip content="Move or copy selected documents to a collection" data-i18n-attr="content=file-selection-drawer:move_tooltip">
         <sl-button name="moveCopyButton" variant="default" size="small" disabled style="display: none;">
           <sl-icon name="folder-symlink"></sl-icon>
         </sl-button>
       </sl-tooltip>
     </div>
-    <sl-button name="closeDrawer" variant="default" size="small">
+    <sl-button name="closeDrawer" variant="default" size="small" data-i18n="common:close">
       Close
     </sl-button>
   </div>

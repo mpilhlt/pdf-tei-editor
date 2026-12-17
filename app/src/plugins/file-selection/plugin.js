@@ -18,6 +18,7 @@ import { groupFilesByCollection, getCollectionName, pickDocumentCollection, find
 import { getActiveProjects, getArchivedCollectionIds, compareCollectionNames } from '../../modules/collection-utils.js'
 import { filterFileData, getFileIdentifier, getSelectedFileVersions, appendVersionOptions } from '../../modules/version-options.js'
 import { groupVariants, appendVariantOptions, filterVariants, getVariantFilter } from '../../modules/variant-options.js'
+import { t } from '../../modules/i18n.js'
 
 // Register templates
 await registerTemplate('file-selection', new URL('./file-selection.html', import.meta.url));
@@ -301,7 +302,7 @@ class FileSelectionPlugin extends Plugin {
 
     const allOption = new SlOption();
     allOption.value = "";
-    allOption.textContent = "All";
+    allOption.textContent = t("file-selection:all");
     // @ts-ignore
     allOption.size = "small";
     this.#collection.appendChild(allOption);
@@ -342,7 +343,7 @@ class FileSelectionPlugin extends Plugin {
       const otherHeader = new SlOption();
       otherHeader.value = '__other__';
       otherHeader.disabled = true;
-      otherHeader.innerHTML = '<small>Other</small>';
+      otherHeader.innerHTML = `<small>${t('file-selection:other')}</small>`;
       this.#collection.appendChild(otherHeader);
     }
     for (const collection of orphans) {
@@ -399,14 +400,14 @@ class FileSelectionPlugin extends Plugin {
 
     const allOption = new SlOption();
     allOption.value = "";
-    allOption.textContent = "All";
+    allOption.textContent = t("file-selection:all");
     // @ts-ignore
     allOption.size = "small";
     this.#variant.appendChild(allOption);
 
     const noneOption = new SlOption();
     noneOption.value = "none";
-    noneOption.textContent = "None";
+    noneOption.textContent = t("file-selection:none");
     // @ts-ignore
     noneOption.size = "small";
     this.#variant.appendChild(noneOption);

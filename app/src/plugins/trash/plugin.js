@@ -26,6 +26,7 @@ import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { notify } from '../../modules/sl-utils.js'
 import { fileLabel, matchesFilter, formatTime } from './trash-utils.js'
+import { t } from '../../modules/i18n.js'
 
 await registerTemplate('trash-dialog', new URL('./trash-dialog.html', import.meta.url))
 await registerTemplate('trash-menu-item', new URL('./trash-menu-item.html', import.meta.url))
@@ -160,7 +161,7 @@ class TrashPlugin extends Plugin {
     try {
       await this.#load()
     } catch (error) {
-      this.#dialog.error('Could not load the trash: ' + String(error))
+      this.#dialog.error(t('trash:load_failed', { error: String(error) }))
       return
     }
     this.#render()
@@ -178,17 +179,17 @@ class TrashPlugin extends Plugin {
     const ui = this.#ui
     const days = trash.retention_days
     ui.intro.textContent = days
-      ? `Deleted files are kept for ${days} days and then deleted permanently. Restore brings back all files deleted together.`
-      : 'Deleted files are kept until an administrator deletes them permanently. Restore brings back all files deleted together.'
+      ? t('trash:intro_days', { days })
+      : t('trash:intro')
     const groups = trash.groups.filter(g => matchesFilter(g, String(ui.filterInput.value ?? '')))
     ui.emptyMessage.style.display = trash.groups.length ? 'none' : ''
-    ui.emptyMessage.textContent = 'The trash is empty.'
+    ui.emptyMessage.textContent = t('trash:empty')
     ui.purgeBtn.style.display = trash.can_purge ? '' : 'none'
     ui.emptyTrashBtn.style.display = trash.can_purge ? '' : 'none'
     ui.emptyTrashBtn.disabled = trash.groups.length === 0
     ui.list.replaceChildren()
     if (groups.length) ui.list.append(this.#table(groups, days > 0))
-    else if (trash.groups.length) ui.list.textContent = 'No deleted document matches the filter.'
+    else if (trash.groups.length) ui.list.textContent = t('trash:no_match')
     this.#updateButtons()
   }
 
@@ -201,7 +202,7 @@ class TrashPlugin extends Plugin {
     const table = document.createElement('table')
     table.className = 'trash-table'
     const head = table.createTHead().insertRow()
-    for (const title of ['', 'Document', 'Files', 'Deleted', ...(showPurgeDate ? ['Deleted permanently on'] : [])]) {
+    for (const title of ['', t('trash:column.document'), t('trash:column.files'), t('trash:column.deleted'), ...(showPurgeDate ? [t('trash:column.purge_at')] : [])]) {
       const th = document.createElement('th')
       th.textContent = title
       head.append(th)
@@ -237,7 +238,7 @@ class TrashPlugin extends Plugin {
         if (!file.restorable) {
           const missing = document.createElement('span')
           missing.className = 'trash-missing'
-          missing.textContent = ' (content missing, cannot be restored)'
+          missing.textContent = t('trash:missing')
           item.append(missing)
         }
         list.append(item)
@@ -249,7 +250,7 @@ class TrashPlugin extends Plugin {
       if (group.deleted_by) {
         const by = document.createElement('div')
         by.className = 'trash-muted'
-        by.textContent = `by ${group.deleted_by}`
+        by.textContent = t('trash:by', { user: group.deleted_by })
         deletedCell.append(by)
       }
       if (showPurgeDate) row.insertCell().textContent = formatTime(group.purge_at)
@@ -270,12 +271,12 @@ class TrashPlugin extends Plugin {
     const groups = (this.#trash?.groups ?? []).filter(g => deletionIds.includes(g.deletion_id))
     try {
       const result = await this.#client.apiClient.filesRestore({ deletion_ids: deletionIds })
-      const messages = [`Restored ${result.restored.length} file(s).`]
+      const messages = [t('trash:restored', { count: result.restored.length })]
       if (result.gold_removed.length) {
-        messages.push(`${result.gold_removed.length} restored gold version(s) became normal versions because the document has another gold version.`)
+        messages.push(t('trash:gold_removed', { count: result.gold_removed.length }))
       }
       if (result.missing_content.length) {
-        messages.push(`${result.missing_content.length} file(s) could not be restored because their content is missing.`)
+        messages.push(t('trash:missing_content', { count: result.missing_content.length }))
       }
       notify(messages.join(' '), result.missing_content.length ? 'warning' : 'success', 'arrow-counterclockwise')
       this.#selected.clear()
@@ -285,7 +286,7 @@ class TrashPlugin extends Plugin {
         await this.#openRestored(groups[0], result.restored)
       }
     } catch (error) {
-      this.#dialog.error('Could not restore the files: ' + String(error))
+      this.#dialog.error(t('trash:restore_failed', { error: String(error) }))
     }
   }
 
@@ -309,8 +310,8 @@ class TrashPlugin extends Plugin {
     const deletionIds = [...this.#selected]
     if (!deletionIds.length) return
     const ok = await this.#dialog.confirm(
-      `Delete the files of ${deletionIds.length} selected entr${deletionIds.length === 1 ? 'y' : 'ies'} permanently? This cannot be undone.`,
-      'Delete permanently', 'warning'
+      t('trash:confirm_purge', { count: deletionIds.length }),
+      t('trash:purge'), 'warning'
     )
     if (!ok) return
     await this.#purge({ deletion_ids: deletionIds })
@@ -319,7 +320,7 @@ class TrashPlugin extends Plugin {
   /** Empty the whole trash (admins), after confirmation. */
   async emptyTrash() {
     const ok = await this.#dialog.confirm(
-      'Delete all files in the trash permanently? This cannot be undone.', 'Empty trash', 'warning'
+      t('trash:confirm_empty'), t('trash:empty_trash'), 'warning'
     )
     if (!ok) return
     await this.#purge({ all: true })
@@ -329,12 +330,12 @@ class TrashPlugin extends Plugin {
   async #purge(request) {
     try {
       const result = await this.#client.apiClient.filesPurge(request)
-      notify(`Deleted ${result.purged.length} file(s) permanently.`, 'success', 'trash3')
+      notify(t('trash:purged', { count: result.purged.length }), 'success', 'trash3')
       if (result.errors.length) this.#logger.warn('Errors while purging: ' + result.errors.join('; '))
       this.#selected.clear()
       await this.#load()
     } catch (error) {
-      this.#dialog.error('Could not delete the files: ' + String(error))
+      this.#dialog.error(t('trash:purge_failed', { error: String(error) }))
     }
   }
 }

@@ -1,0 +1,30 @@
+{
+ "title": "Bookmarks",
+ "all_documents": "All documents",
+ "this_document": "This document",
+ "search": "Search",
+ "none": "No bookmarks.",
+ "context": {
+  "label": "Bookmark…",
+  "tooltip": "Bookmark the element you right-clicked. Your bookmarks are only visible to you and are listed under Bookmarks in the user menu."
+ },
+ "place_cursor": "Place the cursor in an element inside the text to bookmark it.",
+ "prompt": {
+  "title": "Bookmark <{{element}}> · line {{line}}",
+  "placeholder": "Bookmark title",
+  "hint": "Enter: save · Esc: cancel"
+ },
+ "added": "Bookmark \"{{title}}\" added.",
+ "save_failed": "The bookmark could not be saved: {{error}}",
+ "unavailable": "The document of this bookmark was deleted or you can no longer view it.",
+ "not_found": "The bookmarked element was not found in the document. It may have been removed.",
+ "marker_one": "Bookmark: {{titles}}",
+ "marker_other": "Bookmarks: {{titles}}",
+ "load_failed": "Cannot load the bookmarks: {{error}}",
+ "no_match": "No matching bookmarks.",
+ "empty": "No bookmarks. Right-click an element in the text and choose \"Bookmark…\" to add one.",
+ "document_unavailable": "document not available",
+ "rename": "Rename",
+ "delete_failed": "The bookmark could not be deleted: {{error}}",
+ "rename_failed": "The bookmark could not be renamed: {{error}}"
+}
