@@ -1,0 +1,47 @@
+{
+ "metadata": {
+  "name": "Aktive Sitzungen",
+  "description": "Aktive Sitzungen der Benutzer anzeigen und verwalten"
+ },
+ "endpoints": {
+  "execute": {
+   "label": "Aktive Sitzungen",
+   "description": "Aktive Sitzungen der Benutzer anzeigen und verwalten"
+  }
+ },
+ "columns": {
+  "session": "Sitzungs-ID",
+  "age": "Alter",
+  "last_access": "Letzter Zugriff",
+  "owner": "Inhaber",
+  "action": "Aktion"
+ },
+ "owner": "{{name}} ({{username}})",
+ "owner_token": "{{name}} ({{username}}) über Zugriffstoken „{{token}}“",
+ "remove": {
+  "button": "Beenden",
+  "title": "Sitzung beenden",
+  "confirm": "Diese Sitzung beenden?"
+ },
+ "end_all": {
+  "button": "Alle Sitzungen beenden",
+  "title": "Alle Sitzungen beenden",
+  "confirm": "Alle anderen Sitzungen beenden? Damit werden alle Benutzer außer Ihnen abgemeldet.",
+  "ok": "Sitzungen beenden"
+ },
+ "message": {
+  "label": "Nachricht an die Benutzer:"
+ },
+ "force_logout": "Ihre Sitzung wurde von einem Administrator beendet.",
+ "own_session": "Die eigene Sitzung kann nicht beendet werden",
+ "error": "Fehler",
+ "table": {
+  "search": "Suchen:",
+  "length_menu": "_MENU_ Einträge anzeigen",
+  "info": "_START_ bis _END_ von _TOTAL_ Einträgen",
+  "info_empty": "0 bis 0 von 0 Einträgen",
+  "info_filtered": "(gefiltert aus _MAX_ Einträgen)",
+  "empty": "Keine Daten vorhanden",
+  "zero_records": "Keine passenden Einträge gefunden"
+ }
+}

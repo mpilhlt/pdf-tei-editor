@@ -34,7 +34,8 @@ export default class InferenceUsageExtension extends FrontendExtensionPlugin {
     this.#menuItem = document.createElement('sl-menu-item');
     this.#menuItem.setAttribute('name', 'inferenceUsageMenuItem');
     this.#menuItem.dataset.testId = 'inference-usage-menu-item';
-    this.#menuItem.innerHTML = '<sl-icon slot="prefix" name="bar-chart-line"></sl-icon>Inference usage';
+    this.#menuItem.innerHTML = '<sl-icon slot="prefix" name="bar-chart-line"></sl-icon>';
+    this.#menuItem.append(this.getDependency('i18n').t('plugin.inference-usage:menu_item'));
     this.#menuItem.hidden = true;
     this.#menuItem.addEventListener('click', () => {
       this.getDependency('backend-plugins').execute('inference-usage', 'show', {});

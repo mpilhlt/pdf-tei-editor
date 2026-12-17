@@ -87,7 +87,7 @@ export default class RecentDocumentsExtension extends FrontendExtensionPlugin {
 
     return [{
       id: 'recent-documents',
-      title: 'Recently edited',
+      title: this.getDependency('i18n').t('plugin.recent-documents:title'),
       icon: 'clock-history',
       element: dashboard.renderDocumentList(groups),
       cols: 1,

@@ -16,7 +16,7 @@ import ep from '../../extension-points.js';
 import { SessionActivityTracker } from '../../modules/session-activity-tracker.js';
 import { setAppReady } from '../../modules/test-log.js';
 import { hideSplash } from '../../modules/splash.js';
-import { t } from '../../modules/i18n.js';
+import { t, translateServerMessage } from '../../modules/i18n.js';
 
 /**
  * @import { UserData, AuthenticationData } from '../../modules/user-data.js'
@@ -136,7 +136,9 @@ class AuthenticationPlugin extends Plugin {
       let message = t('authentication:session_ended');
       try {
         const data = JSON.parse(event.data);
-        if (data.message) message = data.message;
+        // a message written by an admin, or a message code (fastapi_app/lib/i18n/messages.py)
+        if (typeof data.code === 'string') message = translateServerMessage(data);
+        else if (data.message) message = data.message;
       } catch (_e) { /* ignore */ }
       // shown in the login dialog that logout() opens; cleared on the next login attempt
       this.#ui.message.textContent = message;

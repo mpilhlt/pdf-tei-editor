@@ -23,7 +23,7 @@ export default class DocumentSearchExtension extends FrontendExtensionPlugin {
     this._searchButton = document.createElement('sl-button');
     this._searchButton.setAttribute('name', 'searchBtn');
     this._searchButton.setAttribute('size', 'small');
-    this._searchButton.setAttribute('title', 'Search documents');
+    this._searchButton.setAttribute('title', this.getDependency('i18n').t('plugin.document-search:search_button'));
     this._searchButton.innerHTML = '<sl-icon name="search"></sl-icon>';
     this._searchButton.style.display = state.user ? '' : 'none';
 

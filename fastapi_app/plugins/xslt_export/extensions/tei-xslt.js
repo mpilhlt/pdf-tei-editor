@@ -52,32 +52,33 @@ export default class TeiXsltExtension extends FrontendExtensionPlugin {
     // The stylesheets render the bibliographic references, so they are only offered for
     // documents that contain biblStruct elements, whatever their variant
     const HAS_BIBLSTRUCT = 'boolean(//tei:biblStruct)';
+    const { t } = this.getDependency('i18n');
     const transformations = [
-      { label: 'Reference list', url: '/api/plugins/xslt-export/static/biblstruct-to-html.xslt',   appliesTo: HAS_BIBLSTRUCT },
-      { label: 'Tabular data',   url: '/api/plugins/xslt-export/static/biblstruct-to-table.xslt',  appliesTo: HAS_BIBLSTRUCT },
+      { label: t('plugin.xslt-export:reference_list'), url: '/api/plugins/xslt-export/static/biblstruct-to-html.xslt',   appliesTo: HAS_BIBLSTRUCT },
+      { label: t('plugin.xslt-export:tabular_data'),   url: '/api/plugins/xslt-export/static/biblstruct-to-table.xslt',  appliesTo: HAS_BIBLSTRUCT },
       { label: 'CSV',            url: '/api/plugins/xslt-export/static/biblstruct-to-csv.xslt',    appliesTo: HAS_BIBLSTRUCT },
       { label: 'RIS',            url: '/api/plugins/xslt-export/static/biblstruct-to-ris.xslt',    appliesTo: HAS_BIBLSTRUCT },
       { label: 'CrossRef XML',   url: '/api/plugins/xslt-export/static/tei-to-crossref-html.xslt', appliesTo: HAS_BIBLSTRUCT }
     ];
 
     try {
-      for (const t of transformations) {
-        const xsltString = await this.fetchText(t.url);
+      for (const transformation of transformations) {
+        const xsltString = await this.fetchText(transformation.url);
         const parser = new DOMParser();
         const xslDoc = parser.parseFromString(xsltString, 'application/xml');
 
         const parseError = xslDoc.querySelector('parsererror');
         if (parseError) {
-          console.error(`tei-xslt: parse error in ${t.url}:`, parseError.textContent);
+          console.error(`tei-xslt: parse error in ${transformation.url}:`, parseError.textContent);
           return;
         }
 
         const xslViewer = this.getDependency('xsl-viewer');
         xslViewer.register({
-          label: t.label,
+          label: transformation.label,
           xmlns: TEI_NAMESPACE,
           xslDoc,
-          appliesTo: t.appliesTo
+          appliesTo: transformation.appliesTo
         });
       }
     } catch (error) {

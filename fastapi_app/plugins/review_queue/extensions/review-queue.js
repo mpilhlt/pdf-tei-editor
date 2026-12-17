@@ -69,7 +69,7 @@ export default class ReviewQueueExtension extends FrontendExtensionPlugin {
 
     return [{
       id: 'review-queue',
-      title: `Waiting for review (${documents.length})`,
+      title: this.getDependency('i18n').t('plugin.review-queue:title', { count: documents.length }),
       icon: 'hourglass-split',
       element,
       cols: 1,

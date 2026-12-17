@@ -2,13 +2,12 @@
 Custom routes for Active Sessions admin plugin.
 """
 
-import html
 import json
 import logging
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
@@ -22,22 +21,34 @@ from fastapi_app.lib.core.dependencies import (
 from fastapi_app.lib.core.access_tokens import AccessTokenStore, get_access_token_store
 from fastapi_app.lib.utils.auth import AuthManager
 from fastapi_app.lib.core.sessions import SessionManager
+from fastapi_app.lib.i18n.messages import user_error, user_message
 from fastapi_app.lib.sse.sse_service import SSEService
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/plugins/active-sessions", tags=["active-sessions"])
 
-FORCE_LOGOUT_MESSAGE = "Your session was ended by an administrator."
+FORCE_LOGOUT_CODE = "plugin.active-sessions:force_logout"
+"""Message code of the default message to the users whose session is ended"""
 
 
 class RemoveSessionRequest(BaseModel):
     target_session_id: str
-    message: str = FORCE_LOGOUT_MESSAGE
+    message: str | None = None  # message to the user; the default message in the user's language if empty
 
 
 class RemoveAllSessionsRequest(BaseModel):
-    message: str = FORCE_LOGOUT_MESSAGE
+    message: str | None = None  # message to the users; the default message in each user's language if empty
+
+
+def force_logout_data(message: str | None) -> str:
+    """
+    The data of the forceLogout SSE event: the message the admin wrote, or the default message as
+    code, parameters and English text, which the browser shows in the user's language.
+    """
+    if message and message.strip():
+        return json.dumps({"message": message.strip()})
+    return json.dumps(user_message(FORCE_LOGOUT_CODE).model_dump())
 
 
 def _format_age(created_at: float) -> str:
@@ -87,9 +98,10 @@ async def get_sessions_data(
     session_manager: SessionManager = Depends(get_session_manager),
     auth_manager: AuthManager = Depends(get_auth_manager),
     token_store: AccessTokenStore = Depends(get_access_token_store),
-) -> dict[str, list[list[str | dict[str, str | int]]]]:
+) -> dict[str, list[list[str | dict[str, str | int | bool | None]]]]:
     """
-    Return sessions as a DataTables-compatible JSON object.
+    Return sessions as a DataTables-compatible JSON object. The page renders the owner and the
+    action button from the structured cells, in the user's language.
     """
     sessions = session_manager.get_all_sessions()
     rows = []
@@ -104,22 +116,12 @@ async def get_sessions_data(
 
         user_data = auth_manager.get_user_by_username(s["username"]) or {}
         fullname = user_data.get("fullname") or s["username"]
-        owner = f"{fullname} ({s['username']})"
+        token_label: str | None = None
         if s["token_id"]:
             token = token_store.get(s["token_id"])
-            owner += f" via access token '{token['label'] if token else s['token_id']}'"
-        owner = html.escape(owner)
-
-        is_current = sid == session_id
-        if is_current:
-            action = '<button disabled style="opacity:0.5;cursor:not-allowed;padding:4px 10px;">Remove</button>'
-        else:
-            safe_sid = sid.replace("'", "\\'")
-            action = (
-                f'<button onclick="removeSession(\'{safe_sid}\')" '
-                f'style="padding:4px 10px;background:#d9534f;color:white;border:none;'
-                f'border-radius:3px;cursor:pointer;">Remove</button>'
-            )
+            token_label = token["label"] if token else s["token_id"]
+        owner: dict[str, str | int | bool | None] = {"fullname": fullname, "username": s["username"], "token": token_label}
+        action: dict[str, str | int | bool | None] = {"session_id": sid, "current": sid == session_id}
 
         rows.append([abbrev, age, last_access, owner, action])
 
@@ -140,9 +142,9 @@ async def remove_session(
     target = body.target_session_id
 
     if target == session_id:
-        raise HTTPException(status_code=400, detail="Cannot remove your own session")
+        raise user_error(400, "plugin.active-sessions:own_session")
 
-    sse_service.send_message(target, "forceLogout", json.dumps({"message": body.message or FORCE_LOGOUT_MESSAGE}))
+    sse_service.send_message(target, "forceLogout", force_logout_data(body.message))
     session_manager.delete_session(target)
 
     logger.info(f"Admin removed session {target[:8]}...")
@@ -162,12 +164,12 @@ async def remove_all_sessions(
     """
     sessions = session_manager.get_all_sessions()
     count = 0
-    message = (body.message if body else None) or FORCE_LOGOUT_MESSAGE
+    data = force_logout_data(body.message if body else None)
 
     for s in sessions:
         if s["session_id"] == session_id:
             continue
-        sse_service.send_message(s["session_id"], "forceLogout", json.dumps({"message": message}))
+        sse_service.send_message(s["session_id"], "forceLogout", data)
         session_manager.delete_session(s["session_id"])
         count += 1
 

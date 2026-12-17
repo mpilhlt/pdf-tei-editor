@@ -161,23 +161,25 @@ export function packDashboard(items) {
 }
 
 /**
- * Formats a timestamp relative to now ("5 min", "3 h", "2 d", or a date for older ones).
+ * Formats a timestamp relative to now, in short form ("5 min", "3 h", "2 d", or a date for older ones).
  * @param {string|null|undefined} isoTimestamp
+ * @param {(key: string, params?: Record<string, any>) => string} t - `t()` of the i18n module
+ * @param {(value: Date) => string} formatDate - `formatDate()` of the locale-format module
  * @param {Date} [now]
  * @returns {string}
  */
-export function formatRelativeTime(isoTimestamp, now = new Date()) {
+export function formatRelativeTime(isoTimestamp, t, formatDate, now = new Date()) {
   if (!isoTimestamp) return '';
   const date = new Date(isoTimestamp);
   if (Number.isNaN(date.getTime())) return '';
   const minutes = Math.max(0, Math.round((now.getTime() - date.getTime()) / 60000));
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1) return t('plugin.dashboard:time.now');
+  if (minutes < 60) return t('plugin.dashboard:time.minutes', { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h`;
+  if (hours < 24) return t('plugin.dashboard:time.hours', { count: hours });
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days} d`;
-  return date.toLocaleDateString();
+  if (days < 30) return t('plugin.dashboard:time.days', { count: days });
+  return formatDate(date);
 }
 
 /**
@@ -242,7 +244,7 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
     this.#toolbarButton = document.createElement('sl-button');
     this.#toolbarButton.setAttribute('name', 'dashboardBtn');
     this.#toolbarButton.setAttribute('size', 'small');
-    this.#toolbarButton.setAttribute('title', 'Show dashboard');
+    this.#toolbarButton.setAttribute('title', this.getDependency('i18n').t('plugin.dashboard:show'));
     this.#toolbarButton.dataset.testId = 'dashboard-toolbar-btn';
     this.#toolbarButton.innerHTML = '<sl-icon name="info-circle"></sl-icon>';
     this.#toolbarButton.style.display = state.user ? '' : 'none';
@@ -336,7 +338,7 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
     this.#render(contributions);
     const user = this.state?.user;
     const name = user?.fullname || user?.username;
-    this.#dialog.label = name || 'Dashboard';
+    this.#dialog.label = name || this.getDependency('i18n').t('plugin.dashboard:title');
     await this.#dialog.show();
     return true;
   }
@@ -374,6 +376,7 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
    * @returns {HTMLElement}
    */
   renderDocumentList(groups) {
+    const { t } = this.getDependency('i18n');
     const items = groups.flatMap(group => group.items);
     /** @type {Array<{ name: string, width: string, has: boolean }>} */
     const columns = [
@@ -398,7 +401,7 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
         const name = document.createElement('span');
         name.textContent = group.heading;
         const count = document.createElement('span');
-        count.textContent = `${group.items.length} ${group.items.length === 1 ? 'doc' : 'docs'}`;
+        count.textContent = t('plugin.dashboard:documents', { count: group.items.length });
         heading.append(name, count);
         list.appendChild(heading);
       }
@@ -433,6 +436,7 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
       });
       return link;
     }
+    const { t, hasTranslation } = this.getDependency('i18n');
     const cell = document.createElement('span');
     cell.className = `dashboard-doc-${column}`;
     if (column === 'title' || column === 'detail') {
@@ -441,10 +445,12 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
     } else if (column === 'status' && item.status) {
       const badge = document.createElement('span');
       badge.className = 'dashboard-doc-badge';
-      badge.textContent = item.status;
+      // the names of the lifecycle statuses are those of the document-actions plugin, if it is installed
+      const statusKey = `document-actions:status.${item.status}`;
+      badge.textContent = hasTranslation(statusKey) ? t(statusKey) : item.status;
       cell.appendChild(badge);
     } else if (column === 'time' && item.time !== undefined) {
-      cell.textContent = formatRelativeTime(item.time);
+      cell.textContent = formatRelativeTime(item.time, t, this.getDependency('locale-format').formatDate);
     }
     return cell;
   }
@@ -470,8 +476,9 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
   }
 
   #buildDialog() {
+    const { t } = this.getDependency('i18n');
     this.#dialog = document.createElement('sl-dialog');
-    this.#dialog.label = 'Dashboard';
+    this.#dialog.label = t('plugin.dashboard:title');
     this.#dialog.dataset.testId = 'dashboard-dialog';
     this.#dialog.style.setProperty('--width', 'min(1100px, 92vw)');
 
@@ -522,18 +529,18 @@ export default class DashboardExtension extends FrontendExtensionPlugin {
 
     this.#emptyMessage = document.createElement('p');
     this.#emptyMessage.className = 'dashboard-empty';
-    this.#emptyMessage.textContent = 'There is nothing to show on the dashboard.';
+    this.#emptyMessage.textContent = t('plugin.dashboard:empty');
     this.#dialog.appendChild(this.#emptyMessage);
 
     const showOnLogin = document.createElement('sl-checkbox');
-    showOnLogin.textContent = 'Show on login';
+    showOnLogin.textContent = t('plugin.dashboard:show_on_login');
     showOnLogin.dataset.testId = 'dashboard-show-on-login';
     showOnLogin.style.marginRight = 'auto';
     this.uiStorage.bind(showOnLogin, 'checked', { key: 'showOnLogin', event: 'sl-change', default: true });
 
     const closeButton = document.createElement('sl-button');
     closeButton.variant = 'primary';
-    closeButton.textContent = 'Close';
+    closeButton.textContent = t('common:close');
     closeButton.dataset.testId = 'dashboard-close-btn';
     closeButton.addEventListener('click', () => this.close());
 

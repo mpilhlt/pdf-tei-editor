@@ -31,6 +31,9 @@
  * @property {string} name - The name of the enhancement
  * @property {string} description - A brief description
  * @property {string} [pluginId] - The backend plugin that provided this enhancement
+ * @property {string} [id] - The file name of the enhancement without extension; with `pluginId` it
+ *   names the translations of `name`, `description` and `confirmation` in the plugin's catalog,
+ *   `plugin.<pluginId>:enhancements.<id>.<field>`
  * @property {EnhancementExecuteFunction} execute - The function to execute
  * @property {string[]} [variants] - Variant ids the enhancement is offered for (a trailing `*` matches a prefix); all if missing
  * @property {XslAppliesTo} [appliesTo] - Further test: an XPath expression or a function of the document
@@ -70,7 +73,7 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
     await this._loadEnhancements();
 
     const tooltip = document.createElement('sl-tooltip');
-    tooltip.setAttribute('content', 'Enhance TEI');
+    tooltip.setAttribute('content', this.getDependency('i18n').t('plugin.tei-wizard:button'));
     tooltip.innerHTML = `
       <sl-dropdown name="teiWizardDropdown" placement="bottom-end">
         <sl-button name="teiWizardBtn" variant="text" size="small" slot="trigger" disabled>
@@ -146,7 +149,20 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
     return this._enhancements
       .filter(e => variantMatches(e.variants, variant))
       .filter(e => stylesheetAppliesTo({ label: e.name, xmlns: TEI_NS, appliesTo: e.appliesTo }, xmlDoc))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => String(this._text(a, 'name')).localeCompare(String(this._text(b, 'name'))));
+  }
+
+  /**
+   * A text of an enhancement in the interface locale: its translation in the catalog of the plugin
+   * that provided it, else the text of the enhancement.
+   * @param {EnhancementDef} enhancement
+   * @param {'name'|'description'|'confirmation'} field
+   * @returns {string|undefined}
+   */
+  _text(enhancement, field) {
+    const { t, hasTranslation } = this.getDependency('i18n');
+    const key = `plugin.${enhancement.pluginId}:enhancements.${enhancement.id}.${field}`;
+    return enhancement.pluginId && enhancement.id && hasTranslation(key) ? t(key) : enhancement[field];
   }
 
   /** Whether the current user may change the current document */
@@ -170,7 +186,7 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
     const applicable = this._applicableEnhancements();
     if (applicable.length === 0) {
       const item = document.createElement('sl-menu-item');
-      item.textContent = 'No enhancements for this document';
+      item.textContent = this.getDependency('i18n').t('plugin.tei-wizard:none');
       /** @type {any} */ (item).disabled = true;
       this._menu.appendChild(item);
       return;
@@ -178,8 +194,9 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
     for (const enhancement of applicable) {
       const item = document.createElement('sl-menu-item');
       item.dataset.enhancement = enhancement.name;
-      item.textContent = enhancement.name;
-      if (enhancement.description) item.setAttribute('title', enhancement.description);
+      item.textContent = this._text(enhancement, 'name') ?? enhancement.name;
+      const description = this._text(enhancement, 'description');
+      if (description) item.setAttribute('title', description);
       this._menu.appendChild(item);
     }
   }
@@ -209,15 +226,18 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
     const { notify } = this.getDependency('sl-utils');
     const { encodeXmlEntities } = this.getDependency('xml-utils');
     const spinner = this.getDependency('ui').spinner;
+    const { t } = this.getDependency('i18n');
 
     if (!this._canEdit()) return;
     // the document may have changed since the menu was opened
     const enhancement = this._applicableEnhancements().find(e => e.name === name);
     if (!enhancement) {
-      notify(`"${name}" does not apply to this document.`, 'warning', 'exclamation-triangle');
+      notify(t('plugin.tei-wizard:not_applicable', { name }), 'warning', 'exclamation-triangle');
       return;
     }
-    if (enhancement.confirmation && !await this.getDependency('dialog').confirm(enhancement.confirmation, enhancement.name)) {
+    const label = this._text(enhancement, 'name') ?? enhancement.name;
+    const confirmation = this._text(enhancement, 'confirmation');
+    if (confirmation && !await this.getDependency('dialog').confirm(confirmation, label)) {
       return;
     }
     let teiDoc = xmlEditor.getXmlTree();
@@ -229,7 +249,7 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
     try {
       const result = enhancement.execute(teiDoc, this.state, config.toMap(), this._env());
       if (result instanceof Promise) {
-        spinner.show(`Applying: ${enhancement.name}`);
+        spinner.show(t('plugin.tei-wizard:applying', { name: label }));
         try {
           teiDoc = await result;
         } finally {
@@ -240,7 +260,7 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
       }
     } catch (error) {
       logger.error(`Error during enhancement "${enhancement.name}": ${String(error)}`);
-      notify(`Enhancement "${enhancement.name}" failed: ${error.message}`, 'danger', 'exclamation-octagon');
+      notify(t('plugin.tei-wizard:failed', { name: label, error: error.message }), 'danger', 'exclamation-octagon');
       return;
     }
 
@@ -253,6 +273,6 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
     }
 
     xmlEditor.showMergeView(xmlstring);
-    notify(`"${enhancement.name}" applied. Review the changes in the merge view.`, 'success', 'check-circle');
+    notify(t('plugin.tei-wizard:applied', { name: label }), 'success', 'check-circle');
   }
 }

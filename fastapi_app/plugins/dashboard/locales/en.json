@@ -1,0 +1,14 @@
+{
+ "show": "Show dashboard",
+ "title": "Dashboard",
+ "empty": "There is nothing to show on the dashboard.",
+ "show_on_login": "Show on login",
+ "documents_one": "{{count}} doc",
+ "documents_other": "{{count}} docs",
+ "time": {
+  "now": "now",
+  "minutes": "{{count}} min",
+  "hours": "{{count}} h",
+  "days": "{{count}} d"
+ }
+}

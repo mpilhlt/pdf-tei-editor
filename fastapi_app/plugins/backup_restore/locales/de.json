@@ -1,0 +1,62 @@
+{
+ "metadata": {
+  "name": "Sicherung & Wiederherstellung",
+  "description": "Das gesamte Datenverzeichnis der Anwendung herunterladen oder wiederherstellen"
+ },
+ "endpoints": {
+  "manage": {
+   "label": "Sicherung & Wiederherstellung",
+   "description": "Eine Sicherung herunterladen oder aus einer ZIP-Datei wiederherstellen"
+  }
+ },
+ "backup": {
+  "heading": "Sicherung herunterladen",
+  "description": "Lädt das gesamte Datenverzeichnis der Anwendung als ZIP-Datei herunter. Es enthält alle Dokumente, Datenbanken und die Konfiguration.",
+  "button": "Sicherung herunterladen",
+  "cancel": "Abbrechen",
+  "queued": "Warten, bis eine andere Sicherung abgeschlossen ist...",
+  "creating": "Sicherung wird erstellt",
+  "phases": {
+   "snapshot": "Momentaufnahme wird erstellt",
+   "files": "Dateien werden hinzugefügt"
+  },
+  "progress": "{{phase}}...",
+  "progress_files": "{{phase}}, {{done}} von {{total}} Dateien...",
+  "read_failed": "Der Sicherungsauftrag konnte nicht gelesen werden ({{status}})",
+  "failed_status": "Sicherung fehlgeschlagen ({{status}})",
+  "downloading": "Wird heruntergeladen...",
+  "started": "Download gestartet: {{filename}}",
+  "cancelled": "Sicherung abgebrochen.",
+  "failed": "Sicherung fehlgeschlagen: {{error}}",
+  "cancelling": "Wird abgebrochen..."
+ },
+ "restore": {
+  "heading": "Aus Sicherung wiederherstellen",
+  "description": "Laden Sie eine zuvor heruntergeladene Sicherung (ZIP-Datei) hoch, um die Anwendungsdaten wiederherzustellen. Nach der Wiederherstellung muss der Server neu starten.",
+  "button": "Hochladen & wiederherstellen",
+  "select_zip": "Bitte wählen Sie eine .zip-Datei aus.",
+  "uploading": "Wird hochgeladen...",
+  "uploading_file": "{{filename}} wird hochgeladen...",
+  "initiated": "Wiederherstellung eingeleitet.",
+  "failed": "Wiederherstellung fehlgeschlagen.",
+  "upload_failed": "Hochladen fehlgeschlagen: {{error}}",
+  "missing_recommended": "In der ZIP-Datei fehlen empfohlene Dateien: {{files}}",
+  "extracted": "Daten für die Wiederherstellung entpackt. Neustart des Servers wird vorbereitet...",
+  "restarting": "Die Anwendung startet zur Wiederherstellung der Daten neu, bitte warten...",
+  "restart_scheduled": "Daten für die Wiederherstellung hochgeladen. Der Server startet in {{seconds}} Sekunden neu.",
+  "restart_manually": "Daten für die Wiederherstellung gespeichert. Bitte starten Sie den Server manuell neu, um sie anzuwenden.",
+  "saved_restart_manually": "Daten für die Wiederherstellung gespeichert. Bitte starten Sie den Server manuell neu, um die Wiederherstellung anzuwenden."
+ },
+ "errors": {
+  "role_required": "Die Rolle „{{role}}“ ist erforderlich",
+  "not_found": "Sicherung nicht gefunden",
+  "not_yours": "Diese Sicherung gehört Ihnen nicht",
+  "not_finished": "Die Sicherung ist noch nicht abgeschlossen",
+  "file_missing": "Die Sicherungsdatei existiert nicht mehr",
+  "no_data_directory": "Datenverzeichnis nicht gefunden",
+  "in_progress": "Es läuft bereits eine andere Sicherung",
+  "empty_file": "Leere Datei hochgeladen",
+  "invalid_zip": "Ungültige ZIP-Datei",
+  "missing_required": "In der ZIP-Datei fehlen erforderliche Dateien: {{files}}"
+ }
+}
