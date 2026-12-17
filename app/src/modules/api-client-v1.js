@@ -87,6 +87,7 @@
  * @property {Object<string, any>=} access_control
  * @property {string=} parent_id - Stable ID of the version this file was copied from
  * @property {boolean=} is_frozen - True if a version was copied from this file (read-only history)
+ * @property {('verified'|'unrevised_edits'|'broken_link'|'altered'|'unverifiable')|null=} verification - State of the revision hash chain of a TEI version (#207)
  * @property {string|null=} pdf_id - Stable ID of the PDF the file is attached to (#944)
  */
 
@@ -1707,6 +1708,7 @@
  * @typedef {Object} SaveFileResponse
  * @property {string} status
  * @property {string} file_id
+ * @property {string[]=} warnings - Problems of the revision history of a new version; the file is saved anyway
  */
 
 /**

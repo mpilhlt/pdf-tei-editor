@@ -23,7 +23,7 @@ mock.module('../../../app/src/ui.js', {
   }
 });
 
-const { filterFileData, isSelectedFile, getSelectedFileVersions, appendVersionOptions } =
+const { filterFileData, isSelectedFile, getSelectedFileVersions, appendVersionOptions, VERIFICATION_WARNINGS } =
   await import('../../../app/src/modules/version-options.js');
 
 /**
@@ -89,5 +89,20 @@ describe('version options', () => {
     assert.strictEqual(gold.dataset.gold, 'true');
     assert.ok(gold.classList.contains('lineage-ancestor-last'));
     assert.match(select.children[0].innerHTML, /anna \[v1\]/, 'the variant is shown without a variant filter');
+  });
+
+  it('marks versions whose revision history does not verify', () => {
+    const select = /** @type {any} */ (document.createElement('div'));
+    const versions = /** @type {any[]} */ ([
+      artifact('broken', { verification: 'broken_link' }),
+      artifact('edited', { verification: 'unrevised_edits' }),
+      artifact('legacy', { verification: 'unverifiable' })
+    ]);
+    appendVersionOptions(select, versions, null);
+    const [broken, edited, legacy] = Array.from(select.children).filter((/** @type {any} */ el) => el.tagName === 'SL-OPTION');
+    assert.ok(broken.querySelector('sl-icon.verification-warning'));
+    assert.strictEqual(broken.title, VERIFICATION_WARNINGS.broken_link);
+    assert.ok(!edited.querySelector('sl-icon.verification-warning'), 'unrevised edits are normal');
+    assert.ok(!legacy.querySelector('sl-icon.verification-warning'), 'legacy files are not marked');
   });
 });

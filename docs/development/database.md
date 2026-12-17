@@ -112,6 +112,9 @@ CREATE TABLE files (
     created_by TEXT,                    -- Username
     parent_stable_id TEXT,              -- stable_id of the version this TEI file was copied from
     pdf_stable_id TEXT,                 -- PDF a TEI file was made from
+    revision_hashes TEXT,               -- JSON array: revision hash of each teiHeader change (TEI)
+    text_hash TEXT,                     -- Chain value of the current text (TEI)
+    frozen_text_hash TEXT,              -- text_hash when the file was frozen (TEI)
 
     deleted BOOLEAN DEFAULT 0,          -- Soft delete marker
     local_modified_at TIMESTAMP,        -- When the local file last changed
@@ -131,6 +134,8 @@ CREATE TABLE files (
 **Indexes** (`CREATE_INDEXES` in `db_schema.py` plus migrations): `idx_content_hash` (`id`), `idx_doc_id`, `idx_doc_id_type`, `idx_file_type`, `idx_variant`, `idx_status`, `idx_created_at`, `idx_is_gold`, `idx_sync_status`, `idx_deleted`, `idx_local_modified`, `idx_remote_version`, `idx_created_by`, `idx_parent_stable_id`, `idx_pdf_stable_id`.
 
 A TEI file is **frozen** (superseded, read-only) while a non-deleted file has its `stable_id` as `parent_stable_id`. The state is derived, never stored: deleting the copy unfreezes the source. See `FileRepository.is_frozen()` / `get_frozen_stable_ids()` and [docs/history/2026-10/2026-10-24-version-freeze.md](../history/2026-10/2026-10-24-version-freeze.md).
+
+The **revision hash columns** cache the revision hash chain of a TEI file (`fastapi_app/lib/utils/revision_hash.py`). `revision_hashes` and `text_hash` are a function of the content: `FileRepository` computes them from the stored file wherever it sets a row's content hash (`id`): `insert_file()`, `update_file()`, `update_file_content()`, `restore_file()`, `update_doc_id()`, `rewrite_tei_content()`. Code that writes the `id` column must go through these methods, or the cache goes stale (`bin/verify-revision-hashes.py --recompute` finds such rows). `frozen_text_hash` is set when a file becomes frozen (a child is inserted or restored and it had no other child) and is not changed while it stays frozen. The verification state of a version (`verified`, `unrevised_edits`, `broken_link`, `altered`, `unverifiable`) is derived from these columns by `verification_states()` in `fastapi_app/lib/services/revision_verification.py`, see [docs/history/2026-12/2026-12-17-revision-hash-verification.md](../history/2026-12/2026-12-17-revision-hash-verification.md).
 
 ### Sync Metadata Table
 
@@ -422,6 +427,9 @@ class FileMetadata(BaseModel):
     created_by: Optional[str] = None
     parent_stable_id: Optional[str] = None
     pdf_stable_id: Optional[str] = None
+    revision_hashes: Optional[list[Optional[str]]] = None
+    text_hash: Optional[str] = None
+    frozen_text_hash: Optional[str] = None
 
 class FileCreate(BaseModel):
     """Model for creating new file records."""

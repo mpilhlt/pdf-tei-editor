@@ -44,6 +44,7 @@ class ArtifactModel(FileItemModel):
     created_by: Optional[str] = None           # Username of user who created this file
     parent_id: Optional[str] = None            # Stable ID of the version this file was copied from
     is_frozen: bool = False                    # True if a version was copied from this file (read-only history)
+    verification: Optional[str] = None         # Revision hash chain state of a TEI file: verified, unrevised_edits, broken_link, altered, unverifiable
     pdf_id: Optional[str] = None               # Stable ID of the PDF the file is attached to (#944)
 
 
@@ -84,6 +85,7 @@ class SaveFileResponse(BaseModel):
     """Response for POST /api/files/save"""
     status: str         # 'saved', 'new', 'new_gold', 'promoted_to_gold'
     file_id: str        # Stable file ID of the saved file
+    warnings: List[str] = Field(default_factory=list)  # Problems of the revision history of a new version (the file is saved anyway)
 
 
 class DeleteFilesRequest(BaseModel):

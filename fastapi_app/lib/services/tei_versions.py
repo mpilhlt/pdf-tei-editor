@@ -6,7 +6,7 @@ version on the server, such as writing text corrections into the PDF (#931).
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
@@ -21,6 +21,7 @@ from ..repository.file_repository import FileRepository
 from ..sse.sse_service import SSEService
 from ..sse.sse_utils import broadcast_to_other_sessions
 from ..storage.file_storage import FileStorage
+from .revision_verification import check_new_version
 
 
 def validate_collection_access(user: dict[str, Any], doc_collections: list[str], db_dir: Path, logger_inst: logging.Logger) -> list[str]:
@@ -79,6 +80,8 @@ class TeiVersionResult:
     """A version created by `create_tei_version`."""
 
     file: FileMetadata
+    warnings: list[str] = field(default_factory=list)
+    """Problems of the revision history found when the version was created (see `check_new_version()`)."""
 
 
 async def create_tei_version(
@@ -131,7 +134,7 @@ async def create_tei_version(
         logger_inst: Logger
 
     Returns:
-        The created file
+        The created file, and warnings about its revision history (it is created anyway)
 
     Raises:
         HTTPException: 403 if the user has no access to the collections, 423 if the lock cannot be acquired
@@ -164,6 +167,10 @@ async def create_tei_version(
         variant=variant,
         base_url=base_url
     )
+
+    # The parent as it is before the copy freezes it, for the revision history check
+    parent = file_repo.get_file_by_stable_id(parent_stable_id) if parent_stable_id else None
+    parent_was_frozen = parent is not None and file_repo.is_frozen(parent.stable_id)
 
     # Save to storage
     xml_bytes = xml_string.encode('utf-8')
@@ -214,8 +221,12 @@ async def create_tei_version(
         logger=logger_inst
     )
 
+    warnings = check_new_version(parent, parent_was_frozen, created_file)
+    for warning in warnings:
+        logger_inst.warning(f"Revision history of {created_file.stable_id}: {warning}")
+
     await emit_document_saved(created_file.stable_id, doc_id, user)
-    return TeiVersionResult(file=created_file)
+    return TeiVersionResult(file=created_file, warnings=warnings)
 
 
 async def emit_document_saved(stable_id: str, doc_id: str, user: dict[str, Any]) -> None:

@@ -608,10 +608,14 @@ class ServicesPlugin extends Plugin {
     if (!state.xml) return
     const xmlString = await chooseLocalTextFile('.xml')
     if (xmlString === null) return
-    const { file_id } = await this.#client.apiClient.filesSave({ xml_string: xmlString, file_id: state.xml, new_version: true })
+    const { file_id, warnings } = await this.#client.apiClient.filesSave({ xml_string: xmlString, file_id: state.xml, new_version: true })
     await this.#fileSelection.reload()
     await this.load({ xml: file_id })
     notify("Document was uploaded. You are now editing the new version.")
+    // Problems of the revision history of the new version (#207)
+    for (const warning of warnings || []) {
+      notify(warning, 'warning', 'exclamation-triangle', 10000)
+    }
   }
 
   /**

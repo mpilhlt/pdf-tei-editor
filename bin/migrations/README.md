@@ -15,3 +15,4 @@ Convention: state in each script's docstring the release that introduced it. Rem
 | `update-tei-metadata.py` | Enrich TEI metadata (CrossRef/DataCite/LLM) |
 | `preprocess_legacy_files.py` | Convert the legacy webdav-data layout for import |
 | `encrypt-masked-config-values.py` | Encrypt masked `config.json` values stored as plain text (0.81.0) |
+| `stamp-frozen-revision-hashes.py` | Add the missing revision hash to the last change of frozen TEI versions, so that legacy histories can be verified (release after 0.100.0) |
