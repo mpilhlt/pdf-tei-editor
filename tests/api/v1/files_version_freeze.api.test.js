@@ -4,9 +4,12 @@
  * @testCovers fastapi_app/routers/files_locks.py
  * @testCovers fastapi_app/routers/files_list.py
  * @testCovers fastapi_app/lib/utils/revision_hash.py
+ * @testCovers fastapi_app/lib/services/revision_verification.py
  *
  * A version that another version was copied from is frozen: saves and locks are refused, the
- * file list marks it `is_frozen`, and deleting the copy unfreezes it again.
+ * file list marks it `is_frozen`, and deleting the copy unfreezes it again. The file list reports
+ * the verification state of each version, and a new version that does not continue the history
+ * of its source is saved with a warning (#207).
  */
 
 import { test, describe } from 'node:test';
@@ -45,6 +48,7 @@ const createTei = (docId, changes, content) => `<?xml version="1.0" encoding="UT
 
 const CHANGE_GOLD = '<change when="2026-10-01T10:00:00Z" who="#reviewer" status="draft"><desc>Gold</desc></change>';
 const CHANGE_COPY = '<change when="2026-10-02T10:00:00Z" who="#annotator" status="draft"><desc>Copy</desc></change>';
+const CHANGE_THIRD = '<change when="2026-10-03T10:00:00Z" who="#annotator" status="draft"><desc>Third</desc></change>';
 
 /**
  * @param {string} sessionId
@@ -92,6 +96,7 @@ describe('Version freeze API tests', () => {
       file_id: state.goldId, xml_string: createTei(docId, CHANGE_GOLD + CHANGE_COPY, 'Copied text'), new_version: true
     }, BASE_URL);
     state.copyId = response.file_id;
+    assert.deepStrictEqual(response.warnings, []);
     await releaseLock(annotatorSession.sessionId, state.copyId);
 
     const artifacts = await findArtifacts(reviewerSession.sessionId, docId);
@@ -100,6 +105,8 @@ describe('Version freeze API tests', () => {
     assert.strictEqual(copy.parent_id, state.goldId);
     assert.strictEqual(gold.is_frozen, true);
     assert.strictEqual(copy.is_frozen, false);
+    assert.strictEqual(gold.verification, 'verified');
+    assert.strictEqual(copy.verification, 'verified');
 
     // the copy gets the source's hash back for the inherited change, and a new one for its own
     const xml = await authenticatedApiCall(annotatorSession.sessionId, `/api/v1/files/${state.copyId}`, 'GET', null, BASE_URL);
@@ -131,6 +138,27 @@ describe('Version freeze API tests', () => {
     }, BASE_URL);
     assert.strictEqual(response.status, 'saved');
     await releaseLock(annotatorSession.sessionId, state.copyId);
+
+    const artifacts = await findArtifacts(reviewerSession.sessionId, docId);
+    assert.strictEqual(artifacts.find(a => a.id === state.copyId).verification, 'unrevised_edits');
+  });
+
+  test('a new version that does not continue the history of its source is saved with a warning', async () => {
+    // The inherited change carries a hash that is not the source's
+    const forged = CHANGE_GOLD.replace('<change ', '<change xml:id="h-0000000000000000" ');
+    const response = await authenticatedApiCall(annotatorSession.sessionId, '/files/save', 'POST', {
+      file_id: state.copyId, xml_string: createTei(docId, forged + CHANGE_COPY + CHANGE_THIRD, 'Third'), new_version: true
+    }, BASE_URL);
+    assert.strictEqual(response.status, 'new');
+    assert.strictEqual(response.warnings.length, 1);
+    assert.match(response.warnings[0], /does not continue the revision history/);
+    await releaseLock(annotatorSession.sessionId, response.file_id);
+
+    const artifacts = await findArtifacts(reviewerSession.sessionId, docId);
+    assert.strictEqual(artifacts.find(a => a.id === response.file_id).verification, 'broken_link');
+
+    // Delete it again, so that the copy is not frozen for the next tests
+    await authenticatedApiCall(annotatorSession.sessionId, '/files/delete', 'POST', { files: [response.file_id] }, BASE_URL);
   });
 
   test('deleting the copy unfreezes the source', async () => {

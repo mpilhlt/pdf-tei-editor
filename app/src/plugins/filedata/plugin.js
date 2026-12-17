@@ -575,6 +575,10 @@ class FiledataPlugin extends Plugin {
         }
       }
       const result = await this.#client.apiClient.filesSave({ xml_string: xmlContent, file_id: fileHash, new_version: saveAsNewVersion });
+      // Problems of the revision history of a new version: the file is saved anyway (#207)
+      for (const warning of result.warnings || []) {
+        notify(warning, 'warning', 'exclamation-triangle', 10000);
+      }
       return /** @type {{file_id: string, status: string}} */ (result);
     } finally {
       // clear status message after 1 second

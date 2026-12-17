@@ -11,10 +11,14 @@ which the schema code of each database creates directly. New migrations
 continue at version 016.
 """
 
+from .m016_add_revision_hash_columns import Migration016AddRevisionHashColumns
+
 # Migrations by target database
 LOCKS_MIGRATIONS: list[type] = []
 
-METADATA_MIGRATIONS: list[type] = []
+METADATA_MIGRATIONS: list[type] = [
+    Migration016AddRevisionHashColumns,
+]
 
 SESSIONS_MIGRATIONS: list[type] = []
 

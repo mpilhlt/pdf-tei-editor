@@ -16,6 +16,7 @@ import json
 import uuid
 import re
 import sqlite3
+from pathlib import Path
 from typing import Dict, Optional, List
 from datetime import datetime, timedelta
 from fastapi_app.lib.core.database import DatabaseManager
@@ -169,6 +170,7 @@ class FileRepository:
         data['doc_collections'] = json.loads(data['doc_collections']) if data['doc_collections'] else []
         data['doc_metadata'] = json.loads(data['doc_metadata']) if data['doc_metadata'] else {}
         data['file_metadata'] = json.loads(data['file_metadata']) if data['file_metadata'] else {}
+        data['revision_hashes'] = json.loads(data['revision_hashes']) if data.get('revision_hashes') else None
 
         # Convert boolean fields
         data['deleted'] = bool(data['deleted'])
@@ -199,6 +201,7 @@ class FileRepository:
         data['file_metadata'] = json.loads(data['file_metadata']) if data['file_metadata'] else {}
         data['inherited_doc_collections'] = json.loads(data.get('inherited_doc_collections')) if data.get('inherited_doc_collections') else []
         data['inherited_doc_metadata'] = json.loads(data.get('inherited_doc_metadata')) if data.get('inherited_doc_metadata') else {}
+        data['revision_hashes'] = json.loads(data['revision_hashes']) if data.get('revision_hashes') else None
 
         # Convert boolean fields
         data['deleted'] = bool(data['deleted'])
@@ -210,6 +213,154 @@ class FileRepository:
                 data[field] = datetime.fromisoformat(data[field])
 
         return FileWithDocMetadata.model_validate(data)
+
+    # Revision hash columns
+
+    def hash_columns(self, file_id: str) -> dict[str, Optional[str]]:
+        """
+        Compute the revision hash columns of a TEI file from its stored content.
+
+        The columns are a function of the content, so they are set wherever the content hash (id)
+        of a row is set. A file that is not in storage, or is no TEI file, gets NULL values.
+
+        Args:
+            file_id: Content hash of the file
+
+        Returns:
+            Values of `revision_hashes` (JSON) and `text_hash`
+        """
+        from fastapi_app.lib.utils.hash_utils import get_file_extension
+        from fastapi_app.lib.utils.revision_hash import compute_hash_columns
+
+        from fastapi_app.config import get_settings
+
+        relative = Path(file_id[:2]) / f"{file_id}{get_file_extension('tei')}"
+        # Storage is next to the database directory (data_root/db, data_root/files)
+        candidates = [Path(self.db.db_path).parent.parent / "files" / relative, get_settings().data_root / "files" / relative]
+        path = next((candidate for candidate in candidates if candidate.exists()), None)
+        if path is None:
+            return {'revision_hashes': None, 'text_hash': None}
+        hashes, text_hash = compute_hash_columns(path.read_bytes())
+        return {'revision_hashes': json.dumps(hashes), 'text_hash': text_hash}
+
+    @staticmethod
+    def _snapshot_on_freeze(cursor: sqlite3.Cursor, parent_stable_id: str) -> None:
+        """
+        Record the text hash of a file that is about to become frozen (`frozen_text_hash`).
+
+        Must be called before the row that freezes it (a file copied from it) is inserted or
+        restored. Only a file that is not frozen yet gets a new snapshot: a frozen file cannot
+        change, so its snapshot stays the text it had when it was frozen.
+
+        Args:
+            cursor: Cursor of the transaction that inserts or restores the child
+            parent_stable_id: stable_id of the file the child was copied from
+        """
+        cursor.execute(
+            "UPDATE files SET frozen_text_hash = text_hash WHERE stable_id = ? AND NOT EXISTS (SELECT 1 FROM files AS child WHERE child.parent_stable_id = ? AND child.deleted = 0)",
+            (parent_stable_id, parent_stable_id),
+        )
+
+    def refresh_hash_columns(self, stable_id: str) -> bool:
+        """
+        Recompute the revision hash columns of a TEI file from its stored content.
+
+        Args:
+            stable_id: Stable ID of the file
+
+        Returns:
+            True if the cached values were stale and have been rewritten
+        """
+        file = self.get_file_by_stable_id(stable_id)
+        if file is None or file.file_type != 'tei':
+            return False
+        columns = self.hash_columns(file.id)
+        current = json.dumps(file.revision_hashes) if file.revision_hashes is not None else None
+        if columns['revision_hashes'] == current and columns['text_hash'] == file.text_hash:
+            return False
+        with self.db.transaction() as conn:
+            conn.execute(
+                "UPDATE files SET revision_hashes = ?, text_hash = ? WHERE stable_id = ?",
+                (columns['revision_hashes'], columns['text_hash'], stable_id),
+            )
+        return True
+
+    def rewrite_tei_content(self, stable_id: str, new_file_id: str, new_file_size: int) -> FileMetadata:
+        """
+        Replace the content of a TEI file for a data migration, without counting as an edit.
+
+        Unlike `update_file()`, `updated_at` is kept, so that "most recently edited" orderings do
+        not change. The file is marked for sync. Frozen files are not refused (the frozen-file
+        guard is in the routes). A frozen file without a `frozen_text_hash` gets the new text hash
+        as its snapshot. The new content must already be in storage.
+
+        Args:
+            stable_id: Stable ID of the file
+            new_file_id: Content hash of the new content
+            new_file_size: Size of the new content
+
+        Returns:
+            The updated file
+
+        Raises:
+            ValueError: If the file does not exist or is no TEI file
+        """
+        file = self.get_file_by_stable_id(stable_id)
+        if file is None or file.file_type != 'tei':
+            raise ValueError(f"TEI file not found: {stable_id}")
+        if new_file_id == file.id:
+            return file
+        columns = self.hash_columns(new_file_id)
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                UPDATE files
+                SET id = ?, file_size = ?, revision_hashes = ?, text_hash = ?,
+                    frozen_text_hash = CASE
+                        WHEN frozen_text_hash IS NULL AND EXISTS (SELECT 1 FROM files AS child WHERE child.parent_stable_id = files.stable_id AND child.deleted = 0) THEN ?
+                        ELSE frozen_text_hash END,
+                    local_modified_at = CURRENT_TIMESTAMP,
+                    sync_status = 'modified'
+                WHERE stable_id = ? AND deleted = 0
+                """,
+                (new_file_id, new_file_size, columns['revision_hashes'], columns['text_hash'], columns['text_hash'], stable_id),
+            )
+        self._swap_storage_reference(file.id, new_file_id, 'tei')
+        updated = self.get_file_by_stable_id(stable_id)
+        if updated is None:
+            raise ValueError(f"TEI file not found after rewrite: {stable_id}")
+        return updated
+
+    def _swap_storage_reference(self, old_hash: str, new_hash: str, file_type: str) -> None:
+        """
+        Move a storage reference from one content hash to another after a row's content changed,
+        deleting the old file from storage when nothing references it anymore.
+
+        Args:
+            old_hash: Previous content hash
+            new_hash: New content hash
+            file_type: File type of the content
+        """
+        self.ref_manager.increment_reference(new_hash, file_type)
+        _, should_delete = self.ref_manager.decrement_reference(old_hash)
+
+        if should_delete:
+            # Import here to avoid circular dependency
+            from fastapi_app.lib.storage.file_storage import FileStorage
+            from fastapi_app.config import get_settings
+            settings = get_settings()
+            storage = FileStorage(settings.data_root / "files", self.db, self.logger)
+            deleted = storage.delete_file(old_hash, file_type, decrement_ref=False)
+
+            # Clean up reference entry after successful deletion
+            if deleted:
+                self.ref_manager.remove_reference_entry(old_hash)
+
+            if self.logger:
+                self.logger.info(f"Deleted orphaned file {old_hash[:8]}... after hash change")
+
+        if self.logger:
+            self.logger.info(f"Hash changed: {old_hash[:8]}... -> {new_hash[:8]}... (refs updated)")
 
     # Basic CRUD Operations
 
@@ -251,6 +402,8 @@ class FileRepository:
         data['doc_collections'] = json.dumps(data['doc_collections'])
         data['doc_metadata'] = json.dumps(data['doc_metadata'])
         data['file_metadata'] = json.dumps(data['file_metadata'])
+        if data['file_type'] == 'tei':
+            data.update(self.hash_columns(data['id']))
 
         # Build column names and placeholders
         columns = list(data.keys())
@@ -264,6 +417,8 @@ class FileRepository:
 
         with self.db.transaction() as conn:
             cursor = conn.cursor()
+            if data['file_type'] == 'tei' and data.get('parent_stable_id'):
+                self._snapshot_on_freeze(cursor, data['parent_stable_id'])
             cursor.execute(query, tuple(data.values()))
             if data['file_type'] == 'pdf':
                 # TEI files imported before their PDF
@@ -313,7 +468,7 @@ class FileRepository:
 
         # Check if hash is changing (content update)
         hash_changed = 'id' in update_data and update_data['id'] != file_id
-        new_hash = update_data['id'] if hash_changed else None
+        new_hash: str = update_data['id'] if hash_changed else file_id
 
         # Get file_type before update (needed for ref counting)
         if hash_changed:
@@ -321,6 +476,8 @@ class FileRepository:
             if not old_file:
                 raise ValueError(f"File not found: {file_id}")
             file_type = old_file.file_type
+            if file_type == 'tei':
+                update_data.update(self.hash_columns(new_hash))
 
         # Serialize JSON fields
         if 'doc_collections' in update_data:
@@ -359,33 +516,11 @@ class FileRepository:
 
         # Handle reference counting for hash change
         if hash_changed:
-            # Increment ref for new hash
-            self.ref_manager.increment_reference(new_hash, file_type)
-            # Decrement ref for old hash and delete physical file if needed
-            old_count, should_delete = self.ref_manager.decrement_reference(file_id)
-
-            if should_delete:
-                # Physical file should be deleted - need FileStorage for this
-                # Import here to avoid circular dependency
-                from fastapi_app.lib.storage.file_storage import FileStorage
-                from fastapi_app.config import get_settings
-                settings = get_settings()
-                storage = FileStorage(settings.data_root / "files", self.db, self.logger)
-                deleted = storage.delete_file(file_id, file_type, decrement_ref=False)
-
-                # Clean up reference entry after successful deletion
-                if deleted:
-                    self.ref_manager.remove_reference_entry(file_id)
-
-                if self.logger:
-                    self.logger.info(f"Deleted orphaned file {file_id[:8]}... after hash change")
-
-            if self.logger:
-                self.logger.info(f"Hash changed: {file_id[:8]}... -> {new_hash[:8]}... (refs updated)")
+            self._swap_storage_reference(file_id, new_hash, file_type)
 
         if stable_id:
             return self.get_file_by_stable_id(stable_id)
-        return self.get_file_by_id(new_hash if hash_changed else file_id)
+        return self.get_file_by_id(new_hash)
 
     def get_file_by_id(self, file_id: str, include_deleted: bool = False) -> Optional[FileMetadata]:
         """
@@ -638,6 +773,8 @@ class FileRepository:
 
         with self.db.transaction() as conn:
             cursor = conn.cursor()
+            if file_metadata.parent_stable_id:
+                self._snapshot_on_freeze(cursor, file_metadata.parent_stable_id)
             cursor.execute(query, params)
 
             if cursor.rowcount == 0:
@@ -1556,6 +1693,7 @@ class FileRepository:
             new_file_size: Size of the new content
             remote_version: Remote seq/version at sync time
         """
+        columns = self.hash_columns(new_file_id)
         query = """
             UPDATE files
             SET id             = ?,
@@ -1563,12 +1701,14 @@ class FileRepository:
                 sync_status    = 'synced',
                 sync_hash      = ?,
                 remote_version = ?,
+                revision_hashes = ?,
+                text_hash      = ?,
                 updated_at     = CURRENT_TIMESTAMP
             WHERE stable_id = ? AND deleted = 0
         """
         with self.db.transaction() as conn:
             cursor = conn.cursor()
-            cursor.execute(query, (new_file_id, new_file_size, new_file_id, remote_version, stable_id))
+            cursor.execute(query, (new_file_id, new_file_size, new_file_id, remote_version, columns['revision_hashes'], columns['text_hash'], stable_id))
 
     def restore_file(
         self,
@@ -1590,6 +1730,7 @@ class FileRepository:
             file_size: File size in bytes
             remote_version: Remote seq at sync time
         """
+        columns = self.hash_columns(file_id)
         query = """
             UPDATE files
             SET id             = ?,
@@ -1598,12 +1739,14 @@ class FileRepository:
                 sync_status    = 'synced',
                 sync_hash      = ?,
                 remote_version = ?,
+                revision_hashes = ?,
+                text_hash      = ?,
                 updated_at     = CURRENT_TIMESTAMP
             WHERE stable_id = ?
         """
         with self.db.transaction() as conn:
             cursor = conn.cursor()
-            cursor.execute(query, (file_id, file_size, file_id, remote_version, stable_id))
+            cursor.execute(query, (file_id, file_size, file_id, remote_version, columns['revision_hashes'], columns['text_hash'], stable_id))
 
     def apply_remote_metadata(self, file_id: str, remote_metadata: dict) -> None:
         """
@@ -1624,6 +1767,8 @@ class FileRepository:
             'local_modified_at',             # local timestamp
             'created_at', 'updated_at',      # timestamps managed by DB
             'deleted',                       # managed by delete_file / restore_file
+            'revision_hashes', 'text_hash',  # computed locally from the content
+            'frozen_text_hash',
         })
         _JSON_FIELDS = frozenset({'doc_collections', 'doc_metadata', 'file_metadata'})
 
@@ -2056,16 +2201,19 @@ class FileRepository:
 
                             # Update file record if hash changed
                             if new_hash != file_id:
+                                columns = self.hash_columns(new_hash)
                                 update_query = """
                                     UPDATE files
                                     SET id = ?,
+                                        revision_hashes = ?,
+                                        text_hash = ?,
                                         local_modified_at = CURRENT_TIMESTAMP,
                                         updated_at = CURRENT_TIMESTAMP
                                     WHERE id = ? AND deleted = 0
                                 """
                                 with self.db.transaction() as update_conn:
                                     update_cursor = update_conn.cursor()
-                                    update_cursor.execute(update_query, (new_hash, file_id))
+                                    update_cursor.execute(update_query, (new_hash, columns['revision_hashes'], columns['text_hash'], file_id))
 
                             if self.logger:
                                 self.logger.debug(f"Updated fileref in {file_stable_id}")

@@ -94,16 +94,28 @@ export function getSelectedFileVersions(filteredFileData, state) {
 }
 
 /**
+ * Explanations of the verification states that are marked as a warning in the version options.
+ * The other states (verified, unrevised_edits, unverifiable) are not marked.
+ * @type {Record<string, string>}
+ */
+export const VERIFICATION_WARNINGS = {
+  broken_link: "This version does not continue the revision history of the version it was copied from",
+  altered: "The text of this version changed after it was superseded, outside the editor",
+};
+
+/**
  * @param {string} label
  * @param {boolean} [isLocked]
  * @param {string} [variantId]
  * @param {boolean} [isGold] - Prefix the label with a medal marking the gold version
+ * @param {string|null} [warning] - Mark the option with a warning sign, with this text as its label
  * @returns {string}
  */
-function createDocumentLabel(label, isLocked, variantId, isGold) {
+function createDocumentLabel(label, isLocked, variantId, isGold, warning) {
   let html = variantId ? `${label} [${variantId}]` : label;
   if (isGold === true) html = `<sl-icon name="award" slot="prefix" label="Gold version"></sl-icon>${html}`;
   if (isLocked === true) html += `<sl-icon name="file-lock2" slot="suffix"></sl-icon>`;
+  if (warning) html += `<sl-icon name="exclamation-triangle" slot="suffix" class="verification-warning" label="${warning}"></sl-icon>`;
   return html;
 }
 
@@ -111,7 +123,8 @@ function createDocumentLabel(label, isLocked, variantId, isGold) {
  * Appends the options of the given versions to a selectbox: one group per lineage, current versions
  * first, then their superseded (frozen) ancestors, connected to them by lines drawn in CSS (plugins/file-selection/file-selection.css).
  * Ancestors open read-only; they can be compared or copied into a new version. The gold version is
- * marked with a medal inside its lineage, whose group comes first.
+ * marked with a medal inside its lineage, whose group comes first. Versions whose revision history
+ * does not verify are marked with a warning sign ({@link VERIFICATION_WARNINGS}).
  * @param {SlSelect} select
  * @param {Artifact[]} versions - The result of {@link getSelectedFileVersions}
  * @param {string|null|undefined} variant - The model variant filter of the state; without one, the
@@ -128,7 +141,9 @@ export function appendVersionOptions(select, versions, variant) {
     // @ts-ignore
     opt.size = "small";
     opt.value = version.id;
-    opt.innerHTML = createDocumentLabel(version.label, version.is_locked, variantSuffix, version.is_gold_standard);
+    const warning = version.verification ? VERIFICATION_WARNINGS[version.verification] : null;
+    opt.innerHTML = createDocumentLabel(version.label, version.is_locked, variantSuffix, version.is_gold_standard, warning);
+    if (warning) opt.title = warning;
     opt.classList.add(...classes);
     if (version.is_gold_standard) opt.dataset.gold = "true";
     return opt;

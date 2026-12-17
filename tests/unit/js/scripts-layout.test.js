@@ -33,13 +33,13 @@ function walk(dir) {
 const EXPECTED_BIN = [
   'start-dev', 'start-prod', 'manage.py', 'manage-remote.js', 'import_files.py',
   'export_files.py', 'batch-extract.js', 'cli_storage_gc.py', 'cleanup-orphaned-xml.py',
-  'user-secrets.py', 'upload-images.py',
+  'user-secrets.py', 'upload-images.py', 'verify-revision-hashes.py',
   'lib' // modules shared by the scripts (e.g. lib/api-auth.js)
 ];
 const EXPECTED_BIN_MIGRATIONS = [
   'run-migration.py', 'migrate-tei-header-layout.py', 'migrate-tei-flavor-rename.py',
   'fix-doc-ids.py', 'update-metadata.py', 'update-tei-metadata.py', 'preprocess_legacy_files.py',
-  'encrypt-masked-config-values.py'
+  'encrypt-masked-config-values.py', 'stamp-frozen-revision-hashes.py'
 ];
 
 describe('bin/ and scripts/ layout', () => {

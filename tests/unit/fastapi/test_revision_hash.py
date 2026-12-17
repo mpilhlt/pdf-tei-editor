@@ -11,9 +11,12 @@ from lxml import etree
 from fastapi_app.lib.utils.revision_hash import (
     canonical_text,
     chain_hash,
+    compute_hash_columns,
     has_unrevised_edits,
     head_hash,
+    link_is_broken,
     stamp_revision_hashes,
+    verify_version,
 )
 
 
@@ -123,3 +126,87 @@ class TestStampRevisionHashes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStampLast(unittest.TestCase):
+
+    def test_without_stamp_last_only_copies_from_reference(self):
+        parent = stamp_revision_hashes(make_tei(DRAFT))
+        child = make_tei(DRAFT + "\n" + REVIEW)
+        result = ids(stamp_revision_hashes(child, parent, stamp_last=False))
+        self.assertEqual(result, [ids(parent)[0], None])
+
+    def test_without_stamp_last_and_reference_nothing_changes(self):
+        xml = make_tei(DRAFT)
+        self.assertEqual(stamp_revision_hashes(xml, stamp_last=False), xml)
+
+
+class TestComputeHashColumns(unittest.TestCase):
+
+    def test_stamped_document(self):
+        xml = stamp_revision_hashes(make_tei(DRAFT + "\n" + REVIEW))
+        hashes, text_hash = compute_hash_columns(xml)
+        self.assertIsNone(hashes[0])
+        self.assertEqual(text_hash, hashes[1])
+
+    def test_unrevised_edit(self):
+        xml = stamp_revision_hashes(make_tei(DRAFT)).replace("Hello", "Hallo")
+        hashes, text_hash = compute_hash_columns(xml.encode())
+        self.assertIsNotNone(text_hash)
+        self.assertNotEqual(text_hash, hashes[0])
+
+    def test_last_change_without_hash(self):
+        self.assertEqual(compute_hash_columns(make_tei(DRAFT)), ([None], None))
+
+    def test_not_well_formed(self):
+        self.assertEqual(compute_hash_columns("<TEI>"), ([], None))
+
+
+class TestLinkIsBroken(unittest.TestCase):
+
+    def test_continued_chain(self):
+        self.assertFalse(link_is_broken(["a", "b"], ["a"]))
+
+    def test_copy_without_new_change(self):
+        self.assertFalse(link_is_broken(["a"], ["a"]))
+
+    def test_different_hash(self):
+        self.assertTrue(link_is_broken(["x", "b"], ["a"]))
+
+    def test_shorter_child(self):
+        self.assertTrue(link_is_broken(["a"], ["a", "b"]))
+
+    def test_different_inherited_hash(self):
+        self.assertTrue(link_is_broken(["x", "b", "c"], ["a", "b"]))
+
+    def test_legacy_hashes_are_not_checked(self):
+        self.assertFalse(link_is_broken([None, "b"], ["a"]))
+        self.assertFalse(link_is_broken(["x", "b"], [None]))
+        self.assertFalse(link_is_broken(["x"], []))
+        self.assertFalse(link_is_broken([], [None]))
+
+
+class TestVerifyVersion(unittest.TestCase):
+
+    def test_verified(self):
+        self.assertEqual(verify_version(["a", "b"], "b", ["a"]), "verified")
+
+    def test_unrevised_edits(self):
+        self.assertEqual(verify_version(["a"], "c"), "unrevised_edits")
+
+    def test_unverifiable(self):
+        self.assertEqual(verify_version([None], None), "unverifiable")
+        self.assertEqual(verify_version(None, None), "unverifiable")
+
+    def test_broken_link_wins_over_unverifiable(self):
+        self.assertEqual(verify_version(["x", None], None, ["a"]), "broken_link")
+
+    def test_altered_frozen_version(self):
+        self.assertEqual(verify_version(["a"], "c", frozen_text_hash="a", is_frozen=True), "altered")
+
+    def test_frozen_version_with_edits_copied_before_revision(self):
+        # The snapshot is the text at the time of freezing, not the last revision
+        self.assertEqual(verify_version(["a"], "c", frozen_text_hash="c", is_frozen=True), "unrevised_edits")
+
+    def test_snapshot_ignored_when_not_frozen(self):
+        self.assertEqual(verify_version(["a"], "c", frozen_text_hash="a"), "unrevised_edits")

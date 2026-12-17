@@ -447,7 +447,7 @@ async def save_file(
                 session_manager=session_manager,
                 logger_inst=logger_inst,
             )
-            return SaveFileResponse(status="new", file_id=result.file.stable_id)
+            return SaveFileResponse(status="new", file_id=result.file.stable_id, warnings=result.warnings)
 
         else:
         # Create new gold standard file
