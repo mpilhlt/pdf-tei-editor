@@ -1,0 +1,39 @@
+{
+ "menu": "Jobs",
+ "title": "Jobs",
+ "filter": {
+  "unfinished": "Unfinished",
+  "all": "All",
+  "all_types": "All types"
+ },
+ "column": {
+  "type": "Type",
+  "owner": "Owner",
+  "status": "Status",
+  "progress": "Progress",
+  "created": "Created",
+  "updated": "Updated"
+ },
+ "status": {
+  "queued": "queued",
+  "active": "active",
+  "interrupted": "interrupted",
+  "done": "done",
+  "error": "error",
+  "cancelled": "cancelled",
+  "expired": "expired"
+ },
+ "summary_one": "{{count}} job",
+ "summary_other": "{{count}} jobs",
+ "no_jobs": "No jobs",
+ "load_failed": "Failed to load the jobs",
+ "failed": "Failed: {{error}}",
+ "cancel_all": {
+  "button": "Cancel all unfinished",
+  "title": "Cancel jobs",
+  "all": "Cancel all unfinished jobs of all users?",
+  "of_type": "Cancel all unfinished jobs of type \"{{type}}\"?"
+ },
+ "cancelled_one": "Cancelled {{count}} job",
+ "cancelled_other": "Cancelled {{count}} jobs"
+}

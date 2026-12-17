@@ -1,0 +1,14 @@
+{
+ "error": {
+  "timeout": "The server did not respond in time ({{status}})",
+  "timeout_may_run": "The server did not respond in time ({{status}}). The operation may still be running on the server.",
+  "unavailable": "The server is not available ({{status}})",
+  "invalid_response": "The server sent an invalid response ({{status}})",
+  "request_failed": "Request failed ({{status}})",
+  "server_error": "Server error ({{status}})",
+  "validation": "Validation failed: {{errors}}",
+  "download_file": "Cannot download file {{id}}: HTTP {{status}}",
+  "load_file": "Cannot load file {{id}}: HTTP {{status}}",
+  "download": "Download failed: {{status}}"
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "lock": {
+  "take_over": {
+   "title": "Document open for editing",
+   "message": "{{message}}. Edit here instead?"
+  },
+  "other_user": "This document is being edited by another user",
+  "taken_over": "You continued editing this document in another window or session, so it is read-only here",
+  "taken_over_unsaved": "You continued editing this document in another window or session, so it is read-only here. Your last changes in this window could not be saved: to keep them, save them to a new version."
+ },
+ "loading_documents": "Loading documents, please wait...",
+ "loading_file": "Loading file, please wait...",
+ "no_edit_permission": "You do not have permission to edit this document.",
+ "xml_uploaded": "Document was uploaded. You are now editing the new version."
+}

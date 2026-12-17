@@ -26,6 +26,7 @@ import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { userIsAdmin } from '../../modules/acl-utils.js'
 import { notify } from '../../modules/sl-utils.js'
+import { t } from '../../modules/i18n.js'
 
 // Register templates
 await registerTemplate('plugin-admin-dialog', new URL('./plugin-admin-dialog.html', import.meta.url))
@@ -33,8 +34,23 @@ await registerTemplate('plugin-admin-confirm-dialog', new URL('./plugin-admin-co
 await registerTemplate('plugin-admin-menu-item', new URL('./plugin-admin-menu-item.html', import.meta.url))
 await registerTemplate('plugin-admin-update-alert', new URL('./plugin-admin-update-alert.html', import.meta.url))
 
-/** @type {Record<string, string>} */
-const STATUS_LABELS = { active: 'Active', disabled: 'Disabled', inactive: 'Inactive', unavailable: 'Unavailable', incompatible: 'Incompatible', failed: 'Failed' }
+/**
+ * The label of a plugin status
+ * @param {string} status - A plugin status or 'all'
+ * @returns {string}
+ */
+function statusLabel(status) {
+  switch (status) {
+    case 'all': return t('plugin-admin:status.all')
+    case 'active': return t('plugin-admin:status.active')
+    case 'disabled': return t('plugin-admin:status.disabled')
+    case 'inactive': return t('plugin-admin:status.inactive')
+    case 'unavailable': return t('plugin-admin:status.unavailable')
+    case 'incompatible': return t('plugin-admin:status.incompatible')
+    case 'failed': return t('plugin-admin:status.failed')
+    default: return status
+  }
+}
 /** @type {Record<string, string>} */
 const STATUS_VARIANTS = { active: 'success', disabled: 'neutral', inactive: 'warning', unavailable: 'warning', incompatible: 'danger', failed: 'danger' }
 const STATUS_ORDER = ['all', 'active', 'disabled', 'inactive', 'unavailable', 'incompatible', 'failed']
@@ -86,10 +102,10 @@ function restartJobsText(jobs) {
   const resuming = jobs.filter(j => j.resumes)
   const sentences = []
   if (failing.length) {
-    sentences.push(`${failing.length === 1 ? 'This running job fails' : `These ${failing.length} running jobs fail`} and must be started again: ${names(failing)}.`)
+    sentences.push(t('plugin-admin:jobs.failing', { count: failing.length, jobs: names(failing) }))
   }
   if (resuming.length) {
-    sentences.push(`${resuming.length === 1 ? 'This running job is' : `These ${resuming.length} running jobs are`} resumed after the restart: ${names(resuming)}.`)
+    sentences.push(t('plugin-admin:jobs.resuming', { count: resuming.length, jobs: names(resuming) }))
   }
   return sentences.join(' ')
 }
@@ -300,9 +316,7 @@ class PluginAdminPlugin extends Plugin {
     /** @type {HTMLElement & pluginUpdateAlertPart & { toast: () => Promise<void>, hide: () => Promise<void> }} */
     const alert = this.createUi(createSingleFromTemplate('plugin-admin-update-alert', document.body))
     const names = updates.map(p => `${p.id} (v${p.installed_version} → v${p.latest_version})`).join(', ')
-    alert.updateText.textContent = updates.length === 1
-      ? `A plugin update is available: ${names}.`
-      : `${updates.length} plugin updates are available: ${names}.`
+    alert.updateText.textContent = t('plugin-admin:update_alert.text', { count: updates.length, names })
     alert.openBtn.addEventListener('click', () => {
       alert.hide()
       this.#open('available')
@@ -325,7 +339,7 @@ class PluginAdminPlugin extends Plugin {
       }
     } catch (error) {
       this.#logger.error('Failed to open plugin manager: ' + String(error))
-      notify('Failed to load plugins', 'danger', 'exclamation-octagon')
+      notify(t('plugin-admin:load_failed'), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -344,12 +358,12 @@ class PluginAdminPlugin extends Plugin {
   async #loadAvailable(refresh) {
     const ui = this.#availableUi
     ui.refreshBtn.loading = true
-    ui.availableNote.textContent = 'Reading the plugin repositories…'
+    ui.availableNote.textContent = t('plugin-admin:available.reading')
     try {
       this.#available = await this.#api.pluginsAdminAvailable({ refresh })
     } catch (error) {
       this.#logger.error('Failed to load available plugins: ' + String(error))
-      ui.availableNote.textContent = `Could not read the plugin repositories: ${error instanceof Error ? error.message : error}`
+      ui.availableNote.textContent = t('plugin-admin:available.read_failed', { error: error instanceof Error ? error.message : String(error) })
       return
     } finally {
       ui.refreshBtn.loading = false
@@ -388,12 +402,12 @@ class PluginAdminPlugin extends Plugin {
     /** @type {Record<string, number>} */
     const counts = { all: this.#plugins.length }
     for (const p of this.#plugins) counts[p.status] = (counts[p.status] || 0) + 1
-    this.#dialogUi.summary.textContent = `${counts.active || 0} of ${this.#plugins.length} plugins active`
+    this.#dialogUi.summary.textContent = t('plugin-admin:summary', { active: counts.active || 0, count: this.#plugins.length })
     this.#dialogUi.tabs.availableTab.style.display = this.#installEnabled ? '' : 'none'
 
     ui.statusChips.innerHTML = STATUS_ORDER
       .filter(k => k === 'all' || counts[k])
-      .map(k => `<sl-button size="small" pill data-status="${k}" variant="${this.#statusFilter === k ? 'primary' : 'default'}">${k === 'all' ? 'All' : STATUS_LABELS[k]} (${counts[k]})</sl-button>`)
+      .map(k => `<sl-button size="small" pill data-status="${k}" variant="${this.#statusFilter === k ? 'primary' : 'default'}">${esc(statusLabel(k))} (${counts[k]})</sl-button>`)
       .join('')
 
     const q = ui.searchInput.value.trim().toLowerCase()
@@ -403,21 +417,21 @@ class PluginAdminPlugin extends Plugin {
 
     ui.pluginList.innerHTML = rows.length
       ? rows.map(p => this.#rowHtml(p)).join('')
-      : '<div style="padding: 1.5rem; text-align: center; color: var(--sl-color-neutral-600);">No plugins match this filter.</div>'
+      : `<div style="padding: 1.5rem; text-align: center; color: var(--sl-color-neutral-600);">${esc(t('plugin-admin:no_match'))}</div>`
     const banner = this.#dialogUi.reloadBanner
     banner.style.display = this.#reloadPending ? '' : 'none'
     const prop = this.#propagation
     banner.bannerText.textContent = prop && prop.pending > 0
-      ? `Applying the change to all server processes (${prop.workers - prop.pending} of ${prop.workers} done)…`
-      : 'Changes apply to open pages after a reload.'
+      ? t('plugin-admin:banner.propagating', { done: prop.workers - prop.pending, total: prop.workers })
+      : t('plugin-admin:banner.reload')
 
     const restart = this.#dialogUi.restartBanner
     const restartPending = prop ? prop.restart_pending : 0
     restart.style.display = restartPending > 0 ? '' : 'none'
     restart.restartBtn.style.display = this.#restartSupported ? '' : 'none'
     restart.restartText.textContent = this.#restartSupported
-      ? `Plugin upgrades and removals take effect after the server processes restart (${restartPending} of ${prop?.workers ?? 1} still running the previous code).`
-      : 'Plugin upgrades and removals take effect after the server is restarted.'
+      ? t('plugin-admin:banner.restart_workers', { pending: restartPending, total: prop?.workers ?? 1 })
+      : t('plugin-admin:banner.restart_server')
   }
 
   /** Render the "Available" tab */
@@ -425,21 +439,21 @@ class PluginAdminPlugin extends Plugin {
     const ui = this.#availableUi
     const data = this.#available
     if (!data) return
-    const owners = data.trusted_owners.join(', ') || 'none'
+    const owners = data.trusted_owners.join(', ') || t('plugin-admin:available.no_owners')
     const errors = Object.entries(data.errors)
-    ui.availableNote.innerHTML = `Plugins run on the server with access to all documents, users and stored credentials. Trusted owners: ${esc(owners)}.`
-      + (data.trusted_only ? ' Plugins of other owners are hidden.' : ' Plugins of other owners are marked unverified.')
+    ui.availableNote.innerHTML = esc(t('plugin-admin:available.note', { owners }))
+      + ' ' + esc(data.trusted_only ? t('plugin-admin:available.others_hidden') : t('plugin-admin:available.others_unverified'))
       + errors.map(([source, message]) => `<div style="color: var(--sl-color-danger-700); margin-top: 0.25rem;">${esc(source)}: ${esc(message)}</div>`).join('')
     const q = ui.availableSearch.value.trim().toLowerCase()
     const rows = data.plugins.filter(p => !q || `${p.id} ${p.description} ${p.repository}`.toLowerCase().includes(q))
     ui.availableList.innerHTML = rows.length
       ? rows.map(p => this.#availableRowHtml(p)).join('')
-      : '<div style="padding: 1.5rem; text-align: center; color: var(--sl-color-neutral-600);">No installable plugins found.</div>'
+      : `<div style="padding: 1.5rem; text-align: center; color: var(--sl-color-neutral-600);">${esc(t('plugin-admin:available.empty'))}</div>`
     const upgradable = upgradablePlugins(data).length
     ui.upgradeAllBtn.style.display = upgradable || this.#upgradingAll ? '' : 'none'
     ui.upgradeAllBtn.loading = this.#upgradingAll
     ui.upgradeAllBtn.disabled = this.#upgradingAll || this.#installing.size > 0
-    ui.upgradeAllBtn.title = upgradable ? `Upgrade ${upgradable} installed plugin${upgradable === 1 ? '' : 's'} to the latest release` : ''
+    ui.upgradeAllBtn.title = upgradable ? t('plugin-admin:upgrade_all.tooltip', { count: upgradable }) : ''
   }
 
   /**
@@ -451,28 +465,28 @@ class PluginAdminPlugin extends Plugin {
     const busy = this.#installing.has(installKey(p)) ? ' loading disabled' : ''
     let action = ''
     if (p.installable && !installed) {
-      action = `<sl-button size="small" variant="primary" data-install="${esc(p.id)}" data-repo="${esc(p.repository)}"${busy}><sl-icon slot="prefix" name="download"></sl-icon>Install v${esc(p.latest_version ?? '')}</sl-button>`
+      action = `<sl-button size="small" variant="primary" data-install="${esc(p.id)}" data-repo="${esc(p.repository)}"${busy}><sl-icon slot="prefix" name="download"></sl-icon>${esc(t('plugin-admin:available.install', { version: p.latest_version ?? '' }))}</sl-button>`
     } else if (p.installable && p.update_available) {
-      action = `<sl-button size="small" variant="primary" data-install="${esc(p.id)}" data-repo="${esc(p.repository)}"${busy}><sl-icon slot="prefix" name="download"></sl-icon>Upgrade to v${esc(p.latest_version ?? '')}</sl-button>`
+      action = `<sl-button size="small" variant="primary" data-install="${esc(p.id)}" data-repo="${esc(p.repository)}"${busy}><sl-icon slot="prefix" name="download"></sl-icon>${esc(t('plugin-admin:available.upgrade', { version: p.latest_version ?? '' }))}</sl-button>`
     }
     const reason = !p.latest_version
-      ? 'No release with a wheel'
+      ? t('plugin-admin:available.no_wheel')
       : p.unmet_requirements.length
-        ? `Needs packages that are not installed on the server (${p.unmet_requirements.join(', ')}); install it with uv sync`
-        : p.incompatible_reason ?? (p.install_packages?.length ? `Installs the packages ${p.install_packages.join(', ')} from PyPI` : null)
+        ? t('plugin-admin:available.unmet', { packages: p.unmet_requirements.join(', ') })
+        : p.incompatible_reason ?? (p.install_packages?.length ? t('plugin-admin:available.packages', { packages: p.install_packages.join(', ') }) : null)
     return `<div data-available="${esc(p.id)}" style="display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; padding: 0.85rem 1rem; border-bottom: 1px solid var(--sl-color-neutral-200);">
       <div>
         <div style="display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap;">
           <strong>${esc(p.id)}</strong>${p.latest_version ? `<small>v${esc(p.latest_version)}</small>` : ''}
-          ${p.trusted ? '<sl-badge variant="success" pill>Trusted</sl-badge>' : '<sl-badge variant="warning" pill>Unverified</sl-badge>'}
-          ${installed ? `<sl-badge variant="neutral" pill>Installed v${esc(installed)}</sl-badge>` : ''}
-          ${p.update_available ? '<sl-badge variant="primary" pill>Update available</sl-badge>' : ''}
+          ${p.trusted ? `<sl-badge variant="success" pill>${esc(t('plugin-admin:badge.trusted'))}</sl-badge>` : `<sl-badge variant="warning" pill>${esc(t('plugin-admin:badge.unverified'))}</sl-badge>`}
+          ${installed ? `<sl-badge variant="neutral" pill>${esc(t('plugin-admin:badge.installed', { version: installed }))}</sl-badge>` : ''}
+          ${p.update_available ? `<sl-badge variant="primary" pill>${esc(t('plugin-admin:badge.update'))}</sl-badge>` : ''}
         </div>
         <div style="color: var(--sl-color-neutral-600); margin-top: 0.15rem;">${esc(p.description)}</div>
         ${reason && !(installed && !p.update_available && p.compatible) ? `<div style="font-size: 0.85em; margin-top: 0.3rem; color: var(--sl-color-warning-700);">${esc(reason)}</div>` : ''}
         <div style="margin-top: 0.3rem; font-size: 0.8em; color: var(--sl-color-neutral-500); display: flex; gap: 0.75rem; flex-wrap: wrap;">
           <a href="https://github.com/${esc(p.repository)}" target="_blank" rel="noopener">${esc(p.repository)}</a>
-          ${p.requires.length ? `<span>requires ${p.requires.map(esc).join(', ')}</span>` : ''}
+          ${p.requires.length ? `<span>${esc(t('plugin-admin:available.requires', { plugins: p.requires.join(', ') }))}</span>` : ''}
         </div>
       </div>
       <div style="display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-end;">
@@ -494,27 +508,27 @@ class PluginAdminPlugin extends Plugin {
     const directDependents = this.#plugins.filter(o => o.dependencies.includes(p.id)).map(o => o.id)
     const reasonColor = ['failed', 'incompatible'].includes(p.status) ? 'danger' : 'warning'
     return `<div id="plugin-row-${esc(p.id)}" style="display: grid; grid-template-columns: 3rem 1fr auto; gap: 0.75rem; padding: 0.85rem 1rem; border-bottom: 1px solid var(--sl-color-neutral-200);">
-      <sl-switch style="align-self: start; justify-self: start; margin-top: 0.15rem;" data-id="${esc(p.id)}" ${p.enabled && !['unavailable', 'incompatible', 'failed'].includes(p.status) ? 'checked' : ''} ${canToggle ? '' : 'disabled'} title="${p.protected ? 'Protected plugin, cannot be disabled' : ''}"></sl-switch>
+      <sl-switch style="align-self: start; justify-self: start; margin-top: 0.15rem;" data-id="${esc(p.id)}" ${p.enabled && !['unavailable', 'incompatible', 'failed'].includes(p.status) ? 'checked' : ''} ${canToggle ? '' : 'disabled'} title="${p.protected ? esc(t('plugin-admin:row.protected_tooltip')) : ''}"></sl-switch>
       <div style="${dim}">
         <div style="display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap;">
           <strong>${esc(p.name)}</strong><small>v${esc(p.version)}</small>
-          <sl-badge variant="${STATUS_VARIANTS[p.status]}" pill>${STATUS_LABELS[p.status]}</sl-badge>
-          ${p.protected ? '<sl-badge variant="neutral" pill>Protected</sl-badge>' : ''}
-          ${p.restart_pending ? '<sl-badge variant="primary" pill>Restart pending</sl-badge>' : ''}
+          <sl-badge variant="${STATUS_VARIANTS[p.status]}" pill>${esc(statusLabel(p.status))}</sl-badge>
+          ${p.protected ? `<sl-badge variant="neutral" pill>${esc(t('plugin-admin:badge.protected'))}</sl-badge>` : ''}
+          ${p.restart_pending ? `<sl-badge variant="primary" pill>${esc(t('plugin-admin:badge.restart_pending'))}</sl-badge>` : ''}
         </div>
         <div style="color: var(--sl-color-neutral-600); margin-top: 0.15rem;">${esc(p.description)}</div>
         ${p.status_reason ? `<div style="font-size: 0.85em; margin-top: 0.3rem; color: var(--sl-color-${reasonColor}-700);">${esc(p.status_reason)}</div>` : ''}
         ${p.dependencies.length || directDependents.length ? `<div style="margin-top: 0.4rem; display: flex; gap: 0.25rem 1rem; flex-wrap: wrap; font-size: 0.85em; color: var(--sl-color-neutral-600); align-items: center;">
-          ${p.dependencies.length ? `<span>Requires ${chips(p.dependencies)}</span>` : ''}
-          ${directDependents.length ? `<span>Required by ${chips(directDependents)}</span>` : ''}</div>` : ''}
+          ${p.dependencies.length ? `<span>${esc(t('plugin-admin:row.requires'))} ${chips(p.dependencies)}</span>` : ''}
+          ${directDependents.length ? `<span>${esc(t('plugin-admin:row.required_by'))} ${chips(directDependents)}</span>` : ''}</div>` : ''}
         <div style="margin-top: 0.3rem; font-size: 0.8em; color: var(--sl-color-neutral-500); display: flex; gap: 0.75rem; flex-wrap: wrap;">
-          <span>${esc(p.category)}</span><span>${p.source === 'site' ? `installed from ${esc(p.installed_from ?? '')}` : p.source === 'external' ? 'external' : 'built-in'}</span>${p.requires_pte ? `<span>requires PDF-TEI-Editor ${esc(p.requires_pte)}</span>` : ''}
-          <span>${p.menu_endpoints} menu ${p.menu_endpoints === 1 ? 'item' : 'items'}</span>${p.has_frontend_extension ? '<span>frontend extension</span>' : ''}
+          <span>${esc(p.category)}</span><span>${esc(p.source === 'site' ? t('plugin-admin:row.installed_from', { source: p.installed_from ?? '' }) : p.source === 'external' ? t('plugin-admin:row.external') : t('plugin-admin:row.builtin'))}</span>${p.requires_pte ? `<span>${esc(t('plugin-admin:row.requires_pte', { version: p.requires_pte }))}</span>` : ''}
+          <span>${esc(t('plugin-admin:row.menu_items', { count: p.menu_endpoints }))}</span>${p.has_frontend_extension ? `<span>${esc(t('plugin-admin:row.frontend_extension'))}</span>` : ''}
         </div>
       </div>
       <div style="display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-end;">
         ${p.readme_url ? `<sl-button size="small" href="${esc(p.readme_url)}" target="_blank" rel="noopener"><sl-icon slot="prefix" name="book"></sl-icon>README</sl-button>` : ''}
-        ${p.removable ? `<sl-button size="small" data-remove="${esc(p.id)}"><sl-icon slot="prefix" name="trash"></sl-icon>Remove</sl-button>` : ''}
+        ${p.removable ? `<sl-button size="small" data-remove="${esc(p.id)}"><sl-icon slot="prefix" name="trash"></sl-icon>${esc(t('plugin-admin:remove.button'))}</sl-button>` : ''}
       </div>
     </div>`
   }
@@ -558,7 +572,7 @@ class PluginAdminPlugin extends Plugin {
     c.affectedList.innerHTML = ids.map(id => {
       const p = this.#byId(id)
       const status = p?.status ?? 'inactive'
-      return `<li style="display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0.6rem; border: 1px solid var(--sl-color-neutral-200); border-radius: var(--sl-border-radius-small);"><span><strong>${esc(p?.name ?? id)}</strong> <small>${esc(id)}</small></span><sl-badge variant="${STATUS_VARIANTS[status]}" pill>${STATUS_LABELS[status]}</sl-badge></li>`
+      return `<li style="display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0.6rem; border: 1px solid var(--sl-color-neutral-200); border-radius: var(--sl-border-radius-small);"><span><strong>${esc(p?.name ?? id)}</strong> <small>${esc(id)}</small></span><sl-badge variant="${STATUS_VARIANTS[status]}" pill>${esc(statusLabel(status))}</sl-badge></li>`
     }).join('')
     c.okBtn.textContent = okLabel
     c.okBtn.variant = variant
@@ -579,9 +593,9 @@ class PluginAdminPlugin extends Plugin {
       const affected = p.dependents.filter(d => this.#byId(d)?.status === 'active')
       if (affected.length) {
         this.#confirm(
-          `Disable ${p.name}?`,
-          `${affected.length === 1 ? 'This plugin depends' : 'These plugins depend'} on ${p.name} and will be deactivated as well:`,
-          affected, 'Disable all', 'danger', () => this.#apply(p, false, true))
+          t('plugin-admin:disable.title', { name: p.name }),
+          t('plugin-admin:disable.text', { count: affected.length, name: p.name }),
+          affected, t('plugin-admin:disable.ok'), 'danger', () => this.#apply(p, false, true))
         return
       }
       this.#apply(p, false, false)
@@ -590,9 +604,9 @@ class PluginAdminPlugin extends Plugin {
     const needed = this.#requiredDisabled(p)
     if (needed.length) {
       this.#confirm(
-        `Enable ${p.name}?`,
-        `${p.name} requires ${needed.length === 1 ? 'a plugin that is' : 'plugins that are'} currently disabled. Enable ${needed.length === 1 ? 'it' : 'them'} as well?`,
-        needed, 'Enable all', 'primary', () => this.#apply(p, true, true))
+        t('plugin-admin:enable.title', { name: p.name }),
+        t('plugin-admin:enable.text', { count: needed.length, name: p.name }),
+        needed, t('plugin-admin:enable.ok'), 'primary', () => this.#apply(p, true, true))
       return
     }
     this.#apply(p, true, false)
@@ -637,11 +651,15 @@ class PluginAdminPlugin extends Plugin {
       if (errors.length) {
         notify(`${p.name}: ${errors.map(([id, m]) => `${id}: ${m}`).join('; ')}`, 'danger', 'exclamation-octagon', 8000)
       } else {
-        notify(`${enable ? 'Enabled' : 'Disabled'} ${p.name}` + (others ? ` and ${others} other plugin${others > 1 ? 's' : ''}` : ''), 'success', 'check-circle')
+        const done = others
+          ? (enable ? t('plugin-admin:enable.done_with_others', { name: p.name, count: others }) : t('plugin-admin:disable.done_with_others', { name: p.name, count: others }))
+          : (enable ? t('plugin-admin:enable.done', { name: p.name }) : t('plugin-admin:disable.done', { name: p.name }))
+        notify(done, 'success', 'check-circle')
       }
     } catch (error) {
       this.#logger.error('Plugin change failed: ' + String(error))
-      notify(`Could not ${enable ? 'enable' : 'disable'} ${p.name}: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      const params = { name: p.name, error: error instanceof Error ? error.message : String(error) }
+      notify(enable ? t('plugin-admin:enable.failed', params) : t('plugin-admin:disable.failed', params), 'danger', 'exclamation-octagon')
     }
     try {
       if (result) {
@@ -665,12 +683,16 @@ class PluginAdminPlugin extends Plugin {
     if (!p || !p.latest_version) return
     const version = p.latest_version
     const upgrade = Boolean(p.installed_version)
-    const text = (upgrade
-      ? `Upgrade ${id} from v${p.installed_version} to v${version} (${repository})? If the plugin is in use, the new version takes effect after the server processes restart.`
-      : `Install ${id} v${version} from ${repository}? Plugins run on the server with access to all documents, users and stored credentials. The plugin is installed disabled; enable it in the "Installed" tab.`)
-      + (p.install_packages?.length ? ` The packages ${p.install_packages.join(', ')} and their dependencies are installed from PyPI with it.` : '')
-      + (p.trusted ? '' : ` ${repository} does not belong to a trusted owner. Type the repository name to confirm.`)
-    this.#confirm(`${upgrade ? 'Upgrade' : 'Install'} ${id}?`, text, [], upgrade ? 'Upgrade' : 'Install', p.trusted ? 'primary' : 'danger',
+    const text = [
+      upgrade
+        ? t('plugin-admin:install.upgrade_text', { id, from: p.installed_version, to: version, repository })
+        : t('plugin-admin:install.install_text', { id, version, repository }),
+      p.install_packages?.length ? t('plugin-admin:install.packages', { packages: p.install_packages.join(', ') }) : '',
+      p.trusted ? '' : t('plugin-admin:install.untrusted', { repository })
+    ].filter(Boolean).join(' ')
+    this.#confirm(
+      upgrade ? t('plugin-admin:install.upgrade_title', { id }) : t('plugin-admin:install.install_title', { id }),
+      text, [], upgrade ? t('plugin-admin:install.upgrade_ok') : t('plugin-admin:install.install_ok'), p.trusted ? 'primary' : 'danger',
       () => this.#install(p, version), p.trusted ? null : repository)
   }
 
@@ -709,19 +731,24 @@ class PluginAdminPlugin extends Plugin {
       const result = await this.#api.pluginsAdminInstall({
         repository: p.repository, id: p.id, version, confirm: p.trusted ? undefined : p.repository
       })
+      const params = { id: p.id, version: result.version, count: result.packages?.length ?? 0 }
+      const upgraded = result.action === 'upgrade'
+      const done = result.packages?.length
+        ? (upgraded ? t('plugin-admin:result.upgraded_with_packages', params) : t('plugin-admin:result.installed_with_packages', params))
+        : (upgraded ? t('plugin-admin:result.upgraded', params) : t('plugin-admin:result.installed', params))
+      const hint = result.restart_required ? t('plugin-admin:result.apply_changes') : result.action === 'install' ? t('plugin-admin:result.enable_it') : ''
       return {
         ok: true,
         restartRequired: result.restart_required,
-        text: `${result.action === 'upgrade' ? 'Upgraded' : 'Installed'} ${p.id} v${result.version}`
-          + (result.packages?.length ? ` with ${result.packages.length} package${result.packages.length === 1 ? '' : 's'}` : '')
-          + (result.restart_required ? '; apply the plugin changes to use the new version' : result.action === 'install' ? '; enable it in the "Installed" tab' : '')
+        text: hint ? `${done}; ${hint}` : done
       }
     } catch (error) {
       this.#logger.error('Plugin install failed: ' + String(error))
       /** @type {InstallErrorDetail | undefined} */
       const detail = /** @type {any} */ (error)?.detail
-      const unmet = detail?.unmet?.length ? ` Missing: ${detail.unmet.join(', ')}` : ''
-      return { ok: false, restartRequired: false, text: `Could not install ${p.id}: ${error instanceof Error ? error.message : error}.${unmet}` }
+      const failed = t('plugin-admin:result.install_failed', { id: p.id, error: error instanceof Error ? error.message : String(error) })
+      const unmet = detail?.unmet?.length ? ` ${t('plugin-admin:result.missing', { packages: detail.unmet.join(', ') })}` : ''
+      return { ok: false, restartRequired: false, text: failed + unmet }
     }
   }
 
@@ -736,14 +763,15 @@ class PluginAdminPlugin extends Plugin {
     const untrusted = updates.filter(p => !p.trusted)
     const versions = updates.map(p => `${p.id} v${p.installed_version} → v${p.latest_version}`).join(', ')
     const packages = [...new Set(updates.flatMap(p => p.install_packages ?? []))]
-    const text = `Upgrade ${updates.length === 1 ? 'this plugin' : `these ${updates.length} plugins`} to the latest release (${versions})?`
-      + (this.#restartSupported
-        ? ' Plugins in use take the new version when the server processes restart, which happens once after all upgrades are installed.' + (jobs ? ` ${jobs}` : '')
-        : ' Plugins in use take the new version after the server is restarted.')
-      + (packages.length ? ` The packages ${packages.join(', ')} and their dependencies are installed from PyPI with them.` : '')
-      + (untrusted.length ? ` ${untrusted.map(p => p.repository).join(', ')} ${untrusted.length === 1 ? 'does' : 'do'} not belong to a trusted owner. Type "upgrade" to confirm.` : '')
-    this.#confirm(`Upgrade ${updates.length} plugin${updates.length === 1 ? '' : 's'}?`, text, updates.map(p => p.id),
-      'Upgrade all', untrusted.length ? 'danger' : 'primary', () => this.#upgradeAll(updates), untrusted.length ? 'upgrade' : null)
+    const text = [
+      t('plugin-admin:upgrade_all.text', { count: updates.length, versions }),
+      this.#restartSupported ? t('plugin-admin:upgrade_all.restart_workers') : t('plugin-admin:upgrade_all.restart_server'),
+      this.#restartSupported ? jobs : '',
+      packages.length ? t('plugin-admin:upgrade_all.packages', { packages: packages.join(', ') }) : '',
+      untrusted.length ? t('plugin-admin:upgrade_all.untrusted', { count: untrusted.length, repositories: untrusted.map(p => p.repository).join(', '), word: 'upgrade' }) : ''
+    ].filter(Boolean).join(' ')
+    this.#confirm(t('plugin-admin:upgrade_all.title', { count: updates.length }), text, updates.map(p => p.id),
+      t('plugin-admin:upgrade_all.ok'), untrusted.length ? 'danger' : 'primary', () => this.#upgradeAll(updates), untrusted.length ? 'upgrade' : null)
   }
 
   /**
@@ -793,9 +821,9 @@ class PluginAdminPlugin extends Plugin {
     }
     const restartNow = restartRequired && this.#restartSupported
     if (upgraded.length) {
-      notify(`Upgraded ${upgraded.join(', ')}`
-        + (restartNow ? '; restarting the server processes to use the new versions' : restartRequired ? '; restart the server to use the new versions' : ''),
-      'success', 'check-circle', 8000)
+      const done = t('plugin-admin:upgrade_all.done', { plugins: upgraded.join(', ') })
+      const hint = restartNow ? t('plugin-admin:upgrade_all.restarting') : restartRequired ? t('plugin-admin:upgrade_all.restart_needed') : ''
+      notify(hint ? `${done}; ${hint}` : done, 'success', 'check-circle', 8000)
     }
     if (failures.length) {
       notify(failures.join(' '), 'danger', 'exclamation-octagon', 12000)
@@ -811,9 +839,9 @@ class PluginAdminPlugin extends Plugin {
     const p = this.#byId(id)
     if (!p) return
     const affected = p.dependents.filter(d => this.#byId(d)?.status === 'active')
-    const text = `Remove ${p.name} (installed from ${p.installed_from})? It is disabled now and its files are deleted when the server processes restart.`
-      + (affected.length ? ` ${affected.length === 1 ? 'This plugin depends' : 'These plugins depend'} on it and will be deactivated as well:` : '')
-    this.#confirm(`Remove ${p.name}?`, text, affected, 'Remove', 'danger', () => this.#remove(p, affected.length > 0))
+    const text = t('plugin-admin:remove.text', { name: p.name, source: p.installed_from })
+      + (affected.length ? ` ${t('plugin-admin:remove.dependents', { count: affected.length })}` : '')
+    this.#confirm(t('plugin-admin:remove.title', { name: p.name }), text, affected, t('plugin-admin:remove.button'), 'danger', () => this.#remove(p, affected.length > 0))
   }
 
   /**
@@ -824,10 +852,11 @@ class PluginAdminPlugin extends Plugin {
     try {
       const result = await this.#api.pluginsAdminRemove(p.id, { cascade })
       this.#reloadPending = true
-      notify(`Removed ${p.name}` + (result.restart_required ? '; apply the plugin changes to unload it' : ''), 'success', 'check-circle')
+      const done = t('plugin-admin:remove.done', { name: p.name })
+      notify(result.restart_required ? `${done}; ${t('plugin-admin:remove.apply_changes')}` : done, 'success', 'check-circle')
     } catch (error) {
       this.#logger.error('Plugin removal failed: ' + String(error))
-      notify(`Could not remove ${p.name}: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('plugin-admin:remove.failed', { name: p.name, error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
     }
     await this.#refreshAll()
   }
@@ -835,9 +864,9 @@ class PluginAdminPlugin extends Plugin {
   /** Ask for confirmation and restart the server's worker processes */
   async #confirmRestart() {
     const jobs = await this.#restartJobsText()
-    this.#confirm('Apply plugin changes?',
-      'The server processes restart one after the other. Requests are still answered during the restart, and open pages reconnect.' + (jobs ? ` ${jobs}` : ''),
-      [], 'Restart', 'danger', () => this.#restart())
+    this.#confirm(t('plugin-admin:restart.title'),
+      t('plugin-admin:restart.text') + (jobs ? ` ${jobs}` : ''),
+      [], t('plugin-admin:restart.ok'), 'danger', () => this.#restart())
   }
 
   /**
@@ -850,7 +879,7 @@ class PluginAdminPlugin extends Plugin {
       return restartJobsText((await this.#api.pluginsAdminRestartJobs()).jobs)
     } catch (error) {
       this.#logger.warn('Could not list the running jobs: ' + String(error))
-      return 'Running jobs that cannot resume fail.'
+      return t('plugin-admin:jobs.unknown')
     }
   }
 
@@ -872,10 +901,10 @@ class PluginAdminPlugin extends Plugin {
         if (this.#propagation && this.#propagation.restart_pending === 0) break
       }
       this.#reloadPending = true
-      notify('Plugin changes applied', 'success', 'check-circle')
+      notify(t('plugin-admin:restart.done'), 'success', 'check-circle')
     } catch (error) {
       this.#logger.error('Restart failed: ' + String(error))
-      notify(`Could not restart the server processes: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('plugin-admin:restart.failed', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
     } finally {
       button.loading = false
     }

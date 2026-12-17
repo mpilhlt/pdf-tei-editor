@@ -1,7 +1,7 @@
-<sl-dialog name="apiKeysDialog" label="API keys" style="--width: 520px;">
+<sl-dialog name="apiKeysDialog" label="API keys" data-i18n-attr="label=api-keys:title" style="--width: 520px;">
   <p name="intro" style="margin-top: 0;"></p>
   <div name="serviceList" class="dialog-column"></div>
   <div name="errorMessage" style="color: var(--sl-color-danger-600); margin-top: 1rem; display: none;"></div>
-  <sl-button slot="footer" name="removeAllBtn" variant="danger" outline>Remove all keys</sl-button>
-  <sl-button slot="footer" name="closeBtn" variant="neutral">Close</sl-button>
+  <sl-button slot="footer" name="removeAllBtn" variant="danger" outline data-i18n="api-keys:remove_all.button">Remove all keys</sl-button>
+  <sl-button slot="footer" name="closeBtn" variant="neutral" data-i18n="common:close">Close</sl-button>
 </sl-dialog>

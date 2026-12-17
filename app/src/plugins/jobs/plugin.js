@@ -28,6 +28,7 @@ import { workerTicker } from '../../modules/worker-ticker.js'
 import { notify } from '../../modules/sl-utils.js'
 import { testLog } from '../../modules/test-log.js'
 import ep from '../../extension-points.js'
+import { t } from '../../modules/i18n.js'
 
 /**
  * Contribution of a plugin to the `jobs.resume` extension point: resumes client jobs of a type
@@ -333,9 +334,9 @@ class JobsPlugin extends Plugin {
       if (!waited) {
         const title = this.#titles.get(event.type) ?? event.type
         const reason = event.status === 'error'
-          ? (jobErrorMessage(event.error) ?? 'The job failed.')
-          : (jobMessage(event) ?? 'The job was interrupted and not resumed in time.')
-        this.getDependency('dialog').error(`${title}: ${reason}`)
+          ? (jobErrorMessage(event.error) ?? t('jobs:failed'))
+          : (jobMessage(event) ?? t('jobs:expired'))
+        this.getDependency('dialog').error(t('jobs:error', { title, reason }))
       }
     } else if (!FINISHED_QUIETLY.includes(event.status)) {
       this.#logger.warn(`Unknown job status "${event.status}" of job ${jobId}`)
@@ -353,7 +354,7 @@ class JobsPlugin extends Plugin {
     const jobId = event.job_id
     this.#progress.show(`job-${jobId}`, {
       title: this.#titles.get(event.type) ?? event.type,
-      label: event.cancel_requested ? 'Cancelling…' : this.#label(event),
+      label: event.cancel_requested ? t('jobs:cancelling') : this.#label(event),
       value: event.progress?.value ?? null,
       cancellable: !event.cancel_requested,
       onCancel: () => this.#handleCancel(jobId),
@@ -434,8 +435,8 @@ class JobsPlugin extends Plugin {
       }
       const title = this.#titles.get(job.type) ?? job.type
       const resume = await this.getDependency('dialog').confirm(
-        `The job "${title}" was interrupted. Confirm to resume it, or Cancel to discard it.`,
-        'Resume job?'
+        t('jobs:resume.message', { title }),
+        t('jobs:resume.title')
       )
       if (this.#client !== client) return
       if (resume) {

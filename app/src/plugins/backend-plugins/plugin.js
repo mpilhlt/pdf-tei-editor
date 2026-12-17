@@ -12,6 +12,7 @@ import { notify } from '../../modules/sl-utils.js';
 import { PluginSandbox } from '../../modules/backend-plugin-sandbox.js';
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js';
 import { UrlHash } from '../../modules/browser-utils.js';
+import { t } from '../../modules/i18n.js';
 
 /**
  * @import { ApplicationState } from '../../state.js'
@@ -158,7 +159,7 @@ export class BackendPluginsPlugin extends Plugin {
     const endpoint = plugin.endpoints?.find(e => e.name === endpointName);
     if (!endpoint?.url_openable) {
       this.#logger.warn(`Endpoint '${endpointName}' of plugin '${pluginId}' cannot be opened from a URL`);
-      notify(`"${value}" cannot be opened from a link`, 'warning', 'exclamation-triangle');
+      notify(t('backend-plugins:not_openable', { value }), 'warning', 'exclamation-triangle');
       return;
     }
 
@@ -268,7 +269,7 @@ export class BackendPluginsPlugin extends Plugin {
       handler: async () => {
         if (endpoint.image_upload) {
           // the generic "Document from images" dialog with the endpoint's settings
-          if (!this.hasDependency('image-upload')) throw new Error('The image upload is not available');
+          if (!this.hasDependency('image-upload')) throw new Error(t('backend-plugins:no_image_upload'));
           await this.getDependency('image-upload').openForEndpoint(`${plugin.id}/${endpoint.name}`, endpoint.label, endpoint.image_upload);
           return;
         }
@@ -369,7 +370,7 @@ export class BackendPluginsPlugin extends Plugin {
     // Find the plugin
     const plugin = this.plugins.find(p => p.id === pluginId);
     if (!plugin) {
-      notify('Plugin not found', 'danger', 'exclamation-octagon');
+      notify(t('backend-plugins:not_found'), 'danger', 'exclamation-octagon');
       return;
     }
 
@@ -397,12 +398,12 @@ export class BackendPluginsPlugin extends Plugin {
    */
   async executePlugin(plugin, endpointName, params, navigation = 'replace') {
     const endpoint = plugin.endpoints?.find(e => e.name === endpointName);
-    ui.spinner.show(endpoint?.label ? `${endpoint.label}, please wait...` : 'Please wait...');
+    ui.spinner.show(endpoint?.label ? t('backend-plugins:wait_for', { label: endpoint.label }) : t('backend-plugins:wait'));
     try {
       // Execute the specified endpoint with provided params
       const response = await this.#client.apiClient.pluginsExecute(plugin.id, { endpoint: endpointName, params });
       if (!response.success) {
-        throw new Error(`Plugin execution failed: ${response.error || 'Unknown error'}`);
+        throw new Error(t('backend-plugins:execution_failed', { error: response.error || t('common:unknown_error') }));
       }
       const result = response.result;
       // Display the result according to content
@@ -410,7 +411,7 @@ export class BackendPluginsPlugin extends Plugin {
 
     } catch (error) {
       console.error(`Error executing plugin ${plugin.id}.${endpointName}:`, error);
-      notify(`Failed to execute endopoint "${endpointName}" of plugin "${plugin.name}", : ${error.message}`, 'danger', 'exclamation-octagon');
+      notify(t('backend-plugins:execute_failed', { endpoint: endpointName, plugin: plugin.name, error: error.message }), 'danger', 'exclamation-octagon');
     } finally {
       ui.spinner.hide();
     }
@@ -458,7 +459,7 @@ export class BackendPluginsPlugin extends Plugin {
           .then(url => { childWindow.location.href = url; })
           .catch(error => {
             childWindow.close();
-            notify(`Could not open the window: ${error.message}`, 'danger', 'exclamation-octagon');
+            notify(t('backend-plugins:open_window_failed', { error: error.message }), 'danger', 'exclamation-octagon');
           });
       }
       const closeChild = () => {
@@ -519,7 +520,7 @@ export class BackendPluginsPlugin extends Plugin {
           });
 
           if (!response.ok) {
-            throw new Error(`Export failed: ${await this.#responseErrorMessage(response)}`);
+            throw new Error(await this.#responseErrorMessage(response));
           }
 
           const blob = await response.blob();
@@ -539,10 +540,10 @@ export class BackendPluginsPlugin extends Plugin {
           document.body.removeChild(a);
           window.URL.revokeObjectURL(downloadUrl);
 
-          notify('Export successful', 'success', 'check-circle');
+          notify(t('backend-plugins:export.done'), 'success', 'check-circle');
         } catch (error) {
           console.error('Export failed:', error);
-          notify(`Export failed: ${error.message}`, 'danger', 'exclamation-octagon');
+          notify(t('backend-plugins:export.failed', { error: error.message }), 'danger', 'exclamation-octagon');
         }
       });
     } else {
@@ -581,11 +582,11 @@ export class BackendPluginsPlugin extends Plugin {
           // Hide execute button after clicking
           dialog.executeBtn.style.display = 'none';
 
-          notify('Executing...', 'primary', 'info-circle');
+          notify(t('backend-plugins:executing'), 'primary', 'info-circle');
         } catch (error) {
           ui.spinner.hide();
           console.error('Execute failed:', error);
-          notify(`Execute failed: ${error.message}`, 'danger', 'exclamation-octagon');
+          notify(t('backend-plugins:execute_error', { error: error.message }), 'danger', 'exclamation-octagon');
         }
       });
     } else {
@@ -651,10 +652,10 @@ export class BackendPluginsPlugin extends Plugin {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(blobUrl);
 
-      notify('Download started', 'success', 'check-circle');
+      notify(t('backend-plugins:download.started'), 'success', 'check-circle');
     } catch (error) {
       console.error('Download failed:', error);
-      notify(`Download failed: ${error.message}`, 'danger', 'exclamation-octagon');
+      notify(t('backend-plugins:download.failed', { error: error.message }), 'danger', 'exclamation-octagon');
     }
   }
 
@@ -714,7 +715,7 @@ export class BackendPluginsPlugin extends Plugin {
     if (result && result.outputUrl) {
       this.displayResultInIframe(plugin, result).catch(error => {
         console.error(`Could not display the result of plugin ${plugin.id}:`, error);
-        notify(`Could not display the result: ${error.message}`, 'danger', 'exclamation-octagon');
+        notify(t('backend-plugins:display_failed', { error: error.message }), 'danger', 'exclamation-octagon');
       });
       return;
     }
@@ -748,7 +749,7 @@ export class BackendPluginsPlugin extends Plugin {
       dialog.show();
     } else if (result && result.error) {
       // Show error in dialog
-      dialog.setAttribute("label", "Plugin Error");
+      dialog.setAttribute("label", t('backend-plugins:error_title'));
       dialog.style.setProperty("--width", "50vw");
       dialog.icon.innerHTML = `<sl-icon name="exclamation-triangle" style="color: var(--sl-color-danger-500);"></sl-icon>`;
       dialog.content.innerHTML = `<p>${result.error}</p>`;
@@ -759,7 +760,7 @@ export class BackendPluginsPlugin extends Plugin {
     } else {
       // Show JSON result in dialog
       const resultText = JSON.stringify(result, null, 2);
-      dialog.setAttribute("label", plugin.name + " Result");
+      dialog.setAttribute("label", t('backend-plugins:result_title', { plugin: plugin.name }));
       dialog.style.setProperty("--width", "50vw");
       dialog.icon.innerHTML = `<sl-icon name="info-circle" style="color: var(--sl-color-primary-500);"></sl-icon>`;
       dialog.content.innerHTML = `<pre style="overflow: auto; max-height: 60vh;">${resultText}</pre>`;

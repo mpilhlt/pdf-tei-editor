@@ -1,0 +1,33 @@
+{
+ "title": "Konfigurationseditor",
+ "search": "Einstellungsname suchen",
+ "column": {
+  "name": "Einstellungsname",
+  "value": "Wert",
+  "actions": "Aktionen"
+ },
+ "load_failed": "Die Konfiguration konnte nicht geladen werden",
+ "empty": "Keine Konfigurationseinträge gefunden",
+ "edit": "Bearbeiten",
+ "reset": "Zurücksetzen",
+ "save": {
+  "placeholder": "Der Platzhalterwert für {{key}} kann nicht gespeichert werden",
+  "invalid_json": "Ungültiges JSON für {{key}}: {{error}}",
+  "invalid_value": "Ungültiger Wert für {{key}}: {{error}}",
+  "done": "{{key}} gespeichert",
+  "failed": "{{key}} konnte nicht gespeichert werden: {{error}}"
+ },
+ "clear": {
+  "button": "Wert löschen",
+  "title": "Konfigurationswert löschen",
+  "confirm": "Den Wert von „{{key}}“ löschen? Funktionen, die davon abhängen, funktionieren erst wieder, wenn ein neuer Wert gesetzt ist. Stammt der Wert aus einer Umgebungsvariablen, wird er beim nächsten Serverstart erneut übernommen.",
+  "done": "{{key}} gelöscht",
+  "failed": "{{key}} konnte nicht gelöscht werden"
+ },
+ "delete": {
+  "title": "Konfigurationsschlüssel entfernen",
+  "confirm": "WARNUNG: Das Entfernen von „{{key}}“ kann das Plugin, das ihn verwendet, oder die ganze Anwendung beschädigen. Der Schlüssel wird zusammen mit seinem Typ, seinen erlaubten Werten und seiner Beschreibung aus der Konfiguration entfernt. Das Plugin registriert ihn beim nächsten Serverstart erneut mit seinem Standardwert (oder der Umgebungsvariablen); bis dahin hat die Einstellung keinen Wert. Fahren Sie nur fort, wenn Sie wissen, was Sie tun. Den Schlüssel entfernen?",
+  "done": "{{key}} entfernt",
+  "failed": "{{key}} konnte nicht entfernt werden"
+ }
+}

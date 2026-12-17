@@ -1,10 +1,11 @@
-<sl-dialog name="userProfileDialog" label="User Profile" class="user-profile-dialog" style="--width: 500px;">
+<sl-dialog name="userProfileDialog" label="User Profile" data-i18n-attr="label=user-account:profile.title" class="user-profile-dialog" style="--width: 500px;">
   <form name="profileForm">
     <!-- Full Name -->
     <sl-input
       name="fullnameInput"
       label="Full Name"
       placeholder="Enter your full name"
+      data-i18n-attr="label=common:rbac.user.fullname; placeholder=user-account:profile.fullname_placeholder"
       style="margin-bottom: 1rem;">
     </sl-input>
 
@@ -14,6 +15,7 @@
       label="Email"
       type="email"
       placeholder="Enter your email address"
+      data-i18n-attr="label=common:rbac.user.email; placeholder=user-account:profile.email_placeholder"
       style="margin-bottom: 1rem;">
     </sl-input>
 
@@ -23,6 +25,7 @@
       label="New Password"
       type="password"
       placeholder="Leave empty to keep current password"
+      data-i18n-attr="label=user-account:profile.new_password; placeholder=common:rbac.user.password_placeholder"
       password-toggle
       style="margin-bottom: 1rem;">
       <sl-icon name="lock" slot="prefix"></sl-icon>
@@ -34,6 +37,7 @@
       label="Repeat New Password"
       type="password"
       placeholder="Repeat the new password"
+      data-i18n-attr="label=user-account:profile.repeat_password; placeholder=user-account:profile.repeat_password_placeholder"
       password-toggle
       style="margin-bottom: 1rem;">
       <sl-icon name="lock" slot="prefix"></sl-icon>
@@ -43,6 +47,6 @@
     <div name="errorMessage" style="color: var(--sl-color-danger-600); margin-bottom: 1rem; display: none;"></div>
   </form>
 
-  <sl-button slot="footer" name="cancelBtn" variant="neutral">Cancel</sl-button>
-  <sl-button slot="footer" name="saveBtn" variant="primary">Save</sl-button>
+  <sl-button slot="footer" name="cancelBtn" variant="neutral" data-i18n="common:cancel">Cancel</sl-button>
+  <sl-button slot="footer" name="saveBtn" variant="primary" data-i18n="common:save">Save</sl-button>
 </sl-dialog>

@@ -1,0 +1,16 @@
+{
+ "logout": "Logout",
+ "profile": {
+  "title": "User Profile",
+  "fullname_placeholder": "Enter your full name",
+  "email_placeholder": "Enter your email address",
+  "new_password": "New Password",
+  "repeat_password": "Repeat New Password",
+  "repeat_password_placeholder": "Repeat the new password",
+  "password_mismatch": "Passwords do not match",
+  "password_too_short_one": "Password must be at least {{count}} character",
+  "password_too_short_other": "Password must be at least {{count}} characters",
+  "updated": "Profile updated successfully",
+  "update_failed": "Failed to update profile: {{error}}"
+ }
+}

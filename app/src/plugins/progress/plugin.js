@@ -79,6 +79,7 @@
 
 import { Plugin } from '../../modules/plugin-base.js'
 import { registerTemplate, createFromTemplate } from '../../ui.js'
+import { translateElement } from '../../modules/i18n.js'
 
 // Register template before class definition, per convention
 await registerTemplate('progress-template', new URL('./progress.html', import.meta.url))
@@ -257,6 +258,7 @@ class ProgressPlugin extends Plugin {
     const content = this.#widgetTemplate.content.cloneNode(true)
     const widget = /** @type {HTMLElement} */ (/** @type {DocumentFragment} */ (content).querySelector('.progress-widget'))
 
+    translateElement(widget)
     widget.dataset.progressId = progressId
     widget.dataset.order = String(this.#nextOrder++)
 

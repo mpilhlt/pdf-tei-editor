@@ -1,0 +1,48 @@
+{
+ "menu": "Access Tokens",
+ "title": "Access tokens",
+ "intro": {
+  "text": "Scripts can use an access token instead of a username and password to call the API ({{link}}). A token acts with the current roles of its user. Revoke a token as soon as it is no longer needed.",
+  "link": "see the examples"
+ },
+ "new": {
+  "copy_now": "Copy the token now. It will not be shown again.",
+  "token": "Token",
+  "copy_token": "Copy token",
+  "env_line": "Line for a .env file",
+  "copy_line": "Copy line"
+ },
+ "form": {
+  "title": "New token",
+  "label_placeholder": "e.g. batch extraction on the lab server",
+  "attribution": "Changes made with this token are recorded as changes by the selected user, not by you.",
+  "create": "Create token"
+ },
+ "column": {
+  "label": "Label",
+  "user": "User",
+  "created_by": "Created by",
+  "created": "Created",
+  "expires": "Expires",
+  "last_used": "Last used"
+ },
+ "expiry": {
+  "days_one": "{{count}} day",
+  "days_other": "{{count}} days",
+  "years_one": "{{count}} year",
+  "years_other": "{{count}} years",
+  "never": "No expiry"
+ },
+ "empty": "There are no access tokens.",
+ "expired": "Expired",
+ "never": "Never",
+ "created": "Created access token \"{{label}}\" for {{username}}",
+ "revoke": {
+  "button": "Revoke",
+  "title": "Revoke access token",
+  "confirm": "Revoke the access token \"{{label}}\" of {{username}}? Scripts that use it can no longer log in, and their sessions end.",
+  "done": "Revoked access token \"{{label}}\""
+ },
+ "copied": "Copied to the clipboard",
+ "copy_failed": "Could not copy; select the text and copy it manually"
+}

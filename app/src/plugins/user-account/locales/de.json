@@ -1,0 +1,16 @@
+{
+ "logout": "Abmelden",
+ "profile": {
+  "title": "Benutzerprofil",
+  "fullname_placeholder": "Geben Sie Ihren vollständigen Namen ein",
+  "email_placeholder": "Geben Sie Ihre E-Mail-Adresse ein",
+  "new_password": "Neues Passwort",
+  "repeat_password": "Neues Passwort wiederholen",
+  "repeat_password_placeholder": "Wiederholen Sie das neue Passwort",
+  "password_mismatch": "Die Passwörter stimmen nicht überein",
+  "password_too_short_one": "Das Passwort muss mindestens {{count}} Zeichen lang sein",
+  "password_too_short_other": "Das Passwort muss mindestens {{count}} Zeichen lang sein",
+  "updated": "Profil erfolgreich aktualisiert",
+  "update_failed": "Das Profil konnte nicht aktualisiert werden: {{error}}"
+ }
+}

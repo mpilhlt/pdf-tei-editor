@@ -1,0 +1,39 @@
+{
+ "menu": "Aufträge",
+ "title": "Aufträge",
+ "filter": {
+  "unfinished": "Nicht abgeschlossen",
+  "all": "Alle",
+  "all_types": "Alle Typen"
+ },
+ "column": {
+  "type": "Typ",
+  "owner": "Eigentümer",
+  "status": "Status",
+  "progress": "Fortschritt",
+  "created": "Erstellt",
+  "updated": "Aktualisiert"
+ },
+ "status": {
+  "queued": "wartend",
+  "active": "aktiv",
+  "interrupted": "unterbrochen",
+  "done": "erledigt",
+  "error": "Fehler",
+  "cancelled": "abgebrochen",
+  "expired": "abgelaufen"
+ },
+ "summary_one": "{{count}} Auftrag",
+ "summary_other": "{{count}} Aufträge",
+ "no_jobs": "Keine Aufträge",
+ "load_failed": "Die Aufträge konnten nicht geladen werden",
+ "failed": "Fehlgeschlagen: {{error}}",
+ "cancel_all": {
+  "button": "Alle nicht abgeschlossenen abbrechen",
+  "title": "Aufträge abbrechen",
+  "all": "Alle nicht abgeschlossenen Aufträge aller Benutzer abbrechen?",
+  "of_type": "Alle nicht abgeschlossenen Aufträge vom Typ „{{type}}“ abbrechen?"
+ },
+ "cancelled_one": "{{count}} Auftrag abgebrochen",
+ "cancelled_other": "{{count}} Aufträge abgebrochen"
+}

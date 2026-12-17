@@ -1,0 +1,10 @@
+{
+ "failed": "The job failed.",
+ "expired": "The job was interrupted and not resumed in time.",
+ "error": "{{title}}: {{reason}}",
+ "cancelling": "Cancelling…",
+ "resume": {
+  "title": "Resume job?",
+  "message": "The job \"{{title}}\" was interrupted. Confirm to resume it, or Cancel to discard it."
+ }
+}
