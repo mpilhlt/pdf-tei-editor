@@ -18,14 +18,14 @@
   class="merge-view-navigation"
   name="prevDiffBtn"
   icon="chevron-bar-up"
-  tooltip="Previous diff"
+  tooltip="Previous diff" data-i18n-attr="tooltip=merge-view:toolbar.prev"
   action="xml-prev-diff">
 </status-button>
 <status-button
   class="merge-view-navigation"
   name="nextDiffBtn"
   icon="chevron-bar-down"
-  tooltip="Next diff"
+  tooltip="Next diff" data-i18n-attr="tooltip=merge-view:toolbar.next"
   action="xml-next-diff">
 </status-button>
 
@@ -34,22 +34,22 @@
   class="merge-view-reject-all"
   name="rejectAllBtn"
   icon="x-circle"
-  tooltip="Reject all changes"
+  tooltip="Reject all changes" data-i18n-attr="tooltip=merge-view:toolbar.reject_all"
   action="xml-reject-all">
 </status-button>
 <status-button
   class="merge-view-accept-all"
   name="acceptAllBtn"
   icon="check-circle"
-  tooltip="Accept all changes"
+  tooltip="Accept all changes" data-i18n-attr="tooltip=merge-view:toolbar.accept_all"
   action="xml-accept-all">
 </status-button>
 
 <status-separator variant="vertical"></status-separator>
-<status-toggle-button name="strictDiffToggle" appearance="flat" icon="paragraph" tooltip="Strict diff (whitespace &amp; linebreaks significant)"></status-toggle-button>
+<status-toggle-button name="strictDiffToggle" appearance="flat" icon="paragraph" tooltip="Strict diff (whitespace &amp; linebreaks significant)" data-i18n-attr="tooltip=merge-view:toolbar.strict"></status-toggle-button>
 <status-button
   name="sideBySideBtn"
   icon="layout-split"
-  tooltip="Show side-by-side diff in a new window"
+  tooltip="Show side-by-side diff in a new window" data-i18n-attr="tooltip=merge-view:toolbar.side_by_side"
   action="xml-side-by-side-diff">
 </status-button>

@@ -1,0 +1,16 @@
+{
+ "edit": "Edit header metadata",
+ "view": "View header metadata",
+ "dialog_read_only": "Header metadata (read-only)",
+ "read_failed": "Cannot read the header metadata: {{error}}",
+ "save_failed": "Cannot save the header metadata: {{error}}",
+ "skipped": "Not changed because they contain markup: {{fields}}",
+ "section_other": "Other",
+ "structured_hint": "Contains structured markup - edit the XML directly to change this.",
+ "add": "Add",
+ "family_name": "Family name",
+ "given_name": "Given name",
+ "show_source": "Show source",
+ "pdf_value": "In the PDF: {{value}}",
+ "use_pdf_value": "Use PDF value"
+}

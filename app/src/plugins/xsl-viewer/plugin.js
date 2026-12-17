@@ -18,6 +18,7 @@ import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-sys
 import { prettyPrintNode } from '../../modules/xml-utils.js';
 import { stylesheetAppliesTo } from '../../modules/xsl-applicability.js';
 import { XMLEditor } from '../../modules/xmleditor.js';
+import { t } from '../../modules/i18n.js';
 
 // Register templates at module level
 await registerTemplate('xsl-viewer-button', new URL('./xsl-viewer-button.html', import.meta.url));
@@ -173,14 +174,14 @@ export class XslViewerPlugin extends Plugin {
             'text/plain': new Blob([content.innerText], { type: 'text/plain' })
           });
           await navigator.clipboard.write([item]);
-          notify('Copied to clipboard', 'success', 'check-circle');
+          notify(t('xsl-viewer:copied'), 'success', 'check-circle');
         } catch (err) {
           // Fallback to plain text if rich copy fails
           try {
             await navigator.clipboard.writeText(content.innerText);
-            notify('Copied as plain text', 'warning', 'exclamation-triangle');
+            notify(t('xsl-viewer:copied_plain'), 'warning', 'exclamation-triangle');
           } catch (fallbackErr) {
-            notify('Failed to copy to clipboard', 'danger', 'exclamation-octagon');
+            notify(t('xsl-viewer:copy_failed'), 'danger', 'exclamation-octagon');
           }
         }
       }
@@ -223,7 +224,7 @@ export class XslViewerPlugin extends Plugin {
     const applicable = this.getApplicableStylesheets();
     if (applicable.length === 0) {
       const item = document.createElement('sl-menu-item');
-      item.textContent = 'No transformations for this document';
+      item.textContent = t('xsl-viewer:none');
       item.disabled = true;
       this.#xslViewerMenu.appendChild(item);
       return;
@@ -270,13 +271,13 @@ export class XslViewerPlugin extends Plugin {
   applyStylesheet(label) {
     const stylesheet = this.getApplicableStylesheets().find(s => s.label === label);
     if (!stylesheet) {
-      notify('Stylesheet not found', 'danger', 'exclamation-octagon');
+      notify(t('xsl-viewer:not_found'), 'danger', 'exclamation-octagon');
       return;
     }
 
     const xmlTree = this.#xmlEditor.getXmlTree();
     if (!xmlTree) {
-      notify('No XML document loaded', 'warning', 'exclamation-triangle');
+      notify(t('xsl-viewer:no_document'), 'warning', 'exclamation-triangle');
       return;
     }
 
@@ -318,7 +319,7 @@ export class XslViewerPlugin extends Plugin {
       console.error('XSL transformation failed:', error);
       console.error('Error stack:', error.stack);
       console.error('Stylesheet that failed:', stylesheet);
-      notify(`Transformation failed: ${error.message || 'Unknown error'}`, 'danger', 'exclamation-octagon');
+      notify(t('xsl-viewer:failed', { error: error.message || t('common:unknown_error') }), 'danger', 'exclamation-octagon');
     }
   }
 

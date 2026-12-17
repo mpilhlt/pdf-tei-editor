@@ -1,0 +1,14 @@
+{
+ "button": "Das Dokument in anderen Ansichten und Formaten anzeigen",
+ "none": "Keine Transformationen für dieses Dokument",
+ "copied": "In die Zwischenablage kopiert",
+ "copied_plain": "Als reiner Text kopiert",
+ "copy_failed": "Kopieren in die Zwischenablage fehlgeschlagen",
+ "not_found": "Stylesheet nicht gefunden",
+ "no_document": "Kein XML-Dokument geladen",
+ "failed": "Transformation fehlgeschlagen: {{error}}",
+ "overlay": {
+  "title": "Dokumentansicht",
+  "copy": "In die Zwischenablage kopieren"
+ }
+}

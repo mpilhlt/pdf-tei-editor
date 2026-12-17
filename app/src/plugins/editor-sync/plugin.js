@@ -55,6 +55,7 @@ import { PanelUtils } from '../../modules/panels/index.js'
 import { UIStorage } from '../../modules/ui-storage.js'
 import { isInTeiText, getPageBreakHint, findPageBreak, getPageBreakText, getPdfLookupNode } from '../../modules/tei-utils.js'
 import { parseNavigationXpath, navigationXpath } from '../../modules/navigation-xpath-utils.js'
+import { t } from '../../modules/i18n.js'
 
 /** Storage key of the toggle state */
 const STORAGE_KEY = 'enabled'
@@ -62,14 +63,9 @@ const STORAGE_KEY = 'enabled'
 /** Minimum length of the text of a page for verifying that a `<pb/>` belongs to a PDF page */
 const MIN_VERIFY_TEXT_LENGTH = 20
 
-/** Delay in milliseconds after which a running lookup shows {@link SEARCHING_MESSAGE} */
+/** Delay in milliseconds after which a running lookup shows the message `editor-sync:searching` */
 const SEARCHING_MESSAGE_DELAY = 300
 
-/** Statusbar message shown while a lookup takes longer than {@link SEARCHING_MESSAGE_DELAY} */
-const SEARCHING_MESSAGE = 'Searching for the selection in the PDF, please wait...'
-
-/** Tooltip of the "Locate in PDF" toggle button */
-const TOGGLE_TOOLTIP = 'Locate in PDF: highlight the selected XML element in the PDF, and scroll the XML editor along when paging the PDF'
 
 class EditorSyncPlugin extends Plugin {
   static extensionPoints = [ep.pdfViewer.statusbarItems, ep.pdfViewer.pageChanged, ep.pdfSearch.searchNode];
@@ -145,7 +141,7 @@ class EditorSyncPlugin extends Plugin {
   getStatusbarItems() {
     const widget = /** @type {StatusToggleButton} */ (PanelUtils.createToggleButton({
       icon: 'crosshair',
-      tooltip: TOGGLE_TOOLTIP,
+      tooltip: t('editor-sync:toggle_tooltip'),
       appearance: 'flat',
       checked: this.#loadEnabled(),
       name: 'syncToggle'
@@ -188,7 +184,7 @@ class EditorSyncPlugin extends Plugin {
     // few seconds: tell the user while a lookup takes longer than a moment
     const searchingTimer = setTimeout(() => {
       if (searchId === this.#searchCount) {
-        pdfViewer.showStatusMessage(SEARCHING_MESSAGE, { variant: 'default', timeout: 0 })
+        pdfViewer.showStatusMessage(t('editor-sync:searching'), { variant: 'default', timeout: 0 })
       }
     }, SEARCHING_MESSAGE_DELAY)
     try {
@@ -198,7 +194,7 @@ class EditorSyncPlugin extends Plugin {
         return
       }
       if (result === 'not-found') {
-        pdfViewer.showStatusMessage('No sufficiently similar text found in the PDF')
+        pdfViewer.showStatusMessage(t('editor-sync:not_found'))
       } else {
         pdfViewer.clearStatusMessage()
       }

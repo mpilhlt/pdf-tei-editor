@@ -1,0 +1,28 @@
+{
+ "group": "Tools",
+ "menu": {
+  "ai": "AI tools",
+  "tools": "Tools",
+  "reports": "Reports"
+ },
+ "admin": {
+  "group": "Admin",
+  "tooltip": "Administration"
+ },
+ "section": {
+  "inference": "Model",
+  "annotation": "Annotation",
+  "ocr": "OCR",
+  "document_rules": "Document rules",
+  "text_layer": "PDF text layer",
+  "grobid": "GROBID",
+  "schema": "Schema",
+  "sync": "Sync",
+  "files": "Files",
+  "document": "This document",
+  "collection": "Collections",
+  "admin_access": "Users & access",
+  "admin_system": "System",
+  "admin_data": "Data"
+ }
+}

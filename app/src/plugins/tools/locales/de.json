@@ -1,0 +1,28 @@
+{
+ "group": "Werkzeuge",
+ "menu": {
+  "ai": "KI-Werkzeuge",
+  "tools": "Werkzeuge",
+  "reports": "Berichte"
+ },
+ "admin": {
+  "group": "Admin",
+  "tooltip": "Administration"
+ },
+ "section": {
+  "inference": "Modell",
+  "annotation": "Annotation",
+  "ocr": "OCR",
+  "document_rules": "Dokumentregeln",
+  "text_layer": "PDF-Textebene",
+  "grobid": "GROBID",
+  "schema": "Schema",
+  "sync": "Synchronisation",
+  "files": "Dateien",
+  "document": "Dieses Dokument",
+  "collection": "Sammlungen",
+  "admin_access": "Benutzer & Zugriff",
+  "admin_system": "System",
+  "admin_data": "Daten"
+ }
+}

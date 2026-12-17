@@ -1,0 +1,16 @@
+{
+ "edit": "Header-Metadaten bearbeiten",
+ "view": "Header-Metadaten anzeigen",
+ "dialog_read_only": "Header-Metadaten (schreibgeschützt)",
+ "read_failed": "Die Header-Metadaten können nicht gelesen werden: {{error}}",
+ "save_failed": "Die Header-Metadaten können nicht gespeichert werden: {{error}}",
+ "skipped": "Nicht geändert, weil sie Auszeichnungen enthalten: {{fields}}",
+ "section_other": "Sonstiges",
+ "structured_hint": "Enthält strukturierte Auszeichnungen – bearbeiten Sie zum Ändern direkt das XML.",
+ "add": "Hinzufügen",
+ "family_name": "Nachname",
+ "given_name": "Vorname",
+ "show_source": "Quelle anzeigen",
+ "pdf_value": "Im PDF: {{value}}",
+ "use_pdf_value": "Wert aus dem PDF übernehmen"
+}

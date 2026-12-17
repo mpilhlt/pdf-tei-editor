@@ -32,6 +32,7 @@ import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import ui from '../../ui.js'
 import { changedValues, normalizeValue, replaceHeaderContent, resolveSourcePath } from './tei-header-form.js'
+import { t } from '../../modules/i18n.js'
 
 await registerTemplate('tei-header-editor-dialog', new URL('./tei-header-editor-dialog.html', import.meta.url))
 
@@ -73,7 +74,7 @@ class TeiHeaderEditorPlugin extends Plugin {
 
     this.#headerEditorBtn = PanelUtils.createButton({
       icon: 'card-heading',
-      tooltip: 'Edit header metadata',
+      tooltip: t('tei-header-editor:edit'),
       name: 'headerEditorBtn'
     })
     // after the header fold toggle (order 0), before the button of document-people (20)
@@ -93,7 +94,7 @@ class TeiHeaderEditorPlugin extends Plugin {
     const hasDocument = !!this.state.xml
     const isAnnotatorOnly = userIsAnnotatorOnly(this.state.user)
     this.#headerEditorBtn.disabled = !hasDocument
-    const tooltip = this.state.editorReadOnly ? 'View header metadata' : 'Edit header metadata'
+    const tooltip = this.state.editorReadOnly ? t('tei-header-editor:view') : t('tei-header-editor:edit')
     if (this.#headerEditorBtn.tooltip !== tooltip) this.#headerEditorBtn.tooltip = tooltip
     this.#headerEditorBtn.style.display = isAnnotatorOnly ? 'none' : ''
   }
@@ -114,17 +115,17 @@ class TeiHeaderEditorPlugin extends Plugin {
         pdf_id: this.state.pdf
       })
     } catch (error) {
-      notify(`Cannot read the header metadata: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('tei-header-editor:read_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
       return
     }
     this.#openedValues = Object.fromEntries(response.fields.map((f) => [f.field.id, normalizeValue(f.value)]))
     const readOnly = this.state.editorReadOnly
     this.#documentReadOnly = readOnly
     this.#renderFields(response.fields, header, readOnly)
-    this.#dialogUi.label = readOnly ? 'Header metadata (read-only)' : 'Edit header metadata'
+    this.#dialogUi.label = readOnly ? t('tei-header-editor:dialog_read_only') : t('tei-header-editor:edit')
     this.#dialogUi.saveBtn.disabled = readOnly
     this.#dialogUi.saveBtn.style.display = readOnly ? 'none' : ''
-    this.#dialogUi.cancelBtn.textContent = readOnly ? 'Close' : 'Cancel'
+    this.#dialogUi.cancelBtn.textContent = readOnly ? t('common:close') : t('common:cancel')
     await this.#dialogUi.show()
   }
 
@@ -144,7 +145,7 @@ class TeiHeaderEditorPlugin extends Plugin {
     for (const state of states) {
       // derived fields follow from others: their values are written through those
       if (state.field.derived) continue
-      const key = state.field.section || 'Other'
+      const key = state.field.section || t('tei-header-editor:section_other')
       if (!sections.has(key)) sections.set(key, [])
       sections.get(key)?.push(state)
     }
@@ -181,7 +182,7 @@ class TeiHeaderEditorPlugin extends Plugin {
     const rows = document.createElement('div')
     wrapper.appendChild(rows)
     const help = state.structured
-      ? `${field.help} Contains structured markup - edit the XML directly to change this.`.trim()
+      ? [field.help, t('tei-header-editor:structured_hint')].filter(Boolean).join(' ')
       : field.help
 
     const isNames = field.kind === 'names'
@@ -206,7 +207,7 @@ class TeiHeaderEditorPlugin extends Plugin {
 
     if (isList && !readOnly) {
       const addBtn = document.createElement('sl-button')
-      addBtn.textContent = 'Add'
+      addBtn.textContent = t('tei-header-editor:add')
       addBtn.size = 'small'
       addBtn.addEventListener('click', () => addRow(isNames ? {} : '', -1))
       wrapper.appendChild(addBtn)
@@ -278,8 +279,8 @@ class TeiHeaderEditorPlugin extends Plugin {
     }
 
     if (isName) {
-      row.appendChild(makeInput('family', entry?.family ?? '', 'Family name'))
-      row.appendChild(makeInput('given', entry?.given ?? '', 'Given name'))
+      row.appendChild(makeInput('family', entry?.family ?? '', t('tei-header-editor:family_name')))
+      row.appendChild(makeInput('given', entry?.given ?? '', t('tei-header-editor:given_name')))
     } else if (kind === 'choice') {
       const select = /** @type {any} */ (document.createElement('sl-select'))
       select.dataset.field = fieldId
@@ -310,8 +311,8 @@ class TeiHeaderEditorPlugin extends Plugin {
 
     const sourceBtn = /** @type {any} */ (document.createElement('sl-icon-button'))
     sourceBtn.setAttribute('name', 'arrow-right')
-    sourceBtn.setAttribute('label', 'Show source')
-    sourceBtn.title = 'Show source'
+    sourceBtn.setAttribute('label', t('tei-header-editor:show_source'))
+    sourceBtn.title = t('tei-header-editor:show_source')
     sourceBtn.dataset.action = 'show-source'
     // Rows added in the dialog (and fields absent from the document) have no source node yet
     sourceBtn.disabled = !source
@@ -335,9 +336,9 @@ class TeiHeaderEditorPlugin extends Plugin {
     const shown = Array.isArray(pdfValue)
       ? pdfValue.map((v) => typeof v === 'string' ? v : [v.family, v.given].filter(Boolean).join(', ')).join('; ')
       : pdfValue
-    text.textContent = `In the PDF: ${shown}`
+    text.textContent = t('tei-header-editor:pdf_value', { value: shown })
     const useBtn = document.createElement('sl-button')
-    useBtn.textContent = 'Use PDF value'
+    useBtn.textContent = t('tei-header-editor:use_pdf_value')
     useBtn.size = 'small'
     useBtn.addEventListener('click', () => rendered.setValue(pdfValue))
     line.append(text, useBtn)
@@ -388,11 +389,11 @@ class TeiHeaderEditorPlugin extends Plugin {
         await this.#xmlEditorApi.saveIfDirty()
       }
       if (result.skipped.length > 0) {
-        notify(`Not changed because they contain markup: ${result.skipped.join(', ')}`, 'warning', 'exclamation-triangle')
+        notify(t('tei-header-editor:skipped', { fields: result.skipped.join(', ') }), 'warning', 'exclamation-triangle')
       }
       this.#dialogUi.hide()
     } catch (error) {
-      notify(`Cannot save the header metadata: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('tei-header-editor:save_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
     }
   }
 }

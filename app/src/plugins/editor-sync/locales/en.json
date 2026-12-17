@@ -1,0 +1,5 @@
+{
+ "searching": "Searching for the selection in the PDF, please wait...",
+ "toggle_tooltip": "Locate in PDF: highlight the selected XML element in the PDF, and scroll the XML editor along when paging the PDF",
+ "not_found": "No sufficiently similar text found in the PDF"
+}

@@ -32,6 +32,7 @@ import { Plugin } from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { disableTooltipWhileOpen } from '../../modules/sl-utils.js'
+import { t } from '../../modules/i18n.js'
 
 // Register templates
 await registerTemplate('tools-button', new URL('./tools-button.html', import.meta.url))
@@ -42,25 +43,25 @@ await registerTemplate('admin-button', new URL('./admin-button.html', import.met
 export const MENU_IDS = ['ai', 'tools', 'reports', 'admin']
 
 /**
- * Known sections, in display order within their menu. Keys are the section keys that plugins pass
+ * Known sections, in display order within their menu. The labels are getters, translated when read. Keys are the section keys that plugins pass
  * to {@link ToolsPlugin#addMenuItems} and that backend plugins use as endpoint `category`.
  * @type {Record<string, {menu: ToolsMenuId, label: string}>}
  */
 export const SECTIONS = {
-  'inference': { menu: 'ai', label: 'Model' },
-  'annotation': { menu: 'ai', label: 'Annotation' },
-  'ocr': { menu: 'ai', label: 'OCR' },
-  'document-rules': { menu: 'tools', label: 'Document rules' },
-  'text-layer': { menu: 'tools', label: 'PDF text layer' },
-  'grobid': { menu: 'tools', label: 'GROBID' },
-  'schema': { menu: 'tools', label: 'Schema' },
-  'sync': { menu: 'tools', label: 'Sync' },
-  'files': { menu: 'tools', label: 'Files' },
-  'document': { menu: 'reports', label: 'This document' },
-  'collection': { menu: 'reports', label: 'Collections' },
-  'admin-access': { menu: 'admin', label: 'Users & access' },
-  'admin-system': { menu: 'admin', label: 'System' },
-  'admin-data': { menu: 'admin', label: 'Data' },
+  'inference': { menu: 'ai', get label() { return t('tools:section.inference') } },
+  'annotation': { menu: 'ai', get label() { return t('tools:section.annotation') } },
+  'ocr': { menu: 'ai', get label() { return t('tools:section.ocr') } },
+  'document-rules': { menu: 'tools', get label() { return t('tools:section.document_rules') } },
+  'text-layer': { menu: 'tools', get label() { return t('tools:section.text_layer') } },
+  'grobid': { menu: 'tools', get label() { return t('tools:section.grobid') } },
+  'schema': { menu: 'tools', get label() { return t('tools:section.schema') } },
+  'sync': { menu: 'tools', get label() { return t('tools:section.sync') } },
+  'files': { menu: 'tools', get label() { return t('tools:section.files') } },
+  'document': { menu: 'reports', get label() { return t('tools:section.document') } },
+  'collection': { menu: 'reports', get label() { return t('tools:section.collection') } },
+  'admin-access': { menu: 'admin', get label() { return t('tools:section.admin_access') } },
+  'admin-system': { menu: 'admin', get label() { return t('tools:section.admin_system') } },
+  'admin-data': { menu: 'admin', get label() { return t('tools:section.admin_data') } },
 }
 
 /**

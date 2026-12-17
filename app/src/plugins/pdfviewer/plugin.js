@@ -31,6 +31,7 @@ import Plugin from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { buildPdfInfoSections, renderPdfInfoSections } from './pdf-info.js'
+import { t } from '../../modules/i18n.js'
 
 await registerTemplate('pdf-info-dialog', new URL('./pdf-info-dialog.html', import.meta.url))
 
@@ -168,15 +169,15 @@ class PdfViewerPlugin extends Plugin {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       this.#titleWidget.clickable = true;
       this.#titleWidget.dblclickable = true;
-      this.#titleWidget.tooltip = 'Click to copy, doubleclick to edit';
+      this.#titleWidget.tooltip = t('pdfviewer:copy_or_edit');
       this.#titleWidget.addEventListener('widget-click', () => {
         const title = this.#titleWidget.text;
         if (title) {
           navigator.clipboard.writeText(title).then(() => {
-            notify(`Document title copied to clipboard`, 'success', 'clipboard-check');
+            notify(t('pdfviewer:title_copied'), 'success', 'clipboard-check');
           }).catch(err => {
             this.#logger.error('Failed to copy to clipboard: ' + String(err));
-            notify('Failed to copy to clipboard', 'danger', 'exclamation-triangle');
+            notify(t('pdfviewer:copy_failed'), 'danger', 'exclamation-triangle');
           });
         }
       });
@@ -194,15 +195,15 @@ class PdfViewerPlugin extends Plugin {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       this.#filenameWidget.clickable = true;
       this.#filenameWidget.dblclickable = true;
-      this.#filenameWidget.tooltip = 'Click to copy, doubleclick to edit';
+      this.#filenameWidget.tooltip = t('pdfviewer:copy_or_edit');
       this.#filenameWidget.addEventListener('widget-click', () => {
         const docId = this.#filenameWidget.text;
         if (docId) {
           navigator.clipboard.writeText(docId).then(() => {
-            notify(`Document id '${docId}' copied to clipboard`, 'success', 'clipboard-check');
+            notify(t('pdfviewer:doc_id_copied', { docId }), 'success', 'clipboard-check');
           }).catch(err => {
             this.#logger.error('Failed to copy to clipboard: ' + String(err));
-            notify('Failed to copy to clipboard', 'danger', 'exclamation-triangle');
+            notify(t('pdfviewer:copy_failed'), 'danger', 'exclamation-triangle');
           });
         }
       });
@@ -215,7 +216,7 @@ class PdfViewerPlugin extends Plugin {
 
     const sidebarToggleBtn = PanelUtils.createButton({
       icon: 'layout-sidebar',
-      tooltip: 'Toggle sidebar',
+      tooltip: t('pdfviewer:toolbar.sidebar'),
       action: 'pdf-toggle-sidebar',
       name: 'sidebarToggleBtn'
     });
@@ -226,7 +227,7 @@ class PdfViewerPlugin extends Plugin {
 
     this.#textSelectBtn = PanelUtils.createButton({
       icon: 'cursor-text',
-      tooltip: 'Text selection',
+      tooltip: t('pdfviewer:toolbar.text_select'),
       action: 'pdf-text-select-tool',
       name: 'textSelectBtn',
       variant: 'primary'
@@ -236,7 +237,7 @@ class PdfViewerPlugin extends Plugin {
 
     this.#handToolBtn = PanelUtils.createButton({
       icon: 'hand-index',
-      tooltip: 'Hand tool (drag to pan)',
+      tooltip: t('pdfviewer:toolbar.hand_tool'),
       action: 'pdf-hand-tool',
       name: 'handToolBtn'
     });
@@ -247,7 +248,7 @@ class PdfViewerPlugin extends Plugin {
 
     const prevPageBtn = PanelUtils.createButton({
       icon: 'chevron-left',
-      tooltip: 'Previous page',
+      tooltip: t('pdfviewer:toolbar.prev_page'),
       action: 'pdf-prev-page',
       name: 'prevPageBtn'
     });
@@ -256,14 +257,14 @@ class PdfViewerPlugin extends Plugin {
 
     this.#pageInfoWidget = PanelUtils.createText({
       text: '',
-      tooltip: 'Current page / Total pages',
+      tooltip: t('pdfviewer:toolbar.page_info'),
       name: 'pageInfoWidget'
     });
     toolbar.add(this.#pageInfoWidget, 99);
 
     const nextPageBtn = PanelUtils.createButton({
       icon: 'chevron-right',
-      tooltip: 'Next page',
+      tooltip: t('pdfviewer:toolbar.next_page'),
       action: 'pdf-next-page',
       name: 'nextPageBtn'
     });
@@ -274,7 +275,7 @@ class PdfViewerPlugin extends Plugin {
 
     const zoomOutBtn = PanelUtils.createButton({
       icon: 'dash-lg',
-      tooltip: 'Zoom out',
+      tooltip: t('pdfviewer:toolbar.zoom_out'),
       action: 'pdf-zoom-out',
       name: 'zoomOutBtn'
     });
@@ -283,14 +284,14 @@ class PdfViewerPlugin extends Plugin {
 
     this.#zoomInfoWidget = PanelUtils.createText({
       text: '100%',
-      tooltip: 'Zoom level',
+      tooltip: t('pdfviewer:toolbar.zoom_level'),
       name: 'zoomInfoWidget'
     });
     toolbar.add(this.#zoomInfoWidget, 79);
 
     const zoomInBtn = PanelUtils.createButton({
       icon: 'plus-lg',
-      tooltip: 'Zoom in',
+      tooltip: t('pdfviewer:toolbar.zoom_in'),
       action: 'pdf-zoom-in',
       name: 'zoomInBtn'
     });
@@ -299,7 +300,7 @@ class PdfViewerPlugin extends Plugin {
 
     const fitPageBtn = PanelUtils.createButton({
       icon: 'arrows-angle-contract',
-      tooltip: 'Fit page to width',
+      tooltip: t('pdfviewer:toolbar.fit_page'),
       action: 'pdf-fit-page',
       name: 'fitPageBtn'
     });
@@ -310,7 +311,7 @@ class PdfViewerPlugin extends Plugin {
 
     const infoBtn = PanelUtils.createButton({
       icon: 'info-circle',
-      tooltip: 'PDF information',
+      tooltip: t('pdfviewer:toolbar.info'),
       action: 'pdf-info',
       name: 'infoBtn'
     });
@@ -319,7 +320,7 @@ class PdfViewerPlugin extends Plugin {
 
     const downloadBtn = PanelUtils.createButton({
       icon: 'download',
-      tooltip: 'Download PDF',
+      tooltip: t('pdfviewer:toolbar.download'),
       action: 'pdf-download',
       name: 'downloadBtn'
     });
@@ -328,7 +329,7 @@ class PdfViewerPlugin extends Plugin {
 
     const printBtn = PanelUtils.createButton({
       icon: 'printer',
-      tooltip: 'Download a copy for printing, with the document ID and page label below each page',
+      tooltip: t('pdfviewer:toolbar.print_copy'),
       action: 'pdf-print-copy',
       name: 'printCopyBtn'
     });
@@ -464,9 +465,9 @@ class PdfViewerPlugin extends Plugin {
       this.#filenameWidget.text = getFileDataById(state.pdf)?.file?.doc_id || '';
       try {
         const title = getDocumentTitle(state.pdf);
-        this.#titleWidget.text = title || 'PDF Document';
+        this.#titleWidget.text = title || t('pdfviewer:default_title');
       } catch (error) {
-        this.#titleWidget.text = 'PDF Document';
+        this.#titleWidget.text = t('pdfviewer:default_title');
       }
     } else if (this.#titleWidget) {
       this.#titleWidget.text = '';
@@ -484,19 +485,19 @@ class PdfViewerPlugin extends Plugin {
   async #editTitle() {
     if (!this.state?.pdf) return;
     if (!userHasRole(this.state.user, ['admin', 'reviewer'])) {
-      notify('You are not allowed to edit the document title', 'warning', 'exclamation-triangle');
+      notify(t('pdfviewer:edit_title.not_allowed'), 'warning', 'exclamation-triangle');
       return;
     }
     const currentTitle = this.#titleWidget.text;
-    const newTitle = await this.getDependency('dialog').prompt('Document label:', 'Edit document label', currentTitle);
+    const newTitle = await this.getDependency('dialog').prompt(t('pdfviewer:edit_title.prompt'), t('pdfviewer:edit_title.title'), currentTitle);
     if (newTitle === null || newTitle === currentTitle) return;
     try {
       await this.#client.apiClient.filesPatchMetadata(this.state.pdf, { label: newTitle.trim() });
-      notify('Document title updated', 'success', 'check-circle');
+      notify(t('pdfviewer:edit_title.updated'), 'success', 'check-circle');
       await this.getDependency('file-selection').reload({ refresh: true });
     } catch (error) {
       this.#logger.error('Failed to update title: ' + String(error));
-      notify('Failed to update title: ' + String(error), 'danger', 'exclamation-octagon');
+      notify(t('pdfviewer:edit_title.failed', { error: String(error) }), 'danger', 'exclamation-octagon');
     }
   }
 
@@ -506,11 +507,11 @@ class PdfViewerPlugin extends Plugin {
   async #editDocId() {
     if (!this.state?.pdf) return;
     if (!userHasRole(this.state.user, ['admin', 'reviewer'])) {
-      notify('You are not allowed to edit the document ID', 'warning', 'exclamation-triangle');
+      notify(t('pdfviewer:edit_doc_id.not_allowed'), 'warning', 'exclamation-triangle');
       return;
     }
     const currentDocId = this.#filenameWidget.text;
-    const newDocId = await this.getDependency('dialog').prompt('Document ID:', 'Edit document ID', currentDocId);
+    const newDocId = await this.getDependency('dialog').prompt(t('pdfviewer:edit_doc_id.prompt'), t('pdfviewer:edit_doc_id.title'), currentDocId);
     if (newDocId === null || newDocId === currentDocId) return;
 
     let finalDocId = newDocId;
@@ -518,8 +519,8 @@ class PdfViewerPlugin extends Plugin {
     const encoded = encodeFilename(decoded);
     if (encoded !== finalDocId) {
       const useEncoded = await this.getDependency('dialog').confirm(
-        `The document ID contains characters that need encoding.\n\nEntered: ${finalDocId}\nEncoded: ${encoded}\n\nUse the encoded version?`,
-        'Encode document ID'
+        t('pdfviewer:edit_doc_id.encode_confirm', { entered: finalDocId, encoded }),
+        t('pdfviewer:edit_doc_id.encode_title')
       );
       if (!useEncoded) return;
       finalDocId = encoded;
@@ -527,12 +528,12 @@ class PdfViewerPlugin extends Plugin {
 
     try {
       await this.#client.apiClient.filesDocId(this.state.pdf, { doc_id: finalDocId });
-      notify(`Document ID updated to '${finalDocId}'`, 'success', 'check-circle');
+      notify(t('pdfviewer:edit_doc_id.updated', { docId: finalDocId }), 'success', 'check-circle');
       await this.getDependency('file-selection').reload({ refresh: true });
       await this.getDependency('services').load({ xml: this.state.xml });
     } catch (error) {
       this.#logger.error('Failed to update doc_id: ' + String(error));
-      notify('Failed to update document ID: ' + String(error), 'danger', 'exclamation-octagon');
+      notify(t('pdfviewer:edit_doc_id.failed', { error: String(error) }), 'danger', 'exclamation-octagon');
     }
   }
 
@@ -606,7 +607,7 @@ class PdfViewerPlugin extends Plugin {
     const pdfDoc = this.#pdfViewer.pdfDoc;
     const stableId = this.state?.pdf;
     if (!pdfDoc || !stableId) {
-      notify('No PDF loaded', 'warning', 'exclamation-triangle');
+      notify(t('pdfviewer:no_pdf'), 'warning', 'exclamation-triangle');
       return;
     }
     if (!this.#pdfInfoDialog) {
@@ -642,13 +643,13 @@ class PdfViewerPlugin extends Plugin {
    */
   async #onDownloadPdf({ print = false } = {}) {
     if (!this.#pdfViewer.pdfDoc) {
-      notify('No PDF loaded', 'warning', 'exclamation-triangle');
+      notify(t('pdfviewer:no_pdf'), 'warning', 'exclamation-triangle');
       return;
     }
     try {
       const fileData = getFileDataById(this.state?.pdf);
       if (!fileData || !fileData.item) {
-        notify('Cannot find PDF file data', 'danger', 'exclamation-octagon');
+        notify(t('pdfviewer:no_file_data'), 'danger', 'exclamation-octagon');
         return;
       }
       const blob = await this.#client.downloadFile(fileData.item.id, { print });
@@ -661,7 +662,7 @@ class PdfViewerPlugin extends Plugin {
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     } catch (error) {
       this.#logger.error('Failed to download PDF:', error);
-      notify(`Failed to download PDF: ${error instanceof Error ? error.message : String(error)}`, 'danger', 'exclamation-octagon');
+      notify(t('pdfviewer:download_failed', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon');
     }
   }
 

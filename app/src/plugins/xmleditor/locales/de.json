@@ -1,0 +1,77 @@
+{
+ "read_only": "Schreibgeschützt",
+ "connection_lost": "Verbindung unterbrochen",
+ "copy_or_edit": "Klicken zum Kopieren, Doppelklick zum Bearbeiten",
+ "label_copied": "Bezeichnung in die Zwischenablage kopiert",
+ "copy_failed": "Kopieren in die Zwischenablage fehlgeschlagen",
+ "sync_error": "Beim Synchronisieren der Editoransicht ist ein interner Fehler aufgetreten. Ihr Dokument ist weiterhin gültig und wird normal gespeichert, aber einige Editorfunktionen (z. B. das Umbenennen von Tags, das Kontextmenü) funktionieren möglicherweise nicht richtig. Bitte benachrichtigen Sie die Administration.",
+ "xml_not_valid": "XML ungültig",
+ "title_prefix": {
+  "gold": "Gold:",
+  "version": "Version:"
+ },
+ "last_revision": "Letzte Revision: {{date}}, {{time}} von {{user}}",
+ "updated_by_other": "Das Dokument wurde von einem anderen Benutzer aktualisiert.",
+ "stale": {
+  "reload_failed": "Das Dokument wurde von einem anderen Benutzer geändert und kann nicht neu geladen werden.",
+  "reloaded": "Der Text des Dokuments wurde von einem anderen Benutzer geändert und neu geladen. Ihre unmittelbar zuvor gesetzten Prüfmarkierungen oder Kommentare wurden nicht gespeichert: Bitte überprüfen Sie sie."
+ },
+ "save_failed": "Speichern fehlgeschlagen: {{error}}",
+ "save_status": {
+  "unsaved": "Ungespeicherte Änderungen",
+  "tooltip": "Automatisches Speichern ist blockiert. Klicken Sie für Details.",
+  "details": "Automatisches Speichern ist derzeit blockiert, meist weil das XML nicht wohlgeformt ist. Ihre Änderungen werden lokal zwischengespeichert (Entwurf). Beheben Sie die XML-Fehler oder exportieren Sie mit Datei → Herunterladen eine Kopie.",
+  "blocked": "Automatisches Speichern ist blockiert. Ihre letzten Änderungen sind lokal zwischengespeichert, aber nicht auf dem Server gespeichert. Beheben Sie die XML-Fehler oder exportieren Sie mit Datei → Herunterladen eine Kopie.",
+  "fix_errors": "Nicht gespeichert – XML-Fehler beheben",
+  "server_error": "Nicht gespeichert – Serverfehler",
+  "save_failed": "Nicht gespeichert – Speichern fehlgeschlagen"
+ },
+ "draft": {
+  "well_formed": "wohlgeformt",
+  "malformed": "NICHT WOHLGEFORMT",
+  "confirm": "Es wurde ein lokal zwischengespeicherter Entwurf dieses Dokuments vom {{savedAt}} gefunden ({{wellFormed}}).\n\nDer Entwurf wurde angelegt, weil das automatische Speichern den Server nicht erreichen konnte. Den Entwurf in den Editor übernehmen?\n\nBestätigen = Entwurf wiederherstellen (Sie können auf dem Server speichern, sobald das XML gültig ist).\nAbbrechen = Entwurf verwerfen und die Serverfassung verwenden.",
+  "title": "Entwurf wiederherstellen",
+  "restored": "Lokaler Entwurf wiederhergestellt. Beheben Sie etwaige XML-Fehler, dann wird das Dokument automatisch gespeichert.",
+  "restore_failed": "Der Entwurf konnte nicht wiederhergestellt werden: {{error}}"
+ },
+ "document_status": "Status: {{status}}",
+ "edit_label": {
+  "not_allowed": "Sie dürfen dieses Dokument nicht bearbeiten",
+  "not_well_formed": "Das Dokument kann gerade nicht umbenannt werden, weil das XML im Editor nicht wohlgeformt ist. Bitte beheben Sie die XML-Fehler und versuchen Sie es erneut.",
+  "prompt": "Bezeichnung:",
+  "title": "Bezeichnung bearbeiten",
+  "updated": "Bezeichnung in „{{label}}“ geändert",
+  "failed": "Die Bezeichnung konnte nicht geändert werden: {{error}}"
+ },
+ "cursor_position": "Z. {{line}}, Sp. {{column}}",
+ "indent": {
+  "tabs": "Einrückung: Tabs",
+  "spaces_one": "Einrückung: {{count}} Leerzeichen",
+  "spaces_other": "Einrückung: {{count}} Leerzeichen"
+ },
+ "undo": "Rückgängig",
+ "redo": "Wiederholen",
+ "toolbar": {
+  "upload": "Dokument hochladen",
+  "download": "XML-Dokument herunterladen",
+  "validate": "Dokument validieren",
+  "theme": "Editor-Design",
+  "wrap": "Zeilenumbruch",
+  "header_fold": "TEI-Header ein-/ausklappen"
+ },
+ "context_menu": {
+  "history": "Verlauf",
+  "change": "Änderung",
+  "remove_tag": "Tag entfernen",
+  "split": "Element teilen",
+  "split_hint": "Umschalttaste halten, um in einer neuen Zeile zu teilen",
+  "split_line": "Element in neuer Zeile teilen",
+  "split_line_hint": "Umschalttaste loslassen, um in derselben Zeile zu teilen",
+  "split_tag": "<{{tag}}> teilen",
+  "split_tag_line": "<{{tag}}> in neuer Zeile teilen",
+  "copy": "Kopieren",
+  "cut": "Ausschneiden",
+  "paste": "Einfügen",
+  "select_all": "Alles auswählen"
+ }
+}
