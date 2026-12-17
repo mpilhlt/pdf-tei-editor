@@ -32,8 +32,10 @@ import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
 import Plugin from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { sortContributions } from '../../modules/contributions.js'
+import { formatDate, formatDateTime, formatTime } from '../../modules/locale-format.js'
 import XmlEditorDraftStore from './xml-editor-draft-store.js'
 import { XmlEditorContextMenu } from './xml-editor-context-menu.js'
+import { t } from '../../modules/i18n.js'
 
 /**
  * Adaptive draft save throttle (ms): well-formed typing is flushed less often, malformed
@@ -208,8 +210,9 @@ class XmlEditorPlugin extends Plugin {
   /** @type {StatusText|null} */
   #readOnlyStatusWidget = null;
 
-  /** Text of the read-only indicator, set by the access control plugin */
-  #readOnlyContext = 'Read-only';
+  /** Text of the read-only indicator, set by the access control plugin (default: `xmleditor:read_only`) */
+  /** @type {string|null} */
+  #readOnlyContext = null;
   /** @type {StatusText} */
   #cursorPositionWidget;
   /** @type {StatusText} */
@@ -378,7 +381,7 @@ class XmlEditorPlugin extends Plugin {
 
     // Read-only status widget (added dynamically when needed)
     this.#readOnlyStatusWidget = PanelUtils.createText({
-      text: 'Read-only',
+      text: t('xmleditor:read_only'),
       icon: 'lock-fill',
       variant: 'warning',
       name: 'readOnlyStatus'
@@ -389,19 +392,17 @@ class XmlEditorPlugin extends Plugin {
     // failure, save still in flight after long malformed edits, etc.) and removed once a
     // successful server save occurs. It replaces the earlier silent debug-level "Not saving" log.
     this.#saveStatusWidget = PanelUtils.createText({
-      text: 'Unsaved changes',
+      text: t('xmleditor:save_status.unsaved'),
       icon: 'exclamation-triangle-fill',
       variant: 'warning',
       name: 'saveStatus'
     });
     // Make it clickable so the user can see a concise explanation if they ask.
     this.#saveStatusWidget.clickable = true;
-    this.#saveStatusWidget.tooltip = 'Auto-save is blocked. Click for details.';
+    this.#saveStatusWidget.tooltip = t('xmleditor:save_status.tooltip');
     this.#saveStatusWidget.addEventListener('widget-click', () => {
       notify(
-        'Auto-save is currently blocked, usually because the XML is not well-formed. ' +
-        'Your edits are buffered locally (draft). Fix the XML errors or use File → Download ' +
-        'to export a copy.',
+        t('xmleditor:save_status.details'),
         'warning',
         'exclamation-triangle'
       );
@@ -424,15 +425,15 @@ class XmlEditorPlugin extends Plugin {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       this.#titleWidget.clickable = true;
       this.#titleWidget.dblclickable = true;
-      this.#titleWidget.tooltip = 'Click to copy, doubleclick to edit';
+      this.#titleWidget.tooltip = t('xmleditor:copy_or_edit');
       this.#titleWidget.addEventListener('widget-click', () => {
         const label = this.#titleWidget.text;
         if (label) {
           navigator.clipboard.writeText(label).then(() => {
-            notify(`Artifact label copied to clipboard`, 'success', 'clipboard-check');
+            notify(t('xmleditor:label_copied'), 'success', 'clipboard-check');
           }).catch(err => {
             this.#logger.error('Failed to copy to clipboard: ' + String(err));
-            notify('Failed to copy to clipboard', 'danger', 'exclamation-triangle');
+            notify(t('xmleditor:copy_failed'), 'danger', 'exclamation-triangle');
           });
         }
       });
@@ -538,9 +539,7 @@ class XmlEditorPlugin extends Plugin {
       if (!this.#syncErrorShownToUser) {
         this.#syncErrorShownToUser = true;
         notify(
-          'An internal error occurred while synchronizing the editor view. Your document is still ' +
-          'valid and is being saved normally, but some editor features (e.g. tag renaming, the ' +
-          'context menu) may not work correctly. Please notify the administrator.',
+          t('xmleditor:sync_error'),
           'danger',
           'bug'
         );
@@ -639,7 +638,7 @@ class XmlEditorPlugin extends Plugin {
     this.#logger.debug(`Starting plugin "${this.name}" - configuring additional event handlers`);
 
     const validationStatusWidget = PanelUtils.createText({
-      text: 'XML not valid',
+      text: t('xmleditor:xml_not_valid'),
       icon: 'exclamation-triangle-fill',
       variant: 'danger',
       name: 'validationStatus'
@@ -745,8 +744,7 @@ class XmlEditorPlugin extends Plugin {
     // Update title widgets with artifact type prefix and label
     const fileData = getFileDataById(state.xml);
     if (fileData?.item) {
-      const versionType = isGoldFile(state.xml) ? 'Gold' : 'Version';
-      this.#titlePrefixWidget.text = `${versionType}:`;
+      this.#titlePrefixWidget.text = isGoldFile(state.xml) ? t('xmleditor:title_prefix.gold') : t('xmleditor:title_prefix.version');
       this.#titleWidget.text = fileData.item.version_name || fileData.item.label || '';
     } else {
       this.#titlePrefixWidget.text = '';
@@ -757,10 +755,10 @@ class XmlEditorPlugin extends Plugin {
       this.#setDocumentStatus(state.xml, fileData?.item?.status ?? null);
     }
     if (fileData?.item && fileData.item.last_update && fileData.item.last_updated_by) {
-      const updateDate = new Date(fileData.item.last_update).toLocaleDateString();
-      const updateTime = new Date(fileData.item.last_update).toLocaleTimeString();
+      const updateDate = formatDate(fileData.item.last_update, {});
+      const updateTime = formatTime(fileData.item.last_update, { timeStyle: 'medium' });
       const lastUpdatedBy = fileData.item.last_updated_by?.replace('#', '');
-      this.#lastUpdatedWidget.text = `Last revision: ${updateDate}, ${updateTime} by ${lastUpdatedBy}`;
+      this.#lastUpdatedWidget.text = t('xmleditor:last_revision', { date: updateDate, time: updateTime, user: lastUpdatedBy });
     } else {
       this.#lastUpdatedWidget.text = '';
     }
@@ -822,7 +820,7 @@ class XmlEditorPlugin extends Plugin {
         this.#xmlEditorEl.classList.add('editor-readonly');
       }
       if (this.#readOnlyStatusWidget) {
-        this.#readOnlyStatusWidget.text = state.connectionLost ? 'Connection lost' : this.#readOnlyContext;
+        this.#readOnlyStatusWidget.text = state.connectionLost ? t('xmleditor:connection_lost') : (this.#readOnlyContext ?? t('xmleditor:read_only'));
         this.#readOnlyStatusWidget.icon = state.connectionLost ? 'wifi-off' : 'lock-fill';
         if (!this.#readOnlyStatusWidget.isConnected) {
           this.#headerbar.add(this.#readOnlyStatusWidget, 'right', 5);
@@ -1050,12 +1048,12 @@ class XmlEditorPlugin extends Plugin {
     this.#draftStore.clearDraft(stableId);
     // only the changed ranges, so that folds, popovers and the scroll position stay
     if (await this.#xmlEditor.applyRemoteContent(xml)) {
-      notify('The document was updated by another user.', 'primary', 'arrow-clockwise');
+      notify(t('xmleditor:updated_by_other'), 'primary', 'arrow-clockwise');
       testLog('XML_EDITOR_FOLLOWED_SAVE', { stableId, incremental: true });
       return;
     }
     await this.#reloadKeepingPosition(xml);
-    notify('The document was updated by another user.', 'primary', 'arrow-clockwise');
+    notify(t('xmleditor:updated_by_other'), 'primary', 'arrow-clockwise');
     testLog('XML_EDITOR_FOLLOWED_SAVE', { stableId, incremental: false });
   }
 
@@ -1085,7 +1083,7 @@ class XmlEditorPlugin extends Plugin {
       xml = await this.#client.getFileContent(stableId);
     } catch (error) {
       this.#logger.warn('Cannot reload the document: ' + String(error));
-      notify('The document was changed by another user and cannot be reloaded.', 'danger', 'exclamation-octagon');
+      notify(t('xmleditor:stale.reload_failed'), 'danger', 'exclamation-octagon');
       return;
     }
     if (stableId !== this.state?.xml) return;
@@ -1094,7 +1092,7 @@ class XmlEditorPlugin extends Plugin {
     this.#draftStore.clearDraft(stableId);
     await this.#reloadKeepingPosition(xml);
     this.#setSaveBlocked(false);
-    notify('The text of the document was changed by another user and has been reloaded. Review marks or comments that you made just before were not saved: please check them.', 'warning', 'exclamation-triangle');
+    notify(t('xmleditor:stale.reloaded'), 'warning', 'exclamation-triangle');
     testLog('XML_EDITOR_STALE_RELOAD', { stableId });
   }
 
@@ -1132,7 +1130,7 @@ class XmlEditorPlugin extends Plugin {
       this.#logger.warn('Not saving to server: XML is not well-formed. ' +
         'Edits are buffered as a local draft until the XML can be parsed again.');
       this.#setSaveBlocked(true,
-        'Unsaved – fix XML errors', 'exclamation-triangle-fill', 'warning');
+        t('xmleditor:save_status.fix_errors'), 'exclamation-triangle-fill', 'warning');
       // Force a synchronous draft flush so nothing is in limbo if the tab is closed now.
       this.#flushDraftNow();
       return;
@@ -1154,7 +1152,7 @@ class XmlEditorPlugin extends Plugin {
       const result = await filedata.saveXml(fileHash);
       if (!result || typeof result != 'object' || !result.status) {
         this.#logger.warn('Invalid result from filedata.saveXml: ' + result);
-        this.#setSaveBlocked(true, 'Unsaved – server error', 'exclamation-octagon-fill', 'danger');
+        this.#setSaveBlocked(true, t('xmleditor:save_status.server_error'), 'exclamation-octagon-fill', 'danger');
         return;
       }
       if (result.status == 'unchanged') {
@@ -1186,8 +1184,8 @@ class XmlEditorPlugin extends Plugin {
         return;
       }
       this.#logger.error(error);
-      notify(`Save failed: ${String(error)}`, 'danger', 'exclamation-octagon');
-      this.#setSaveBlocked(true, 'Unsaved – save failed', 'exclamation-octagon-fill', 'danger');
+      notify(t('xmleditor:save_failed', { error: String(error) }), 'danger', 'exclamation-octagon');
+      this.#setSaveBlocked(true, t('xmleditor:save_status.save_failed'), 'exclamation-octagon-fill', 'danger');
       // Make sure a local draft exists in case the user reloads before the next retry.
       this.#flushDraftNow();
     } finally {
@@ -1210,7 +1208,7 @@ class XmlEditorPlugin extends Plugin {
    * @param {string} [icon]
    * @param {'default'|'warning'|'danger'|'success'} [variant]
    */
-  #setSaveBlocked(blocked, text = 'Unsaved changes', icon = 'exclamation-triangle-fill', variant = 'warning') {
+  #setSaveBlocked(blocked, text = t('xmleditor:save_status.unsaved'), icon = 'exclamation-triangle-fill', variant = 'warning') {
     if (!this.#saveStatusWidget) return;
     if (blocked) {
       this.#saveStatusWidget.text = text;
@@ -1223,8 +1221,7 @@ class XmlEditorPlugin extends Plugin {
       if (!this.#saveBlockedShownToUser) {
         this.#saveBlockedShownToUser = true;
         notify(
-          'Auto-save is blocked. Your recent edits are buffered locally but not saved to the server. ' +
-          'Fix XML errors or use File → Download to export a copy.',
+          t('xmleditor:save_status.blocked'),
           'warning',
           'exclamation-triangle'
         );
@@ -1303,15 +1300,11 @@ class XmlEditorPlugin extends Plugin {
       return;
     }
 
-    const savedAt = new Date(record.savedAt).toLocaleString();
-    const wellFormedTag = record.wellFormed ? 'well-formed' : 'MALFORMED';
+    const savedAt = formatDateTime(record.savedAt, { dateStyle: 'short', timeStyle: 'medium' });
+    const wellFormedTag = record.wellFormed ? t('xmleditor:draft.well_formed') : t('xmleditor:draft.malformed');
     const shouldRestore = await this.getDependency('dialog').confirm(
-      `A locally-buffered draft of this document was found from ${savedAt} (${wellFormedTag}).\n\n` +
-      'This draft was created because auto-save could not reach the server. ' +
-      'Restore the draft into the editor?\n\n' +
-      'Confirm = restore draft (you can still save to the server once the XML is valid).\n' +
-      'Cancel = discard draft and use the server version.',
-      'Restore draft'
+      t('xmleditor:draft.confirm', { savedAt, wellFormed: wellFormedTag }),
+      t('xmleditor:draft.title')
     );
 
     if (!shouldRestore) {
@@ -1321,7 +1314,7 @@ class XmlEditorPlugin extends Plugin {
 
     try {
       await this.#xmlEditor.loadXml(record.content);
-      notify('Local draft restored. Fix any XML errors and the document will auto-save.',
+      notify(t('xmleditor:draft.restored'),
         'primary', 'info-circle');
       // The editor will re-emit editorUpdate events once the user types again; mark dirty
       // so the save cycle kicks in if the restored draft is itself well-formed.
@@ -1329,11 +1322,11 @@ class XmlEditorPlugin extends Plugin {
         // loadXml resets dirty to false; force a dirty save cycle by scheduling a draft flush.
         this.#scheduleDraftSave();
       } else {
-        this.#setSaveBlocked(true, 'Unsaved – fix XML errors', 'exclamation-triangle-fill', 'warning');
+        this.#setSaveBlocked(true, t('xmleditor:save_status.fix_errors'), 'exclamation-triangle-fill', 'warning');
       }
     } catch (error) {
       this.#logger.error('Failed to restore draft: ' + String(error));
-      notify('Failed to restore draft: ' + String(error), 'danger', 'exclamation-octagon');
+      notify(t('xmleditor:draft.restore_failed', { error: String(error) }), 'danger', 'exclamation-octagon');
     }
   }
 
@@ -1375,7 +1368,7 @@ class XmlEditorPlugin extends Plugin {
     if (changed && fileId) testLog('DOCUMENT_STATUS_SHOWN', { fileId, status });
     if (!this.#documentStatusWidget) return;
     const visible = Boolean(fileId && status);
-    this.#documentStatusWidget.text = visible ? `Status: ${status}` : '';
+    this.#documentStatusWidget.text = visible ? t('xmleditor:document_status', { status }) : '';
     this.#documentStatusWidget.style.display = visible ? '' : 'none';
   }
 
@@ -1385,7 +1378,7 @@ class XmlEditorPlugin extends Plugin {
   async #editArtifactLabel() {
     if (!this.state?.xml) return;
     if (this.state.editorReadOnly) {
-      notify('You are not allowed to edit this artifact', 'warning', 'exclamation-triangle');
+      notify(t('xmleditor:edit_label.not_allowed'), 'warning', 'exclamation-triangle');
       return;
     }
     // Refuse to mutate the in-memory DOM when it is stale relative to the editor buffer.
@@ -1393,15 +1386,14 @@ class XmlEditorPlugin extends Plugin {
     // latest keystrokes (one of the root causes traced in issue #358).
     if (!this.#xmlEditor.isSynced()) {
       notify(
-        'Cannot rename the artifact right now because the XML in the editor is not well-formed. ' +
-        'Please fix the XML errors and try again.',
+        t('xmleditor:edit_label.not_well_formed'),
         'warning',
         'exclamation-triangle'
       );
       return;
     }
     const currentLabel = this.#titleWidget.text;
-    const newLabel = await this.getDependency('dialog').prompt('Artifact label:', 'Edit artifact label', currentLabel);
+    const newLabel = await this.getDependency('dialog').prompt(t('xmleditor:edit_label.prompt'), t('xmleditor:edit_label.title'), currentLabel);
     if (newLabel === null || newLabel === currentLabel) return;
     const trimmedLabel = newLabel;
 
@@ -1425,13 +1417,13 @@ class XmlEditorPlugin extends Plugin {
       }
 
       await this.#client.apiClient.filesPatchMetadata(this.state.xml, { label: trimmedLabel });
-      notify(`Artifact label updated to '${trimmedLabel}'`, 'success', 'check-circle');
+      notify(t('xmleditor:edit_label.updated', { label: trimmedLabel }), 'success', 'check-circle');
 
       await this.getDependency('file-selection').reload({ refresh: true });
       await this.getDependency('services').load({ xml: this.state.xml });
     } catch (error) {
       this.#logger.error('Failed to update artifact label: ' + String(error));
-      notify('Failed to update artifact label: ' + String(error), 'danger', 'exclamation-octagon');
+      notify(t('xmleditor:edit_label.failed', { error: String(error) }), 'danger', 'exclamation-octagon');
     }
   }
 
@@ -1455,7 +1447,7 @@ class XmlEditorPlugin extends Plugin {
     const line = view.state.doc.lineAt(selection.head);
     const lineNumber = line.number;
     const columnNumber = selection.head - line.from + 1;
-    this.#cursorPositionWidget.text = `Ln ${lineNumber}, Col ${columnNumber}`;
+    this.#cursorPositionWidget.text = t('xmleditor:cursor_position', { line: lineNumber, column: columnNumber });
   }
 
   /**
@@ -1466,10 +1458,9 @@ class XmlEditorPlugin extends Plugin {
     if (!this.#indentationStatusWidget) return;
     let displayText;
     if (indentUnit === '\t') {
-      displayText = 'Indent: Tabs';
+      displayText = t('xmleditor:indent.tabs');
     } else {
-      const spaceCount = indentUnit.length;
-      displayText = `Indent: ${spaceCount} spaces`;
+      displayText = t('xmleditor:indent.spaces', { count: indentUnit.length });
     }
     this.#indentationStatusWidget.text = displayText;
   }

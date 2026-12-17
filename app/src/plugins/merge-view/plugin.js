@@ -33,6 +33,7 @@ import { UrlHash } from '../../modules/browser-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import { filterFileData, getSelectedFileVersions, appendVersionOptions } from '../../modules/version-options.js'
 import { SideBySideDiffWindow } from './side-by-side-diff-window.js'
+import { t } from '../../modules/i18n.js'
 
 await registerTemplate('merge-view-toolbar', new URL('./merge-view-toolbar.html', import.meta.url))
 await registerTemplate('merge-view-selector', new URL('./merge-view-selector.html', import.meta.url))
@@ -252,7 +253,7 @@ class MergeViewPlugin extends Plugin {
       throw new TypeError("Invalid diff value")
     }
     this.#logger.info("Loading diff XML: " + diff)
-    ui.spinner.show('Computing file differences, please wait...')
+    ui.spinner.show(t('merge-view:computing'))
     try {
       await this.#xmlEditor.showMergeView(this.getDependency('client').getFileUrl(diff))
       if (!this.state || this.state.diff !== diff) {
@@ -289,7 +290,7 @@ class MergeViewPlugin extends Plugin {
     if (!docs) return false
     const opened = this.#sideBySideWindow.open(docs, {
       theme: this.#xmlEditor.getTheme().extensions,
-      title: `Diff: ${docs.titles.incoming} ↔ ${docs.titles.current}`,
+      title: t('merge-view:window_title', { incoming: docs.titles.incoming, current: docs.titles.current }),
       syncScroll: this.uiStorage.get('syncScroll', true),
       onSyncScrollChange: (enabled) => this.uiStorage.set('syncScroll', enabled),
       onScrollLine: (lineNumber) => this.#xmlEditor.scrollLineToTop(lineNumber)
@@ -299,7 +300,7 @@ class MergeViewPlugin extends Plugin {
       // used, as it does not run in this window while the new window is in front (Firefox)
       setTimeout(() => this.#syncWindowToEditor({ force: true }), 50)
     } else {
-      notify('The side-by-side diff window was blocked by the browser. Please allow popups for this site.', 'warning', 'exclamation-triangle')
+      notify(t('merge-view:popup_blocked'), 'warning', 'exclamation-triangle')
     }
     return opened
   }

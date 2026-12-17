@@ -1,0 +1,35 @@
+{
+ "prev_node": "Vorheriger Knoten",
+ "next_node": "Nächster Knoten",
+ "focus": "Auf den angesteuerten Knoten fokussieren (Esc zum Beenden)",
+ "clear": "Knotennavigation ausschalten",
+ "dropdown": {
+  "placeholder": "Prüfeinheit",
+  "tooltip": "Elementart wählen, die mit ‹ und › einzeln durchlaufen wird, z. B. Literaturangaben oder Seiten",
+  "no_variant": "Keine Variante ausgewählt",
+  "load_error": "Fehler beim Laden der Navigationspfade",
+  "no_paths": "Keine Navigationspfade für die Variante: {{variant}}",
+  "edit": "Bearbeiten…"
+ },
+ "go_to": {
+  "prompt": "Knotennummer eingeben",
+  "title": "Zu Knoten springen"
+ },
+ "dialog": {
+  "title": "Navigations-XPaths",
+  "intro": "XPath-Ausdrücke der Variante „{{variant}}“ im Navigationsmenü. Die vom Extraktor bereitgestellten Ausdrücke können nicht geändert oder gelöscht werden.",
+  "empty": "Für diese Variante gibt es keine Navigations-XPaths.",
+  "xpath": "XPath",
+  "label": "Bezeichnung",
+  "label_placeholder": "standardmäßig der XPath-Ausdruck",
+  "edit": "Bearbeiten",
+  "default": "Standard",
+  "default_tooltip": "Vom Extraktor bereitgestellt, nicht änderbar",
+  "edit_title": "XPath bearbeiten",
+  "add_title": "XPath hinzufügen",
+  "add": "Hinzufügen",
+  "duplicate_default": "Dieser XPath-Ausdruck wird vom Extraktor bereitgestellt",
+  "duplicate": "Dieser XPath-Ausdruck ist bereits in der Liste"
+ },
+ "save_failed": "Die Navigations-XPaths können nicht gespeichert werden: {{error}}"
+}

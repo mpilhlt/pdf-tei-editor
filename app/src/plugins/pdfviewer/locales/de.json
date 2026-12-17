@@ -1,0 +1,122 @@
+{
+ "copy_or_edit": "Klicken zum Kopieren, Doppelklick zum Bearbeiten",
+ "title_copied": "Dokumenttitel in die Zwischenablage kopiert",
+ "doc_id_copied": "Dokument-ID „{{docId}}“ in die Zwischenablage kopiert",
+ "copy_failed": "Kopieren in die Zwischenablage fehlgeschlagen",
+ "default_title": "PDF-Dokument",
+ "no_pdf": "Kein PDF geladen",
+ "no_file_data": "Die Dateidaten des PDFs wurden nicht gefunden",
+ "download_failed": "Das PDF konnte nicht heruntergeladen werden: {{error}}",
+ "toolbar": {
+  "sidebar": "Seitenleiste ein-/ausblenden",
+  "text_select": "Textauswahl",
+  "hand_tool": "Hand-Werkzeug (zum Verschieben ziehen)",
+  "prev_page": "Vorherige Seite",
+  "page_info": "Aktuelle Seite / Seitenzahl",
+  "next_page": "Nächste Seite",
+  "zoom_out": "Verkleinern",
+  "zoom_level": "Zoomstufe",
+  "zoom_in": "Vergrößern",
+  "fit_page": "An Seitenbreite anpassen",
+  "info": "PDF-Informationen",
+  "download": "PDF herunterladen",
+  "print_copy": "Druckexemplar herunterladen, mit Dokument-ID und Seitenangabe unter jeder Seite"
+ },
+ "edit_title": {
+  "not_allowed": "Sie dürfen den Dokumenttitel nicht bearbeiten",
+  "prompt": "Dokumentbezeichnung:",
+  "title": "Dokumentbezeichnung bearbeiten",
+  "updated": "Dokumenttitel aktualisiert",
+  "failed": "Der Titel konnte nicht aktualisiert werden: {{error}}"
+ },
+ "edit_doc_id": {
+  "not_allowed": "Sie dürfen die Dokument-ID nicht bearbeiten",
+  "prompt": "Dokument-ID:",
+  "title": "Dokument-ID bearbeiten",
+  "encode_confirm": "Die Dokument-ID enthält Zeichen, die kodiert werden müssen.\n\nEingegeben: {{entered}}\nKodiert: {{encoded}}\n\nDie kodierte Fassung verwenden?",
+  "encode_title": "Dokument-ID kodieren",
+  "updated": "Dokument-ID in „{{docId}}“ geändert",
+  "failed": "Die Dokument-ID konnte nicht geändert werden: {{error}}"
+ },
+ "info": {
+  "field": {
+   "Title": "Titel",
+   "Author": "Autor",
+   "Subject": "Thema",
+   "Keywords": "Stichwörter",
+   "Creator": "Erstellt mit (Anwendung)",
+   "Producer": "PDF-Erzeuger",
+   "CreationDate": "Erstellt",
+   "ModDate": "Geändert",
+   "Trapped": "Überfüllung (Trapped)",
+   "PDFFormatVersion": "PDF-Version",
+   "Language": "Sprache",
+   "IsLinearized": "Für schnelle Webanzeige optimiert",
+   "IsAcroFormPresent": "Enthält Formularfelder",
+   "IsXFAPresent": "Enthält XFA-Formulare",
+   "IsCollectionPresent": "Ist ein Portfolio",
+   "IsSignaturesPresent": "Enthält Signaturen"
+  },
+  "ocr_field": {
+   "engine": "Engine",
+   "method": "Verfahren",
+   "languages": "Sprachen",
+   "models": "Modelle",
+   "fallback_reason": "Grund für Ersatzverfahren",
+   "applied_at": "Angewendet",
+   "applied_by": "Angewendet von"
+  },
+  "source": {
+   "llm_after_ocr": "Sprachmodell, nach der Texterkennung",
+   "llm": "Sprachmodell",
+   "tei": "Aus dem TEI-Dokument übernommen"
+  },
+  "run": {
+   "source": "Quelle",
+   "model": "Modell",
+   "pages": "Seiten",
+   "tei_document": "TEI-Dokument",
+   "applied_by": "Angewendet von"
+  },
+  "section": {
+   "ocr": "Texterkennung (OCR)",
+   "corrections": "Textkorrekturen in der Textebene",
+   "info": "Dokumentinformationen",
+   "xmp": "XMP-Metadaten",
+   "file": "Gespeicherte Datei"
+  },
+  "file": {
+   "file_name": "Dateiname",
+   "uploaded_as": "Hochgeladen als",
+   "file_size": "Dateigröße",
+   "doc_id": "Dokument-ID",
+   "content_hash": "Inhalts-Hash",
+   "stored": "Gespeichert",
+   "updated": "Aktualisiert",
+   "stored_by": "Gespeichert von"
+  },
+  "size": {
+   "bytes": "{{size}} Byte",
+   "kb": "{{size}} KB",
+   "mb": "{{size}} MB"
+  },
+  "column": {
+   "page": "Seite",
+   "before": "Vorher",
+   "after": "Nachher"
+  },
+  "yes": "Ja",
+  "no": "Nein",
+  "corrections_one": "{{count}} Korrektur",
+  "corrections_other": "{{count}} Korrekturen",
+  "runs_one": "{{count}} Durchgang",
+  "runs_other": "{{count}} Durchgängen",
+  "corrections_in_runs": "{{corrections}} in {{runs}}",
+  "total": "Insgesamt",
+  "pages": "Seiten",
+  "written_by_ocr": "Von der Texterkennung geschrieben",
+  "empty": "Das PDF hat keine Metadaten.",
+  "text_corrections": "Textkorrekturen",
+  "raw_xmp": "XMP-Rohdaten"
+ }
+}

@@ -18,6 +18,7 @@
 import { undo, redo, selectAll, undoDepth, redoDepth } from '@codemirror/commands'
 import { acceptChunk, rejectChunk, getChunks } from '@codemirror/merge'
 import { findSplitTarget, splitElementAt } from './split-element.js'
+import { t } from '../../modules/i18n.js'
 
 /** True when running on macOS — used to pick ⌘ vs Ctrl shortcut labels. */
 const IS_MAC = /Mac/.test(navigator.userAgent);
@@ -126,15 +127,15 @@ export class XmlEditorContextMenu {
 
     const historyLabel = document.createElement('span');
     historyLabel.className = 'xml-editor-context-menu__history-label';
-    historyLabel.textContent = 'History';
+    historyLabel.textContent = t('xmleditor:context_menu.history');
 
     const undoBtn = document.createElement('button');
     undoBtn.className = 'xml-editor-context-menu__history-btn';
-    undoBtn.textContent = 'Undo';
+    undoBtn.textContent = t('xmleditor:undo');
 
     const redoBtn = document.createElement('button');
     redoBtn.className = 'xml-editor-context-menu__history-btn';
-    redoBtn.textContent = 'Redo';
+    redoBtn.textContent = t('xmleditor:redo');
 
     historyRow.append(historyLabel, undoBtn, redoBtn);
     // Hidden: undo and redo are rarely used from the context menu. Kept for now.
@@ -148,7 +149,7 @@ export class XmlEditorContextMenu {
 
     const diffLabel = document.createElement('span');
     diffLabel.className = 'xml-editor-context-menu__history-label';
-    diffLabel.textContent = 'Change';
+    diffLabel.textContent = t('xmleditor:context_menu.change');
 
     // Labels and colors match the CodeMirror chunk buttons shown in the editor gutter:
     //   "Current"  (orange, left)  — keep the unannotated editor text → acceptChunk
@@ -157,11 +158,11 @@ export class XmlEditorContextMenu {
     // annotated XML as `original` (B), making "revert to original" mean "use annotation".
     const acceptBtn = document.createElement('button');
     acceptBtn.className = 'xml-editor-context-menu__history-btn xml-editor-context-menu__history-btn--accept';
-    acceptBtn.textContent = 'Current';
+    acceptBtn.textContent = t('common:xml.merge_current');
 
     const rejectBtn = document.createElement('button');
     rejectBtn.className = 'xml-editor-context-menu__history-btn xml-editor-context-menu__history-btn--reject';
-    rejectBtn.textContent = 'Incoming';
+    rejectBtn.textContent = t('common:xml.merge_incoming');
 
     diffRow.append(diffLabel, acceptBtn, rejectBtn);
     overlay.appendChild(diffRow);
@@ -174,24 +175,24 @@ export class XmlEditorContextMenu {
     // when the menu is shown (see #hideRedundantDividers).
     const structTopSep = document.createElement('sl-divider');
     const unwrapItem  = document.createElement('sl-menu-item');
-    unwrapItem.textContent = 'Remove tag';
+    unwrapItem.textContent = t('xmleditor:context_menu.remove_tag');
     const splitItem   = document.createElement('sl-menu-item');
-    const splitLabel  = document.createTextNode('Split element');
-    splitItem.append(splitLabel, makeShiftHint('Hold Shift to split in a new line'));
+    const splitLabel  = document.createTextNode(t('xmleditor:context_menu.split'));
+    splitItem.append(splitLabel, makeShiftHint(t('xmleditor:context_menu.split_hint')));
     splitItem.dataset.testid = 'split-element-menu-item';
     splitItem.dataset.hideWith = 'shift';
     const splitLineItem = document.createElement('sl-menu-item');
-    const splitLineLabel = document.createTextNode('Split element in new line');
-    splitLineItem.append(splitLineLabel, makeShiftHint('Release Shift to split in the same line'));
+    const splitLineLabel = document.createTextNode(t('xmleditor:context_menu.split_line'));
+    splitLineItem.append(splitLineLabel, makeShiftHint(t('xmleditor:context_menu.split_line_hint')));
     splitLineItem.dataset.testid = 'split-element-newline-menu-item';
     splitLineItem.dataset.showWith = 'shift';
     splitLineItem.style.display = 'none';
     const structSep   = document.createElement('sl-divider');
-    const copyItem    = makeMenuItem('Copy',       'Ctrl+C');
-    const cutItem     = makeMenuItem('Cut',        'Ctrl+X');
-    const pasteItem   = makeMenuItem('Paste',      'Ctrl+V');
+    const copyItem    = makeMenuItem(t('xmleditor:context_menu.copy'), 'Ctrl+C');
+    const cutItem     = makeMenuItem(t('xmleditor:context_menu.cut'), 'Ctrl+X');
+    const pasteItem   = makeMenuItem(t('xmleditor:context_menu.paste'), 'Ctrl+V');
     const sep         = document.createElement('sl-divider');
-    const selAllItem  = makeMenuItem('Select All', 'Ctrl+A');
+    const selAllItem  = makeMenuItem(t('xmleditor:context_menu.select_all'), 'Ctrl+A');
     const pluginDiv   = document.createElement('sl-divider');
     pluginDiv.style.display = 'none';
 
@@ -337,9 +338,9 @@ export class XmlEditorContextMenu {
       this.#splitPos = inSelection ? view.state.selection.main.head : this.#clickDocPos;
       const target = this.#isDocumentEditable() ? findSplitTarget(view.state, this.#splitPos) : null;
       this.#splitItem.disabled = !target;
-      if (this.#splitLabel) this.#splitLabel.data = target ? `Split <${target.tagName}>` : 'Split element';
+      if (this.#splitLabel) this.#splitLabel.data = target ? t('xmleditor:context_menu.split_tag', { tag: target.tagName }) : t('xmleditor:context_menu.split');
       if (this.#splitLineItem) this.#splitLineItem.disabled = !target;
-      if (this.#splitLineLabel) this.#splitLineLabel.data = target ? `Split <${target.tagName}> in new line` : 'Split element in new line';
+      if (this.#splitLineLabel) this.#splitLineLabel.data = target ? t('xmleditor:context_menu.split_tag_line', { tag: target.tagName }) : t('xmleditor:context_menu.split_line');
     }
 
     // Show "Incoming"/"Current" buttons only when right-clicking inside a merge-view chunk.

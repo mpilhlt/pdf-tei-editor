@@ -1,0 +1,35 @@
+{
+ "prev_node": "Previous node",
+ "next_node": "Next node",
+ "focus": "Focus on the navigated-to node (Esc to exit)",
+ "clear": "Turn off node navigation",
+ "dropdown": {
+  "placeholder": "Review unit",
+  "tooltip": "Choose the kind of element to step through one by one with ‹ and ›, e.g. references or pages",
+  "no_variant": "No variant selected",
+  "load_error": "Error loading navigation paths",
+  "no_paths": "No navigation paths for variant: {{variant}}",
+  "edit": "Edit..."
+ },
+ "go_to": {
+  "prompt": "Enter node index",
+  "title": "Go to node"
+ },
+ "dialog": {
+  "title": "Navigation XPaths",
+  "intro": "XPath expressions of the variant \"{{variant}}\" in the navigation dropdown. The expressions provided by the extractor cannot be changed or deleted.",
+  "empty": "There are no navigation XPaths for this variant.",
+  "xpath": "XPath",
+  "label": "Label",
+  "label_placeholder": "defaults to the XPath",
+  "edit": "Edit",
+  "default": "Default",
+  "default_tooltip": "Provided by the extractor, cannot be changed",
+  "edit_title": "Edit XPath",
+  "add_title": "Add XPath",
+  "add": "Add",
+  "duplicate_default": "This XPath expression is provided by the extractor",
+  "duplicate": "This XPath expression is already in the list"
+ },
+ "save_failed": "Cannot save the navigation XPaths: {{error}}"
+}

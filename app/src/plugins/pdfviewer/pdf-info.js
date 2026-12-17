@@ -10,6 +10,8 @@
  * @import { FileMetadata } from '../../modules/api-client-v1.js'
  */
 
+import { formatDateTime, formatNumber } from '../../modules/locale-format.js';
+import { t } from '../../modules/i18n.js';
 /**
  * One row of a section
  * @typedef {object} PdfInfoRow
@@ -70,42 +72,25 @@ export const TEXT_CORRECTIONS_METADATA_KEY = 'text_corrections';
 /** Values in the information dictionary or XMP that name a text recognition tool */
 const OCR_TOOL_PATTERN = /ocrmypdf|tesseract|hocr|\bocr\b/i;
 
-/** Labels of the standard entries of the document information dictionary, in display order */
-const INFO_LABELS = /** @type {const} */ ([
-  ['Title', 'Title'],
-  ['Author', 'Author'],
-  ['Subject', 'Subject'],
-  ['Keywords', 'Keywords'],
-  ['Creator', 'Creator (application)'],
-  ['Producer', 'Producer'],
-  ['CreationDate', 'Created'],
-  ['ModDate', 'Modified'],
-  ['Trapped', 'Trapped'],
-  ['PDFFormatVersion', 'PDF version'],
-  ['Language', 'Language'],
-  ['IsLinearized', 'Optimized for web view'],
-  ['IsAcroFormPresent', 'Has form fields'],
-  ['IsXFAPresent', 'Has XFA forms'],
-  ['IsCollectionPresent', 'Is a portfolio'],
-  ['IsSignaturesPresent', 'Has signatures']
+/** Keys of the standard entries of the document information dictionary, in display order; labels in `pdfviewer:info.field.<key>` */
+const INFO_KEYS = /** @type {const} */ ([
+  'Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreationDate', 'ModDate', 'Trapped',
+  'PDFFormatVersion', 'Language', 'IsLinearized', 'IsAcroFormPresent', 'IsXFAPresent', 'IsCollectionPresent',
+  'IsSignaturesPresent'
 ]);
 
-/** Labels of the text recognition record */
-const OCR_LABELS = /** @type {const} */ ([
-  ['engine', 'Engine'],
-  ['method', 'Method'],
-  ['languages', 'Languages'],
-  ['models', 'Models'],
-  ['fallback_reason', 'Fallback reason'],
-  ['applied_at', 'Applied'],
-  ['applied_by', 'Applied by']
-]);
+/** Keys of the text recognition record, in display order; labels in `pdfviewer:info.ocr_field.<key>` */
+const OCR_KEYS = /** @type {const} */ (['engine', 'method', 'languages', 'models', 'fallback_reason', 'applied_at', 'applied_by']);
 
-/** Descriptions of the `source` of a text correction record */
-const CORRECTION_SOURCES = /** @type {Record<string, string>} */ ({
-  'llm-after-ocr': 'Language model, after text recognition',
-  'llm-correction': 'Language model'
-});
+/**
+ * Describe the `source` of a text correction record
+ * @param {string} source
+ * @returns {string}
+ */
+function correctionSource(source) {
+  if (source === 'llm-after-ocr') return t('pdfviewer:info.source.llm_after_ocr');
+  return t('pdfviewer:info.source.llm');
+}
 
 /** Keys of the file metadata that the sections for text recognition and text corrections show */
 const SHOWN_FILE_METADATA_KEYS = new Set([OCR_METADATA_KEY, TEXT_CORRECTIONS_METADATA_KEY]);
@@ -129,7 +114,7 @@ export function formatPdfDate(value) {
   if (!date || Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return formatDateTime(date);
 }
 
 /**
@@ -138,9 +123,10 @@ export function formatPdfDate(value) {
  * @returns {string}
  */
 export function formatFileSize(bytes) {
-  if (bytes < 1024) return `${bytes} bytes`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  const oneDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+  if (bytes < 1024) return t('pdfviewer:info.size.bytes', { size: formatNumber(bytes) });
+  if (bytes < 1024 * 1024) return t('pdfviewer:info.size.kb', { size: formatNumber(bytes / 1024, oneDecimal) });
+  return t('pdfviewer:info.size.mb', { size: formatNumber(bytes / (1024 * 1024), oneDecimal) });
 }
 
 /**
@@ -150,7 +136,7 @@ export function formatFileSize(bytes) {
  */
 function formatValue(value) {
   if (value === null || value === undefined) return '';
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return value ? t('pdfviewer:info.yes') : t('pdfviewer:info.no');
   if (Array.isArray(value)) return value.map(formatValue).join(', ');
   if (typeof value === 'object') {
     // PDF.js returns names (e.g. /Trapped) as objects with a `name` property
@@ -178,12 +164,12 @@ function namesOcrTool(value) {
 function ocrRows(record) {
   /** @type {PdfInfoRow[]} */
   const rows = [];
-  for (const [key, label] of OCR_LABELS) {
+  for (const key of OCR_KEYS) {
     const value = formatValue(record[key]);
-    if (value) rows.push({ label, value });
+    if (value) rows.push({ label: t(`pdfviewer:info.ocr_field.${key}`), value });
   }
   for (const [key, value] of Object.entries(record)) {
-    if (!OCR_LABELS.some(([known]) => known === key) && formatValue(value)) {
+    if (!OCR_KEYS.some(known => known === key) && formatValue(value)) {
       rows.push({ label: key, value: formatValue(value) });
     }
   }
@@ -208,23 +194,23 @@ function correctionRun(record) {
   const source = typeof record.source === 'string' ? record.source : '';
   const appliedAt = typeof record.applied_at === 'string' ? formatPdfDate(record.applied_at) : '';
   const origin = model
-    ? (CORRECTION_SOURCES[source] ?? 'Language model')
-    : 'Written from the TEI document';
-  const count = `${corrections.length} correction${corrections.length === 1 ? '' : 's'}`;
+    ? correctionSource(source)
+    : t('pdfviewer:info.source.tei');
+  const count = t('pdfviewer:info.corrections', { count: corrections.length });
   /** @type {PdfInfoRow[]} */
-  const rows = [{ label: 'Source', value: origin }];
+  const rows = [{ label: t('pdfviewer:info.run.source'), value: origin }];
   if (model) {
     const provider = typeof record.provider_id === 'string' && record.provider_id ? `${record.provider_id} / ` : '';
-    rows.push({ label: 'Model', value: `${provider}${model}` });
+    rows.push({ label: t('pdfviewer:info.run.model'), value: `${provider}${model}` });
   }
   if (Array.isArray(record.pages)) {
-    rows.push({ label: 'Pages', value: record.pages.map(p => Number(p) + 1).join(', ') });
+    rows.push({ label: t('pdfviewer:info.run.pages'), value: record.pages.map(p => Number(p) + 1).join(', ') });
   }
   if (typeof record.tei_stable_id === 'string' && record.tei_stable_id) {
-    rows.push({ label: 'TEI document', value: record.tei_stable_id });
+    rows.push({ label: t('pdfviewer:info.run.tei_document'), value: record.tei_stable_id });
   }
   if (typeof record.applied_by === 'string' && record.applied_by) {
-    rows.push({ label: 'Applied by', value: record.applied_by });
+    rows.push({ label: t('pdfviewer:info.run.applied_by'), value: record.applied_by });
   }
   return {
     title: [appliedAt, count].filter(Boolean).join(' · '),
@@ -248,7 +234,7 @@ export function buildPdfInfoSections({ pdfMetadata = null, numPages = null, file
   if (ocr && typeof ocr === 'object' && !Array.isArray(ocr)) {
     sections.push({
       id: 'ocr',
-      title: 'Text recognition (OCR)',
+      title: t('pdfviewer:info.section.ocr'),
       highlight: true,
       rows: ocrRows(/** @type {Record<string, unknown>} */ (ocr))
     });
@@ -263,9 +249,15 @@ export function buildPdfInfoSections({ pdfMetadata = null, numPages = null, file
     const total = runs.reduce((sum, run) => sum + run.corrections.length, 0);
     sections.push({
       id: 'corrections',
-      title: 'Text corrections in the text layer',
+      title: t('pdfviewer:info.section.corrections'),
       highlight: true,
-      rows: [{ label: 'Total', value: `${total} correction${total === 1 ? '' : 's'} in ${runs.length} run${runs.length === 1 ? '' : 's'}` }],
+      rows: [{
+        label: t('pdfviewer:info.total'),
+        value: t('pdfviewer:info.corrections_in_runs', {
+          corrections: t('pdfviewer:info.corrections', { count: total }),
+          runs: t('pdfviewer:info.runs', { count: runs.length })
+        })
+      }],
       runs
     });
   }
@@ -274,9 +266,9 @@ export function buildPdfInfoSections({ pdfMetadata = null, numPages = null, file
   const info = pdfMetadata?.info ?? {};
   /** @type {PdfInfoRow[]} */
   const infoRows = [];
-  for (const [key, label] of INFO_LABELS) {
+  for (const key of INFO_KEYS) {
     const value = formatValue(info[key]);
-    if (value) infoRows.push({ label, value, highlight: namesOcrTool(value) && (key === 'Creator' || key === 'Producer') });
+    if (value) infoRows.push({ label: t(`pdfviewer:info.field.${key}`), value, highlight: namesOcrTool(value) && (key === 'Creator' || key === 'Producer') });
   }
   const custom = info.Custom;
   if (custom && typeof custom === 'object') {
@@ -285,9 +277,9 @@ export function buildPdfInfoSections({ pdfMetadata = null, numPages = null, file
       if (text) infoRows.push({ label: key, value: text, highlight: namesOcrTool(text) });
     }
   }
-  if (numPages) infoRows.push({ label: 'Pages', value: String(numPages) });
+  if (numPages) infoRows.push({ label: t('pdfviewer:info.pages'), value: String(numPages) });
   if (infoRows.length > 0) {
-    sections.push({ id: 'info', title: 'Document information', rows: infoRows });
+    sections.push({ id: 'info', title: t('pdfviewer:info.section.info'), rows: infoRows });
   }
 
   // XMP metadata
@@ -301,7 +293,7 @@ export function buildPdfInfoSections({ pdfMetadata = null, numPages = null, file
     }
     const raw = typeof xmp.getRaw === 'function' ? xmp.getRaw() : '';
     if (xmpRows.length > 0 || raw) {
-      sections.push({ id: 'xmp', title: 'XMP metadata', rows: xmpRows, raw: raw || undefined });
+      sections.push({ id: 'xmp', title: t('pdfviewer:info.section.xmp'), rows: xmpRows, raw: raw || undefined });
     }
   }
 
@@ -310,24 +302,24 @@ export function buildPdfInfoSections({ pdfMetadata = null, numPages = null, file
     /** @type {PdfInfoRow[]} */
     const fileRows = [];
     const originalName = fileMetadata.original_filename;
-    if (file.filename) fileRows.push({ label: 'File name', value: file.filename });
+    if (file.filename) fileRows.push({ label: t('pdfviewer:info.file.file_name'), value: file.filename });
     if (typeof originalName === 'string' && originalName && originalName !== file.filename) {
-      fileRows.push({ label: 'Uploaded as', value: originalName });
+      fileRows.push({ label: t('pdfviewer:info.file.uploaded_as'), value: originalName });
     }
     const size = file.file_size || pdfMetadata?.contentLength;
-    if (size) fileRows.push({ label: 'File size', value: formatFileSize(size) });
-    if (file.doc_id) fileRows.push({ label: 'Document id', value: file.doc_id });
-    if (file.id) fileRows.push({ label: 'Content hash', value: file.id });
-    if (file.created_at) fileRows.push({ label: 'Stored', value: formatPdfDate(file.created_at) });
-    if (file.updated_at && file.updated_at !== file.created_at) fileRows.push({ label: 'Updated', value: formatPdfDate(file.updated_at) });
-    if (file.created_by) fileRows.push({ label: 'Stored by', value: file.created_by });
+    if (size) fileRows.push({ label: t('pdfviewer:info.file.file_size'), value: formatFileSize(size) });
+    if (file.doc_id) fileRows.push({ label: t('pdfviewer:info.file.doc_id'), value: file.doc_id });
+    if (file.id) fileRows.push({ label: t('pdfviewer:info.file.content_hash'), value: file.id });
+    if (file.created_at) fileRows.push({ label: t('pdfviewer:info.file.stored'), value: formatPdfDate(file.created_at) });
+    if (file.updated_at && file.updated_at !== file.created_at) fileRows.push({ label: t('pdfviewer:info.file.updated'), value: formatPdfDate(file.updated_at) });
+    if (file.created_by) fileRows.push({ label: t('pdfviewer:info.file.stored_by'), value: file.created_by });
     for (const [key, value] of Object.entries(fileMetadata)) {
       if (SHOWN_FILE_METADATA_KEYS.has(key) || key === 'original_filename') continue;
       const text = formatValue(value);
       if (text) fileRows.push({ label: key, value: text });
     }
     if (fileRows.length > 0) {
-      sections.push({ id: 'file', title: 'Stored file', rows: fileRows });
+      sections.push({ id: 'file', title: t('pdfviewer:info.section.file'), rows: fileRows });
     }
   }
 
@@ -347,7 +339,7 @@ function renderRows(doc, rows) {
     const tr = doc.createElement('tr');
     if (row.highlight) {
       tr.className = 'pdf-info-highlight';
-      tr.title = 'Written by text recognition';
+      tr.title = t('pdfviewer:info.written_by_ocr');
     }
     const th = doc.createElement('th');
     th.textContent = row.label;
@@ -369,7 +361,7 @@ export function renderPdfInfoSections(container, sections) {
   container.replaceChildren();
   if (sections.length === 0) {
     const empty = doc.createElement('p');
-    empty.textContent = 'The PDF has no metadata.';
+    empty.textContent = t('pdfviewer:info.empty');
     container.append(empty);
     return;
   }
@@ -385,13 +377,13 @@ export function renderPdfInfoSections(container, sections) {
     }
     for (const run of section.runs ?? []) {
       const details = doc.createElement('sl-details');
-      details.setAttribute('summary', run.title || 'Text corrections');
+      details.setAttribute('summary', run.title || t('pdfviewer:info.text_corrections'));
       details.append(renderRows(doc, run.rows));
       if (run.corrections.length > 0) {
         const list = doc.createElement('table');
         list.className = 'pdf-info-corrections';
         const head = doc.createElement('tr');
-        for (const text of ['Page', 'Before', 'After']) {
+        for (const text of [t('pdfviewer:info.column.page'), t('pdfviewer:info.column.before'), t('pdfviewer:info.column.after')]) {
           const th = doc.createElement('th');
           th.textContent = text;
           head.append(th);
@@ -413,7 +405,7 @@ export function renderPdfInfoSections(container, sections) {
     }
     if (section.raw) {
       const details = doc.createElement('sl-details');
-      details.setAttribute('summary', 'Raw XMP');
+      details.setAttribute('summary', t('pdfviewer:info.raw_xmp'));
       const pre = doc.createElement('pre');
       pre.className = 'pdf-info-raw';
       pre.textContent = section.raw;

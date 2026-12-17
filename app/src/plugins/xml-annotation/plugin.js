@@ -24,6 +24,7 @@ import { EditorView } from '@codemirror/view'
 import { EditorSelection } from '@codemirror/state'
 import { commandReadOnly } from '../../modules/codemirror/command-read-only.js'
 import { whitespaceKeys } from '../../modules/codemirror/whitespace-keys.js'
+import { t } from '../../modules/i18n.js'
 
 /**
  * @typedef {{ attrs: Record<string,string>, description?: string|null }} AnnotationTagVariant
@@ -79,10 +80,10 @@ class XmlAnnotationPlugin extends Plugin {
     // Build the statusbar switch
     this.#switch = PanelUtils.createSwitch({
       name: 'annotationModeSwitch',
-      text: 'XML',
-      helpText: 'No annotation tags defined for this variant'
+      text: t('xml-annotation:switch.xml'),
+      helpText: t('xml-annotation:switch.no_tags')
     })
-    this.#switch.setAttribute('text-after', 'Visual')
+    this.#switch.setAttribute('text-after', t('xml-annotation:switch.visual'))
     this.#switch.hidden = true
     this.#switch.addEventListener('widget-change', () => {
       this.dispatchStateChange({ view: this.#switch.checked ? 'annotation' : null })
@@ -141,7 +142,7 @@ class XmlAnnotationPlugin extends Plugin {
     }
     const textEl = xmlTree.querySelector('text')
     if (!textEl) {
-      notify('Cannot enable annotation mode: no <text> element found', 'warning', 'exclamation-triangle')
+      notify(t('xml-annotation:no_text_element'), 'warning', 'exclamation-triangle')
       this.scheduleStateChange({ view: null })
       return
     }
@@ -538,7 +539,7 @@ class XmlAnnotationPlugin extends Plugin {
 
     if (this.#switch) {
       this.#switch.hidden = !hasTagDefs
-      this.#switch.helpText = hasTagDefs ? '' : 'No annotation tags defined for this variant'
+      this.#switch.helpText = hasTagDefs ? '' : t('xml-annotation:switch.no_tags')
     }
 
     this.#popup?.updateTagDefs(newDefs)

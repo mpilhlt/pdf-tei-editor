@@ -1,0 +1,17 @@
+{
+ "switch": {
+  "xml": "XML",
+  "visual": "Visuell",
+  "no_tags": "Für diese Variante sind keine Annotations-Tags definiert"
+ },
+ "no_text_element": "Der Annotationsmodus kann nicht aktiviert werden: kein <text>-Element gefunden",
+ "popup": {
+  "annotate_as": "Annotieren als…",
+  "merge_prev": "« Mit vorherigem verbinden",
+  "merge_next": "Mit nächstem verbinden »",
+  "remove": "✕ Entfernen",
+  "attributes": "Attribute",
+  "remove_attribute": "{{name}} entfernen",
+  "change_to": "Ändern in"
+ }
+}
