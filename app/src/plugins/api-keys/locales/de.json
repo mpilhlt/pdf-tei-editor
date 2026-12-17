@@ -1,0 +1,23 @@
+{
+ "menu": "API-Schlüssel",
+ "title": "API-Schlüssel",
+ "intro": "Einige Funktionen nutzen Dienste, die Ihnen in Rechnung gestellt werden. Ihre Schlüssel werden verschlüsselt auf dem Server gespeichert und nur für Ihre eigenen Anfragen verwendet.",
+ "needs_key": "{{service}} benötigt Ihren API-Schlüssel.",
+ "remove_all": {
+  "button": "Alle Schlüssel entfernen",
+  "title": "Alle API-Schlüssel entfernen",
+  "confirm": "Damit werden alle von Ihnen gespeicherten API-Schlüssel entfernt. Funktionen, die einen Schlüssel benötigen, fragen erneut danach. Fortfahren?"
+ },
+ "removed_one": "{{count}} Schlüssel entfernt",
+ "removed_other": "{{count}} Schlüssel entfernt",
+ "none_stored": "Es waren keine Schlüssel gespeichert",
+ "no_services": "Keine installierte Funktion benötigt einen API-Schlüssel.",
+ "placeholder": {
+  "stored": "Gespeichert; geben Sie einen neuen Schlüssel ein, um ihn zu ersetzen",
+  "enter": "Geben Sie Ihren API-Schlüssel ein"
+ },
+ "get_key": "Schlüssel anfordern",
+ "remove": "Entfernen",
+ "removed_service": "Der Schlüssel für {{service}} wurde entfernt",
+ "saved": "Der Schlüssel für {{service}} wurde gespeichert"
+}

@@ -35,6 +35,7 @@ import { manualWindowUrl, parseManualUrl, parseManualWindowUrl } from '../../mod
 import { notify } from '../../modules/sl-utils.js'
 import { ManualViewer, resolveManualPath } from '../../modules/manual-viewer.js'
 import { ManualSearchBox, attachDrawerSearch, loadManualIndex, markSectionMatches } from '../../modules/manual-search-box.js'
+import { t } from '../../modules/i18n.js'
 
 // Register templates
 await registerTemplate('info-dialog', new URL('./info-drawer.html', import.meta.url));
@@ -67,7 +68,7 @@ class InfoPlugin extends Plugin {
    * @returns {HelpTopicContribution[]}
    */
   getHelpTopics() {
-    return [{ label: 'User Manual', icon: 'book', order: 10, callback: () => this.open() }]
+    return [{ label: t('info:manual'), icon: 'book', order: 10, callback: () => this.open() }]
   }
 
   /** @type {SlDrawer & infoDrawerPart} */
@@ -331,7 +332,7 @@ class InfoPlugin extends Plugin {
     try {
       rendered = await viewer.render(path)
     } catch (error) {
-      this.getDependency('dialog').error(`Failed to load documentation: ${error instanceof Error ? error.message : String(error)}`)
+      this.getDependency('dialog').error(t('info:load_failed', { error: error instanceof Error ? error.message : String(error) }))
       return
     }
     this.#currentPage = rendered.path
@@ -382,10 +383,10 @@ class InfoPlugin extends Plugin {
     const url = this.linkTo(anchor)
     try {
       await navigator.clipboard.writeText(url)
-      notify('Link copied to the clipboard', 'success', 'check-circle')
+      notify(t('common:link_copied'), 'success', 'check-circle')
     } catch (error) {
       this.getDependency('logger').warn(`Could not copy ${url}: ${error instanceof Error ? error.message : String(error)}`)
-      notify(`Could not copy the link: ${url}`, 'warning', 'exclamation-triangle', 10000)
+      notify(t('common:copy_link_failed', { url }), 'warning', 'exclamation-triangle', 10000)
     }
   }
 

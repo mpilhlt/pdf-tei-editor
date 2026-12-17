@@ -1,0 +1,33 @@
+{
+ "title": "Configuration Editor",
+ "search": "Search preference name",
+ "column": {
+  "name": "Preference Name",
+  "value": "Value",
+  "actions": "Actions"
+ },
+ "load_failed": "Failed to load configuration",
+ "empty": "No configuration entries found",
+ "edit": "Edit",
+ "reset": "Reset",
+ "save": {
+  "placeholder": "Cannot save placeholder value for {{key}}",
+  "invalid_json": "Invalid JSON for {{key}}: {{error}}",
+  "invalid_value": "Invalid value for {{key}}: {{error}}",
+  "done": "Saved {{key}}",
+  "failed": "Failed to save {{key}}: {{error}}"
+ },
+ "clear": {
+  "button": "Clear value",
+  "title": "Clear configuration value",
+  "confirm": "Clear the value of \"{{key}}\"? Features that depend on it stop working until a new value is set. If the value comes from an environment variable, it is applied again on the next server start.",
+  "done": "Cleared {{key}}",
+  "failed": "Failed to clear {{key}}"
+ },
+ "delete": {
+  "title": "Delete configuration value",
+  "confirm": "WARNING: Deleting \"{{key}}\" can break the plugin that uses it, or the whole application. The key is removed from the configuration together with its type, allowed values and description. The plugin registers it again with its default value (or the environment variable) on the next server start; until then, the setting has no value. Only continue if you know what you are doing. Delete the key?",
+  "done": "Deleted {{key}}",
+  "failed": "Failed to delete {{key}}"
+ }
+}

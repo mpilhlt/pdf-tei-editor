@@ -1,0 +1,48 @@
+{
+ "menu": "Zugriffstoken",
+ "title": "Zugriffstoken",
+ "intro": {
+  "text": "Skripte können ein Zugriffstoken statt Benutzername und Passwort verwenden, um die API aufzurufen ({{link}}). Ein Token handelt mit den aktuellen Rollen seines Benutzers. Widerrufen Sie ein Token, sobald es nicht mehr benötigt wird.",
+  "link": "siehe die Beispiele"
+ },
+ "new": {
+  "copy_now": "Kopieren Sie das Token jetzt. Es wird nicht noch einmal angezeigt.",
+  "token": "Token",
+  "copy_token": "Token kopieren",
+  "env_line": "Zeile für eine .env-Datei",
+  "copy_line": "Zeile kopieren"
+ },
+ "form": {
+  "title": "Neues Token",
+  "label_placeholder": "z. B. Stapelextraktion auf dem Laborserver",
+  "attribution": "Änderungen mit diesem Token werden als Änderungen des ausgewählten Benutzers erfasst, nicht als Ihre.",
+  "create": "Token erstellen"
+ },
+ "column": {
+  "label": "Bezeichnung",
+  "user": "Benutzer",
+  "created_by": "Erstellt von",
+  "created": "Erstellt",
+  "expires": "Läuft ab",
+  "last_used": "Zuletzt verwendet"
+ },
+ "expiry": {
+  "days_one": "{{count}} Tag",
+  "days_other": "{{count}} Tage",
+  "years_one": "{{count}} Jahr",
+  "years_other": "{{count}} Jahre",
+  "never": "Kein Ablauf"
+ },
+ "empty": "Es gibt keine Zugriffstoken.",
+ "expired": "Abgelaufen",
+ "never": "Nie",
+ "created": "Zugriffstoken „{{label}}“ für {{username}} erstellt",
+ "revoke": {
+  "button": "Widerrufen",
+  "title": "Zugriffstoken widerrufen",
+  "confirm": "Das Zugriffstoken „{{label}}“ von {{username}} widerrufen? Skripte, die es verwenden, können sich nicht mehr anmelden, und ihre Sitzungen enden.",
+  "done": "Zugriffstoken „{{label}}“ widerrufen"
+ },
+ "copied": "In die Zwischenablage kopiert",
+ "copy_failed": "Kopieren nicht möglich; markieren Sie den Text und kopieren Sie ihn manuell"
+}

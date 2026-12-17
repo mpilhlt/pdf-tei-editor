@@ -1,0 +1,78 @@
+{
+ "title": "Zugriff & Projekte verwalten",
+ "items": "Einträge",
+ "add": "Hinzufügen",
+ "search": "Suchen...",
+ "select_item": "Wählen Sie einen Eintrag",
+ "empty_state": "Wählen Sie einen Eintrag aus der Liste oder erstellen Sie einen neuen",
+ "load_failed": "Die Zugriffsdaten konnten nicht geladen werden",
+ "no_matches": "Keine Treffer",
+ "none_available": {
+  "user": "Keine Benutzer vorhanden",
+  "project": "Keine Projekte vorhanden",
+  "group": "Keine Gruppen vorhanden",
+  "role": "Keine Rollen vorhanden",
+  "collection": "Keine Sammlungen vorhanden",
+  "other": "Nichts vorhanden"
+ },
+ "form": {
+  "new": "{{type}} erstellen",
+  "edit": "{{type}} bearbeiten: {{id}}",
+  "all": "* (Alle)"
+ },
+ "validation_failed": "Validierung fehlgeschlagen: {{errors}}",
+ "created": "{{type}} wurde erstellt",
+ "updated": "{{type}} wurde aktualisiert",
+ "save_failed": "{{type}} konnte nicht gespeichert werden: {{error}}",
+ "delete": {
+  "title": "{{type}} löschen",
+  "confirm": "{{type}} „{{id}}“ wirklich löschen?",
+  "done": "{{type}} wurde gelöscht",
+  "failed": "{{type}} konnte nicht gelöscht werden: {{error}}"
+ },
+ "rename": {
+  "button": "Umbenennen",
+  "title": "{{type}} „{{id}}“ umbenennen",
+  "new_id": "Neue ID",
+  "pattern_user": "Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche",
+  "pattern": "Buchstaben, Ziffern, Bindestriche und Unterstriche",
+  "invalid": "Ungültige ID „{{id}}“. {{hint}}.",
+  "exists": "{{type}} „{{id}}“ existiert bereits",
+  "done": "{{type}} „{{old}}“ wurde in „{{new}}“ umbenannt",
+  "failed": "{{type}} konnte nicht umbenannt werden: {{error}}"
+ },
+ "config": {
+  "title": "Konfiguration überschreiben",
+  "empty": "Keine überschriebenen Einstellungen",
+  "remove": "Überschreibung entfernen",
+  "search": "Konfigurationsschlüssel suchen...",
+  "hint": "Suchen und wählen Sie einen Schlüssel",
+  "global_default": "Globaler Standardwert: {{value}}",
+  "invalid": "Ungültige Überschreibung: {{error}}",
+  "save_failed": "Die Überschreibung konnte nicht gespeichert werden: {{error}}",
+  "delete_failed": "Die Überschreibung konnte nicht gelöscht werden: {{error}}"
+ },
+ "picker": {
+  "remove": "Entfernen",
+  "search": "Suchen und hinzufügen...",
+  "no_members": "Keine Mitglieder",
+  "no_collections": "Keine Sammlungen"
+ },
+ "column": {
+  "collection_id": "Sammlungs-ID",
+  "group_id": "Gruppen-ID",
+  "project_id": "Projekt-ID"
+ },
+ "user": {
+  "no_groups": "Keinen Gruppen zugeordnet",
+  "no_projects": "Keinen Projekten zugeordnet"
+ },
+ "error": {
+  "add_project_member": "Das Projektmitglied konnte nicht hinzugefügt werden: {{error}}",
+  "remove_project_member": "Das Projektmitglied konnte nicht entfernt werden: {{error}}",
+  "add_collection": "Die Sammlung konnte dem Projekt nicht hinzugefügt werden: {{error}}",
+  "remove_collection": "Die Sammlung konnte nicht aus dem Projekt entfernt werden: {{error}}",
+  "add_to_group": "Der Benutzer konnte der Gruppe nicht hinzugefügt werden: {{error}}",
+  "remove_from_group": "Der Benutzer konnte nicht aus der Gruppe entfernt werden: {{error}}"
+ }
+}

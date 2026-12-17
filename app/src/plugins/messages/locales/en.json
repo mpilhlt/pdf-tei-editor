@@ -1,0 +1,64 @@
+{
+ "menu": "Messages",
+ "title": "Messages",
+ "filter": {
+  "unread": "Unread",
+  "all": "All",
+  "all_messages": "All messages",
+  "reviews": "Reviews",
+  "comments": "Comments",
+  "direct": "Direct messages",
+  "any_date": "Any date",
+  "older_than_month": "Older than 1 month"
+ },
+ "mark_all_read": "Mark all as read",
+ "select_all": "Select all",
+ "mark_read": "Mark as read",
+ "mark_unread": "Mark as unread",
+ "empty": "No messages.",
+ "empty_unread": "No unread messages.",
+ "load_more": "Load more",
+ "selected_one": "{{count}} selected",
+ "selected_other": "{{count}} selected",
+ "kind": {
+  "direct": "Message",
+  "request": "Review request",
+  "review": "Review"
+ },
+ "reason": {
+  "owner": "marked a unit not OK",
+  "reviewer": "asks for a review of",
+  "thread_author": "replied to your comment",
+  "thread_mention": "replied in a thread you were mentioned in",
+  "direct": "sent you a message about",
+  "mention_review": "mentioned you in a review",
+  "mention": "mentioned you"
+ },
+ "settled": {
+  "resolved": "resolved",
+  "unit_edited": "unit edited",
+  "changed_to_ok": "changed to OK",
+  "superseded": "superseded by a newer review",
+  "status_changed": "status changed",
+  "other": "settled"
+ },
+ "reply": {
+  "label": "Reply",
+  "on_unit": "Reply with a comment on the unit",
+  "send": "Send",
+  "sent": "Reply sent."
+ },
+ "comment_detached": "The comment is no longer attached to an element. Detached comments are listed in the diagnostics drawer.",
+ "unit_edited": "The reviewed unit has been edited since the review.",
+ "delete": {
+  "title": "Delete messages",
+  "confirm_one": "Delete the selected message? Reviews and comments stay in their documents, only the messages are removed.",
+  "confirm_other": "Delete the {{count}} selected messages? Reviews and comments stay in their documents, only the messages are removed."
+ },
+ "error": {
+  "load": "Cannot load the messages: {{error}}",
+  "reply": "The reply could not be saved: {{error}}",
+  "change": "Cannot change the message: {{error}}",
+  "delete": "Cannot delete the messages: {{error}}"
+ }
+}

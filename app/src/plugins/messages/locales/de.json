@@ -1,0 +1,64 @@
+{
+ "menu": "Nachrichten",
+ "title": "Nachrichten",
+ "filter": {
+  "unread": "Ungelesen",
+  "all": "Alle",
+  "all_messages": "Alle Nachrichten",
+  "reviews": "Prüfungen",
+  "comments": "Kommentare",
+  "direct": "Direktnachrichten",
+  "any_date": "Beliebiges Datum",
+  "older_than_month": "Älter als 1 Monat"
+ },
+ "mark_all_read": "Alle als gelesen markieren",
+ "select_all": "Alle auswählen",
+ "mark_read": "Als gelesen markieren",
+ "mark_unread": "Als ungelesen markieren",
+ "empty": "Keine Nachrichten.",
+ "empty_unread": "Keine ungelesenen Nachrichten.",
+ "load_more": "Weitere laden",
+ "selected_one": "{{count}} ausgewählt",
+ "selected_other": "{{count}} ausgewählt",
+ "kind": {
+  "direct": "Nachricht",
+  "request": "Prüfanfrage",
+  "review": "Prüfung"
+ },
+ "reason": {
+  "owner": "hat eine Prüfeinheit als nicht OK markiert",
+  "reviewer": "bittet um eine Prüfung von",
+  "thread_author": "hat auf Ihren Kommentar geantwortet",
+  "thread_mention": "hat in einem Thread geantwortet, in dem Sie erwähnt wurden",
+  "direct": "hat Ihnen eine Nachricht gesendet zu",
+  "mention_review": "hat Sie in einer Prüfung erwähnt",
+  "mention": "hat Sie erwähnt"
+ },
+ "settled": {
+  "resolved": "erledigt",
+  "unit_edited": "Prüfeinheit bearbeitet",
+  "changed_to_ok": "auf OK geändert",
+  "superseded": "durch eine neuere Prüfung ersetzt",
+  "status_changed": "Status geändert",
+  "other": "erledigt"
+ },
+ "reply": {
+  "label": "Antworten",
+  "on_unit": "Mit einem Kommentar zur Prüfeinheit antworten",
+  "send": "Senden",
+  "sent": "Antwort gesendet."
+ },
+ "comment_detached": "Der Kommentar ist keinem Element mehr zugeordnet. Losgelöste Kommentare werden in der Diagnoseleiste aufgeführt.",
+ "unit_edited": "Die geprüfte Einheit wurde seit der Prüfung bearbeitet.",
+ "delete": {
+  "title": "Nachrichten löschen",
+  "confirm_one": "Die ausgewählte Nachricht löschen? Prüfungen und Kommentare bleiben in ihren Dokumenten, nur die Nachrichten werden entfernt.",
+  "confirm_other": "Die {{count}} ausgewählten Nachrichten löschen? Prüfungen und Kommentare bleiben in ihren Dokumenten, nur die Nachrichten werden entfernt."
+ },
+ "error": {
+  "load": "Die Nachrichten können nicht geladen werden: {{error}}",
+  "reply": "Die Antwort konnte nicht gespeichert werden: {{error}}",
+  "change": "Die Nachricht kann nicht geändert werden: {{error}}",
+  "delete": "Die Nachrichten können nicht gelöscht werden: {{error}}"
+ }
+}

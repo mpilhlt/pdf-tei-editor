@@ -1,0 +1,9 @@
+{
+ "restored": "Connection restored.",
+ "still_unreachable_one": "Still unreachable, will try again in {{count}} second ...",
+ "still_unreachable_other": "Still unreachable, will try again in {{count}} seconds ...",
+ "lost_one": "Connection to the server was lost. Will retry in {{count}} second.",
+ "lost_other": "Connection to the server was lost. Will retry in {{count}} seconds.",
+ "lock_lost": "Your file lock has expired or was taken by another user. To prevent data loss, please save your work to a new file. Further saving to the original file is disabled.",
+ "logged_out": "You have been logged out"
+}

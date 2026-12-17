@@ -1,0 +1,38 @@
+{
+ "title": "Diagnosen",
+ "show": "Diagnosen anzeigen",
+ "show_all": "Alle Diagnosen anzeigen",
+ "filtered": "Gefiltert",
+ "read_only": {
+  "label": "Schreibgeschützt",
+  "tooltip": "Das Dokument ist schreibgeschützt: Die Diagnosen werden zur Information angezeigt, ohne ihre Aktionen"
+ },
+ "export": {
+  "label": "Diagnosen exportieren",
+  "tooltip": "Die markierten Diagnosen (alle aufgeführten, wenn keine markiert ist) als JSON-Datei exportieren"
+ },
+ "sync": {
+  "title": "Abweichungen vom PDF",
+  "check_all": "Alle Abweichungen markieren, z. B. um sie alle mit „Anwenden“ zurückzusetzen",
+  "help": "Der Text weicht hier vom PDF ab, zum Beispiel weil er korrigiert wurde. Wenn die Änderungen beabsichtigt sind, schreiben Sie sie in das PDF. „Auf PDF-Text zurücksetzen“ macht eine Änderung rückgängig.",
+  "help_read_only": "Der Text weicht vom PDF ab, zu dem diese Version gehört."
+ },
+ "select_all": "Alle auswählen",
+ "apply": "Anwenden",
+ "dismiss": "Verwerfen",
+ "delete_tooltip": "Die Prüfmarkierungen und Kommentar-Threads der markierten Einträge aus dem Dokument löschen (rückgängig mit Strg+Z). Andere Diagnosen werden verworfen.",
+ "show_in_editor": "Im XML-Editor anzeigen",
+ "line": "Zeile {{line}}",
+ "revert": {
+  "label": "Auf PDF-Text zurücksetzen",
+  "tooltip": "Diese Änderung rückgängig machen: den Text wiederherstellen, den das PDF hier hat"
+ },
+ "apply_fix": {
+  "label": "Korrektur anwenden",
+  "tooltip": "Diese Korrektur ohne Bestätigung anwenden"
+ },
+ "no_fix_kept_one": "{{count}} ausgewählte Diagnose hat keine anwendbare Korrektur und wurde beibehalten.",
+ "no_fix_kept_other": "{{count}} ausgewählte Diagnosen haben keine anwendbare Korrektur und wurden beibehalten.",
+ "fix_rejected_one": "{{count}} Korrektur konnte nicht angewendet werden, weil sie geschützten Text ändert.",
+ "fix_rejected_other": "{{count}} Korrekturen konnten nicht angewendet werden, weil sie geschützten Text ändern."
+}

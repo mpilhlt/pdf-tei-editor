@@ -20,7 +20,7 @@
 
 import Plugin from '../../modules/plugin-base.js';
 import { ApiClientV1 } from '../../modules/api-client-v1.js';
-import { translateServerMessage } from '../../modules/i18n.js';
+import { t, translateServerMessage } from '../../modules/i18n.js';
 
 /**
  * Parent class for all API errors
@@ -167,20 +167,19 @@ export default ClientPlugin;
 function nonJsonResponseError(response, method) {
   const status = `${response.status}${response.statusText ? ' ' + response.statusText : ''}`
   if (response.status === 504) {
-    const message = `The server did not respond in time (${status})`
-    return method === 'GET' ? new ConnectionError(message, 504) : new ServerError(`${message}. The operation may still be running on the server.`, 504)
+    return method === 'GET' ? new ConnectionError(t('client:error.timeout', { status }), 504) : new ServerError(t('client:error.timeout_may_run', { status }), 504)
   }
   if (response.status === 502 || response.status === 503) {
-    const message = `The server is not available (${status})`
+    const message = t('client:error.unavailable', { status })
     return method === 'GET' ? new ConnectionError(message, response.status) : new ServerError(message, response.status)
   }
   if (response.ok) {
-    return new ServerError(`The server sent an invalid response (${status})`, response.status)
+    return new ServerError(t('client:error.invalid_response', { status }), response.status)
   }
   if (response.status >= 400 && response.status < 500) {
-    return new ApiError(`Request failed (${status})`, response.status)
+    return new ApiError(t('client:error.request_failed', { status }), response.status)
   }
-  return new ServerError(`Server error (${status})`, response.status)
+  return new ServerError(t('client:error.server_error', { status }), response.status)
 }
 
 /**
@@ -277,7 +276,7 @@ async function callApi(endpoint, method = 'GET', body = null, retryAttempts = 3,
         const field = err.loc ? err.loc.slice(1).join('.') : 'unknown'
         return `${field}: ${err.msg}`
       })
-      message = `Validation failed: ${errorMessages.join(', ')}`
+      message = t('client:error.validation', { errors: errorMessages.join(', ') })
     }
 
     // handle app-specific error types
@@ -479,7 +478,7 @@ async function downloadFile(documentId, { print = false } = {}) {
   });
   lastHttpStatus = response.status;
   if (!response.ok) {
-    let message = `Cannot download file ${documentId}: HTTP ${response.status}`;
+    let message = t('client:error.download_file', { id: documentId, status: response.status });
     try {
       const errorData = await response.json();
       if (errorData.detail) message = errorData.detail;
@@ -502,7 +501,7 @@ async function getFileContent(documentId) {
   });
   lastHttpStatus = response.status;
   if (!response.ok) {
-    throw new ApiError(`Cannot load file ${documentId}: HTTP ${response.status}`, response.status);
+    throw new ApiError(t('client:error.load_file', { id: documentId, status: response.status }), response.status);
   }
   return response.text();
 }
@@ -547,7 +546,7 @@ async function downloadExport(params) {
   });
   lastHttpStatus = response.status;
   if (!response.ok) {
-    let message = `Download failed: ${response.statusText}`;
+    let message = t('client:error.download', { status: response.statusText });
     try {
       const errorData = await response.json();
       if (errorData.detail) message = errorData.detail;

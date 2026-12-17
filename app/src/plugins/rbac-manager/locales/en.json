@@ -1,0 +1,78 @@
+{
+ "title": "Manage Access & Projects",
+ "items": "Items",
+ "add": "Add",
+ "search": "Search...",
+ "select_item": "Select an item",
+ "empty_state": "Select an item from the list or create a new one",
+ "load_failed": "Failed to load RBAC data",
+ "no_matches": "No matches found",
+ "none_available": {
+  "user": "No users available",
+  "project": "No projects available",
+  "group": "No groups available",
+  "role": "No roles available",
+  "collection": "No collections available",
+  "other": "Nothing available"
+ },
+ "form": {
+  "new": "New {{type}}",
+  "edit": "Edit {{type}}: {{id}}",
+  "all": "* (All)"
+ },
+ "validation_failed": "Validation failed: {{errors}}",
+ "created": "{{type}} created successfully",
+ "updated": "{{type}} updated successfully",
+ "save_failed": "Failed to save {{type}}: {{error}}",
+ "delete": {
+  "title": "Delete {{type}}",
+  "confirm": "Are you sure you want to delete {{type}} \"{{id}}\"?",
+  "done": "{{type}} deleted successfully",
+  "failed": "Failed to delete {{type}}: {{error}}"
+ },
+ "rename": {
+  "button": "Rename",
+  "title": "Rename {{type}} \"{{id}}\"",
+  "new_id": "New ID",
+  "pattern_user": "Letters, numbers, dots, hyphens and underscores",
+  "pattern": "Letters, numbers, hyphens and underscores",
+  "invalid": "Invalid ID \"{{id}}\". {{hint}}.",
+  "exists": "{{type}} \"{{id}}\" already exists",
+  "done": "{{type}} \"{{old}}\" renamed to \"{{new}}\"",
+  "failed": "Failed to rename {{type}}: {{error}}"
+ },
+ "config": {
+  "title": "Config Overrides",
+  "empty": "No config overrides",
+  "remove": "Remove override",
+  "search": "Search config key...",
+  "hint": "Search and select a key",
+  "global_default": "Global default: {{value}}",
+  "invalid": "Invalid config override: {{error}}",
+  "save_failed": "Failed to save config override: {{error}}",
+  "delete_failed": "Failed to delete config override: {{error}}"
+ },
+ "picker": {
+  "remove": "Remove",
+  "search": "Search and add...",
+  "no_members": "No members",
+  "no_collections": "No collections"
+ },
+ "column": {
+  "collection_id": "Collection ID",
+  "group_id": "Group ID",
+  "project_id": "Project ID"
+ },
+ "user": {
+  "no_groups": "No groups assigned",
+  "no_projects": "No projects assigned"
+ },
+ "error": {
+  "add_project_member": "Failed to add project member: {{error}}",
+  "remove_project_member": "Failed to remove project member: {{error}}",
+  "add_collection": "Failed to add collection to project: {{error}}",
+  "remove_collection": "Failed to remove collection from project: {{error}}",
+  "add_to_group": "Failed to add user to group: {{error}}",
+  "remove_from_group": "Failed to remove user from group: {{error}}"
+ }
+}

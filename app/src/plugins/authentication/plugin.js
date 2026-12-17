@@ -16,6 +16,7 @@ import ep from '../../extension-points.js';
 import { SessionActivityTracker } from '../../modules/session-activity-tracker.js';
 import { setAppReady } from '../../modules/test-log.js';
 import { hideSplash } from '../../modules/splash.js';
+import { t } from '../../modules/i18n.js';
 
 /**
  * @import { UserData, AuthenticationData } from '../../modules/user-data.js'
@@ -132,7 +133,7 @@ class AuthenticationPlugin extends Plugin {
     await this._initializeActivityTracker();
 
     this.getDependency('sse').addEventListener('forceLogout', async (event) => {
-      let message = 'Your session has been ended.';
+      let message = t('authentication:session_ended');
       try {
         const data = JSON.parse(event.data);
         if (data.message) message = data.message;
@@ -322,7 +323,7 @@ class AuthenticationPlugin extends Plugin {
           this.#ui.username.value = "";
           resolve(authData);
         } catch (error) {
-          this.#ui.message.textContent = 'Wrong username or password';
+          this.#ui.message.textContent = t('authentication:wrong_credentials');
           this.#logger.info('Login failed: ' + String(error))
           reject(error);
         } finally {

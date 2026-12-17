@@ -1,0 +1,161 @@
+{
+ "menu": "Manage Plugins",
+ "title": "Plugins",
+ "confirm": "Confirm",
+ "tab": {
+  "installed": "Installed",
+  "available": "Available"
+ },
+ "filter": {
+  "installed": "Filter by name, description or category",
+  "available": "Filter by name, description or repository"
+ },
+ "status": {
+  "all": "All",
+  "active": "Active",
+  "disabled": "Disabled",
+  "inactive": "Inactive",
+  "unavailable": "Unavailable",
+  "incompatible": "Incompatible",
+  "failed": "Failed"
+ },
+ "summary_one": "{{active}} of {{count}} plugin active",
+ "summary_other": "{{active}} of {{count}} plugins active",
+ "load_failed": "Failed to load plugins",
+ "no_match": "No plugins match this filter.",
+ "banner": {
+  "reload": "Changes apply to open pages after a reload.",
+  "reload_now": "Reload now",
+  "propagating": "Applying the change to all server processes ({{done}} of {{total}} done)…",
+  "restart_default": "Plugin upgrades and removals take effect after the server processes restart.",
+  "restart_workers": "Plugin upgrades and removals take effect after the server processes restart ({{pending}} of {{total}} still running the previous code).",
+  "restart_server": "Plugin upgrades and removals take effect after the server is restarted."
+ },
+ "update_alert": {
+  "default": "Plugin updates are available.",
+  "open": "Open plugin manager",
+  "text_one": "A plugin update is available: {{names}}.",
+  "text_other": "{{count}} plugin updates are available: {{names}}."
+ },
+ "available": {
+  "reading": "Reading the plugin repositories…",
+  "read_failed": "Could not read the plugin repositories: {{error}}",
+  "refresh": "Refresh",
+  "no_owners": "none",
+  "note": "Plugins run on the server with access to all documents, users and stored credentials. Trusted owners: {{owners}}.",
+  "others_hidden": "Plugins of other owners are hidden.",
+  "others_unverified": "Plugins of other owners are marked unverified.",
+  "empty": "No installable plugins found.",
+  "install": "Install v{{version}}",
+  "upgrade": "Upgrade to v{{version}}",
+  "no_wheel": "No release with a wheel",
+  "unmet": "Needs packages that are not installed on the server ({{packages}}); install it with uv sync",
+  "packages": "Installs the packages {{packages}} from PyPI",
+  "requires": "requires {{plugins}}"
+ },
+ "badge": {
+  "trusted": "Trusted",
+  "unverified": "Unverified",
+  "installed": "Installed v{{version}}",
+  "update": "Update available",
+  "protected": "Protected",
+  "restart_pending": "Restart pending"
+ },
+ "row": {
+  "protected_tooltip": "Protected plugin, cannot be disabled",
+  "requires": "Requires",
+  "required_by": "Required by",
+  "installed_from": "installed from {{source}}",
+  "external": "external",
+  "builtin": "built-in",
+  "requires_pte": "requires PDF-TEI-Editor {{version}}",
+  "menu_items_one": "{{count}} menu item",
+  "menu_items_other": "{{count}} menu items",
+  "frontend_extension": "frontend extension"
+ },
+ "disable": {
+  "title": "Disable {{name}}?",
+  "text_one": "This plugin depends on {{name}} and will be deactivated as well:",
+  "text_other": "These plugins depend on {{name}} and will be deactivated as well:",
+  "ok": "Disable all",
+  "done": "Disabled {{name}}",
+  "done_with_others_one": "Disabled {{name}} and {{count}} other plugin",
+  "done_with_others_other": "Disabled {{name}} and {{count}} other plugins",
+  "failed": "Could not disable {{name}}: {{error}}"
+ },
+ "enable": {
+  "title": "Enable {{name}}?",
+  "text_one": "{{name}} requires a plugin that is currently disabled. Enable it as well?",
+  "text_other": "{{name}} requires plugins that are currently disabled. Enable them as well?",
+  "ok": "Enable all",
+  "done": "Enabled {{name}}",
+  "done_with_others_one": "Enabled {{name}} and {{count}} other plugin",
+  "done_with_others_other": "Enabled {{name}} and {{count}} other plugins",
+  "failed": "Could not enable {{name}}: {{error}}"
+ },
+ "install": {
+  "upgrade_title": "Upgrade {{id}}?",
+  "install_title": "Install {{id}}?",
+  "upgrade_ok": "Upgrade",
+  "install_ok": "Install",
+  "upgrade_text": "Upgrade {{id}} from v{{from}} to v{{to}} ({{repository}})? If the plugin is in use, the new version takes effect after the server processes restart.",
+  "install_text": "Install {{id}} v{{version}} from {{repository}}? Plugins run on the server with access to all documents, users and stored credentials. The plugin is installed disabled; enable it in the \"Installed\" tab.",
+  "packages": "The packages {{packages}} and their dependencies are installed from PyPI with it.",
+  "untrusted": "{{repository}} does not belong to a trusted owner. Type the repository name to confirm."
+ },
+ "result": {
+  "installed": "Installed {{id}} v{{version}}",
+  "upgraded": "Upgraded {{id}} v{{version}}",
+  "installed_with_packages_one": "Installed {{id}} v{{version}} with {{count}} package",
+  "installed_with_packages_other": "Installed {{id}} v{{version}} with {{count}} packages",
+  "upgraded_with_packages_one": "Upgraded {{id}} v{{version}} with {{count}} package",
+  "upgraded_with_packages_other": "Upgraded {{id}} v{{version}} with {{count}} packages",
+  "apply_changes": "apply the plugin changes to use the new version",
+  "enable_it": "enable it in the \"Installed\" tab",
+  "install_failed": "Could not install {{id}}: {{error}}.",
+  "missing": "Missing: {{packages}}"
+ },
+ "upgrade_all": {
+  "button": "Upgrade installed",
+  "tooltip_one": "Upgrade {{count}} installed plugin to the latest release",
+  "tooltip_other": "Upgrade {{count}} installed plugins to the latest release",
+  "title_one": "Upgrade {{count}} plugin?",
+  "title_other": "Upgrade {{count}} plugins?",
+  "text_one": "Upgrade this plugin to the latest release ({{versions}})?",
+  "text_other": "Upgrade these {{count}} plugins to the latest release ({{versions}})?",
+  "restart_workers": "Plugins in use take the new version when the server processes restart, which happens once after all upgrades are installed.",
+  "restart_server": "Plugins in use take the new version after the server is restarted.",
+  "packages": "The packages {{packages}} and their dependencies are installed from PyPI with them.",
+  "untrusted_one": "{{repositories}} does not belong to a trusted owner. Type \"{{word}}\" to confirm.",
+  "untrusted_other": "{{repositories}} do not belong to a trusted owner. Type \"{{word}}\" to confirm.",
+  "ok": "Upgrade all",
+  "done": "Upgraded {{plugins}}",
+  "restarting": "restarting the server processes to use the new versions",
+  "restart_needed": "restart the server to use the new versions"
+ },
+ "remove": {
+  "button": "Remove",
+  "title": "Remove {{name}}?",
+  "text": "Remove {{name}} (installed from {{source}})? It is disabled now and its files are deleted when the server processes restart.",
+  "dependents_one": "This plugin depends on it and will be deactivated as well:",
+  "dependents_other": "These plugins depend on it and will be deactivated as well:",
+  "done": "Removed {{name}}",
+  "apply_changes": "apply the plugin changes to unload it",
+  "failed": "Could not remove {{name}}: {{error}}"
+ },
+ "restart": {
+  "button": "Apply plugin changes",
+  "title": "Apply plugin changes?",
+  "text": "The server processes restart one after the other. Requests are still answered during the restart, and open pages reconnect.",
+  "ok": "Restart",
+  "done": "Plugin changes applied",
+  "failed": "Could not restart the server processes: {{error}}"
+ },
+ "jobs": {
+  "failing_one": "This running job fails and must be started again: {{jobs}}.",
+  "failing_other": "These {{count}} running jobs fail and must be started again: {{jobs}}.",
+  "resuming_one": "This running job is resumed after the restart: {{jobs}}.",
+  "resuming_other": "These {{count}} running jobs are resumed after the restart: {{jobs}}.",
+  "unknown": "Running jobs that cannot resume fail."
+ }
+}

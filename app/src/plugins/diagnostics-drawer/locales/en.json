@@ -1,0 +1,38 @@
+{
+ "title": "Diagnostics",
+ "show": "Show diagnostics",
+ "show_all": "Show all diagnostics",
+ "filtered": "Filtered",
+ "read_only": {
+  "label": "Read-only",
+  "tooltip": "The document is read-only: the diagnostics are shown for reference, without their actions"
+ },
+ "export": {
+  "label": "Export diagnostics",
+  "tooltip": "Export the checked diagnostics (all listed ones if none is checked) as a JSON file"
+ },
+ "sync": {
+  "title": "Differences from the PDF",
+  "check_all": "Check all differences, e.g. to revert them all with Apply",
+  "help": "The text differs from the PDF here, for example because it was corrected. If the changes are intended, write them into the PDF. \"Revert to PDF text\" undoes one change.",
+  "help_read_only": "The text differs from the PDF this version is attached to."
+ },
+ "select_all": "Select all",
+ "apply": "Apply",
+ "dismiss": "Dismiss",
+ "delete_tooltip": "Delete the review marks and comment threads of the checked entries from the document (undo with Ctrl+Z). Other diagnostics are dismissed.",
+ "show_in_editor": "Show in the XML editor",
+ "line": "Line {{line}}",
+ "revert": {
+  "label": "Revert to PDF text",
+  "tooltip": "Undo this change: restore the text the PDF has here"
+ },
+ "apply_fix": {
+  "label": "Apply fix",
+  "tooltip": "Apply this fix without confirmation"
+ },
+ "no_fix_kept_one": "{{count}} selected diagnostic has no applicable fix and was kept.",
+ "no_fix_kept_other": "{{count}} selected diagnostics have no applicable fix and were kept.",
+ "fix_rejected_one": "{{count}} fix could not be applied because it changes protected text.",
+ "fix_rejected_other": "{{count}} fixes could not be applied because they change protected text."
+}

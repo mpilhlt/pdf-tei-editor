@@ -19,6 +19,7 @@ import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-sys
 import { userIsAdmin } from '../../modules/acl-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import { createValueEditor, createMaskedValueEditor, applyReadOnlyStyle, validateConfigFormat, CONFIG_METADATA_KEY_RE } from '../../modules/config-value-editor.js'
+import { t } from '../../modules/i18n.js'
 
 // Register templates
 await registerTemplate('config-editor-dialog', new URL('./config-editor-dialog.html', import.meta.url))
@@ -118,7 +119,7 @@ class ConfigEditorPlugin extends Plugin {
       this.#dialogUi.show()
     } catch (error) {
       this.#logger.error('Failed to open config editor:', String(error))
-      notify('Failed to load configuration', 'danger', 'exclamation-octagon')
+      notify(t('config-editor:load_failed'), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -155,7 +156,8 @@ class ConfigEditorPlugin extends Plugin {
       .sort()
 
     if (configKeys.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="4" style="padding: 2rem; text-align: center; color: var(--sl-color-neutral-500);">No configuration entries found</td></tr>'
+      tbody.innerHTML = '<tr><td colspan="4" style="padding: 2rem; text-align: center; color: var(--sl-color-neutral-500);"></td></tr>'
+      tbody.querySelector('td').textContent = t('config-editor:empty')
       return
     }
 
@@ -222,12 +224,12 @@ class ConfigEditorPlugin extends Plugin {
     const editBtn = document.createElement('sl-icon-button')
     if (isEditing || isModified) {
       editBtn.setAttribute('name', 'check-circle')
-      editBtn.setAttribute('label', 'Save')
+      editBtn.setAttribute('label', t('common:save'))
       editBtn.style.cssText = 'color: var(--sl-color-success-600);'
       editBtn.addEventListener('click', () => this.#saveValue(key))
     } else {
       editBtn.setAttribute('name', 'pencil')
-      editBtn.setAttribute('label', 'Edit')
+      editBtn.setAttribute('label', t('config-editor:edit'))
       editBtn.addEventListener('click', () => this.#enableEditing(key))
     }
     actionsCell.appendChild(editBtn)
@@ -235,7 +237,7 @@ class ConfigEditorPlugin extends Plugin {
     if (isModified || isEditing) {
       const resetBtn = document.createElement('sl-icon-button')
       resetBtn.setAttribute('name', 'arrow-counterclockwise')
-      resetBtn.setAttribute('label', 'Reset')
+      resetBtn.setAttribute('label', t('config-editor:reset'))
       resetBtn.addEventListener('click', () => this.#resetValue(key))
       actionsCell.appendChild(resetBtn)
     } else {
@@ -243,8 +245,8 @@ class ConfigEditorPlugin extends Plugin {
       if (isMasked && value === '****') {
         const clearBtn = document.createElement('sl-icon-button')
         clearBtn.setAttribute('name', 'eraser')
-        clearBtn.setAttribute('label', 'Clear value')
-        clearBtn.title = 'Clear value'
+        clearBtn.setAttribute('label', t('config-editor:clear.button'))
+        clearBtn.title = t('config-editor:clear.button')
         clearBtn.dataset.action = 'clear'
         clearBtn.addEventListener('click', () => this.#clearValue(key))
         actionsCell.appendChild(clearBtn)
@@ -252,8 +254,8 @@ class ConfigEditorPlugin extends Plugin {
       if (key.startsWith(DELETABLE_KEY_PREFIX)) {
         const deleteBtn = document.createElement('sl-icon-button')
         deleteBtn.setAttribute('name', 'trash')
-        deleteBtn.setAttribute('label', 'Delete')
-        deleteBtn.title = 'Delete'
+        deleteBtn.setAttribute('label', t('common:delete'))
+        deleteBtn.title = t('common:delete')
         deleteBtn.dataset.action = 'delete'
         deleteBtn.style.cssText = 'color: var(--sl-color-danger-600);'
         deleteBtn.addEventListener('click', () => this.#deleteValue(key))
@@ -322,7 +324,7 @@ class ConfigEditorPlugin extends Plugin {
       let valueToSave = this.#modifiedConfig[key]
 
       if (valueToSave === '****') {
-        notify(`Cannot save placeholder value for ${key}`, 'warning', 'exclamation-triangle')
+        notify(t('config-editor:save.placeholder', { key }), 'warning', 'exclamation-triangle')
         return
       }
 
@@ -331,7 +333,7 @@ class ConfigEditorPlugin extends Plugin {
         try {
           valueToSave = JSON.parse(valueToSave)
         } catch (e) {
-          notify(`Invalid JSON for ${key}: ${e.message}`, 'danger', 'exclamation-octagon')
+          notify(t('config-editor:save.invalid_json', { key, error: e.message }), 'danger', 'exclamation-octagon')
           return
         }
       }
@@ -339,7 +341,7 @@ class ConfigEditorPlugin extends Plugin {
       const format = this.#originalConfig[`${key}.format`]
       const formatError = format ? validateConfigFormat(format, valueToSave) : null
       if (formatError) {
-        notify(`Invalid value for ${key}: ${formatError}`, 'warning', 'exclamation-triangle')
+        notify(t('config-editor:save.invalid_value', { key, error: formatError }), 'warning', 'exclamation-triangle')
         return
       }
 
@@ -358,12 +360,12 @@ class ConfigEditorPlugin extends Plugin {
       this.#modifiedKeys.delete(key)
       this.#editingKey = null
 
-      notify(`Saved ${key}`, 'success', 'check-circle')
+      notify(t('config-editor:save.done', { key }), 'success', 'check-circle')
       this.#renderConfigList(this.#dialogUi.searchInput.value)
     } catch (error) {
       this.#logger.error('Failed to save config value:', error)
       const errorMessage = error instanceof Error ? error.message : String(error)
-      notify(`Failed to save ${key}: ${errorMessage}`, 'danger', 'exclamation-octagon')
+      notify(t('config-editor:save.failed', { key, error: errorMessage }), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -374,8 +376,8 @@ class ConfigEditorPlugin extends Plugin {
    */
   async #clearValue(key) {
     const confirmed = await this.#dialog.confirm(
-      `Clear the value of "${key}"? Features that depend on it stop working until a new value is set. If the value comes from an environment variable, it is applied again on the next server start.`,
-      'Clear configuration value'
+      t('config-editor:clear.confirm', { key }),
+      t('config-editor:clear.title')
     )
     if (!confirmed) return
     try {
@@ -384,11 +386,11 @@ class ConfigEditorPlugin extends Plugin {
       this.#modifiedConfig[key] = ''
       this.#modifiedKeys.delete(key)
       this.#editingKey = null
-      notify(`Cleared ${key}`, 'success', 'check-circle')
+      notify(t('config-editor:clear.done', { key }), 'success', 'check-circle')
       this.#renderConfigList(this.#dialogUi.searchInput.value)
     } catch (error) {
       this.#logger.error('Failed to clear config value:', error)
-      notify(`Failed to clear ${key}`, 'danger', 'exclamation-octagon')
+      notify(t('config-editor:clear.failed', { key }), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -399,8 +401,8 @@ class ConfigEditorPlugin extends Plugin {
    */
   async #deleteValue(key) {
     const confirmed = await this.#dialog.confirm(
-      `WARNING: Deleting "${key}" can break the plugin that uses it, or the whole application. The key is removed from the configuration together with its type, allowed values and description. The plugin registers it again with its default value (or the environment variable) on the next server start; until then, the setting has no value. Only continue if you know what you are doing. Delete the key?`,
-      'Delete configuration value'
+      t('config-editor:delete.confirm', { key }),
+      t('config-editor:delete.title')
     )
     if (!confirmed) return
     try {
@@ -411,11 +413,11 @@ class ConfigEditorPlugin extends Plugin {
       }
       this.#modifiedKeys.delete(key)
       this.#editingKey = null
-      notify(`Deleted ${key}`, 'success', 'check-circle')
+      notify(t('config-editor:delete.done', { key }), 'success', 'check-circle')
       this.#renderConfigList(this.#dialogUi.searchInput.value)
     } catch (error) {
       this.#logger.error('Failed to delete config value:', error)
-      notify(`Failed to delete ${key}`, 'danger', 'exclamation-octagon')
+      notify(t('config-editor:delete.failed', { key }), 'danger', 'exclamation-octagon')
     }
   }
 

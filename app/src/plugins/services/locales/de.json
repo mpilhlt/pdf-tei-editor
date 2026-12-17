@@ -1,0 +1,15 @@
+{
+ "lock": {
+  "take_over": {
+   "title": "Dokument zur Bearbeitung geöffnet",
+   "message": "{{message}}. Stattdessen hier bearbeiten?"
+  },
+  "other_user": "Dieses Dokument wird gerade von einem anderen Benutzer bearbeitet",
+  "taken_over": "Sie bearbeiten dieses Dokument in einem anderen Fenster oder einer anderen Sitzung weiter, daher ist es hier schreibgeschützt",
+  "taken_over_unsaved": "Sie bearbeiten dieses Dokument in einem anderen Fenster oder einer anderen Sitzung weiter, daher ist es hier schreibgeschützt. Ihre letzten Änderungen in diesem Fenster konnten nicht gespeichert werden: Um sie zu behalten, speichern Sie sie als neue Version."
+ },
+ "loading_documents": "Dokumente werden geladen, bitte warten...",
+ "loading_file": "Datei wird geladen, bitte warten...",
+ "no_edit_permission": "Sie haben keine Berechtigung, dieses Dokument zu bearbeiten.",
+ "xml_uploaded": "Das Dokument wurde hochgeladen. Sie bearbeiten jetzt die neue Version."
+}

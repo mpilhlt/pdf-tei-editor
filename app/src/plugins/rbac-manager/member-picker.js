@@ -5,6 +5,8 @@
  * matching the config-override card pattern (immediate saves on add/remove).
  */
 
+import { t } from '../../modules/i18n.js'
+
 /**
  * @typedef {object} MemberPickerColumn
  * @property {string} key - Property name on each item object
@@ -38,10 +40,11 @@
  * @param {MemberPickerOption[]} options.availableOptions - Options shown in the add dropdown
  * @param {function(string): Promise<void>} options.onAdd - Called with the selected value when user confirms add
  * @param {function(object): Promise<void>} options.onRemove - Called with the item object when user clicks remove
+ * @param {string} [options.emptyText] - Shown instead of the table when there are no items, e.g. 'No members'
  * @param {boolean} [options.disabled] - Disable the widget initially (for unsaved entities)
  * @returns {MemberPickerHandle}
  */
-export function createMemberPicker({ label, columns, items: initialItems, availableOptions: initialOptions, onAdd, onRemove, disabled = false }) {
+export function createMemberPicker({ label, columns, items: initialItems, availableOptions: initialOptions, onAdd, onRemove, emptyText = '', disabled = false }) {
   let _items = [...initialItems]
   let _available = [...initialOptions]
   let _disabled = disabled
@@ -85,7 +88,7 @@ export function createMemberPicker({ label, columns, items: initialItems, availa
     if (_items.length === 0) {
       const empty = document.createElement('div')
       empty.style.cssText = 'color: var(--sl-color-neutral-500); font-size: 0.8em; padding: 0.2rem 0;'
-      empty.textContent = `No ${label.toLowerCase()}`
+      empty.textContent = emptyText
       wrap.appendChild(empty)
     } else {
       const table = document.createElement('table')
@@ -122,7 +125,7 @@ export function createMemberPicker({ label, columns, items: initialItems, availa
         tdAction.style.cssText = 'padding: 0.1rem 0; text-align: right;'
         const removeBtn = document.createElement('sl-icon-button')
         removeBtn.setAttribute('name', 'trash')
-        removeBtn.setAttribute('label', 'Remove')
+        removeBtn.setAttribute('label', t('rbac-manager:picker.remove'))
         removeBtn.style.fontSize = '0.9rem'
         removeBtn.addEventListener('click', () => onRemove(item))
         tdAction.appendChild(removeBtn)
@@ -144,7 +147,7 @@ export function createMemberPicker({ label, columns, items: initialItems, availa
 
     const combobox = document.createElement('filtered-combobox')
     combobox.setAttribute('size', 'small')
-    combobox.setAttribute('placeholder', 'Search and add...')
+    combobox.setAttribute('placeholder', t('rbac-manager:picker.search'))
     combobox.style.flex = '1'
     combobox.setOptions(_available.map(opt => ({
       value: opt.value,
@@ -158,12 +161,12 @@ export function createMemberPicker({ label, columns, items: initialItems, availa
     confirmBtn.setAttribute('size', 'small')
     confirmBtn.setAttribute('variant', 'primary')
     confirmBtn.disabled = true
-    confirmBtn.textContent = 'Add'
+    confirmBtn.textContent = t('rbac-manager:add')
     addRow.appendChild(confirmBtn)
 
     const cancelBtn = document.createElement('sl-icon-button')
     cancelBtn.setAttribute('name', 'x')
-    cancelBtn.setAttribute('label', 'Cancel')
+    cancelBtn.setAttribute('label', t('common:cancel'))
     cancelBtn.setAttribute('data-role', 'cancel-add-btn')
     cancelBtn.addEventListener('click', () => addRow.remove())
     addRow.appendChild(cancelBtn)

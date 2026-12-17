@@ -1,44 +1,44 @@
-<sl-dialog name="messagesDialog" label="Messages" class="messages-dialog" style="--width: 760px;">
+<sl-dialog name="messagesDialog" label="Messages" data-i18n-attr="label=messages:title" class="messages-dialog" style="--width: 760px;">
   <div class="messages-toolbar">
     <sl-radio-group name="statusFilter" size="small" value="unread">
-      <sl-radio-button value="unread">Unread</sl-radio-button>
-      <sl-radio-button value="all">All</sl-radio-button>
+      <sl-radio-button value="unread" data-i18n="messages:filter.unread">Unread</sl-radio-button>
+      <sl-radio-button value="all" data-i18n="messages:filter.all">All</sl-radio-button>
     </sl-radio-group>
     <sl-select name="kindFilter" size="small" value="any" style="width: 170px;">
-      <sl-option value="any">All messages</sl-option>
-      <sl-option value="review">Reviews</sl-option>
-      <sl-option value="comment">Comments</sl-option>
-      <sl-option value="direct">Direct messages</sl-option>
+      <sl-option value="any" data-i18n="messages:filter.all_messages">All messages</sl-option>
+      <sl-option value="review" data-i18n="messages:filter.reviews">Reviews</sl-option>
+      <sl-option value="comment" data-i18n="messages:filter.comments">Comments</sl-option>
+      <sl-option value="direct" data-i18n="messages:filter.direct">Direct messages</sl-option>
     </sl-select>
     <sl-select name="ageFilter" size="small" value="any" style="width: 190px;">
-      <sl-option value="any">Any date</sl-option>
-      <sl-option value="month">Older than 1 month</sl-option>
+      <sl-option value="any" data-i18n="messages:filter.any_date">Any date</sl-option>
+      <sl-option value="month" data-i18n="messages:filter.older_than_month">Older than 1 month</sl-option>
     </sl-select>
-    <sl-button name="markAllBtn" size="small">
+    <sl-button name="markAllBtn" size="small" data-i18n="messages:mark_all_read">
       <sl-icon slot="prefix" name="envelope-open"></sl-icon>
       Mark all as read
     </sl-button>
   </div>
   <div class="messages-selection">
-    <sl-checkbox name="selectAllMessages" size="small" data-testid="messages-select-all">Select all</sl-checkbox>
+    <sl-checkbox name="selectAllMessages" size="small" data-testid="messages-select-all" data-i18n="messages:select_all">Select all</sl-checkbox>
     <span name="selectionCount" class="messages-selection-count"></span>
-    <sl-button name="markReadBtn" size="small" data-testid="messages-mark-read">
+    <sl-button name="markReadBtn" size="small" data-testid="messages-mark-read" data-i18n="messages:mark_read">
       <sl-icon slot="prefix" name="envelope-open"></sl-icon>
       Mark as read
     </sl-button>
-    <sl-button name="markUnreadBtn" size="small" data-testid="messages-mark-unread">
+    <sl-button name="markUnreadBtn" size="small" data-testid="messages-mark-unread" data-i18n="messages:mark_unread">
       <sl-icon slot="prefix" name="envelope"></sl-icon>
       Mark as unread
     </sl-button>
-    <sl-button name="deleteBtn" size="small" data-testid="messages-delete">
+    <sl-button name="deleteBtn" size="small" data-testid="messages-delete" data-i18n="common:delete">
       <sl-icon slot="prefix" name="trash"></sl-icon>
       Delete
     </sl-button>
   </div>
   <div name="messageList" class="messages-list" data-testid="messages-list"></div>
-  <div name="emptyNote" class="messages-empty">No messages.</div>
-  <sl-button name="loadMoreBtn" size="small" class="messages-more">Load more</sl-button>
+  <div name="emptyNote" class="messages-empty" data-i18n="messages:empty">No messages.</div>
+  <sl-button name="loadMoreBtn" size="small" class="messages-more" data-i18n="messages:load_more">Load more</sl-button>
   <!-- icons the plugin sets from JS, listed here so that the build compiles them -->
   <span hidden><sl-icon name="chat-dots"></sl-icon><sl-icon name="reply"></sl-icon></span>
-  <sl-button slot="footer" name="closeBtn" variant="neutral">Close</sl-button>
+  <sl-button slot="footer" name="closeBtn" variant="neutral" data-i18n="common:close">Close</sl-button>
 </sl-dialog>

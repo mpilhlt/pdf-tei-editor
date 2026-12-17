@@ -1,0 +1,10 @@
+{
+ "failed": "Der Auftrag ist fehlgeschlagen.",
+ "expired": "Der Auftrag wurde unterbrochen und nicht rechtzeitig fortgesetzt.",
+ "error": "{{title}}: {{reason}}",
+ "cancelling": "Wird abgebrochen…",
+ "resume": {
+  "title": "Auftrag fortsetzen?",
+  "message": "Der Auftrag „{{title}}“ wurde unterbrochen. Bestätigen Sie, um ihn fortzusetzen, oder brechen Sie ab, um ihn zu verwerfen."
+ }
+}

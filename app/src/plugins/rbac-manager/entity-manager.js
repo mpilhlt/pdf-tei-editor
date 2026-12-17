@@ -11,6 +11,22 @@
  */
 
 import { getEntitySchema, validateEntity } from '../../modules/rbac/entity-schemas.js'
+import { t } from '../../modules/i18n.js'
+
+/**
+ * The data of an entity did not pass the validation of its schema
+ */
+export class ValidationError extends Error {
+  /**
+   * @param {string[]} errors - The messages of the failed checks
+   */
+  constructor(errors) {
+    super(t('rbac-manager:validation_failed', { errors: errors.join(', ') }))
+    this.name = 'ValidationError'
+    /** @type {string[]} */
+    this.errors = errors
+  }
+}
 
 /**
  * Entity manager class for handling CRUD operations
@@ -98,7 +114,7 @@ export class EntityManager {
     // Validate data
     const validation = validateEntity(this.entityType, data, true)
     if (!validation.valid) {
-      throw new Error(`Validation failed: ${validation.errors.join(', ')}`)
+      throw new ValidationError(validation.errors)
     }
 
     try {
@@ -126,7 +142,7 @@ export class EntityManager {
     // Validate data (not new, so immutable fields allowed)
     const validation = validateEntity(this.entityType, data, false)
     if (!validation.valid) {
-      throw new Error(`Validation failed: ${validation.errors.join(', ')}`)
+      throw new ValidationError(validation.errors)
     }
 
     try {
