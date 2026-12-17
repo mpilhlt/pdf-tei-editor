@@ -1,0 +1,30 @@
+{
+ "title": "Lesezeichen",
+ "all_documents": "Alle Dokumente",
+ "this_document": "Dieses Dokument",
+ "search": "Suchen",
+ "none": "Keine Lesezeichen.",
+ "context": {
+  "label": "Lesezeichen…",
+  "tooltip": "Ein Lesezeichen für das angeklickte Element setzen. Ihre Lesezeichen sind nur für Sie sichtbar und stehen im Benutzermenü unter „Lesezeichen“."
+ },
+ "place_cursor": "Setzen Sie den Cursor in ein Element im Text, um ein Lesezeichen zu setzen.",
+ "prompt": {
+  "title": "Lesezeichen <{{element}}> · Zeile {{line}}",
+  "placeholder": "Titel des Lesezeichens",
+  "hint": "Enter: speichern · Esc: abbrechen"
+ },
+ "added": "Lesezeichen „{{title}}“ hinzugefügt.",
+ "save_failed": "Das Lesezeichen konnte nicht gespeichert werden: {{error}}",
+ "unavailable": "Das Dokument dieses Lesezeichens wurde gelöscht, oder Sie haben keinen Zugriff mehr darauf.",
+ "not_found": "Das Element des Lesezeichens wurde im Dokument nicht gefunden. Es wurde möglicherweise entfernt.",
+ "marker_one": "Lesezeichen: {{titles}}",
+ "marker_other": "Lesezeichen: {{titles}}",
+ "load_failed": "Die Lesezeichen können nicht geladen werden: {{error}}",
+ "no_match": "Keine passenden Lesezeichen.",
+ "empty": "Keine Lesezeichen. Klicken Sie mit der rechten Maustaste auf ein Element im Text und wählen Sie „Lesezeichen…“, um eines hinzuzufügen.",
+ "document_unavailable": "Dokument nicht verfügbar",
+ "rename": "Umbenennen",
+ "delete_failed": "Das Lesezeichen konnte nicht gelöscht werden: {{error}}",
+ "rename_failed": "Das Lesezeichen konnte nicht umbenannt werden: {{error}}"
+}

@@ -1,9 +1,9 @@
 <span class="hbox-with-gap toolbar-content">
   <!-- Document button group -->
-  <sl-button-group label="Document" name="documentActions">
+  <sl-button-group label="Document" data-i18n-attr="label=document-actions:group" name="documentActions">
 
     <!-- save document revision (or save to a new personal copy) -->
-    <sl-tooltip content="Save revision — optionally save to a new personal copy">
+    <sl-tooltip content="Save revision — optionally save to a new personal copy" data-i18n-attr="content=document-actions:save_tooltip">
       <sl-button name="saveRevision" size="small" disabled>
         <sl-icon name="save"></sl-icon>
       </sl-button>
@@ -16,10 +16,10 @@
           <sl-icon name="trash3"></sl-icon>
         </sl-button>
         <sl-menu>
-          <sl-menu-item name="deleteCurrentVersion">Delete current version</sl-menu-item>
-          <sl-menu-item name="deleteVersionHistory">Delete current version with its history</sl-menu-item>
-          <sl-menu-item name="deleteAllVersions">Delete all versions</sl-menu-item>
-          <sl-menu-item name="deleteAll">Delete PDF and XML</sl-menu-item>
+          <sl-menu-item name="deleteCurrentVersion" data-i18n="document-actions:delete.current">Delete current version</sl-menu-item>
+          <sl-menu-item name="deleteVersionHistory" data-i18n="document-actions:delete.history">Delete current version with its history</sl-menu-item>
+          <sl-menu-item name="deleteAllVersions" data-i18n="document-actions:delete.versions">Delete all versions</sl-menu-item>
+          <sl-menu-item name="deleteAll" data-i18n="document-actions:delete.all">Delete PDF and XML</sl-menu-item>
         </sl-menu>
       </sl-dropdown>
     </sl-button-group>    

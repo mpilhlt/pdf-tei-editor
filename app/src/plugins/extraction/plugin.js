@@ -28,6 +28,8 @@ import { languageName } from '../../modules/language-chooser.js'
 import { JobCancelledError, JobFailedError } from '../../modules/job-client.js'
 import { loadWhenFinished } from '../../modules/background-result.js'
 import { requiredCapabilities, qualifyingModelGroups, defaultModelChoice, describeCapabilities } from './inference-models.js'
+import { t } from '../../modules/i18n.js'
+import { formatDateTime } from '../../modules/locale-format.js'
 
 /**
  * Extractor configuration object
@@ -279,7 +281,7 @@ class ExtractionPlugin extends Plugin {
     try {
       const { type, stable_id, originalFilename, doc_id } = await this.#client.uploadFile()
       if (type !== 'pdf') {
-        this.getDependency('dialog').error('Extraction is only possible from PDF files')
+        this.getDependency('dialog').error(t('extraction:pdf_only'))
         return
       }
       testLog('PDF_UPLOAD_COMPLETED', { originalFilename, stable_id, type })
@@ -345,7 +347,7 @@ class ExtractionPlugin extends Plugin {
 
       // the spinner covers the preparation only; the job runs in the background, with the
       // progress widget that the jobs plugin shows for it
-      const spinnerMessage = 'Preparing the extraction, please wait'
+      const spinnerMessage = t('extraction:preparing')
       ui.spinner.show(spinnerMessage)
       /** @type {Job} */
       let job
@@ -371,7 +373,7 @@ class ExtractionPlugin extends Plugin {
           const check = await this.#client.apiClient.extractCheck({ extractor: options.extractor, options })
           testLog('EXTRACTOR_CHECKED', { extractor: options.extractor, ready: check.ready, message: check.message ?? null })
           if (!check.ready) {
-            throw new Error(`${extractorName} cannot be used at the moment, so text recognition was not started: ${check.message}`)
+            throw new Error(t('extraction:extractor_unavailable', { extractor: extractorName, message: check.message }))
           }
           ocrRequest = this.getDependency('ocr').createRequest(fileId, ocr)
         }
@@ -427,7 +429,7 @@ class ExtractionPlugin extends Plugin {
     } catch (error) {
       if (error instanceof JobCancelledError) {
         testLog('EXTRACTION_CANCELLED', { jobId: job.id, stableId: fileId })
-        notify(ocrRequest ? 'Text recognition was cancelled. The PDF is unchanged.' : 'The extraction was cancelled.', 'primary', 'info-circle')
+        notify(ocrRequest ? t('extraction:cancelled_ocr') : t('extraction:cancelled'), 'primary', 'info-circle')
         return
       }
       if (error instanceof JobFailedError) {
@@ -441,7 +443,7 @@ class ExtractionPlugin extends Plugin {
     if (ocrResult) {
       this.getDependency('ocr').reportResult(fileId, ocrResult, Boolean(ocrRequest?.llm_correction))
       if (ocrResult.method === 'force' && ocrResult.fallback_reason) {
-        notify(`The pages were converted to images, since ${ocrResult.fallback_reason}.`, 'warning', 'exclamation-triangle', 10000)
+        notify(t('extraction:converted_to_images', { reason: ocrResult.fallback_reason }), 'warning', 'exclamation-triangle', 10000)
       }
     }
     if (!result.xml) {
@@ -450,8 +452,8 @@ class ExtractionPlugin extends Plugin {
       testLog('EXTRACTION_CANCELLED', { jobId: job.id, stableId: fileId, ocrKept: Boolean(ocrResult) })
       if (!ocrResult) return
       const finishedMessage = ocrResult.llm_correction_cancelled
-        ? 'Text recognition is finished (the correction was cancelled).'
-        : 'Text recognition is finished (the extraction was cancelled).'
+        ? t('extraction:ocr_finished_correction_cancelled')
+        : t('extraction:ocr_finished_extraction_cancelled')
       await this.#loadWhenFinished(started, finishedMessage, () => this.#services.load({ pdf: ocrResult.stable_id, xml: null }))
       return
     }
@@ -459,7 +461,7 @@ class ExtractionPlugin extends Plugin {
     /** @type {ExtractionResult} */
     const extracted = { xml: result.xml, pdf: result.pdf ?? null, language_conflict: result.language_conflict ?? null }
     const loaded = await this.#loadWhenFinished(started,
-      ocrResult ? 'Text recognition and extraction are finished.' : 'The extraction is finished.',
+      ocrResult ? t('extraction:ocr_extraction_finished') : t('extraction:finished'),
       () => this.#loadExtractionResult(extracted, options, fileId))
     if (loaded && extracted.language_conflict) {
       await this.#resolveLanguageConflict(extracted.language_conflict)
@@ -478,7 +480,7 @@ class ExtractionPlugin extends Plugin {
       started,
       current: { pdf: this.state.pdf, xml: this.state.xml },
       finishedMessage,
-      confirm: message => this.getDependency('dialog').confirm(message, 'Finished'),
+      confirm: message => this.getDependency('dialog').confirm(message, t('extraction:finished_title')),
       refreshFileList: () => this.getDependency('file-selection').reload({ refresh: true }),
       load
     })
@@ -517,8 +519,8 @@ class ExtractionPlugin extends Plugin {
     const declaredName = languageName(declared)
     const detectedName = languageName(detected)
     const accepted = await this.getDependency('dialog').confirm(
-      `The bibliographic metadata declare the language of this document as ${declaredName}, but its text reads as ${detectedName}. Declare ${detectedName} as the language of the document?`,
-      'Document language'
+      t('extraction:language.confirm', { declared: declaredName, detected: detectedName }),
+      t('extraction:language.title')
     )
     testLog('LANGUAGE_CONFLICT_RESOLVED', { declared, detected, accepted })
     if (!accepted) return
@@ -533,7 +535,7 @@ class ExtractionPlugin extends Plugin {
     await this.#xmlEditor.updateEditorFromNode(language)
     await this.#xmlEditor.saveIfDirty()
     testLog('DOCUMENT_LANGUAGE_CHANGED', { language: detected })
-    notify(`The language of the document was changed to ${detectedName}.`, 'success', 'check-circle')
+    notify(t('extraction:language.changed', { language: detectedName }), 'success', 'check-circle')
   }
 
   /**
@@ -611,8 +613,8 @@ class ExtractionPlugin extends Plugin {
       }
 
       modelSelectBox.helpText = availableExtractors.length > 0
-        ? 'Choose the extraction engine'
-        : 'No extraction engine is installed for this document type. Extraction requires an extractor plugin.'
+        ? t('extraction:dialog.extractor_help')
+        : t('extraction:dialog.no_extractor')
 
       if (options.extractor && availableExtractors.some(extractor => extractor.id === options.extractor)) {
         modelSelectBox.value = options.extractor
@@ -731,17 +733,17 @@ class ExtractionPlugin extends Plugin {
       const providers = inferenceSettings.getProviders()
       if (providers.length === 0) {
         chosenModel = null
-        return createInferenceModelDisplay('Server default')
+        return createInferenceModelDisplay(t('extraction:model.server_default'))
       }
       const groups = qualifyingModelGroups(providers, capabilities)
       const needs = describeCapabilities(capabilities)
       chosenModel = defaultModelChoice(groups, [chosenModel, inferenceSettings.getDefaultModel()])
       if (!chosenModel) {
-        return createInferenceModelDisplay(`No configured model accepts ${needs}`)
+        return createInferenceModelDisplay(t('extraction:model.none_accepts', { needs }))
       }
-      const select = Object.assign(new SlSelect, { label: 'Model', size: 'small', hoist: true })
+      const select = Object.assign(new SlSelect, { label: t('extraction:model.label'), size: 'small', hoist: true })
       select.classList.add('inference-model')
-      select.setAttribute('help-text', `Models with ${needs}. The default is set under AI tools > Model`)
+      select.setAttribute('help-text', t('extraction:model.help', { needs }))
       /** @type {Map<string, {providerId: string, modelId: string}>} */
       const values = new Map()
       let chosenValue = ''
@@ -772,13 +774,13 @@ class ExtractionPlugin extends Plugin {
      */
     function createInferenceModelDisplay(value) {
       const input = Object.assign(new SlInput, {
-        label: 'Model',
+        label: t('extraction:model.label'),
         size: 'small',
         type: 'text',
         readonly: true,
         value
       })
-      input.setAttribute('help-text', 'Models are configured under AI tools > Model')
+      input.setAttribute('help-text', t('extraction:model.configured_help'))
       return input
     }
 
@@ -922,7 +924,7 @@ class ExtractionPlugin extends Plugin {
           formData.provider_id = chosenModel.providerId
           formData.model_id = chosenModel.modelId
         } else if (inferenceSettings.getProviders().length > 0) {
-          dialog.error(`${selectedExtractor?.name} needs a model that accepts ${describeCapabilities(capabilities)}, but none is configured.`)
+          dialog.error(t('extraction:model.missing', { extractor: selectedExtractor?.name, needs: describeCapabilities(capabilities) }))
           continue
         }
         // Providers not loaded: the server uses the configured default model
@@ -934,7 +936,7 @@ class ExtractionPlugin extends Plugin {
         if (extracted) {
           formData.doi = extracted
         } else {
-          dialog.error(`"${formData.doi}" does not seem to be a valid DOI. Please correct it or leave the field empty.`)
+          dialog.error(t('extraction:invalid_doi', { doi: formData.doi }))
           continue
         }
       }
@@ -992,7 +994,7 @@ class ExtractionPlugin extends Plugin {
     section.applyOcr.checked = false
     section.applyOcr.disabled = true
     section.ocrEngine.innerHTML = ''
-    renderTextQuality(section.textQuality, null, pdfStableId ? 'Checking the text layer…' : '')
+    renderTextQuality(section.textQuality, null, pdfStableId ? t('extraction:text_layer.checking') : '')
 
     const hints = () => [...languageHints, quality?.language]
     const selectedEngine = () => engines.find(e => e.id === String(section.ocrEngine.value)) ?? null
@@ -1053,7 +1055,7 @@ class ExtractionPlugin extends Plugin {
     /** @param {unknown} error */
     const showCheckError = error => {
       if (signal.aborted) return
-      renderTextQuality(section.textQuality, null, 'Could not check the text layer: ' + String(error))
+      renderTextQuality(section.textQuality, null, t('extraction:text_layer.check_failed', { error: String(error) }))
       section.applyOcr.disabled = false
     }
 
@@ -1071,7 +1073,7 @@ class ExtractionPlugin extends Plugin {
           if (signal.aborted) return
           quality = report
           const checkLayout = report.status === 'good'
-          renderTextQuality(section.textQuality, report, '', checkLayout ? 'Comparing the text layer with the page images…' : '')
+          renderTextQuality(section.textQuality, report, '', checkLayout ? t('extraction:text_layer.comparing') : '')
           render()
           if (!checkLayout) return
           return ocrPlugin.getTextQuality(pdfStableId, { layout: true }).then(layoutReport => {
@@ -1145,14 +1147,14 @@ function renderTextQuality(container, report, message = '', pending = '') {
   if (pending) {
     details.push(pending)
   } else if (report.layout_checked && report.status === 'good') {
-    details.push('The text layer matches the words recognized on sample pages.')
+    details.push(t('extraction:text_layer.matches'))
   }
   if (report.ocr_applied) {
-    const date = new Date(report.ocr_applied.applied_at).toLocaleString()
-    details.push(`Text recognition was applied on ${date} (${report.ocr_applied.engine}, ${(report.ocr_applied.models || report.ocr_applied.languages).join(', ')}).`)
+    const date = formatDateTime(report.ocr_applied.applied_at)
+    details.push(t('extraction:text_layer.ocr_applied', { date, engine: report.ocr_applied.engine, languages: (report.ocr_applied.models || report.ocr_applied.languages).join(', ') }))
     if (report.ocr_applied.method === 'force') {
-      const reason = report.ocr_applied.fallback_reason ? `, since ${report.ocr_applied.fallback_reason}` : ''
-      details.push(`The pages were converted to images${reason}.`)
+      const reason = report.ocr_applied.fallback_reason
+      details.push(reason ? t('extraction:text_layer.converted_reason', { reason }) : t('extraction:text_layer.converted'))
     }
   }
   if (details.length) {

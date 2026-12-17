@@ -1,0 +1,64 @@
+{
+ "group": "Extraktion",
+ "new_tooltip": "Ein neues PDF hochladen und Daten extrahieren",
+ "upload_methods": "Weitere Arten des Hochladens",
+ "upload_pdf": "TEI-Extraktion aus PDF",
+ "current_tooltip": "Aus dem aktuellen PDF in eine neue XML-Version extrahieren",
+ "dialog": {
+  "title": "Extraktionsoptionen",
+  "doi_help": "Geben Sie die DOI des Dokuments ein, um Metadaten hinzuzufügen",
+  "collection": "Sammlung",
+  "collection_help": "Wählen Sie die Sammlung, in die das Extraktionsergebnis aufgenommen wird",
+  "extractor": "Extraktor",
+  "extractor_help": "Wählen Sie das Extraktionsverfahren",
+  "no_extractor": "Für diesen Dokumenttyp ist kein Extraktionsverfahren installiert. Die Extraktion erfordert ein Extraktor-Plugin.",
+  "ocr_loading": "OCR-Optionen werden geladen…",
+  "apply_ocr": "Vor der Extraktion Texterkennung anwenden",
+  "ocr_engine": "Texterkennungsverfahren",
+  "configure_ocr": "OCR-Optionen einstellen",
+  "submit": "Extrahieren"
+ },
+ "key_source": {
+  "user_key": "Ihr Schlüssel",
+  "user_account": "Ihr Konto",
+  "shared": "gemeinsamer Schlüssel"
+ },
+ "capability": {
+  "chat": "Texteingabe",
+  "vision": "Bildeingabe"
+ },
+ "model": {
+  "label": "Modell",
+  "server_default": "Standard des Servers",
+  "none_accepts": "Kein eingerichtetes Modell unterstützt {{needs}}",
+  "help": "Modelle mit {{needs}}. Der Standard wird unter KI-Werkzeuge > Modell festgelegt",
+  "configured_help": "Modelle werden unter KI-Werkzeuge > Modell eingerichtet",
+  "missing": "{{extractor}} benötigt ein Modell mit {{needs}}, aber keines ist eingerichtet."
+ },
+ "invalid_doi": "„{{doi}}“ scheint keine gültige DOI zu sein. Bitte korrigieren Sie sie oder lassen Sie das Feld leer.",
+ "pdf_only": "Extraktion ist nur aus PDF-Dateien möglich",
+ "preparing": "Die Extraktion wird vorbereitet, bitte warten",
+ "extractor_unavailable": "{{extractor}} ist derzeit nicht verfügbar, daher wurde die Texterkennung nicht gestartet: {{message}}",
+ "cancelled_ocr": "Die Texterkennung wurde abgebrochen. Das PDF ist unverändert.",
+ "cancelled": "Die Extraktion wurde abgebrochen.",
+ "converted_to_images": "Die Seiten wurden in Bilder umgewandelt, da {{reason}}.",
+ "ocr_finished_correction_cancelled": "Die Texterkennung ist abgeschlossen (die Korrektur wurde abgebrochen).",
+ "ocr_finished_extraction_cancelled": "Die Texterkennung ist abgeschlossen (die Extraktion wurde abgebrochen).",
+ "ocr_extraction_finished": "Texterkennung und Extraktion sind abgeschlossen.",
+ "finished": "Die Extraktion ist abgeschlossen.",
+ "finished_title": "Abgeschlossen",
+ "language": {
+  "title": "Sprache des Dokuments",
+  "confirm": "Die bibliographischen Metadaten geben als Sprache dieses Dokuments {{declared}} an, sein Text ist aber {{detected}}. {{detected}} als Sprache des Dokuments angeben?",
+  "changed": "Die Sprache des Dokuments wurde in {{language}} geändert."
+ },
+ "text_layer": {
+  "checking": "Die Textebene wird geprüft…",
+  "check_failed": "Die Textebene konnte nicht geprüft werden: {{error}}",
+  "comparing": "Die Textebene wird mit den Seitenbildern verglichen…",
+  "matches": "Die Textebene stimmt mit den auf Stichprobenseiten erkannten Wörtern überein.",
+  "ocr_applied": "Texterkennung wurde am {{date}} angewendet ({{engine}}, {{languages}}).",
+  "converted": "Die Seiten wurden in Bilder umgewandelt.",
+  "converted_reason": "Die Seiten wurden in Bilder umgewandelt, da {{reason}}."
+ }
+}

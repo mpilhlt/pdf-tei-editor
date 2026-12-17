@@ -1,16 +1,16 @@
-<sl-dialog name="trashDialog" label="Trash" class="trash-dialog" style="--width: 860px;">
+<sl-dialog name="trashDialog" label="Trash" data-i18n-attr="label=trash:title" class="trash-dialog" style="--width: 860px;">
   <p name="intro" class="trash-intro"></p>
-  <sl-input name="filterInput" placeholder="Filter by title or document id" size="small" clearable>
+  <sl-input name="filterInput" placeholder="Filter by title or document id" data-i18n-attr="placeholder=trash:filter" size="small" clearable>
     <sl-icon name="search" slot="prefix"></sl-icon>
   </sl-input>
   <div name="list" class="trash-list"></div>
-  <div name="emptyMessage" class="trash-empty" style="display: none;">The trash is empty.</div>
-  <sl-button slot="footer" name="emptyTrashBtn" variant="danger" outline style="display: none;">
+  <div name="emptyMessage" class="trash-empty" style="display: none;" data-i18n="trash:empty">The trash is empty.</div>
+  <sl-button slot="footer" name="emptyTrashBtn" variant="danger" outline style="display: none;" data-i18n="trash:empty_trash">
     <sl-icon name="trash3" slot="prefix"></sl-icon> Empty trash
   </sl-button>
-  <sl-button slot="footer" name="purgeBtn" variant="danger" disabled style="display: none;">Delete permanently</sl-button>
-  <sl-button slot="footer" name="restoreBtn" variant="primary" disabled>
+  <sl-button slot="footer" name="purgeBtn" variant="danger" disabled style="display: none;" data-i18n="trash:purge">Delete permanently</sl-button>
+  <sl-button slot="footer" name="restoreBtn" variant="primary" disabled data-i18n="trash:restore">
     <sl-icon name="arrow-counterclockwise" slot="prefix"></sl-icon> Restore
   </sl-button>
-  <sl-button slot="footer" name="closeBtn" variant="neutral">Close</sl-button>
+  <sl-button slot="footer" name="closeBtn" variant="neutral" data-i18n="common:close">Close</sl-button>
 </sl-dialog>

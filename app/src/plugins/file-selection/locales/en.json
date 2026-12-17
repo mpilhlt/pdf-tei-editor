@@ -1,0 +1,9 @@
+{
+ "all": "All",
+ "none": "None",
+ "other": "Other",
+ "collection": "Collection",
+ "variant": "Model Variant",
+ "source": "Source File",
+ "target": "Target XML"
+}

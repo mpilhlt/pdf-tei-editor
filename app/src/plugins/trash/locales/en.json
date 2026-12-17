@@ -1,0 +1,32 @@
+{
+ "title": "Trash",
+ "button": "Trash: restore deleted documents and versions",
+ "filter": "Filter by title or document id",
+ "empty": "The trash is empty.",
+ "empty_trash": "Empty trash",
+ "purge": "Delete permanently",
+ "restore": "Restore",
+ "load_failed": "Could not load the trash: {{error}}",
+ "intro_days": "Deleted files are kept for {{days}} days and then deleted permanently. Restore brings back all files deleted together.",
+ "intro": "Deleted files are kept until an administrator deletes them permanently. Restore brings back all files deleted together.",
+ "no_match": "No deleted document matches the filter.",
+ "column": {
+  "document": "Document",
+  "files": "Files",
+  "deleted": "Deleted",
+  "purge_at": "Deleted permanently on"
+ },
+ "missing": " (content missing, cannot be restored)",
+ "by": "by {{user}}",
+ "gold": "{{label}} (gold)",
+ "pdf": "PDF",
+ "restored": "Restored {{count}} file(s).",
+ "gold_removed": "{{count}} restored gold version(s) became normal versions because the document has another gold version.",
+ "missing_content": "{{count}} file(s) could not be restored because their content is missing.",
+ "restore_failed": "Could not restore the files: {{error}}",
+ "confirm_purge_one": "Delete the files of {{count}} selected entry permanently? This cannot be undone.",
+ "confirm_purge_other": "Delete the files of {{count}} selected entries permanently? This cannot be undone.",
+ "confirm_empty": "Delete all files in the trash permanently? This cannot be undone.",
+ "purged": "Deleted {{count}} file(s) permanently.",
+ "purge_failed": "Could not delete the files: {{error}}"
+}

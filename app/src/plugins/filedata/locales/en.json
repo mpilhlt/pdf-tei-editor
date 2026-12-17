@@ -1,0 +1,25 @@
+{
+ "deleted_by_other": "The document you were viewing was deleted by another user",
+ "read_only": "Cannot save: the document is read-only.",
+ "not_well_formed": "Cannot save: the XML in the editor is not well-formed. Fix XML errors and try again.",
+ "gc": {
+  "menu": "Garbage Collection",
+  "tooltip": "Remove expired files from the trash, orphans and caches, and free storage space",
+  "confirm": "This runs all garbage collection tasks. Files in the trash are deleted permanently once their retention period has passed; use the trash to delete them earlier. Continue?",
+  "confirm_title": "Confirm Garbage Collection",
+  "failed": "Garbage collection failed: {{error}}",
+  "result_title": "Garbage Collection Result",
+  "column": {
+   "task": "Task",
+   "items": "Items",
+   "freed": "Freed",
+   "details": "Details"
+  },
+  "would_delete": "Would delete {{count}} items",
+  "deleted": "Deleted {{count}} items",
+  "freed": "{{summary}}, {{size}} freed",
+  "errors_one": "{{summary}}; {{count}} error",
+  "errors_other": "{{summary}}; {{count}} errors",
+  "skipped": "skipped (no dry run)"
+ }
+}
