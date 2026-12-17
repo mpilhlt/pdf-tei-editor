@@ -26,7 +26,7 @@ const MAX_ROWS = 3;
 
 export default class ReviewQueueExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'review-queue', lazyDeps: ['dashboard'] });
+    super(context, { name: 'review-queue', deps: ['i18n'], lazyDeps: ['dashboard'] });
   }
 
   static extensionPoints = ['dashboard.contributions'];

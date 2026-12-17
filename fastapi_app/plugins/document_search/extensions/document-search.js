@@ -10,7 +10,7 @@
 
 export default class DocumentSearchExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'document-search', deps: ['backend-plugins'] });
+    super(context, { name: 'document-search', deps: ['backend-plugins', 'i18n'] });
   }
 
   static extensionPoints = ['toolbar.contentItems'];

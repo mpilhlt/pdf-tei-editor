@@ -51,7 +51,7 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
     super(context, {
       name: 'tei-wizard',
-      deps: ['logger', 'xmleditor', 'config', 'acl-utils', 'sl-utils', 'xml-utils', 'ui', 'xsl-applicability', 'unit-review', 'dialog']
+      deps: ['logger', 'xmleditor', 'config', 'acl-utils', 'sl-utils', 'xml-utils', 'ui', 'xsl-applicability', 'unit-review', 'dialog', 'i18n']
     });
   }
 

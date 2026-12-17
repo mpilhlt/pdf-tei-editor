@@ -7,7 +7,7 @@
 
 export default class TeiXsltExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'tei-xslt-viewer', deps: ['xsl-viewer'] });
+    super(context, { name: 'tei-xslt-viewer', deps: ['xsl-viewer', 'i18n'] });
   }
 
   static extensionPoints = ['tei-xslt-viewer.export_formats'];

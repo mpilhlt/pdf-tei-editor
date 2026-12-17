@@ -197,7 +197,7 @@ export function isValidContribution(item) {
 
 export default class DashboardExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'dashboard', deps: ['config'], lazyDeps: ['services'] });
+    super(context, { name: 'dashboard', deps: ['config', 'i18n', 'locale-format'], lazyDeps: ['services'] });
     const hashParams = new URLSearchParams(window.location.hash.slice(1));
     this.#openedWithPluginLink = hashParams.has('plugin');
     this.#openedWithDocumentLink = hashParams.has('pdf') || hashParams.has('xml');

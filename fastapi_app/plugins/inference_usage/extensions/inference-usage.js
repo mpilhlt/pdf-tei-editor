@@ -15,7 +15,7 @@
 
 export default class InferenceUsageExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'inference-usage', deps: ['backend-plugins'] });
+    super(context, { name: 'inference-usage', deps: ['backend-plugins', 'i18n'] });
   }
 
   static extensionPoints = ['toolbar.menuItems'];
