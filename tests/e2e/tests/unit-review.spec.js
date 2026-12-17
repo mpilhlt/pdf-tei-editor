@@ -130,6 +130,22 @@ function reviewEntries(page, kind, comment) {
 }
 
 /**
+ * Applies the checked diagnostics of the drawer until the editor contains `expected`. The finding
+ * of {@link addLlmFinding} is merged in again after another source replaced the diagnostics
+ * (`setTimeout(render, 0)`); `applyChecked()` in that gap finds no checked fix and applies nothing,
+ * so it is called again until the fix is in the text.
+ * @param {Page} page
+ * @param {string} expected
+ * @returns {Promise<void>}
+ */
+async function applyCheckedUntil(page, expected) {
+  await expect.poll(async () => {
+    await page.evaluate(() => (/** @type {any} */ (window)).app.getDependency('diagnostics-drawer').applyChecked());
+    return editorText(page);
+  }, { timeout: 5000 }).toContain(expected);
+}
+
+/**
  * Marks the unit containing `unitText` not OK by the LLM Reviewer and adds an LLM Reviewer
  * diagnostic whose fix replaces `old` with `fixed` inside that unit.
  * @param {Page} page
@@ -680,8 +696,7 @@ test.describe('Unit review', () => {
       await addLlmFinding(page, 'Beta 2002', '2002', '<date>2002</date>');
       expect((await summary(page)).notOk).toBe(1);
       await expect(page.locator('.diagnostics-drawer-item', { hasText: 'LLM: tag 2002' }).locator('sl-checkbox')).toHaveJSProperty('checked', true);
-      await page.evaluate(() => (/** @type {any} */ (window)).app.getDependency('diagnostics-drawer').applyChecked());
-      expect(await editorText(page)).toContain('<bibl>Beta <date>2002</date></bibl>');
+      await applyCheckedUntil(page, '<bibl>Beta <date>2002</date></bibl>');
       await expect.poll(async () => (await summary(page)).ok, { timeout: 5000 }).toBe(1);
       expect((await summary(page)).notOk).toBe(0);
 
@@ -727,7 +742,7 @@ test.describe('Unit review', () => {
       await addLlmFinding(page, 'Beta 2002', '2002', '<date>2002</date>');
       expect((await summary(page)).notOk).toBe(1);
       await expect(page.locator('.diagnostics-drawer-item', { hasText: 'LLM: tag 2002' }).locator('sl-checkbox')).toHaveJSProperty('checked', true);
-      await page.evaluate(() => (/** @type {any} */ (window)).app.getDependency('diagnostics-drawer').applyChecked());
+      await applyCheckedUntil(page, '<bibl>Beta <date>2002</date></bibl>');
       await expect.poll(async () => (await summary(page)).notOk, { timeout: 5000 }).toBe(0);
       await expect(reviewEntries(page, 'changed', 'Tag the year')).toHaveCount(1);
       expect((await summary(page)).ok).toBe(0);
