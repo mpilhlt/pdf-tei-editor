@@ -58,6 +58,11 @@ CREATE TABLE IF NOT EXISTS files (
     parent_stable_id TEXT,             -- stable_id of the TEI version this version was derived from
     pdf_stable_id TEXT,                -- stable_id of the PDF this TEI version belongs to (TEI files only)
 
+    -- Revision hash chain (TEI files only, computed from the content, see revision_hash.py)
+    revision_hashes TEXT,              -- JSON array: hash of each teiHeader change, null if it has none
+    text_hash TEXT,                    -- Chain value of the current text, NULL if the last change has no hash
+    frozen_text_hash TEXT,             -- text_hash when the file was frozen (a version was copied from it)
+
     -- Document-level metadata (populated only for PDF files, inherited by TEI files)
     -- NULL for TEI files - use JOIN to get from PDF when needed
     doc_collections TEXT,              -- JSON array: ["corpus1", "corpus2"] (PDF only)

@@ -54,6 +54,11 @@ class FileMetadata(BaseModel):
     parent_stable_id: Optional[str] = None  # stable_id of the version this file was copied from
     pdf_stable_id: Optional[str] = None  # TEI: stable_id of the PDF the file is attached to (#944)
 
+    # Revision hash chain (TEI files only), computed by FileRepository from the content
+    revision_hashes: Optional[list[Optional[str]]] = None  # Hash of each teiHeader change, None if it has none
+    text_hash: Optional[str] = None  # Chain value of the current text, None if the last change has no hash
+    frozen_text_hash: Optional[str] = None  # text_hash when the file was frozen
+
     @field_validator('file_type')
     @classmethod
     def validate_file_type(cls, v: str) -> str:

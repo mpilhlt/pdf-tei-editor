@@ -1,6 +1,6 @@
 # Verify version ancestry and text integrity via the revision hash chain (#207)
 
-Status: spec, 2026-12-17. Builds on [2026-10-24-version-freeze.md](../2026-10/2026-10-24-version-freeze.md).
+Status: implemented, 2026-12-17. See [Implementation](#implementation) for what differs from the spec. Builds on [2026-10-24-version-freeze.md](../2026-10/2026-10-24-version-freeze.md).
 
 ## Problem
 
@@ -101,3 +101,21 @@ Remove `extract_change_signatures()` / `build_version_ancestry_chains()` from `t
 **D. Derive lineage from the chain instead of the save request.** Rebuild `parent_stable_id` from hashes: the parent of `g` is the version whose head hash equals `g`'s second-to-last hash. Lineage would then also work for files that entered through import or sync. The drawback is ambiguity: siblings with the same text share a hash. Possible later, to fill only `parent_stable_id` values that are NULL.
 
 **E. Server-side history log.** Record each revision (stable_id, change signature, text hash, parent) in a separate table, so the XML carries no hashes. Cannot be changed by editing the XML, but the TEI file no longer carries its own history and cannot be checked outside the server. It would also duplicate what 2c4c147c already writes into the files.
+
+## Implementation
+
+- `fastapi_app/lib/utils/revision_hash.py`: `compute_hash_columns()`, `link_is_broken()`, `verify_version()`; `stamp_revision_hashes()` got `stamp_last`, so that the migration can copy hashes from the parent without stamping a leaf.
+- `fastapi_app/lib/services/revision_verification.py`: `verification_states()` (file list, report), `check_new_version()` (save), `find_problems()` and `find_stale_hash_columns()` (report), `stamp_frozen_versions()` (data migration).
+- Migration 016 (`m016_add_revision_hash_columns.py`) adds and backfills the columns. `FileRepository.hash_columns()` computes them from the stored file wherever the content hash of a row is set.
+- `create_tei_version()` returns the warnings, `POST /files/save` passes them on as `warnings`, and the frontend shows each one as a notification (save, XML upload). Versions created by the OCR correction route only log them.
+- `files_list` returns `verification` per artifact. The version menus mark `broken_link` and `altered` with a warning sign and tooltip (`VERIFICATION_WARNINGS` in `version-options.js`).
+- `bin/verify-revision-hashes.py` is the report, `bin/migrations/stamp-frozen-revision-hashes.py` the data migration.
+- `extract_change_signatures()` and `build_version_ancestry_chains()` are removed.
+
+Differences from the spec:
+
+- **A third column, `frozen_text_hash`, and the state `altered`.** The spec treated a frozen version with `unrevised_edits` as an integrity error. But a version that was edited after its last revision and then copied with "Save to a new personal version" is frozen with unrevised edits, which is normal. `frozen_text_hash` records the text hash when a file becomes frozen (a child is inserted or restored and the file had no other child); a frozen file whose text no longer matches it is `altered`. A frozen version with unrevised edits is just `unrevised_edits`.
+- **Precedence:** `altered`, `broken_link`, `unverifiable`, `unrevised_edits`, `verified`. The link check works on `revision_hashes` alone, so a broken link is reported even for a version whose own last change has no hash.
+- **Link check:** every inherited change is compared, not only the one at the parent's last position: wherever both the parent and the child have a hash for one of the parent's changes, they must be equal. A child with as many changes as its parent is valid (a copy without a new revision, e.g. an XML upload); a shorter child is broken. Changes without a hash on either side are not compared.
+- **Migration:** whether a frozen version was edited after the copy cannot be seen in legacy files, because neither the version nor its descendants have a hash for that state. The script stamps from the current text and lists the versions whose parent link does not verify afterwards.
+- **UI:** the annotation-progress view is not part of this repository, so only the version menus show the state.

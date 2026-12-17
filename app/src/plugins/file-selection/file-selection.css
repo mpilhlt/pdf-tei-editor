@@ -70,3 +70,8 @@ sl-option.lineage-ancestor::after {
   border-top: 0;
   border-bottom: 0.35em solid var(--lineage-color);
 }
+
+/* version whose revision history does not verify (see VERIFICATION_WARNINGS in version-options.js) */
+sl-option sl-icon.verification-warning {
+  color: var(--sl-color-warning-600);
+}

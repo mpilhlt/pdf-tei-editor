@@ -15,7 +15,7 @@ without a hash stay unstamped: their text state cannot be reconstructed.
 
 import hashlib
 import re
-from typing import Optional
+from typing import Literal, Optional
 
 from lxml import etree
 
@@ -28,6 +28,9 @@ HASH_PREFIX = "h-"
 HASH_LENGTH = 16
 
 ChangeSignature = tuple[str, str, str]
+
+VerificationState = Literal["verified", "unrevised_edits", "broken_link", "altered", "unverifiable"]
+"""Verification state of a TEI version (see `verify_version()`)."""
 
 
 def canonical_text(root: etree._Element) -> bytes:  # type: ignore[name-defined]
@@ -126,7 +129,7 @@ def _insert_ids(xml_string: str, ids: dict[int, str], count: int) -> Optional[st
     return result
 
 
-def stamp_revision_hashes(xml_string: str, reference_xml: Optional[str] = None) -> str:
+def stamp_revision_hashes(xml_string: str, reference_xml: Optional[str] = None, stamp_last: bool = True) -> str:
     """
     Add revision hashes to the header changes of a TEI document that is about to be saved.
 
@@ -137,6 +140,8 @@ def stamp_revision_hashes(xml_string: str, reference_xml: Optional[str] = None) 
     Args:
         xml_string: TEI document to be saved
         reference_xml: The stored file being replaced or the source file of a new version
+        stamp_last: Compute a new hash for the last change. False only copies hashes from the
+            reference (used by the migration for versions whose text may have changed since)
 
     Returns:
         The document with the hashes added, or unchanged if there is nothing to add or the
@@ -177,7 +182,7 @@ def stamp_revision_hashes(xml_string: str, reference_xml: Optional[str] = None) 
             continue
         signature = _signature(change)
         value = known.get(signature)
-        if value is None and index == last and signature not in reference_signatures:
+        if value is None and stamp_last and index == last and signature not in reference_signatures:
             value = HASH_PREFIX + chain_hash(previous, canonical_text(root))
         if value is None or value in used_ids:
             continue
@@ -227,3 +232,96 @@ def has_unrevised_edits(root: etree._Element) -> Optional[bool]:  # type: ignore
             previous = value
             break
     return chain_hash(previous, canonical_text(root)) != current
+
+
+def compute_hash_columns(xml: bytes | str) -> tuple[list[Optional[str]], Optional[str]]:
+    """
+    Compute the cached hash columns of a TEI file (`files.revision_hashes`, `files.text_hash`).
+
+    Args:
+        xml: The stored TEI document
+
+    Returns:
+        The hashes of the header changes in document order (None for a change without one), and
+        the chain value of the current text: `chain_hash(previous, canonical_text)`, where
+        `previous` is the nearest hash before the last change. The text hash is None if the
+        last change has no hash, or there are no changes. Both are empty/None if the document
+        cannot be parsed.
+    """
+    try:
+        root = parse_untrusted_xml(xml.encode("utf-8") if isinstance(xml, str) else xml)
+    except etree.XMLSyntaxError:
+        return [], None
+    changes = get_header_changes(root)
+    hashes = [revision_hash(change) for change in changes]
+    if not hashes or hashes[-1] is None:
+        return hashes, None
+    previous = next((value for value in reversed(hashes[:-1]) if value is not None), "")
+    return hashes, chain_hash(previous, canonical_text(root))
+
+
+def link_is_broken(child_hashes: list[Optional[str]], parent_hashes: list[Optional[str]]) -> bool:
+    """
+    Check the link between a version and the version it was copied from.
+
+    The child starts with copies of the parent's changes, so wherever both have a hash for one of
+    these changes, the hashes must be equal. Since the hashes are chained, equal hashes at the
+    parent's last change mean that the child continues the parent's text history. Changes
+    without a hash on either side (legacy files) are not compared.
+
+    Args:
+        child_hashes: `revision_hashes` of the child
+        parent_hashes: `revision_hashes` of the parent
+
+    Returns:
+        True if the child does not continue the parent's chain
+    """
+    if len(child_hashes) < len(parent_hashes) and any(value is not None for value in parent_hashes):
+        return True
+    return any(
+        parent_value is not None and child_value is not None and child_value != parent_value
+        for parent_value, child_value in zip(parent_hashes, child_hashes)
+    )
+
+
+def verify_version(
+    revision_hashes: Optional[list[Optional[str]]],
+    text_hash: Optional[str],
+    parent_revision_hashes: Optional[list[Optional[str]]] = None,
+    frozen_text_hash: Optional[str] = None,
+    is_frozen: bool = False,
+) -> VerificationState:
+    """
+    Derive the verification state of a TEI version from its cached hash columns.
+
+    In order of precedence:
+
+    - `altered`: the version is frozen and its text is no longer the text it had when it was
+      frozen (changed outside the app)
+    - `broken_link`: the version does not continue the chain of its parent (`link_is_broken()`)
+    - `unverifiable`: the last change has no hash
+    - `unrevised_edits`: the text changed after the last revision. Normal for a version being
+      edited, and for a frozen version that was copied before its edits were revised
+    - `verified`: otherwise
+
+    Args:
+        revision_hashes: `revision_hashes` of the version
+        text_hash: `text_hash` of the version
+        parent_revision_hashes: `revision_hashes` of the parent, None if the version has no
+            parent or the parent is not available
+        frozen_text_hash: `frozen_text_hash` of the version
+        is_frozen: Whether a version was copied from this version
+
+    Returns:
+        The state
+    """
+    hashes = revision_hashes or []
+    if is_frozen and frozen_text_hash is not None and text_hash is not None and text_hash != frozen_text_hash:
+        return "altered"
+    if parent_revision_hashes is not None and link_is_broken(hashes, parent_revision_hashes):
+        return "broken_link"
+    if not hashes or hashes[-1] is None or text_hash is None:
+        return "unverifiable"
+    if text_hash != hashes[-1]:
+        return "unrevised_edits"
+    return "verified"
