@@ -3,6 +3,7 @@
  * `variant-filter.*` and `llm.model-filter.*` keys). Mirrors `split_pattern_list()` in the
  * backend's `fastapi_app/lib/utils/config_utils.py`.
  */
+import { t } from './i18n.js'
 
 /**
  * @typedef {object} PatternListResult
@@ -41,7 +42,7 @@ export function splitPatternList(raw) {
   items.push(current)
 
   /** @type {string|null} */
-  let error = inQuotes ? 'Unbalanced double quote' : null
+  let error = inQuotes ? t('common:pattern_list.unbalanced_quote') : null
   /** @type {string[]} */
   const patterns = []
   for (const rawItem of items) {
@@ -49,9 +50,9 @@ export function splitPatternList(raw) {
     if (item.length >= 2 && item.startsWith('"') && item.endsWith('"') && !item.slice(1, -1).includes('"')) {
       patterns.push(item.slice(1, -1))
     } else if (!item) {
-      error = error ?? 'Empty pattern: remove the extra comma'
+      error = error ?? t('common:pattern_list.empty_pattern')
     } else {
-      if (item.includes('"') && !inQuotes) error = error ?? `Double quotes must enclose a whole pattern: ${item}`
+      if (item.includes('"') && !inQuotes) error = error ?? t('common:pattern_list.partial_quotes', { pattern: item })
       patterns.push(inQuotes ? item.replaceAll('"', '') : item)
     }
   }

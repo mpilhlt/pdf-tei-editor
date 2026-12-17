@@ -8,6 +8,8 @@
  * Contributed pages are shown under the virtual path `plugins/<plugin id>/<file>` and fetched from
  * `/api/v1/manual/plugins/<plugin id>/<file>`; a page can open at a heading (`anchors`). See docs/code-assistant/backend-plugins.md#manual-pages.
  */
+import { t } from './i18n.js'
+
 
 /**
  * @import { ManualContributionItem } from './api-client-v1.js'
@@ -148,7 +150,7 @@ export function fillManualSlots(container, contributions, onOpen) {
       if (contribution.description) item.append(` - ${contribution.description}`)
       if (!contribution.active) {
         const note = doc.createElement('em')
-        note.textContent = ` (${contribution.plugin_name} plugin or a plugin it needs is not enabled)`
+        note.textContent = ` ${t('common:manual.plugin_inactive', { plugin: contribution.plugin_name })}`
         item.append(note)
       }
       list.append(item)

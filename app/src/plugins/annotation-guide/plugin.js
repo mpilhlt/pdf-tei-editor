@@ -134,7 +134,7 @@ class AnnotationGuidePlugin extends Plugin {
     this.#searchBox = new ManualSearchBox({
       input: this.#ui.searchInput,
       panel: this.#ui.searchResults,
-      subject: 'the guide',
+      subject: 'guide',
       groupByPage: false,
       loadIndex: async () => {
         if (!this.#markdown) throw new Error('No guide is shown')

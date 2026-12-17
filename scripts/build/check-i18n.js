@@ -151,6 +151,8 @@ function listUseFiles(root) {
   const files = [];
   for (const file of listSourceFiles(appSrc, ['.js'])) files.push({ file, kind: 'js' });
   for (const file of listSourceFiles(appSrc, ['.html'])) files.push({ file, kind: 'html' });
+  // the standalone windows (manual, guide) mark their static texts too
+  for (const file of listSourceFiles(path.join(root, 'app', 'public'), ['.html'])) files.push({ file, kind: 'html' });
   const fastapiDir = path.join(root, 'fastapi_app');
   for (const file of listSourceFiles(fastapiDir, ['.py'])) files.push({ file, kind: 'py' });
   for (const file of listSourceFiles(path.join(fastapiDir, 'plugins'), ['.js'])) {

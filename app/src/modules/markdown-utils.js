@@ -8,6 +8,7 @@
  */
 import markdownit from 'markdown-it'
 import markdownItContainer from 'markdown-it-container'
+import { t } from './i18n.js'
 
 // highlight.js is loaded separately via highlight.js bundle
 // Access it from window.hljs (set by the highlight.js bundle of app/src/highlight-bundle.js, loaded by app/public/bootstrap.js)
@@ -363,12 +364,12 @@ export function generateTOC(markdown) {
   })
 
   if (headings.length === 0) {
-    return '<p><em>No headings found</em></p>'
+    return `<p><em>${t('common:markdown.no_headings')}</em></p>`
   }
 
   // Build nested list
   let html = '<nav class="toc" style="background-color: var(--bgColor-muted); padding: 1rem; border-radius: 4px; margin: 1rem 0;">\n'
-  html += '<div style="font-weight: 600; margin-bottom: 0.5rem;">Table of Contents</div>\n'
+  html += `<div style="font-weight: 600; margin-bottom: 0.5rem;">${t('common:markdown.toc')}</div>\n`
   html += '<ul style="list-style: none; padding-left: 0; margin: 0;">\n'
 
   headings.forEach(({ level, text, anchor }) => {

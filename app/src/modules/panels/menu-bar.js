@@ -4,6 +4,7 @@
  */
 
 import { BasePanel } from './base-panel.js';
+import { t } from '../i18n.js';
 
 class MenuBar extends BasePanel {
   constructor() {
@@ -122,7 +123,7 @@ class MenuBar extends BasePanel {
     trigger.size = 'small';
     trigger.variant = 'text';
     trigger.innerHTML = '<sl-icon name="list"></sl-icon>';
-    trigger.setAttribute('title', 'More menus');
+    trigger.setAttribute('title', t('common:more_menus'));
 
     const menu = document.createElement('sl-menu');
 
@@ -277,12 +278,12 @@ class MenuBar extends BasePanel {
     if (element.tagName === 'SL-DROPDOWN') {
       const trigger = element.querySelector('[slot="trigger"]');
       if (trigger) {
-        return trigger.textContent || trigger.getAttribute('text') || 'Menu';
+        return trigger.textContent || trigger.getAttribute('text') || t('common:menu');
       }
     }
     
     // Fallback to textContent or generic label
-    return element.textContent || element.getAttribute('text') || 'Menu';
+    return element.textContent || element.getAttribute('text') || t('common:menu');
   }
 
   /**
@@ -336,11 +337,11 @@ class MenuBar extends BasePanel {
     } else if (typeof menu === 'object' && !menu.tagName) {
       // Menu is options object
       menuElement = document.createElement('sl-dropdown');
-      menuElement.setAttribute('label', menu.label || 'Menu');
+      menuElement.setAttribute('label', menu.label || t('common:menu'));
       
       const trigger = document.createElement('sl-button');
       trigger.slot = 'trigger';
-      trigger.textContent = menu.label || 'Menu';
+      trigger.textContent = menu.label || t('common:menu');
       trigger.variant = 'text';
       trigger.size = 'small';
       

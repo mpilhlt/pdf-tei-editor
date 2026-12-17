@@ -3,5 +3,232 @@
  "cancel": "Abbrechen",
  "close": "Schließen",
  "save": "Speichern",
- "delete": "Löschen"
+ "delete": "Löschen",
+ "comment": "Kommentar",
+ "menu": "Menü",
+ "more_menus": "Weitere Menüs",
+ "more_tools": "Weitere Werkzeuge",
+ "page_n": "Seite {{number}}",
+ "unknown_error": "Unbekannter Fehler",
+ "background_result": {
+  "load_now": "{{message}} Das Ergebnis jetzt laden?"
+ },
+ "config": {
+  "unknown_format": "Unbekanntes Werteformat „{{format}}“",
+  "not_a_string": "Ein Wert im Format {{format}} muss eine Zeichenkette sein",
+  "invalid_regex": "Ungültiger regulärer Ausdruck „{{pattern}}“: {{error}}",
+  "not_a_key": "„{{key}}“ ist kein Konfigurationsschlüssel",
+  "unknown_key": "Unbekannter Konfigurationsschlüssel „{{key}}“",
+  "secret_key": "„{{key}}“ ist ein geheimer Wert und kann nicht pro Projekt überschrieben werden",
+  "not_allowed": "Der Wert {{value}} für „{{key}}“ ist keiner von {{allowed}}",
+  "wrong_type": "Der Wert für „{{key}}“ muss vom Typ {{required}} sein, ist aber vom Typ {{actual}}",
+  "invalid_value": "Ungültiger Wert für „{{key}}“: {{error}}",
+  "set_but_hidden": "(gesetzt, aber verborgen)",
+  "not_set": "(nicht gesetzt)"
+ },
+ "pattern_list": {
+  "unbalanced_quote": "Ein doppeltes Anführungszeichen ist nicht geschlossen",
+  "empty_pattern": "Leeres Muster: Entfernen Sie das überzählige Komma",
+  "partial_quotes": "Doppelte Anführungszeichen müssen ein ganzes Muster einschließen: {{pattern}}"
+ },
+ "editor_theme": {
+  "default": "Standard (hell)",
+  "dark": "Dunkel",
+  "color_blind": "Farbenblind-freundlich",
+  "high_contrast": "Hoher Kontrast"
+ },
+ "xml": {
+  "parse_error": "XML-Syntaxfehler",
+  "error_at": "Zeile {{line}}, Spalte {{column}}: {{message}}",
+  "merge_current": "Aktuell",
+  "merge_incoming": "Eingehend",
+  "merge_accept": "„{{label}}“ übernehmen"
+ },
+ "xpath": {
+  "empty": "Geben Sie einen XPath-Ausdruck ein",
+  "not_absolute": "Der XPath-Ausdruck muss mit '/' beginnen",
+  "unknown_prefix": "Unbekanntes Namensraum-Präfix „{{prefix}}“. Verwenden Sie {{prefixes}}",
+  "invalid_with_reason": "Ungültiger XPath-Ausdruck: {{error}}",
+  "invalid": "Ungültiger XPath-Ausdruck",
+  "not_elements": "Der XPath-Ausdruck muss Elemente auswählen"
+ },
+ "document": {
+  "main": "Haupt-PDF",
+  "no_version": "keine Version",
+  "versions_one": "{{count}} Version",
+  "versions_other": "{{count}} Versionen",
+  "unfiled": "Ohne Sammlung",
+  "variant_other": "Andere",
+  "gold_version": "Gold-Version"
+ },
+ "version_warning": {
+  "broken_link": "Diese Version setzt die Revisionsgeschichte der Version, von der sie kopiert wurde, nicht fort",
+  "altered": "Der Text dieser Version wurde geändert, nachdem sie ersetzt wurde, und zwar außerhalb des Editors"
+ },
+ "job": {
+  "cancelled": "Der Auftrag wurde abgebrochen",
+  "lease_lost": "Der Auftrag wurde unterbrochen und konnte nicht fortgesetzt werden: {{reason}}",
+  "wait_aborted": "Das Warten auf den Auftrag wurde abgebrochen",
+  "queued": "Wartet auf das Ende anderer Aufträge",
+  "working": "In Arbeit",
+  "may_take_a_while": "{{heading}}, das kann eine Weile dauern",
+  "counts": "{{done}} von {{total}}",
+  "eta_under_a_minute": "weniger als eine Minute verbleibend",
+  "eta_minutes_one": "etwa {{count}} Minute verbleibend",
+  "eta_minutes_other": "etwa {{count}} Minuten verbleibend"
+ },
+ "ocr": {
+  "cancelled": "Die Texterkennung wurde abgebrochen."
+ },
+ "language": {
+  "grc": "Altgriechisch",
+  "enm": "Mittelenglisch",
+  "frm": "Mittelfranzösisch",
+  "de-Latf": "Deutsch (Fraktur)",
+  "chr": "Cherokee",
+  "syr": "Syrisch",
+  "kmr": "Nordkurdisch",
+  "ceb": "Cebuano",
+  "fil": "Filipino"
+ },
+ "llm": {
+  "propose_fix": "Korrektur vorschlagen"
+ },
+ "manual_search": {
+  "manual": {
+   "loading": "Das Handbuch wird geladen…",
+   "failed": "Das Handbuch konnte nicht geladen werden: {{error}}",
+   "no_match": "Nichts im Handbuch passt."
+  },
+  "guide": {
+   "loading": "Der Leitfaden wird geladen…",
+   "failed": "Der Leitfaden konnte nicht geladen werden: {{error}}",
+   "no_match": "Nichts im Leitfaden passt."
+  },
+  "plugin": "Plugin {{plugin}}",
+  "introduction": "Einleitung",
+  "keys": "↑↓ auswählen · Enter öffnen · Esc schließen"
+ },
+ "manual": {
+  "plugin_inactive": "(das Plugin {{plugin}} oder ein Plugin, das es benötigt, ist nicht aktiviert)",
+  "provided_by_version": "Bereitgestellt vom Plugin {{plugin}}, Version {{version}}.",
+  "provided_by": "Bereitgestellt vom Plugin {{plugin}}."
+ },
+ "server_change": {
+  "restored": "Die Anwendungsdaten wurden aus einer Sicherung wiederhergestellt. Wenn Sie abgemeldet wurden, melden Sie sich mit einem Konto an, das in der Sicherung enthalten ist.",
+  "plugins": "Die Plugins wurden von einer Administratorin oder einem Administrator geändert, daher wurde die Seite neu geladen."
+ },
+ "unit_review": {
+  "unreviewed": "Nicht geprüft",
+  "ok": "✓ OK",
+  "not_ok": "✕ Nicht OK",
+  "your_review": "Ihre Prüfung",
+  "comment_placeholder": "Optionaler kurzer Kommentar",
+  "final": "Abschließende Prüfung (hat Vorrang vor allen anderen)",
+  "reviews": "Prüfungen",
+  "other_reviews": "Andere Prüfungen",
+  "before_last_edit": "vor der letzten Bearbeitung:",
+  "final_marker": "abschließend",
+  "prompt_hint": "Enter: speichern und zur nächsten Einheit · Esc: kein Kommentar"
+ },
+ "rbac": {
+  "unknown_type": "Unbekannter Entitätstyp: {{type}}",
+  "required": "{{field}} ist erforderlich",
+  "invalid_email": "{{field}} muss eine gültige E-Mail-Adresse sein",
+  "id": "ID",
+  "name": "Name",
+  "description": "Beschreibung",
+  "user": {
+   "label": "Benutzer",
+   "singular": "Benutzer",
+   "rename_hint": "Der Benutzername wird in Projekten, Sammlungs- und Dokumenteigentümern, Sitzungen, Zugriffstoken, API-Schlüsseln, Lesezeichen und Nachrichten ersetzt. Der Benutzer bleibt angemeldet. TEI-Dokumente behalten den alten Benutzernamen.",
+   "username": "Benutzername",
+   "username_placeholder": "Benutzernamen eingeben",
+   "username_help": "Eindeutiger Benutzername für die Anmeldung",
+   "fullname": "Vollständiger Name",
+   "fullname_placeholder": "Vollständigen Namen eingeben",
+   "email": "E-Mail",
+   "password": "Passwort",
+   "password_placeholder": "Leer lassen, um das aktuelle Passwort zu behalten",
+   "password_help": "Das Passwort wird auf dem Server gehasht",
+   "roles": "Rollen",
+   "roles_help": "Die Rollen bestimmen die Berechtigungen",
+   "groups": "Gruppen",
+   "groups_help": "Gruppen, zu denen der Benutzer gehört (nur zur Organisation)",
+   "session_id": "Sitzungs-ID"
+  },
+  "project": {
+   "label": "Projekte",
+   "singular": "Projekt",
+   "rename_hint": "Das Projekt behält seine Mitglieder, Sammlungen und Konfigurationsüberschreibungen. Die Einstellung „rbac.default-project“ wird angepasst, wenn sie dieses Projekt nennt.",
+   "id_help": "Eindeutige Projektkennung",
+   "name_placeholder": "Projektname",
+   "description_placeholder": "Zweck des Projekts beschreiben",
+   "archived": "Archiviert",
+   "archived_help": "Dieses Projekt und seine Sammlungen im Sammlungsmenü und in der Dateiliste ausblenden",
+   "members": "Mitglieder",
+   "members_help": "Benutzer mit Zugriff auf dieses Projekt",
+   "collections": "Sammlungen",
+   "collections_help": "Sammlungen in diesem Projekt"
+  },
+  "group": {
+   "label": "Gruppen",
+   "singular": "Gruppe",
+   "id_help": "Eindeutige Gruppenkennung",
+   "name_placeholder": "Gruppenname",
+   "description_placeholder": "Zweck der Gruppe beschreiben"
+  },
+  "role": {
+   "label": "Rollen",
+   "singular": "Rolle",
+   "id_help": "Eindeutige Rollenkennung",
+   "name": "Rollenname",
+   "name_placeholder": "Angezeigter Rollenname",
+   "description_placeholder": "Berechtigungen der Rolle beschreiben"
+  },
+  "collection": {
+   "label": "Sammlungen",
+   "singular": "Sammlung",
+   "rename_hint": "Die Sammlungskennung wird in Projekten, Gruppen und allen Dokumenten der Sammlung ersetzt.",
+   "id_help": "Eindeutige Sammlungskennung",
+   "name_placeholder": "Sammlungsname",
+   "description_placeholder": "Inhalt der Sammlung beschreiben"
+  }
+ },
+ "link_copied": "Link in die Zwischenablage kopiert",
+ "copy_link_failed": "Der Link konnte nicht kopiert werden: {{url}}",
+ "manual_window": {
+  "title": "Benutzerhandbuch - PDF-TEI Editor",
+  "heading": "PDF-TEI Editor Benutzerhandbuch",
+  "search": "Im Handbuch suchen",
+  "edit_github": "Auf GitHub bearbeiten",
+  "toc": "Inhalt dieser Seite",
+  "page_title": "{{title}} - PDF-TEI Editor Benutzerhandbuch",
+  "not_found_title": "Seite nicht gefunden - PDF-TEI Editor Benutzerhandbuch",
+  "not_found": "Seite nicht gefunden",
+  "no_page": "Das Handbuch hat keine Seite „{{path}}“. Durchsuchen Sie das Handbuch oben, oder gehen Sie zur {{link}}.",
+  "start_page": "Startseite"
+ },
+ "guide_window": {
+  "title": "Annotationsleitfaden - PDF-TEI Editor",
+  "heading": "Annotationsleitfaden",
+  "search": "Im Leitfaden suchen",
+  "source": "Quelle des Leitfadens anzeigen",
+  "toc": "Inhalt des Leitfadens",
+  "personal_note": "Wer als Prüfer einen Abschnitt für sich geändert hat, sieht im Annotationsleitfaden im Editor seine persönliche Fassung.",
+  "list_failed": "Die Annotationsleitfäden konnten nicht geladen werden",
+  "not_found": "Leitfaden nicht gefunden",
+  "no_guide": "Es gibt keinen Annotationsleitfaden „{{id}}“.",
+  "load_failed": "Der Leitfaden konnte nicht geladen werden",
+  "version": "Version {{ref}}",
+  "version_tooltip": "Der Leitfaden im Stand von Commit {{ref}}, auf den das Dokument verweist",
+  "guides": "Annotationsleitfäden",
+  "none": "Kein Extraktor stellt einen Annotationsleitfaden bereit.",
+  "list_intro": "Die Annotationsleitfäden:"
+ },
+ "copy_link": "Link kopieren",
+ "markdown": {
+  "no_headings": "Keine Überschriften gefunden",
+  "toc": "Inhaltsverzeichnis"
+ }
 }

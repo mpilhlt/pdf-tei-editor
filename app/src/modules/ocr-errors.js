@@ -1,6 +1,8 @@
 /**
  * Errors of the text recognition (OCR) plugin that other plugins check for.
  */
+import { t } from './i18n.js'
+
 
 /**
  * Thrown by `OcrPlugin#recognize` when the run was cancelled before its result was stored:
@@ -8,7 +10,7 @@
  */
 export class OcrCancelledError extends Error {
   constructor() {
-    super('Text recognition was cancelled.')
+    super(t('common:ocr.cancelled'))
     this.name = 'OcrCancelledError'
   }
 }

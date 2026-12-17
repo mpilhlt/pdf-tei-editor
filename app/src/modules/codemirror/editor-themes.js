@@ -5,6 +5,7 @@
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { t } from '../i18n.js';
 
 /**
  * @typedef {object} EditorTheme
@@ -75,25 +76,25 @@ const lightViewTheme = EditorView.theme({
 export const THEMES = [
   {
     id: "default",
-    label: "Default (light)",
+    get label() { return t('common:editor_theme.default') },
     readOnlyBackground: "#f8efd5",
     extensions: [lightViewTheme, syntaxHighlighting(defaultHighlight)],
   },
   {
     id: "dark",
-    label: "Dark",
+    get label() { return t('common:editor_theme.dark') },
     readOnlyBackground: "#2e2a00",
     extensions: [darkViewTheme, syntaxHighlighting(darkHighlight)],
   },
   {
     id: "colorBlind",
-    label: "Color-blind friendly",
+    get label() { return t('common:editor_theme.color_blind') },
     readOnlyBackground: "#f8efd5",
     extensions: [lightViewTheme, syntaxHighlighting(colorBlindHighlight)],
   },
   {
     id: "highContrast",
-    label: "High contrast",
+    get label() { return t('common:editor_theme.high_contrast') },
     readOnlyBackground: "#f8efd5",
     extensions: [lightViewTheme, syntaxHighlighting(highContrastHighlight)],
   },

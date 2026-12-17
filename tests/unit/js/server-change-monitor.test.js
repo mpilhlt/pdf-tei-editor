@@ -7,8 +7,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import {
-  ServerChangeMonitor, NOTICE_KEY, RESTORE_MESSAGE, PLUGINS_MESSAGE, changeMessage
+  ServerChangeMonitor, NOTICE_KEY, changeMessage
 } from '../../../app/src/modules/server-change-monitor.js';
+import { t } from '../../../app/src/modules/i18n.js';
+
+const RESTORE_MESSAGE = t('common:server_change.restored');
+const PLUGINS_MESSAGE = t('common:server_change.plugins');
 
 function memoryStorage(initial = {}) {
   const data = { ...initial };

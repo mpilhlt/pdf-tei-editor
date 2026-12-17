@@ -13,6 +13,7 @@
 import { SlOption, SlDivider } from '../ui.js'
 import { groupVersionsByLineage, documentHasPdf } from './file-data-utils.js'
 import { getArchivedCollectionIds } from './collection-utils.js'
+import { t } from './i18n.js'
 
 /**
  * Returns a copy of the file data, filtered by the collection filter (or, without one, without the
@@ -99,8 +100,8 @@ export function getSelectedFileVersions(filteredFileData, state) {
  * @type {Record<string, string>}
  */
 export const VERIFICATION_WARNINGS = {
-  broken_link: "This version does not continue the revision history of the version it was copied from",
-  altered: "The text of this version changed after it was superseded, outside the editor",
+  get broken_link() { return t('common:version_warning.broken_link') },
+  get altered() { return t('common:version_warning.altered') },
 };
 
 /**
@@ -113,7 +114,7 @@ export const VERIFICATION_WARNINGS = {
  */
 function createDocumentLabel(label, isLocked, variantId, isGold, warning) {
   let html = variantId ? `${label} [${variantId}]` : label;
-  if (isGold === true) html = `<sl-icon name="award" slot="prefix" label="Gold version"></sl-icon>${html}`;
+  if (isGold === true) html = `<sl-icon name="award" slot="prefix" label="${t('common:document.gold_version')}"></sl-icon>${html}`;
   if (isLocked === true) html += `<sl-icon name="file-lock2" slot="suffix"></sl-icon>`;
   if (warning) html += `<sl-icon name="exclamation-triangle" slot="suffix" class="verification-warning" label="${warning}"></sl-icon>`;
   return html;
