@@ -7,7 +7,7 @@
  * @import { ApiClientV1, Job, JobErrorInfo, JobEvent, JobListFilter, JobProgress, JobSubmitRequest, JobTypeInfo } from './api-client-v1.js'
  */
 
-import { translateServerMessage } from './i18n.js'
+import { t, translateServerMessage } from './i18n.js'
 
 const HOLDER_KEY = 'job-holder'
 const HEARTBEAT_INTERVAL = 10000
@@ -29,7 +29,7 @@ export class JobFailedError extends Error {
 /** Rejection of {@link JobClient#wait} for a cancelled job; thrown in a client job body to stop it */
 export class JobCancelledError extends Error {
   /** @param {string} [message] */
-  constructor(message = 'The job was cancelled') {
+  constructor(message = t('common:job.cancelled')) {
     super(message)
     this.name = 'JobCancelledError'
   }
@@ -39,7 +39,7 @@ export class JobCancelledError extends Error {
 export class JobLeaseLostError extends Error {
   /** @param {string} reason - Why the job could not be claimed again */
   constructor(reason) {
-    super(`The job was interrupted and could not be continued: ${reason}`)
+    super(t('common:job.lease_lost', { reason }))
     this.name = 'JobLeaseLostError'
   }
 }
@@ -362,7 +362,7 @@ export class JobClient {
         cleanup()
         reject(error)
       }
-      const onAbort = () => fail(new DOMException('Waiting for the job was aborted', 'AbortError'))
+      const onAbort = () => fail(new DOMException(t('common:job.wait_aborted'), 'AbortError'))
 
       if (signal?.aborted) return onAbort()
       signal?.addEventListener('abort', onAbort)
@@ -507,25 +507,25 @@ export class JobClient {
  */
 export function formatJobProgress(job, heading = '') {
   if (job.status === 'queued') {
-    return 'Waiting for other jobs to finish'
+    return t('common:job.queued')
   }
   const progress = job.progress
   if (!progress || (!progress.phase && !progress.total)) {
-    return `${heading || 'Working'}, this may take a while`
+    return t('common:job.may_take_a_while', { heading: heading || t('common:job.working') })
   }
   let message = progress.phase ?? ''
   if (progress.total) {
-    const counts = `${progress.done ?? 0} of ${progress.total}`
+    const counts = t('common:job.counts', { done: progress.done ?? 0, total: progress.total })
     if (progress.unit) message += `${message ? ', ' : ''}${progress.unit} ${counts}`
     else message += message ? ` (${counts})` : counts
   }
   const eta = progress.eta_seconds
   if (typeof eta === 'number' && eta > 0) {
     if (eta < 60) {
-      message += ', less than a minute left'
+      message += `, ${t('common:job.eta_under_a_minute')}`
     } else {
       const minutes = Math.round(eta / 60)
-      message += `, about ${minutes} minute${minutes === 1 ? '' : 's'} left`
+      message += `, ${t('common:job.eta_minutes', { count: minutes })}`
     }
   }
   return heading ? `${heading}: ${message}` : message

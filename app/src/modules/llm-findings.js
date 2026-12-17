@@ -1,6 +1,8 @@
 /**
  * @registerModule
  */
+import { t } from './i18n.js'
+
 
 /**
  * Display of LLM review findings (proposed text replacements) as diagnostics in the XML editor.
@@ -69,7 +71,7 @@ export function findingsToDiagnostics(findings, docText, onProposeFix) {
       message: finding.rationale,
       replacement: finding.new,
       actions: [{
-        name: 'Propose fix',
+        name: t('common:llm.propose_fix'),
         apply: (_view, from, to) => onProposeFix(finding, from, to),
       }],
     });

@@ -27,7 +27,7 @@ import { ManualSearchBox, loadManualIndex, markSectionMatches } from './modules/
 import { manualWindowUrl, parseManualWindowUrl } from './modules/manual-links.js'
 import { addHeadingLinkButtons } from './modules/markdown-toc.js'
 import { notify } from './modules/sl-utils.js'
-import { getCachedLocale, initI18n } from './modules/i18n.js'
+import { getCachedLocale, initI18n, t, translateElement } from './modules/i18n.js'
 
 /**
  * The named elements of the window
@@ -98,6 +98,8 @@ function getPages() {
 
 // the locale of the pages: `?lang`, else the one last chosen in the application, else the browser's
 await initI18n({ candidates: [lang, getCachedLocale(), ...navigator.languages] })
+translateElement(document.body)
+document.title = t('common:manual_window.title')
 
 const viewer = new ManualViewer({
   container: ui.content,
@@ -150,7 +152,7 @@ async function show(highlightWords = [], occurrence = 0) {
     showNotFound(target.path)
     return
   }
-  document.title = `${rendered.title} - PDF-TEI Editor User Manual`
+  document.title = t('common:manual_window.page_title', { title: rendered.title })
   ui.editGitHubBtn.hidden = Boolean(rendered.pluginPage)
   addHeadingLinkButtons(ui.content, anchor => copyLink(anchor))
   renderToc(rendered.headings)
@@ -201,22 +203,24 @@ async function imagesLoaded(element, timeout) {
  * @param {string} path
  */
 function showNotFound(path) {
-  document.title = 'Page not found - PDF-TEI Editor User Manual'
+  document.title = t('common:manual_window.not_found_title')
   ui.editGitHubBtn.hidden = true
   ui.toc.replaceChildren()
   const heading = document.createElement('h1')
-  heading.textContent = 'Page not found'
+  heading.textContent = t('common:manual_window.not_found')
   const text = document.createElement('p')
   text.className = 'manual-window-message'
-  text.textContent = `The manual has no page "${path}". Search the manual above, or go to the `
+  // the message with the link in its place
+  const [before, after = ''] = t('common:manual_window.no_page', { path, link: '\u0000' }).split('\u0000')
+  text.textContent = before
   const link = document.createElement('a')
   link.href = windowHref('index.md')
-  link.textContent = 'start page'
+  link.textContent = t('common:manual_window.start_page')
   link.addEventListener('click', event => {
     event.preventDefault()
     navigate('/index.md')
   })
-  text.append(link, '.')
+  text.append(link, after)
   ui.content.replaceChildren(heading, text)
 }
 
@@ -248,9 +252,9 @@ async function copyLink(anchor) {
   const url = manualWindowUrl(viewer.currentPage, anchor, { lang, origin: window.location.origin })
   try {
     await navigator.clipboard.writeText(url)
-    notify('Link copied to the clipboard', 'success', 'check-circle')
+    notify(t('common:link_copied'), 'success', 'check-circle')
   } catch {
-    notify(`Could not copy the link: ${url}`, 'warning', 'exclamation-triangle', 10000)
+    notify(t('common:copy_link_failed', { url }), 'warning', 'exclamation-triangle', 10000)
   }
 }
 

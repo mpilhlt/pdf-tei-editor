@@ -23,7 +23,7 @@ import { createMarkdownRenderer, extractHeadings } from './markdown-utils.js'
 import { MarkdownPageViewer, isExternalHref } from './markdown-page-viewer.js'
 import { contributionPagePath, fillManualSlots, parsePluginPagePath, pickManualFile, pluginPagePath, pluginPageUrl } from './manual-slots.js'
 import { parseManualUrl } from './manual-links.js'
-import { FALLBACK_LOCALE, getLocale, resolveLocale } from './i18n.js'
+import { FALLBACK_LOCALE, getLocale, resolveLocale, t } from './i18n.js'
 
 /** Directory below `docs/` with the translated pages, one directory per locale */
 export const TRANSLATIONS_DIRECTORY = 'i18n'
@@ -240,8 +240,8 @@ export class ManualViewer extends MarkdownPageViewer {
       const note = document.createElement('p')
       note.className = 'plugin-docs-source'
       note.textContent = source.contribution
-        ? `Provided by the ${source.contribution.plugin_name} plugin, version ${source.contribution.plugin_version}.`
-        : `Provided by the ${source.pluginPage.pluginId} plugin.`
+        ? t('common:manual.provided_by_version', { plugin: source.contribution.plugin_name, version: source.contribution.plugin_version })
+        : t('common:manual.provided_by', { plugin: source.pluginPage.pluginId })
       container.prepend(note)
     } else {
       const contributions = await this.#options.getContributions()

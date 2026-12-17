@@ -30,6 +30,7 @@
 
 import { syntaxTree, ensureSyntaxTree } from '@codemirror/language';
 import { linkSyntaxTreeWithDOM, parseXmlError } from './codemirror/codemirror-utils.js';
+import { t } from './i18n.js';
 
 /**
  * @typedef {object} ProcessingInstructionData
@@ -139,7 +140,7 @@ export class XmlEditorDomSync {
       this.#isSynced = false;
       this.#lastSyncError = {
         stage: 'parse',
-        message: `Line ${diagnostic.line}, column ${diagnostic.column}: ${diagnostic.message}`,
+        message: t('common:xml.error_at', { line: diagnostic.line, column: diagnostic.column, message: diagnostic.message }),
         diagnostic
       };
       this.#logger.debug(

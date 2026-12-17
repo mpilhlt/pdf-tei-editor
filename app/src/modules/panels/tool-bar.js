@@ -4,6 +4,7 @@
  */
 
 import { BasePanel } from './base-panel.js';
+import { t } from '../i18n.js';
 
 class ToolBar extends BasePanel {
   constructor() {
@@ -251,7 +252,7 @@ class ToolBar extends BasePanel {
     trigger.slot = 'trigger';
     trigger.size = 'small';
     trigger.innerHTML = '&raquo;';
-    trigger.setAttribute('title', 'More tools');
+    trigger.setAttribute('title', t('common:more_tools'));
 
     const menu = document.createElement('sl-menu');
     menu.style.minWidth = '200px';

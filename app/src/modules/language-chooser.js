@@ -6,40 +6,34 @@
  * @import { SlSelect, SlOption } from '../ui.js'
  */
 
+import { getLocale, hasTranslation, t } from './i18n.js'
+
 /** @type {Intl.DisplayNames|null} */
 let displayNames = null
 
-/**
- * Names of languages that browsers do not know (mostly historical languages offered by OCR engines)
- * @type {Record<string, string>}
- */
-const FALLBACK_NAMES = {
-  grc: 'Ancient Greek',
-  enm: 'Middle English',
-  frm: 'Middle French',
-  'de-Latf': 'German (Fraktur)',
-  chr: 'Cherokee',
-  syr: 'Syriac',
-  kmr: 'Northern Kurdish',
-  ceb: 'Cebuano',
-  fil: 'Filipino'
-}
+/** The locale of {@link displayNames} */
+let displayNamesLocale = ''
 
 /**
- * Return the English display name of a language code, e.g. "German" for "de" or
- * "Chinese (Simplified)" for "zh-Hans". Falls back to the code itself.
+ * Return the display name of a language code in the interface language, e.g. "German" for "de" or
+ * "Chinese (Simplified)" for "zh-Hans". Languages that browsers do not know (mostly historical languages
+ * offered by OCR engines) are named by the `common:language.<code>` messages. Falls back to the code itself.
  * @param {string} code - BCP 47 language code
  * @returns {string}
  */
 export function languageName(code) {
   let name = code
   try {
-    displayNames ??= new Intl.DisplayNames(['en'], { type: 'language', fallback: 'code' })
+    if (!displayNames || displayNamesLocale !== getLocale()) {
+      displayNamesLocale = getLocale()
+      displayNames = new Intl.DisplayNames([displayNamesLocale, 'en'], { type: 'language', fallback: 'code' })
+    }
     name = displayNames.of(code) || code
   } catch {
     // invalid tag, use the fallback
   }
-  return name === code ? (FALLBACK_NAMES[code] ?? code) : name
+  if (name !== code) return name
+  return hasTranslation(`common:language.${code}`) ? t(`common:language.${code}`) : code
 }
 
 /**

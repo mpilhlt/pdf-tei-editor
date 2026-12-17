@@ -84,6 +84,7 @@ import { normalizeXmlWhitespaceForDiff } from './diff-utils.js';
 import { isMilestone } from './navigation-xpath-utils.js';
 import { getRevisionLabel } from './tei-utils.js';
 import { focusModeExtension, focusRangeField, setFocusRangeEffect, focusActionsFacet } from './codemirror/focus-mode.js';
+import { t } from './i18n.js';
 /**
  * @import {EditorTheme} from './codemirror/editor-themes.js'
  * @import {FocusAction} from './codemirror/focus-mode.js'
@@ -2059,7 +2060,7 @@ export class XMLEditor extends EventEmitter {
         } catch (e) {
           // add error message to range object in case we cannot determine node/xpath
           // @ts-ignore - Adding diagnostic property to range for error handling
-          range.diagnostic = typeof e === 'string' ? e : e instanceof Error ? e.message : 'Unknown error'
+          range.diagnostic = typeof e === 'string' ? e : e instanceof Error ? e.message : t('common:unknown_error')
           return range
         }
       })
@@ -2139,7 +2140,7 @@ export class XMLEditor extends EventEmitter {
    * @returns {string} - Edition title or fallback
    */
   #extractEditionTitle(xmlString, isIncoming = false) {
-    const fallback = isIncoming ? 'Incoming' : 'Current';
+    const fallback = isIncoming ? t('common:xml.merge_incoming') : t('common:xml.merge_current');
 
     try {
       const parser = new DOMParser();
@@ -2177,14 +2178,14 @@ export class XMLEditor extends EventEmitter {
         if (b.innerHTML !== current) {
           b.innerHTML = current;
         }
-        b.title = `Accept "${current}"`;
+        b.title = t('common:xml.merge_accept', { label: current });
       });
 
       rejectButtons.forEach(b => {
         if (b.innerHTML !== incoming) {
           b.innerHTML = incoming;
         }
-        b.title = `Accept "${incoming}"`;
+        b.title = t('common:xml.merge_accept', { label: incoming });
       });
     };
 

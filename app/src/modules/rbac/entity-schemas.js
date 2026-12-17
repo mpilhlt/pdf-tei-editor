@@ -5,6 +5,8 @@
  * Schemas drive dynamic form generation and validation.
  */
 
+import { t } from '../i18n.js'
+
 /**
  * @typedef {'string' | 'email' | 'password' | 'multiselect' | 'textarea' | 'checkbox'} FieldType
  */
@@ -52,241 +54,254 @@
  */
 
 /**
- * Entity schemas registry
- * @type {Record<string, EntitySchema>}
+ * The entity schemas, with their texts in the interface language
+ * @returns {Record<string, EntitySchema>}
  */
-const entitySchemas = {
-  user: {
-    label: 'Users',
-    singularLabel: 'User',
-    idField: 'username',
-    renamable: true,
-    idPattern: /^[A-Za-z0-9._-]+$/,
-    renameHint: 'The username is replaced in projects, collection owners, document owners, sessions, access tokens, API keys, bookmarks and messages. The user stays logged in. TEI documents keep the old username.',
-    icon: 'person',
-    fields: [
-      {
-        name: 'username',
-        type: 'string',
-        label: 'Username',
-        required: true,
-        immutable: true,
-        placeholder: 'Enter username',
-        helpText: 'Unique username for login'
-      },
-      {
-        name: 'fullname',
-        type: 'string',
-        label: 'Full Name',
-        placeholder: 'Enter full name'
-      },
-      {
-        name: 'email',
-        type: 'email',
-        label: 'Email',
-        placeholder: 'user@example.com'
-      },
-      {
-        name: 'password',
-        type: 'password',
-        label: 'Password',
-        placeholder: 'Leave empty to keep current password',
-        helpText: 'Password will be hashed server-side'
-      },
-      {
-        name: 'roles',
-        type: 'multiselect',
-        label: 'Roles',
-        options: 'role',
-        helpText: 'User roles determine permissions'
-      },
-      {
-        name: 'groups',
-        type: 'multiselect',
-        label: 'Groups',
-        options: 'group',
-        helpText: 'Groups this user belongs to (organisational label only)',
-        excludeFromForm: true
-      },
-      {
-        name: 'session_id',
-        type: 'string',
-        label: 'Session ID',
-        hidden: true
-      }
-    ],
-    relationships: [
-      {
-        target: 'group',
-        field: 'groups',
-        type: 'many-to-many'
-      },
-      {
-        target: 'role',
-        field: 'roles',
-        type: 'many-to-many'
-      }
-    ]
-  },
+function createEntitySchemas() {
+  return {
+    user: {
+      label: t('common:rbac.user.label'),
+      singularLabel: t('common:rbac.user.singular'),
+      idField: 'username',
+      renamable: true,
+      idPattern: /^[A-Za-z0-9._-]+$/,
+      renameHint: t('common:rbac.user.rename_hint'),
+      icon: 'person',
+      fields: [
+        {
+          name: 'username',
+          type: 'string',
+          label: t('common:rbac.user.username'),
+          required: true,
+          immutable: true,
+          placeholder: t('common:rbac.user.username_placeholder'),
+          helpText: t('common:rbac.user.username_help')
+        },
+        {
+          name: 'fullname',
+          type: 'string',
+          label: t('common:rbac.user.fullname'),
+          placeholder: t('common:rbac.user.fullname_placeholder')
+        },
+        {
+          name: 'email',
+          type: 'email',
+          label: t('common:rbac.user.email'),
+          placeholder: 'user@example.com'
+        },
+        {
+          name: 'password',
+          type: 'password',
+          label: t('common:rbac.user.password'),
+          placeholder: t('common:rbac.user.password_placeholder'),
+          helpText: t('common:rbac.user.password_help')
+        },
+        {
+          name: 'roles',
+          type: 'multiselect',
+          label: t('common:rbac.user.roles'),
+          options: 'role',
+          helpText: t('common:rbac.user.roles_help')
+        },
+        {
+          name: 'groups',
+          type: 'multiselect',
+          label: t('common:rbac.user.groups'),
+          options: 'group',
+          helpText: t('common:rbac.user.groups_help'),
+          excludeFromForm: true
+        },
+        {
+          name: 'session_id',
+          type: 'string',
+          label: t('common:rbac.user.session_id'),
+          hidden: true
+        }
+      ],
+      relationships: [
+        {
+          target: 'group',
+          field: 'groups',
+          type: 'many-to-many'
+        },
+        {
+          target: 'role',
+          field: 'roles',
+          type: 'many-to-many'
+        }
+      ]
+    },
 
-  project: {
-    label: 'Projects',
-    singularLabel: 'Project',
-    idField: 'id',
-    renamable: true,
-    idPattern: /^[A-Za-z0-9_-]+$/,
-    renameHint: 'The project keeps its members, collections and config overrides. The "rbac.default-project" setting is updated if it names this project.',
-    icon: 'folder2-open',
-    fields: [
-      {
-        name: 'id',
-        type: 'string',
-        label: 'ID',
-        required: true,
-        immutable: true,
-        placeholder: 'project-id',
-        helpText: 'Unique project identifier'
-      },
-      {
-        name: 'name',
-        type: 'string',
-        label: 'Name',
-        required: true,
-        placeholder: 'Project Name'
-      },
-      {
-        name: 'description',
-        type: 'textarea',
-        label: 'Description',
-        placeholder: 'Describe the project purpose'
-      },
-      {
-        name: 'archived',
-        type: 'checkbox',
-        label: 'Archived',
-        helpText: 'Hide this project and its collections from the Collections dropdown and the file drawer'
-      },
-      {
-        name: 'members',
-        type: 'multiselect',
-        label: 'Members',
-        options: 'user',
-        helpText: 'Users with access to this project',
-        excludeFromForm: true
-      },
-      {
-        name: 'collections',
-        type: 'multiselect',
-        label: 'Collections',
-        options: 'collection',
-        helpText: 'Collections included in this project',
-        excludeFromForm: true
-      }
-    ],
-    relationships: [
-      { target: 'user', field: 'members', type: 'many-to-many' },
-      { target: 'collection', field: 'collections', type: 'many-to-many' }
-    ]
-  },
+    project: {
+      label: t('common:rbac.project.label'),
+      singularLabel: t('common:rbac.project.singular'),
+      idField: 'id',
+      renamable: true,
+      idPattern: /^[A-Za-z0-9_-]+$/,
+      renameHint: t('common:rbac.project.rename_hint'),
+      icon: 'folder2-open',
+      fields: [
+        {
+          name: 'id',
+          type: 'string',
+          label: t('common:rbac.id'),
+          required: true,
+          immutable: true,
+          placeholder: 'project-id',
+          helpText: t('common:rbac.project.id_help')
+        },
+        {
+          name: 'name',
+          type: 'string',
+          label: t('common:rbac.name'),
+          required: true,
+          placeholder: t('common:rbac.project.name_placeholder')
+        },
+        {
+          name: 'description',
+          type: 'textarea',
+          label: t('common:rbac.description'),
+          placeholder: t('common:rbac.project.description_placeholder')
+        },
+        {
+          name: 'archived',
+          type: 'checkbox',
+          label: t('common:rbac.project.archived'),
+          helpText: t('common:rbac.project.archived_help')
+        },
+        {
+          name: 'members',
+          type: 'multiselect',
+          label: t('common:rbac.project.members'),
+          options: 'user',
+          helpText: t('common:rbac.project.members_help'),
+          excludeFromForm: true
+        },
+        {
+          name: 'collections',
+          type: 'multiselect',
+          label: t('common:rbac.project.collections'),
+          options: 'collection',
+          helpText: t('common:rbac.project.collections_help'),
+          excludeFromForm: true
+        }
+      ],
+      relationships: [
+        { target: 'user', field: 'members', type: 'many-to-many' },
+        { target: 'collection', field: 'collections', type: 'many-to-many' }
+      ]
+    },
 
-  group: {
-    label: 'Groups',
-    singularLabel: 'Group',
-    idField: 'id',
-    icon: 'people',
-    fields: [
-      {
-        name: 'id',
-        type: 'string',
-        label: 'ID',
-        required: true,
-        immutable: true,
-        placeholder: 'group-id',
-        helpText: 'Unique group identifier'
-      },
-      {
-        name: 'name',
-        type: 'string',
-        label: 'Name',
-        required: true,
-        placeholder: 'Group Name'
-      },
-      {
-        name: 'description',
-        type: 'textarea',
-        label: 'Description',
-        placeholder: 'Describe the group purpose'
-      },
-    ],
-    relationships: []
-  },
+    group: {
+      label: t('common:rbac.group.label'),
+      singularLabel: t('common:rbac.group.singular'),
+      idField: 'id',
+      icon: 'people',
+      fields: [
+        {
+          name: 'id',
+          type: 'string',
+          label: t('common:rbac.id'),
+          required: true,
+          immutable: true,
+          placeholder: 'group-id',
+          helpText: t('common:rbac.group.id_help')
+        },
+        {
+          name: 'name',
+          type: 'string',
+          label: t('common:rbac.name'),
+          required: true,
+          placeholder: t('common:rbac.group.name_placeholder')
+        },
+        {
+          name: 'description',
+          type: 'textarea',
+          label: t('common:rbac.description'),
+          placeholder: t('common:rbac.group.description_placeholder')
+        },
+      ],
+      relationships: []
+    },
 
-  role: {
-    label: 'Roles',
-    singularLabel: 'Role',
-    idField: 'id',
-    icon: 'shield',
-    fields: [
-      {
-        name: 'id',
-        type: 'string',
-        label: 'ID',
-        required: true,
-        immutable: true,
-        placeholder: 'role-id',
-        helpText: 'Unique role identifier'
-      },
-      {
-        name: 'roleName',
-        type: 'string',
-        label: 'Role Name',
-        required: true,
-        placeholder: 'Role Display Name'
-      },
-      {
-        name: 'description',
-        type: 'textarea',
-        label: 'Description',
-        placeholder: 'Describe the role permissions'
-      }
-    ],
-    relationships: []
-  },
+    role: {
+      label: t('common:rbac.role.label'),
+      singularLabel: t('common:rbac.role.singular'),
+      idField: 'id',
+      icon: 'shield',
+      fields: [
+        {
+          name: 'id',
+          type: 'string',
+          label: t('common:rbac.id'),
+          required: true,
+          immutable: true,
+          placeholder: 'role-id',
+          helpText: t('common:rbac.role.id_help')
+        },
+        {
+          name: 'roleName',
+          type: 'string',
+          label: t('common:rbac.role.name'),
+          required: true,
+          placeholder: t('common:rbac.role.name_placeholder')
+        },
+        {
+          name: 'description',
+          type: 'textarea',
+          label: t('common:rbac.description'),
+          placeholder: t('common:rbac.role.description_placeholder')
+        }
+      ],
+      relationships: []
+    },
 
-  collection: {
-    label: 'Collections',
-    singularLabel: 'Collection',
-    idField: 'id',
-    renamable: true,
-    idPattern: /^[A-Za-z0-9_-]+$/,
-    renameHint: 'The collection id is replaced in projects, groups and all documents of the collection.',
-    icon: 'folder',
-    fields: [
-      {
-        name: 'id',
-        type: 'string',
-        label: 'ID',
-        required: true,
-        immutable: true,
-        placeholder: 'collection-id',
-        helpText: 'Unique collection identifier'
-      },
-      {
-        name: 'name',
-        type: 'string',
-        label: 'Name',
-        required: true,
-        placeholder: 'Collection Name'
-      },
-      {
-        name: 'description',
-        type: 'textarea',
-        label: 'Description',
-        placeholder: 'Describe the collection contents'
-      }
-    ],
-    relationships: []
+    collection: {
+      label: t('common:rbac.collection.label'),
+      singularLabel: t('common:rbac.collection.singular'),
+      idField: 'id',
+      renamable: true,
+      idPattern: /^[A-Za-z0-9_-]+$/,
+      renameHint: t('common:rbac.collection.rename_hint'),
+      icon: 'folder',
+      fields: [
+        {
+          name: 'id',
+          type: 'string',
+          label: t('common:rbac.id'),
+          required: true,
+          immutable: true,
+          placeholder: 'collection-id',
+          helpText: t('common:rbac.collection.id_help')
+        },
+        {
+          name: 'name',
+          type: 'string',
+          label: t('common:rbac.name'),
+          required: true,
+          placeholder: t('common:rbac.collection.name_placeholder')
+        },
+        {
+          name: 'description',
+          type: 'textarea',
+          label: t('common:rbac.description'),
+          placeholder: t('common:rbac.collection.description_placeholder')
+        }
+      ],
+      relationships: []
+    }
   }
+}
+
+/** @type {Record<string, EntitySchema> | null} */
+let entitySchemas = null
+
+/**
+ * The entity schemas registry, created on first use: the texts are translated when the catalogs are loaded
+ * @returns {Record<string, EntitySchema>}
+ */
+function schemas() {
+  return entitySchemas ??= createEntitySchemas()
 }
 
 /**
@@ -295,7 +310,7 @@ const entitySchemas = {
  * @returns {EntitySchema | null} Entity schema or null if not found
  */
 export function getEntitySchema(entityType) {
-  return entitySchemas[entityType] || null
+  return schemas()[entityType] || null
 }
 
 /**
@@ -303,7 +318,7 @@ export function getEntitySchema(entityType) {
  * @returns {string[]} Array of entity type keys
  */
 export function getEntityTypes() {
-  return Object.keys(entitySchemas)
+  return Object.keys(schemas())
 }
 
 /**
@@ -311,7 +326,7 @@ export function getEntityTypes() {
  * @returns {Record<string, EntitySchema>} All entity schemas
  */
 export function getAllSchemas() {
-  return { ...entitySchemas }
+  return { ...schemas() }
 }
 
 /**
@@ -324,7 +339,7 @@ export function getAllSchemas() {
 export function validateEntity(entityType, data, isNew = false) {
   const schema = getEntitySchema(entityType)
   if (!schema) {
-    return { valid: false, errors: [`Unknown entity type: ${entityType}`] }
+    return { valid: false, errors: [t('common:rbac.unknown_type', { type: entityType })] }
   }
 
   const errors = []
@@ -332,7 +347,7 @@ export function validateEntity(entityType, data, isNew = false) {
   // Check required fields
   for (const field of schema.fields) {
     if (field.required && !data[field.name]) {
-      errors.push(`${field.label} is required`)
+      errors.push(t('common:rbac.required', { field: field.label }))
     }
 
     // Check custom validator
@@ -347,7 +362,7 @@ export function validateEntity(entityType, data, isNew = false) {
     if (field.type === 'email' && data[field.name]) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
       if (!emailRegex.test(data[field.name])) {
-        errors.push(`${field.label} must be a valid email address`)
+        errors.push(t('common:rbac.invalid_email', { field: field.label }))
       }
     }
   }
@@ -382,5 +397,3 @@ export function createDefaultEntity(entityType) {
 
   return entity
 }
-
-export { entitySchemas }

@@ -16,24 +16,24 @@
     <header class="manual-window-header">
       <a class="manual-window-home" href="/guide/" data-name="homeLink">
         <img src="/favicon.svg" alt="" width="24" height="24">
-        <span data-name="titleText">Annotation Guide</span>
+        <span data-name="titleText" data-i18n="common:guide_window.heading">Annotation Guide</span>
       </a>
       <div class="manual-window-search">
-        <sl-input data-name="searchInput" size="small" placeholder="Search the guide" clearable autocomplete="off">
+        <sl-input data-name="searchInput" size="small" placeholder="Search the guide" data-i18n-attr="placeholder=common:guide_window.search" clearable autocomplete="off">
           <sl-icon name="search" slot="prefix"></sl-icon>
         </sl-input>
         <div data-name="searchResults"></div>
       </div>
       <span class="manual-window-version" data-name="versionInfo"></span>
-      <sl-tooltip content="Show the source of the guide">
-        <sl-icon-button data-name="sourceBtn" name="github" label="Show the source of the guide"></sl-icon-button>
+      <sl-tooltip content="Show the source of the guide" data-i18n-attr="content=common:guide_window.source">
+        <sl-icon-button data-name="sourceBtn" name="github" label="Show the source of the guide" data-i18n-attr="label=common:guide_window.source"></sl-icon-button>
       </sl-tooltip>
     </header>
     <div class="manual-window-main">
-      <nav class="manual-window-toc" data-name="toc" aria-label="Contents of the guide"></nav>
+      <nav class="manual-window-toc" data-name="toc" aria-label="Contents of the guide" data-i18n-attr="aria-label=common:guide_window.toc"></nav>
       <main class="manual-window-page">
         <div data-name="content" class="markdown-body" data-theme="light"></div>
-        <p class="manual-window-message guide-window-note" data-name="note" hidden>
+        <p class="manual-window-message guide-window-note" data-name="note" data-i18n="common:guide_window.personal_note" hidden>
           Reviewers who changed a section for themselves see their personal version in the annotation guide in the editor.
         </p>
       </main>

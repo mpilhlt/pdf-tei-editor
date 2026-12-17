@@ -18,6 +18,7 @@
 
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
+import { t } from '../i18n.js';
 
 /**
  * Links CodeMirror's syntax tree nodes representing XML elements with their corresponding DOM
@@ -327,7 +328,7 @@ export function parseXmlError(errorNode, doc) {
 
   // Unknown browser format: still return a diagnostic so invalid XML mode is triggered
   console.warn(`Unknown parsererror format, cannot extract line/column. Raw content: "${textContent.slice(0, 200)}"`)
-  return /** @type {ExtendedDiagnostic} */ ({ message: message || "XML parse error", severity, from: 0, to: 0 })
+  return /** @type {ExtendedDiagnostic} */ ({ message: message || t('common:xml.parse_error'), severity, from: 0, to: 0 })
 }
 
 /**

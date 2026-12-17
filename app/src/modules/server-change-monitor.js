@@ -11,11 +11,10 @@
  * @import { MaintenanceStatus } from './api-client-v1.js'
  */
 
+import { t } from './i18n.js'
+
 /** sessionStorage key of the message to show after the reload */
 export const NOTICE_KEY = 'pte-server-change-notice'
-
-export const RESTORE_MESSAGE = 'The application data has been restored from a backup. If you have been logged out, log in with an account that exists in the backup.'
-export const PLUGINS_MESSAGE = 'The plugins have been changed by an administrator, so the page has been reloaded.'
 
 /**
  * @typedef {Object} ServerChangeMonitorOptions
@@ -119,10 +118,10 @@ export class ServerChangeMonitor {
  */
 export function changeMessage(before, after) {
   if ((after.data_restore?.id ?? null) !== (before.data_restore?.id ?? null)) {
-    return RESTORE_MESSAGE
+    return t('common:server_change.restored')
   }
   if (after.plugins_version !== null && before.plugins_version !== after.plugins_version) {
-    return PLUGINS_MESSAGE
+    return t('common:server_change.plugins')
   }
   return null
 }

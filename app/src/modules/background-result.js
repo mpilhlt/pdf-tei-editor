@@ -5,6 +5,7 @@
  */
 
 import { testLog } from './test-log.js'
+import { t } from './i18n.js'
 
 /**
  * The documents shown when a background process started
@@ -35,7 +36,7 @@ export async function loadWhenFinished({ started, current, finishedMessage, conf
   testLog('BACKGROUND_PROCESS_FINISHED', { unchanged })
   if (!unchanged) {
     await refreshFileList()
-    const confirmed = await confirm(`${finishedMessage} Load the result now?`)
+    const confirmed = await confirm(t('common:background_result.load_now', { message: finishedMessage }))
     testLog('BACKGROUND_RESULT_CONFIRMED', { confirmed })
     if (!confirmed) return false
   }
