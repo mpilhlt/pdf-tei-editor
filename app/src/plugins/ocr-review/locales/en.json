@@ -1,0 +1,59 @@
+{
+  "menu_item": "Find OCR errors",
+  "menu_tooltip": "The language model suggests corrections in the TEI document, which you review one by one. The PDF is not changed: use \"Write text corrections to PDF\" afterwards.",
+  "requires_document": "Requires an open TEI document with a line layout.",
+  "page_list_one": "Page {{pages}}",
+  "page_list_other": "Pages {{pages}}",
+  "window_list_one": "Page window {{windows}}",
+  "window_list_other": "Page windows {{windows}}",
+  "list_and": " and ",
+  "focus_action": {
+    "label": "OCR auto-corrections",
+    "title": "Find OCR errors in the pages of this node",
+    "busy": "An OCR review is running"
+  },
+  "write_action": {
+    "label": "Write text corrections to PDF",
+    "title": "Write the corrections on the pages of this node into the text layer of the PDF",
+    "busy": "The corrections are being written to the PDF"
+  },
+  "layout_missing": "The layout information of this document is missing.",
+  "layout_failed": "The page layout could not be loaded: {{error}}",
+  "error_lines": "lines: {{lines}}",
+  "write_failed": "Writing the text corrections failed: {{message}}",
+  "finding_outdated": "The document changed; this finding no longer applies.",
+  "show_fix_failed": "Could not show the proposed fix: {{error}}",
+  "record_failed": "The OCR correction could not be recorded in the document history: {{error}}",
+  "already_running": "An OCR review is already running.",
+  "no_model": "No default model configured. Choose one under AI tools > Model.",
+  "confirm": {
+    "message": "Find OCR errors in the document using {{model}}? The text of the pages is sent to the model."
+  },
+  "node_failed": "Cannot review the selected node: {{error}}",
+  "discarded": "The document changed; the review was discarded",
+  "failed_in_a_row": "the model failed on {{count}} page windows in a row ({{error}})",
+  "cancelled": "Review cancelled after {{done}} of {{total}} page windows; {{findings}} possible OCR error(s) so far.",
+  "skipped": "{{what}} could not be reviewed.",
+  "window_failed": "Finding OCR errors failed in page window {{window}} of {{total}}: {{error}}. {{findings}} possible error(s) found before.",
+  "found": {
+    "node_one": "Found {{count}} possible OCR error. Accept the ones you agree with, then click \"Write text corrections to PDF\".",
+    "node_other": "Found {{count}} possible OCR errors. Accept the ones you agree with, then click \"Write text corrections to PDF\".",
+    "document_one": "Found {{count}} possible OCR error. Accept the ones you agree with, then use Tools > Write text corrections to PDF.",
+    "document_other": "Found {{count}} possible OCR errors. Accept the ones you agree with, then use Tools > Write text corrections to PDF."
+  },
+  "none_found_reviewed": "No OCR errors found on the reviewed pages.",
+  "none_found": "No OCR errors found.",
+  "skipped_retry": {
+    "node": "{{what}} could not be reviewed: {{error}}. To try again, run the review again.",
+    "document": "{{what}} could not be reviewed: {{error}}. To try again, review a node on these pages in focus mode."
+  },
+  "progress": {
+    "using": "Using {{model}}",
+    "unit": "page windows",
+    "window": "page window {{index}} of {{total}}",
+    "page": "page {{page}} ({{where}})",
+    "retry_in": "{{heading}}: {{where}} failed, trying again in {{seconds}} s",
+    "retrying": "{{heading}}: trying {{where}} again"
+  },
+  "failed": "Finding OCR errors failed: {{message}}"
+}

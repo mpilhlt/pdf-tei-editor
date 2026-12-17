@@ -51,6 +51,7 @@ import { openThreadPopover } from './unit-comment-popover.js'
 import { getFileDataById } from '../../modules/file-data-utils.js'
 import { mentionCandidates } from '../../modules/mention-autocomplete.js'
 import { isFrozenFile, standOffContributions } from '../../modules/acl-utils.js'
+import { t } from '../../modules/i18n.js'
 
 /** Diagnostic source tag of this plugin's diagnostics */
 const SOURCE = 'unit-comment'
@@ -211,7 +212,7 @@ class UnitCommentsPlugin extends Plugin {
     const at = pos ?? view.state.selection.main.head
     const node = elementAt(view.state, at)
     if (!node) {
-      notify('Place the cursor in an element of the document to comment on it.', 'primary', 'info-circle')
+      notify(t('unit-comments:place_cursor'), 'primary', 'info-circle')
       return
     }
     const read = (/** @type {number} */ from, /** @type {number} */ to) => view.state.doc.sliceString(from, to)
@@ -220,11 +221,11 @@ class UnitCommentsPlugin extends Plugin {
     const coords = view.coordsAtPos(node.from)
     if (!coords) return
     const line = view.state.doc.lineAt(node.from).number
-    openCommentPrompt({ left: coords.left, bottom: coords.bottom }, `Comment on <${name}> · line ${line}`, initialText, text => {
+    openCommentPrompt({ left: coords.left, bottom: coords.bottom }, t('unit-comments:prompt.title', { name, line }), initialText, text => {
       view.focus()
       if (!text) return
       this.#addThread(anchor, text)
-    }, { placeholder: 'Comment', hint: 'Enter: save · Esc: cancel · @: mention', testid: 'unit-comment-prompt', mentions: this.getMentionCandidates() })
+    }, { placeholder: t('common:comment'), hint: t('unit-comments:prompt.hint'), testid: 'unit-comment-prompt', mentions: this.getMentionCandidates() })
   }
 
   /**
@@ -249,10 +250,10 @@ class UnitCommentsPlugin extends Plugin {
     const text = element ? unescapeXml(view.state.doc.sliceString(element.tagTo, Math.min(element.to, element.tagTo + 200)).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()) : ''
     openThreadPopover({
       at,
-      title: element ? `Comment · line ${view.state.doc.lineAt(element.from).number}` : 'Comment',
+      title: element ? t('unit-comments:popover.title', { line: view.state.doc.lineAt(element.from).number }) : t('common:comment'),
       subtitle: element ? `<${element.name}> ${text.slice(0, 50)}` : '',
       status: thread.status,
-      note: element ? undefined : `The element (${thread.root.path ?? '?'}) was not found. Delete the comment, or ask an admin to correct its target in the standOff.`,
+      note: element ? undefined : t('unit-comments:popover.not_found', { path: thread.root.path ?? '?' }),
       comments: [thread.root, ...thread.replies].map(c => ({
         id: c.id,
         who: this.#displayName(c.author),
@@ -308,7 +309,7 @@ class UnitCommentsPlugin extends Plugin {
     try {
       await this.#client.apiClient.filesCommentReply(xml, threadId, { text })
     } catch (error) {
-      notify(`The reply could not be saved: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('unit-comments:reply_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
       return
     }
     testLog('UNIT_COMMENT_REPLY_SENT', { threadId })
@@ -337,7 +338,7 @@ class UnitCommentsPlugin extends Plugin {
     this.#comments.splice(last + 1, 0, reply)
     if (threadStatus(root) === 'resolved') root.changes.push({ who: reply.author, when: reply.changes[0]?.when ?? new Date().toISOString(), status: 'open' })
     this.#write(false)
-    notify(`${data.author_name || data.author} replied to a comment.`, 'primary', 'chat-left-text')
+    notify(t('unit-comments:replied', { name: data.author_name || data.author }), 'primary', 'chat-left-text')
     testLog('UNIT_COMMENT_REPLY_MERGED', { id: reply.id, threadId: data.thread_id })
   }
 
@@ -368,7 +369,7 @@ class UnitCommentsPlugin extends Plugin {
     this.#liveNames.set(data.author, data.author_name || data.author)
     this.#write(false)
     if (comments.some(c => !c.replyTo && c.author === data.author && !before.has(c.id))) {
-      notify(`${data.author_name || data.author} commented on the document.`, 'primary', 'chat-left-text')
+      notify(t('unit-comments:commented', { name: data.author_name || data.author }), 'primary', 'chat-left-text')
     }
     testLog('UNIT_COMMENTS_MERGED', { author: data.author, threads: this.#placed.length })
   }
@@ -474,14 +475,14 @@ class UnitCommentsPlugin extends Plugin {
       if (!silent) notify(message, 'warning', 'exclamation-triangle')
       return false
     }
-    if (!this.state?.user) return fail('Log in to comment.')
-    if (!this.#xmlEditor.getXmlTree()) return fail('The XML is not well-formed: fix it before commenting.')
+    if (!this.state?.user) return fail(t('unit-comments:error.log_in'))
+    if (!this.#xmlEditor.getXmlTree()) return fail(t('unit-comments:error.not_well_formed'))
     // not the editor's own read-only flag: annotation mode sets it to block typing only. In
     // documents they cannot edit, annotators and reviewers still comment (saved by the server)
     if (this.state.editorReadOnly && (this.state.connectionLost || !standOffContributions(this.state.user, this.state.xml).comments)) {
-      return fail(isFrozenFile(this.state.xml) ? 'This version is superseded by a newer version and cannot be commented.' : 'The document is read-only. Create your own version to comment.')
+      return fail(isFrozenFile(this.state.xml) ? t('unit-comments:error.superseded') : t('unit-comments:error.read_only'))
     }
-    if (this.#xmlEditor.isMergeViewActive()) return fail('Close the comparison view before commenting.')
+    if (this.#xmlEditor.isMergeViewActive()) return fail(t('unit-comments:error.merge_view'))
     return true
   }
 
@@ -571,7 +572,7 @@ class UnitCommentsPlugin extends Plugin {
     // the respStmt may have moved the element
     const element = resolveAnchor(this.#view().state, anchor, this.#cache)
     if (!element) {
-      notify('The element was changed in the meantime, the comment was not added.', 'warning', 'exclamation-triangle')
+      notify(t('unit-comments:error.element_changed'), 'warning', 'exclamation-triangle')
       return
     }
     const comment = addThread(this.#comments, { author: me, text, path: element.path, fingerprint: element.fingerprint })
@@ -607,7 +608,7 @@ class UnitCommentsPlugin extends Plugin {
     for (const { thread, element } of this.#placed) {
       if (!element || element.from > doc.length) continue
       const line = doc.lineAt(element.from).number
-      const title = `${this.#displayName(thread.root.author)}: ${thread.root.text}${thread.replies.length ? ` (+${thread.replies.length})` : ''}${thread.status === 'resolved' ? ' · resolved' : ''}`
+      const title = `${this.#displayName(thread.root.author)}: ${thread.root.text}${thread.replies.length ? ` (+${thread.replies.length})` : ''}${thread.status === 'resolved' ? ` · ${t('unit-comments:resolved_marker')}` : ''}`
       const mark = lines.get(line)
       if (mark) {
         mark.count++
@@ -641,7 +642,7 @@ class UnitCommentsPlugin extends Plugin {
     const meter = document.createElement('span')
     meter.dataset.testid = 'unit-comment-meter'
     meter.dataset.revealsDiagnostics = '' // clicking it expands the diagnostics drawer, which lists the open comments
-    meter.title = 'Click to show the open comments in the diagnostics drawer.'
+    meter.title = t('unit-comments:meter.hint')
     meter.style.cssText = 'display:none;align-items:center;gap:4px;cursor:pointer;font-size:12px;padding:0 6px;white-space:nowrap;color:#0b6bcb'
     return meter
   }
@@ -652,7 +653,7 @@ class UnitCommentsPlugin extends Plugin {
     const open = this.#placed.filter(p => p.thread.status === 'open').length
     meter.style.display = open ? 'inline-flex' : 'none'
     meter.textContent = `💬 ${open}`
-    meter.title = `${open} open comment${open === 1 ? '' : 's'}. Click to go to the next open comment and show all open comments in the diagnostics drawer.`
+    meter.title = t('unit-comments:meter.open', { count: open })
   }
 
   /**
@@ -670,8 +671,8 @@ class UnitCommentsPlugin extends Plugin {
       if (thread.status !== 'open') continue
       if (element && element.tagTo > doc.length) continue
       const id = thread.root.id
-      const replies = thread.replies.length ? ` (+${thread.replies.length} ${thread.replies.length === 1 ? 'reply' : 'replies'})` : ''
-      const message = `${element ? '' : 'Element not found: '}💬 ${this.#displayName(thread.root.author)}: ${thread.root.text}${replies}`
+      const replies = thread.replies.length ? ` (${t('unit-comments:diagnostic.replies', { count: thread.replies.length })})` : ''
+      const message = `${element ? '' : t('unit-comments:diagnostic.element_not_found') + ' '}💬 ${this.#displayName(thread.root.author)}: ${thread.root.text}${replies}`
       if (this.#dismissed.has(message)) continue
       own.push(/** @type {Diagnostic & {threadId: string}} */ ({
         from: element?.from ?? 0,
@@ -681,11 +682,11 @@ class UnitCommentsPlugin extends Plugin {
         // for #onDeleted()
         threadId: id,
         actions: /** @type {DrawerAction[]} */ ([
-          { name: 'Reply', apply: () => { this.openThread(id) } },
-          { name: 'Resolve', apply: () => { this.#change(comments => { setThreadStatus(comments, id, 'resolved', { who: this.state?.user?.username ?? '' }) }, id) } },
+          { name: t('unit-comments:action.reply'), apply: () => { this.openThread(id) } },
+          { name: t('unit-comments:action.resolve'), apply: () => { this.#change(comments => { setThreadStatus(comments, id, 'resolved', { who: this.state?.user?.username ?? '' }) }, id) } },
           // the user's own comment, with its replies (as in the thread popover)
           ...(canWrite && me && thread.root.author === me
-            ? [{ name: 'Delete my comment', icon: 'trash', apply: () => { this.#change(comments => deleteComment(comments, id), id) } }]
+            ? [{ name: t('unit-comments:action.delete_mine'), icon: 'trash', apply: () => { this.#change(comments => deleteComment(comments, id), id) } }]
             : [])
         ])
       }))
@@ -712,9 +713,11 @@ class UnitCommentsPlugin extends Plugin {
     let pos = 0
     const item = document.createElement('sl-menu-item')
     item.dataset.testid = 'unit-comment-menu-item'
-    item.innerHTML = '<sl-icon slot="prefix" name="chat-left-text"></sl-icon>Comment…<span slot="suffix" class="xml-editor-context-menu__shortcut"></span>'
-    ;/** @type {HTMLElement} */ (item.querySelector('[slot="suffix"]')).textContent = SHORTCUT
-    item.title = 'Add a comment to the element you right-clicked. Comments are stored in the document and listed in the diagnostics drawer.'
+    item.innerHTML = '<sl-icon slot="prefix" name="chat-left-text"></sl-icon><span slot="suffix" class="xml-editor-context-menu__shortcut"></span>'
+    const suffix = /** @type {HTMLElement} */ (item.querySelector('[slot="suffix"]'))
+    suffix.textContent = SHORTCUT
+    suffix.before(t('unit-comments:menu.label'))
+    item.title = t('unit-comments:menu.tooltip')
     item.addEventListener('click', () => this.addComment(pos))
     const divider = document.createElement('sl-divider')
     /** @param {{readOnly: boolean, pos: number}} ctx */

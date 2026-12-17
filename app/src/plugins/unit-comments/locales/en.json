@@ -1,0 +1,49 @@
+{
+  "place_cursor": "Place the cursor in an element of the document to comment on it.",
+  "reply_failed": "The reply could not be saved: {{error}}",
+  "replied": "{{name}} replied to a comment.",
+  "commented": "{{name}} commented on the document.",
+  "resolved_marker": "resolved",
+  "edited_marker": "edited",
+  "prompt": {
+    "title": "Comment on <{{name}}> · line {{line}}",
+    "hint": "Enter: save · Esc: cancel · @: mention"
+  },
+  "popover": {
+    "title": "Comment · line {{line}}",
+    "not_found": "The element ({{path}}) was not found. Delete the comment, or ask an admin to correct its target in the standOff."
+  },
+  "status": {
+    "open": "Open",
+    "resolved": "Resolved"
+  },
+  "error": {
+    "log_in": "Log in to comment.",
+    "not_well_formed": "The XML is not well-formed: fix it before commenting.",
+    "superseded": "This version is superseded by a newer version and cannot be commented.",
+    "read_only": "The document is read-only. Create your own version to comment.",
+    "merge_view": "Close the comparison view before commenting.",
+    "element_changed": "The element was changed in the meantime, the comment was not added."
+  },
+  "meter": {
+    "hint": "Click to show the open comments in the diagnostics drawer.",
+    "open_one": "{{count}} open comment. Click to go to the next open comment and show all open comments in the diagnostics drawer.",
+    "open_other": "{{count}} open comments. Click to go to the next open comment and show all open comments in the diagnostics drawer."
+  },
+  "diagnostic": {
+    "element_not_found": "Element not found:",
+    "replies_one": "+{{count}} reply",
+    "replies_other": "+{{count}} replies"
+  },
+  "action": {
+    "reply": "Reply",
+    "resolve": "Resolve",
+    "reopen": "Reopen",
+    "edit": "Edit",
+    "delete_mine": "Delete my comment"
+  },
+  "menu": {
+    "label": "Comment…",
+    "tooltip": "Add a comment to the element you right-clicked. Comments are stored in the document and listed in the diagnostics drawer."
+  }
+}

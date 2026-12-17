@@ -1,0 +1,17 @@
+{
+  "menu_item": "Correct OCR errors in PDF without review",
+  "menu_tooltip": "The language model corrects the text layer of the PDF directly, without a review. To review the corrections first, use \"Find OCR errors\".",
+  "requires_pdf": "Requires an open PDF.",
+  "already_running": "The OCR errors of this PDF are already being corrected.",
+  "no_model": "No default model configured. Choose one under AI tools > Model.",
+  "confirm": {
+    "title": "Correct OCR errors",
+    "message": "Correct the OCR errors in the text layer of the PDF using {{model}}? The text of the pages that look poor is sent to the model, and the corrections are written into the PDF without a review."
+  },
+  "cancelled": "The correction was cancelled. The PDF is unchanged.",
+  "finished": {
+    "title": "Finished",
+    "message": "The correction of the OCR errors is finished."
+  },
+  "failed": "Correcting OCR errors failed: {{message}}"
+}

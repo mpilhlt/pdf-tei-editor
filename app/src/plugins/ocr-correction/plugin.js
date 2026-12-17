@@ -18,12 +18,8 @@ import { notify } from '../../modules/sl-utils.js'
 import { testLog } from '../../modules/test-log.js'
 import { loadWhenFinished } from '../../modules/background-result.js'
 import { OcrCancelledError } from '../../modules/ocr-errors.js'
+import { t } from '../../modules/i18n.js'
 
-/** Tooltip of the menu item */
-const TOOLTIP = 'The language model corrects the text layer of the PDF directly, without a review. To review the corrections first, use "Find OCR errors".'
-
-/** Added to the tooltip when no PDF is open */
-const NO_PDF_MESSAGE = 'Requires an open PDF.'
 
 /**
  * Escape text for use in the dialog's HTML message.
@@ -78,7 +74,7 @@ class OcrCorrectionPlugin extends Plugin {
   #createMenuItem() {
     if (this.#menuItem) return this.#menuItem
     const item = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'))
-    item.textContent = 'Correct OCR errors in PDF without review'
+    item.textContent = t('ocr-correction:menu_item')
     item.addEventListener('click', () => {
       this.run().catch(error => this.#fail(error))
     })
@@ -95,7 +91,8 @@ class OcrCorrectionPlugin extends Plugin {
     if (!this.#menuItem) return
     const enabled = Boolean(this.state?.pdf)
     this.#menuItem.disabled = !enabled
-    this.#menuItem.title = enabled ? TOOLTIP : `${TOOLTIP} ${NO_PDF_MESSAGE}`
+    const tooltip = t('ocr-correction:menu_tooltip')
+    this.#menuItem.title = enabled ? tooltip : `${tooltip} ${t('ocr-correction:requires_pdf')}`
   }
 
   /**
@@ -106,19 +103,19 @@ class OcrCorrectionPlugin extends Plugin {
     const stableId = this.state?.pdf
     if (!stableId) return
     if (this.#running.has(stableId)) {
-      notify('The OCR errors of this PDF are already being corrected.', 'primary', 'info-circle')
+      notify(t('ocr-correction:already_running'), 'primary', 'info-circle')
       return
     }
     const inferenceSettings = this.getDependency('inference-settings')
     const model = inferenceSettings.getDefaultModel()
     if (!model) {
-      notify('No default model configured. Choose one under AI tools > Model.', 'warning', 'exclamation-triangle')
+      notify(t('ocr-correction:no_model'), 'warning', 'exclamation-triangle')
       return
     }
     const label = inferenceSettings.getModelLabel(model.providerId, model.modelId)
     const confirmed = await this.getDependency('dialog').confirm(
-      `Correct the OCR errors in the text layer of the PDF using ${escapeHtml(label)}? The text of the pages that look poor is sent to the model, and the corrections are written into the PDF without a review.`,
-      'Correct OCR errors'
+      t('ocr-correction:confirm.message', { model: escapeHtml(label) }),
+      t('ocr-correction:confirm.title')
     )
     if (!confirmed) return
 
@@ -130,7 +127,7 @@ class OcrCorrectionPlugin extends Plugin {
       result = await this.getDependency('ocr').correct(stableId)
     } catch (error) {
       if (error instanceof OcrCancelledError) {
-        notify('The correction was cancelled. The PDF is unchanged.', 'primary', 'info-circle')
+        notify(t('ocr-correction:cancelled'), 'primary', 'info-circle')
         return
       }
       throw error
@@ -141,8 +138,8 @@ class OcrCorrectionPlugin extends Plugin {
     await loadWhenFinished({
       started,
       current: { pdf: this.state.pdf, xml: this.state.xml },
-      finishedMessage: 'The correction of the OCR errors is finished.',
-      confirm: message => this.getDependency('dialog').confirm(message, 'Finished'),
+      finishedMessage: t('ocr-correction:finished.message'),
+      confirm: message => this.getDependency('dialog').confirm(message, t('ocr-correction:finished.title')),
       refreshFileList: () => this.getDependency('file-selection').reload({ refresh: true }),
       // the corrected PDF is a new PDF of the document, which no version is attached to yet (#944)
       load: () => this.getDependency('services').load({ pdf: result.stable_id, xml: null })
@@ -155,7 +152,7 @@ class OcrCorrectionPlugin extends Plugin {
    */
   #fail(error) {
     const message = error?.message ?? String(error)
-    notify(`Correcting OCR errors failed: ${message}`, 'danger', 'exclamation-octagon', 10000)
+    notify(t('ocr-correction:failed', { message }), 'danger', 'exclamation-octagon', 10000)
     testLog('OCR_CORRECTION_FAILED', { message })
   }
 }

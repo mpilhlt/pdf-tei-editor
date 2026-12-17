@@ -1,0 +1,17 @@
+{
+  "menu_item": "OCR-Fehler im PDF ohne Prüfung korrigieren",
+  "menu_tooltip": "Das Sprachmodell korrigiert die Textebene des PDFs direkt, ohne Prüfung. Um die Korrekturen zuerst zu prüfen, verwenden Sie „OCR-Fehler finden“.",
+  "requires_pdf": "Erfordert ein geöffnetes PDF.",
+  "already_running": "Die OCR-Fehler dieses PDFs werden bereits korrigiert.",
+  "no_model": "Kein Standardmodell konfiguriert. Wählen Sie eines unter KI-Werkzeuge > Modell.",
+  "confirm": {
+    "title": "OCR-Fehler korrigieren",
+    "message": "Die OCR-Fehler in der Textebene des PDFs mit {{model}} korrigieren? Der Text der Seiten mit schlechter Qualität wird an das Modell gesendet, und die Korrekturen werden ohne Prüfung in das PDF geschrieben."
+  },
+  "cancelled": "Die Korrektur wurde abgebrochen. Das PDF ist unverändert.",
+  "finished": {
+    "title": "Fertig",
+    "message": "Die Korrektur der OCR-Fehler ist abgeschlossen."
+  },
+  "failed": "Die Korrektur der OCR-Fehler ist fehlgeschlagen: {{message}}"
+}

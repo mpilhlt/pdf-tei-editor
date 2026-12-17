@@ -38,6 +38,7 @@ import { buildIndex } from '../../modules/manual-search.js'
 import { ManualSearchBox, attachDrawerSearch, markSectionMatches } from '../../modules/manual-search-box.js'
 import { GUIDE_WINDOW_NAME, findGuide, guideWindowUrl } from '../../modules/guide-links.js'
 import { notify } from '../../modules/sl-utils.js'
+import { t } from '../../modules/i18n.js'
 
 /**
  * Annotation guide information from extractor plugins
@@ -74,7 +75,7 @@ class AnnotationGuidePlugin extends Plugin {
    * @returns {HelpTopicContribution[]}
    */
   getHelpTopics() {
-    return [{ label: 'Annotation Guide', icon: 'file-text', order: 20, callback: () => this.open() }]
+    return [{ label: t('annotation-guide:title'), icon: 'file-text', order: 20, callback: () => this.open() }]
   }
 
   get #extraction() { return this.getDependency('extraction') }
@@ -137,7 +138,7 @@ class AnnotationGuidePlugin extends Plugin {
       subject: 'guide',
       groupByPage: false,
       loadIndex: async () => {
-        if (!this.#markdown) throw new Error('No guide is shown')
+        if (!this.#markdown) throw new Error(t('annotation-guide:no_guide_shown'))
         const viewer = /** @type {GuideViewer} */ (this.#viewer)
         return buildIndex([{ path: viewer.url, title: this.#title, markdown: this.#markdown }], () => viewer.md)
       },
@@ -178,9 +179,9 @@ class AnnotationGuidePlugin extends Plugin {
       this.#ui.content.innerHTML = `
         <div style="padding: 2rem; text-align: center; color: var(--sl-color-neutral-600);">
           <sl-icon name="info-circle" style="font-size: 3rem; margin-bottom: 1rem;"></sl-icon>
-          <p>No document loaded.</p>
+          <p>${t('annotation-guide:no_document.title')}</p>
           <p style="margin-top: 1rem; font-size: 0.875rem;">
-            Load a document to view its annotation guide.
+            ${t('annotation-guide:no_document.hint')}
           </p>
         </div>
       `
@@ -288,10 +289,10 @@ class AnnotationGuidePlugin extends Plugin {
     if (!url) return
     try {
       await navigator.clipboard.writeText(url)
-      notify('Link copied to the clipboard', 'success', 'check-circle')
+      notify(t('common:link_copied'), 'success', 'check-circle')
     } catch (error) {
       this.getDependency('logger').warn(`Could not copy ${url}: ${error instanceof Error ? error.message : String(error)}`)
-      notify(`Could not copy the link: ${url}`, 'warning', 'exclamation-triangle', 10000)
+      notify(t('common:copy_link_failed', { url }), 'warning', 'exclamation-triangle', 10000)
     }
   }
 
@@ -411,9 +412,9 @@ class AnnotationGuidePlugin extends Plugin {
       this.#ui.content.innerHTML = `
         <div style="padding: 2rem; text-align: center; color: var(--sl-color-neutral-600);">
           <sl-icon name="info-circle" style="font-size: 3rem; margin-bottom: 1rem;"></sl-icon>
-          <p>No annotation guide is available${variantForMessage ? ` for variant: <strong>${variantForMessage}</strong>` : ''}</p>
+          <p>${variantForMessage ? t('annotation-guide:none.for_variant', { variant: `<strong>${variantForMessage}</strong>` }) : t('annotation-guide:none.title')}</p>
           <p style="margin-top: 1rem; font-size: 0.875rem;">
-            Check back later or contact your administrator for documentation.
+            ${t('annotation-guide:none.hint')}
           </p>
         </div>
       `
@@ -426,9 +427,9 @@ class AnnotationGuidePlugin extends Plugin {
       this.#ui.content.innerHTML = `
         <div style="padding: 2rem; text-align: center; color: var(--sl-color-neutral-600);">
           <sl-icon name="box-arrow-up-right" style="font-size: 2rem; margin-bottom: 1rem;"></sl-icon>
-          <p>The annotation guide for this variant is available as an external page.</p>
+          <p>${t('annotation-guide:external.text')}</p>
           <p style="margin-top: 1rem;">
-            <a href="${htmlUrl}" target="_blank" rel="noopener">Open Annotation Guide</a>
+            <a href="${htmlUrl}" target="_blank" rel="noopener">${t('annotation-guide:external.open')}</a>
           </p>
         </div>
       `
@@ -466,12 +467,12 @@ class AnnotationGuidePlugin extends Plugin {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       logger.error(`Failed to load annotation guide: ${errorMessage}`)
-      this.getDependency('dialog').error(`Failed to load annotation guide: ${errorMessage}`)
+      this.getDependency('dialog').error(t('annotation-guide:load_failed', { error: errorMessage }))
 
       this.#ui.content.innerHTML = `
         <div style="padding: 2rem; text-align: center; color: var(--sl-color-danger-600);">
           <sl-icon name="exclamation-octagon" style="font-size: 3rem; margin-bottom: 1rem;"></sl-icon>
-          <p><strong>Error loading annotation guide</strong></p>
+          <p><strong>${t('annotation-guide:load_error_title')}</strong></p>
           <p style="margin-top: 1rem; font-size: 0.875rem;">${errorMessage}</p>
         </div>
       `
