@@ -40,7 +40,11 @@
  */
 
 const ALL_USERS = '*';
-const MODE_LABELS = { text: 'Text', image: 'Images', pdf: 'PDF' };
+
+/** Modes of inference with a translated name */
+const MODES = ['text', 'image', 'pdf'];
+
+const { t } = pteI18n;
 
 const periodSelect = /** @type {HTMLSelectElement} */ (document.getElementById('period'));
 const userSelect = /** @type {HTMLSelectElement} */ (document.getElementById('user'));
@@ -51,7 +55,8 @@ const usageBody = /** @type {HTMLTableSectionElement} */ (document.querySelector
 const usageNote = /** @type {HTMLElement} */ (document.getElementById('usage-note'));
 const rateLimitBody = /** @type {HTMLTableSectionElement} */ (document.querySelector('#rate-limit-table tbody'));
 
-const numberFormat = new Intl.NumberFormat();
+/** @type {Intl.NumberFormat} set when the catalogs are loaded, in the page's locale */
+let numberFormat = new Intl.NumberFormat('en');
 
 /**
  * @param {string} tag
@@ -84,7 +89,7 @@ function emptyRow(body, columns, text) {
 function renderUsage(rows) {
   usageBody.replaceChildren();
   if (rows.length === 0) {
-    emptyRow(usageBody, 9, 'No requests in this period.');
+    emptyRow(usageBody, 9, t('plugin.inference-usage:usage.empty'));
     usageNote.textContent = '';
     return;
   }
@@ -94,7 +99,7 @@ function renderUsage(rows) {
   let withoutTokens = 0;
   for (const row of rows) {
     const tr = usageBody.insertRow();
-    tr.append(cell('td', row.provider_label), cell('td', row.model_id), cell('td', MODE_LABELS[row.mode] || row.mode));
+    tr.append(cell('td', row.provider_label), cell('td', row.model_id), cell('td', MODES.includes(row.mode) ? t(`plugin.inference-usage:modes.${row.mode}`) : row.mode));
     for (const key of numbers) {
       tr.appendChild(cell('td', numberFormat.format(/** @type {number} */ (row[key])), 'number'));
       sums[key] += /** @type {number} */ (row[key]);
@@ -104,13 +109,13 @@ function renderUsage(rows) {
   if (rows.length > 1) {
     const tr = usageBody.insertRow();
     tr.className = 'total';
-    tr.append(cell('td', 'Total'), cell('td', ''), cell('td', ''));
+    tr.append(cell('td', t('plugin.inference-usage:usage.total')), cell('td', ''), cell('td', ''));
     for (const key of numbers) {
       tr.appendChild(cell('td', numberFormat.format(sums[key]), 'number'));
     }
   }
   usageNote.textContent = withoutTokens > 0
-    ? `${numberFormat.format(withoutTokens)} request(s) without token counts: the service sent none, or the request failed.`
+    ? t('plugin.inference-usage:usage.without_tokens', { count: withoutTokens, number: numberFormat.format(withoutTokens) })
     : '';
 }
 
@@ -120,7 +125,7 @@ function renderUsage(rows) {
 function renderRateLimits(rows) {
   rateLimitBody.replaceChildren();
   if (rows.length === 0) {
-    emptyRow(rateLimitBody, 5, 'No rate-limit information.');
+    emptyRow(rateLimitBody, 5, t('plugin.inference-usage:rate_limits.empty'));
     return;
   }
   for (const row of rows) {
@@ -129,9 +134,9 @@ function renderRateLimits(rows) {
     tr.append(
       cell('td', row.provider_label),
       cell('td', row.model_id),
-      cell('td', row.own_key ? 'Own key' : 'Shared'),
+      cell('td', row.own_key ? t('plugin.inference-usage:rate_limits.own_key') : t('plugin.inference-usage:rate_limits.shared')),
       cell('td', headers, 'headers'),
-      cell('td', new Date(row.updated_at).toLocaleString())
+      cell('td', new Date(row.updated_at).toLocaleString(pteI18n.locale))
     );
   }
 }
@@ -148,7 +153,7 @@ function renderUsers(report) {
   userSelect.replaceChildren(...names.map(name => {
     const option = document.createElement('option');
     option.value = name;
-    option.textContent = name === ALL_USERS ? 'All users' : name;
+    option.textContent = name === ALL_USERS ? t('plugin.inference-usage:all_users') : name;
     option.selected = name === selected;
     return option;
   }));
@@ -167,14 +172,16 @@ async function load() {
     /** @type {UsageReport} */
     const report = await response.json();
     renderUsers(report);
-    sinceLabel.textContent = report.since ? `since ${new Date(report.since).toLocaleDateString()}` : '';
+    sinceLabel.textContent = report.since ? t('plugin.inference-usage:since', { date: new Date(report.since).toLocaleDateString(pteI18n.locale) }) : '';
     renderUsage(report.rows);
     renderRateLimits(report.rate_limits);
   } catch (error) {
-    errorBox.textContent = `Could not load the usage: ${/** @type {Error} */ (error).message}`;
+    errorBox.textContent = t('plugin.inference-usage:load_failed', { error: /** @type {Error} */ (error).message });
   }
 }
 
 periodSelect.addEventListener('change', load);
 userSelect.addEventListener('change', load);
+await pteI18n.ready;
+numberFormat = new Intl.NumberFormat(pteI18n.locale);
 load();

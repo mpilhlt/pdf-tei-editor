@@ -305,6 +305,7 @@ fastapi_app/plugins/my_plugin/
 ├── templates/         # Optional: HTML templates and stylesheets of the frontend extensions
 │   ├── my-dialog.html
 │   └── my-plugin.css
+├── locales/           # Optional: translations, en.json, de.json, ... (namespace plugin.<id>, see i18n.md)
 ├── static/            # Optional: static assets served at /api/plugins/{plugin_id}/static/
 │   ├── view.html      # HTML templates (read by routes.py, also served statically)
 │   ├── view.js        # JavaScript for view.html
@@ -324,6 +325,8 @@ fastapi_app/plugins/my_plugin/
 ```
 
 This keeps templates lean, enables IDE type-checking and autocompletion in the JS file, and avoids JSDoc type resolution limitations in inline scripts.
+
+**Translations**: menu labels, frontend extensions and view pages are translated with the plugin's `locales/<locale>.json` catalogs; view pages use `window.pteI18n` from the sandbox client script. See [Backend plugins](i18n.md#backend-plugins) in the i18n guide.
 
 **Test Discovery**: The smart test runner automatically discovers tests in plugin `tests/` directories. Use `@testCovers` annotations to link tests to plugin files for dependency-based test execution.
 

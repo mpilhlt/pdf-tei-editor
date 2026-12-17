@@ -77,7 +77,8 @@ export function placeholders(message) {
 export function findKeyUses(content, kind) {
   /** @type {string[]} */
   const keys = [];
-  if (kind === 'js') {
+  // html: plugin pages have inline scripts
+  if (kind === 'js' || kind === 'html') {
     for (const m of content.matchAll(/\b(?:t|hasTranslation)\(\s*(['"`])([^'"`$\n]+)\1/g)) keys.push(/** @type {string} */ (m[2]));
   }
   if (kind === 'js' || kind === 'html') {
@@ -97,13 +98,17 @@ export function findKeyUses(content, kind) {
 }
 
 /**
- * The id of a backend plugin: the first `"id": "..."` in its plugin.py, else the directory name.
+ * The id of a backend plugin: the first `"id": "..."` in its plugin.py after `def metadata` (before it,
+ * e.g. ids of roles), else the first in the file, else the directory name.
  * @param {string} pluginDir
  * @returns {string}
  */
 function backendPluginId(pluginDir) {
   const file = path.join(pluginDir, 'plugin.py');
-  const match = existsSync(file) ? /["']id["']\s*:\s*["']([^"']+)["']/.exec(readFileSync(file, 'utf-8')) : null;
+  const content = existsSync(file) ? readFileSync(file, 'utf-8') : '';
+  const metadataIndex = content.indexOf('def metadata');
+  const pattern = /["']id["']\s*:\s*["']([^"']+)["']/;
+  const match = (metadataIndex >= 0 ? pattern.exec(content.slice(metadataIndex)) : null) ?? pattern.exec(content);
   return match ? /** @type {string} */ (match[1]) : path.basename(pluginDir);
 }
 
@@ -112,7 +117,7 @@ function backendPluginId(pluginDir) {
  * @param {string} root - Project root
  * @returns {Map<string, Record<string, string>>}
  */
-function collectServerCatalogs(root) {
+export function collectServerCatalogs(root) {
   /** @type {Array<[string, string]>} */
   const dirs = [['server', path.join(root, 'fastapi_app', 'locales')]];
   const pluginsDir = path.join(root, 'fastapi_app', 'plugins');
@@ -155,9 +160,9 @@ function listUseFiles(root) {
   for (const file of listSourceFiles(path.join(root, 'app', 'public'), ['.html'])) files.push({ file, kind: 'html' });
   const fastapiDir = path.join(root, 'fastapi_app');
   for (const file of listSourceFiles(fastapiDir, ['.py'])) files.push({ file, kind: 'py' });
-  for (const file of listSourceFiles(path.join(fastapiDir, 'plugins'), ['.js'])) {
-    if (file.includes(`${path.sep}extensions${path.sep}`)) files.push({ file, kind: 'js' });
-  }
+  // backend plugins: frontend extensions, the scripts and pages of their views (static/), TEI enhancements
+  for (const file of listSourceFiles(path.join(fastapiDir, 'plugins'), ['.js'])) files.push({ file, kind: 'js' });
+  for (const file of listSourceFiles(path.join(fastapiDir, 'plugins'), ['.html'])) files.push({ file, kind: 'html' });
   return files.filter(({ file }) => {
     const rel = path.relative(root, file).split(path.sep).join('/');
     return !rel.includes('/tests/') && !rel.includes('/generated/') && !IGNORED_FILES.some(ignored => rel.startsWith(ignored));

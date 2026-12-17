@@ -12,7 +12,7 @@ import { notify } from '../../modules/sl-utils.js';
 import { PluginSandbox } from '../../modules/backend-plugin-sandbox.js';
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js';
 import { UrlHash } from '../../modules/browser-utils.js';
-import { t } from '../../modules/i18n.js';
+import { hasTranslation, t } from '../../modules/i18n.js';
 
 /**
  * @import { ApplicationState } from '../../state.js'
@@ -37,6 +37,37 @@ export const UPLOAD_CATEGORY = 'upload';
 
 /** State keys of the loaded document: endpoints requiring them need a loaded document */
 const DOCUMENT_STATE_PARAMS = ['pdf', 'xml'];
+
+
+/**
+ * A backend plugin with its name and description and the labels and descriptions of its endpoints
+ * in the interface locale: the messages `metadata.name`, `metadata.description`,
+ * `endpoints.<endpoint>.label` and `endpoints.<endpoint>.description` of the plugin's catalog
+ * (namespace `plugin.<id>`, docs/code-assistant/i18n.md), where they exist; the texts sent by the
+ * server otherwise.
+ * @param {BackendPlugin} plugin
+ * @returns {BackendPlugin}
+ */
+export function localizePlugin(plugin) {
+  const namespace = `plugin.${plugin.id}`;
+  /**
+   * @template {string | undefined} T
+   * @param {string} key
+   * @param {T} text - The text sent by the server
+   * @returns {string | T}
+   */
+  const translate = (key, text) => (hasTranslation(`${namespace}:${key}`) ? t(`${namespace}:${key}`) : text);
+  return {
+    ...plugin,
+    name: translate('metadata.name', plugin.name),
+    description: translate('metadata.description', plugin.description),
+    endpoints: plugin.endpoints?.map(endpoint => ({
+      ...endpoint,
+      label: translate(`endpoints.${endpoint.name}.label`, endpoint.label),
+      description: translate(`endpoints.${endpoint.name}.description`, endpoint.description)
+    }))
+  };
+}
 
 export class BackendPluginsPlugin extends Plugin {
   /** URL hash parameter naming an endpoint to open on load, see {@link BackendPluginsPlugin#openFromUrlHash} */
@@ -182,7 +213,7 @@ export class BackendPluginsPlugin extends Plugin {
    */
   async discoverPlugins() {
     try {
-      this.plugins = (await this.#client.apiClient.plugins()).plugins;
+      this.plugins = (await this.#client.apiClient.plugins()).plugins.map(localizePlugin);
     } catch (error) {
       console.error('Failed to discover backend plugins:', error);
       this.plugins = [];

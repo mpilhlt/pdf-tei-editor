@@ -1,0 +1,51 @@
+{
+ "metadata": {
+  "name": "Inferenznutzung",
+  "description": "Anfragen, Tokens und Ratenlimits der LLM-Inferenz, pro Benutzer"
+ },
+ "menu_item": "Inferenznutzung",
+ "title": "Inferenznutzung",
+ "period": {
+  "label": "Zeitraum",
+  "month": "Dieser Monat",
+  "year": "Dieses Jahr",
+  "total": "Gesamt"
+ },
+ "user": "Benutzer",
+ "since": "seit {{date}}",
+ "all_users": "Alle Benutzer",
+ "load_failed": "Die Nutzung konnte nicht geladen werden: {{error}}",
+ "modes": {
+  "text": "Text",
+  "image": "Bilder",
+  "pdf": "PDF"
+ },
+ "columns": {
+  "provider": "Anbieter",
+  "model": "Modell",
+  "mode": "Modus",
+  "requests": "Anfragen",
+  "failed": "Fehlgeschlagen",
+  "images": "Bilder",
+  "prompt_tokens": "Prompt-Tokens",
+  "completion_tokens": "Antwort-Tokens",
+  "total_tokens": "Tokens gesamt",
+  "api_key": "API-Schlüssel",
+  "headers": "Header",
+  "received": "Empfangen"
+ },
+ "usage": {
+  "heading": "Anfragen und Tokens",
+  "empty": "Keine Anfragen in diesem Zeitraum.",
+  "total": "Gesamt",
+  "without_tokens_one": "{{number}} Anfrage ohne Tokenzahlen: Der Dienst hat keine gesendet, oder die Anfrage ist fehlgeschlagen.",
+  "without_tokens_other": "{{number}} Anfragen ohne Tokenzahlen: Der Dienst hat keine gesendet, oder die Anfragen sind fehlgeschlagen."
+ },
+ "rate_limits": {
+  "heading": "Letzte Informationen zu Ratenlimits",
+  "note": "Die Ratenlimits gemeinsamer Schlüssel sind für alle Benutzer gleich. Dienste, die keine Ratenlimit-Header senden, sind nicht aufgeführt.",
+  "empty": "Keine Informationen zu Ratenlimits.",
+  "own_key": "Eigener Schlüssel",
+  "shared": "Gemeinsam"
+ }
+}

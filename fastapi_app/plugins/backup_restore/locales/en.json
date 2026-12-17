@@ -1,0 +1,62 @@
+{
+ "metadata": {
+  "name": "Backup & Restore",
+  "description": "Download or restore the complete application data directory"
+ },
+ "endpoints": {
+  "manage": {
+   "label": "Backup & Restore",
+   "description": "Download a backup or restore from a ZIP file"
+  }
+ },
+ "backup": {
+  "heading": "Download Backup",
+  "description": "Download the complete application data directory as a ZIP file. This includes all documents, databases, and configuration.",
+  "button": "Download Backup",
+  "cancel": "Cancel",
+  "queued": "Waiting for another backup to finish...",
+  "creating": "Creating backup",
+  "phases": {
+   "snapshot": "Creating snapshot",
+   "files": "Adding files"
+  },
+  "progress": "{{phase}}...",
+  "progress_files": "{{phase}}, {{done}} of {{total}} files...",
+  "read_failed": "Could not read the backup job ({{status}})",
+  "failed_status": "Backup failed ({{status}})",
+  "downloading": "Downloading...",
+  "started": "Download started: {{filename}}",
+  "cancelled": "Backup cancelled.",
+  "failed": "Backup failed: {{error}}",
+  "cancelling": "Cancelling..."
+ },
+ "restore": {
+  "heading": "Restore from Backup",
+  "description": "Upload a previously downloaded backup ZIP file to restore the application data. The server will need to restart after the restore.",
+  "button": "Upload & Restore",
+  "select_zip": "Please select a .zip file.",
+  "uploading": "Uploading...",
+  "uploading_file": "Uploading {{filename}}...",
+  "initiated": "Restore initiated.",
+  "failed": "Restore failed.",
+  "upload_failed": "Upload failed: {{error}}",
+  "missing_recommended": "ZIP is missing recommended files: {{files}}",
+  "extracted": "Restore data extracted. Preparing server restart...",
+  "restarting": "Application restarting for data restore, please wait...",
+  "restart_scheduled": "Restore data uploaded. Server will restart in {{seconds}} seconds.",
+  "restart_manually": "Restore data saved. Please restart the server manually to apply.",
+  "saved_restart_manually": "Restore data saved. Please restart the server manually to apply the restore."
+ },
+ "errors": {
+  "role_required": "The '{{role}}' role is required",
+  "not_found": "Backup not found",
+  "not_yours": "Not your backup",
+  "not_finished": "The backup is not finished",
+  "file_missing": "The backup file no longer exists",
+  "no_data_directory": "Data directory not found",
+  "in_progress": "Another backup is already in progress",
+  "empty_file": "Empty file uploaded",
+  "invalid_zip": "Invalid ZIP file",
+  "missing_required": "ZIP is missing required files: {{files}}"
+ }
+}

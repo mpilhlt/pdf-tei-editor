@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Backup &amp; Restore</title>
+    <title data-i18n="plugin.backup-restore:metadata.name">Backup &amp; Restore</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -79,30 +79,30 @@
     </style>
 </head>
 <body>
-    <h2>Backup &amp; Restore</h2>
+    <h2 data-i18n="plugin.backup-restore:metadata.name">Backup &amp; Restore</h2>
 
     <div class="section" id="backupSection">
-        <h3>Download Backup</h3>
-        <div class="description">
+        <h3 data-i18n="plugin.backup-restore:backup.heading">Download Backup</h3>
+        <div class="description" data-i18n="plugin.backup-restore:backup.description">
             Download the complete application data directory as a ZIP file.
             This includes all documents, databases, and configuration.
         </div>
-        <button class="primary" id="downloadBtn" onclick="downloadBackup()">
+        <button class="primary" id="downloadBtn" onclick="downloadBackup()" data-i18n="plugin.backup-restore:backup.button">
             Download Backup
         </button>
-        <button class="warning" id="cancelBtn" onclick="cancelBackup()" hidden>
+        <button class="warning" id="cancelBtn" onclick="cancelBackup()" hidden data-i18n="plugin.backup-restore:backup.cancel">
             Cancel
         </button>
         <div id="downloadStatus" class="status"></div>
     </div>
 
     <div class="section" id="restoreSection">
-        <h3>Restore from Backup</h3>
-        <div class="description">
+        <h3 data-i18n="plugin.backup-restore:restore.heading">Restore from Backup</h3>
+        <div class="description" data-i18n="plugin.backup-restore:restore.description">
             Upload a previously downloaded backup ZIP file to restore the application data.
             The server will need to restart after the restore.
         </div>
-        <button class="warning" id="restoreBtn" onclick="selectRestoreFile()">
+        <button class="warning" id="restoreBtn" onclick="selectRestoreFile()" data-i18n="plugin.backup-restore:restore.button">
             Upload &amp; Restore
         </button>
         <input type="file" id="restoreFile" accept=".zip" style="display:none"
@@ -119,6 +119,11 @@
         const canRestore = __CAN_RESTORE__;
         document.getElementById('backupSection').hidden = !canBackup;
         document.getElementById('restoreSection').hidden = !canRestore;
+
+        const { t, translateServerMessage } = pteI18n;
+
+        /** Keys of the phases of a backup job (archive.py) */
+        const PHASES = { 'Creating snapshot': 'plugin.backup-restore:backup.phases.snapshot', 'Adding files': 'plugin.backup-restore:backup.phases.files' };
 
         function setStatus(elementId, message, type) {
             const el = document.getElementById(elementId);
@@ -145,7 +150,7 @@
         function resetBackupButton() {
             const btn = document.getElementById('downloadBtn');
             btn.disabled = false;
-            btn.textContent = 'Download Backup';
+            btn.textContent = t('plugin.backup-restore:backup.button');
             setCancelVisible(false);
             backupJobId = null;
         }
@@ -156,11 +161,12 @@
          * @returns {string}
          */
         function progressText(job) {
-            if (job.status === 'queued') return 'Waiting for another backup to finish...';
+            if (job.status === 'queued') return t('plugin.backup-restore:backup.queued');
             const p = job.progress || {};
-            const parts = [p.phase || 'Creating backup'];
-            if (p.total) parts.push(p.done + ' of ' + p.total + ' files');
-            return parts.join(', ') + '...';
+            const phase = p.phase ? (PHASES[p.phase] ? t(PHASES[p.phase]) : p.phase) : t('plugin.backup-restore:backup.creating');
+            return p.total
+                ? t('plugin.backup-restore:backup.progress_files', { phase, done: p.done, total: p.total })
+                : t('plugin.backup-restore:backup.progress', { phase });
         }
 
         /**
@@ -185,7 +191,7 @@
                 const headers = etag ? { 'If-None-Match': etag } : {};
                 const response = await fetch('/api/plugins/backup-restore/backup/' + jobId, { headers });
                 if (response.status !== 304) {
-                    if (!response.ok) throw new Error('Could not read the backup job (' + response.status + ')');
+                    if (!response.ok) throw new Error(t('plugin.backup-restore:backup.read_failed', { status: response.status }));
                     etag = response.headers.get('ETag');
                     job = await response.json();
                     setStatus('downloadStatus', progressText(job), 'info');
@@ -211,27 +217,27 @@
         async function downloadBackup() {
             const btn = document.getElementById('downloadBtn');
             btn.disabled = true;
-            btn.textContent = 'Creating backup...';
-            setStatus('downloadStatus', 'Creating backup...', 'info');
+            btn.textContent = t('plugin.backup-restore:backup.progress', { phase: t('plugin.backup-restore:backup.creating') });
+            setStatus('downloadStatus', btn.textContent, 'info');
             try {
                 const response = await fetch('/api/plugins/backup-restore/backup', { method: 'POST' });
                 if (!response.ok) {
                     const body = await response.json().catch(() => ({}));
-                    throw new Error(body.detail || 'Backup failed (' + response.status + ')');
+                    throw new Error(translateServerMessage(body.detail) || t('plugin.backup-restore:backup.failed_status', { status: response.status }));
                 }
                 const submitted = await response.json();
                 backupJobId = submitted.id;
                 setCancelVisible(true);
                 const job = await waitForJob(submitted.id);
                 if (job.status === 'done') {
-                    setStatus('downloadStatus', 'Downloading...', 'info');
+                    setStatus('downloadStatus', t('plugin.backup-restore:backup.downloading'), 'info');
                     saveBackup(job.id);
-                    setTimeout(() => setStatus('downloadStatus', 'Download started: ' + job.result.filename, 'success'), 1500);
+                    setTimeout(() => setStatus('downloadStatus', t('plugin.backup-restore:backup.started', { filename: job.result.filename }), 'success'), 1500);
                 } else if (job.status === 'cancelled') {
-                    setStatus('downloadStatus', 'Backup cancelled.', 'info');
+                    setStatus('downloadStatus', t('plugin.backup-restore:backup.cancelled'), 'info');
                 } else {
-                    const message = job.error && job.error.message;
-                    setStatus('downloadStatus', 'Backup failed: ' + (message || job.status), 'error');
+                    const message = job.error && translateServerMessage(job.error);
+                    setStatus('downloadStatus', t('plugin.backup-restore:backup.failed', { error: message || job.status }), 'error');
                 }
             } catch (err) {
                 setStatus('downloadStatus', err.message, 'error');
@@ -247,7 +253,7 @@
         async function cancelBackup() {
             if (!backupJobId) return;
             document.getElementById('cancelBtn').hidden = true;
-            setStatus('downloadStatus', 'Cancelling...', 'info');
+            setStatus('downloadStatus', t('plugin.backup-restore:backup.cancelling'), 'info');
             await fetch('/api/plugins/backup-restore/backup/' + backupJobId + '/cancel', { method: 'POST' }).catch(() => {});
         }
 
@@ -260,14 +266,14 @@
 
             const file = input.files[0];
             if (!file.name.endsWith('.zip')) {
-                setStatus('restoreStatus', 'Please select a .zip file.', 'error');
+                setStatus('restoreStatus', t('plugin.backup-restore:restore.select_zip'), 'error');
                 return;
             }
 
             const btn = document.getElementById('restoreBtn');
             btn.disabled = true;
-            btn.textContent = 'Uploading...';
-            setStatus('restoreStatus', 'Uploading ' + file.name + '...', 'info');
+            btn.textContent = t('plugin.backup-restore:restore.uploading');
+            setStatus('restoreStatus', t('plugin.backup-restore:restore.uploading_file', { filename: file.name }), 'info');
 
             const formData = new FormData();
             formData.append('file', file);
@@ -281,18 +287,18 @@
                 const result = await response.json();
 
                 if (response.ok) {
-                    setStatus('restoreStatus', result.message || 'Restore initiated.', 'success');
+                    setStatus('restoreStatus', translateServerMessage(result) || t('plugin.backup-restore:restore.initiated'), 'success');
                     // Close dialog after brief delay so user sees the message
                     setTimeout(() => sandbox.closeDialog(), 3000);
                 } else {
-                    setStatus('restoreStatus', result.detail || 'Restore failed.', 'error');
+                    setStatus('restoreStatus', translateServerMessage(result.detail) || t('plugin.backup-restore:restore.failed'), 'error');
                     btn.disabled = false;
-                    btn.textContent = 'Upload & Restore';
+                    btn.textContent = t('plugin.backup-restore:restore.button');
                 }
             } catch (err) {
-                setStatus('restoreStatus', 'Upload failed: ' + err.message, 'error');
+                setStatus('restoreStatus', t('plugin.backup-restore:restore.upload_failed', { error: err.message }), 'error');
                 btn.disabled = false;
-                btn.textContent = 'Upload & Restore';
+                btn.textContent = t('plugin.backup-restore:restore.button');
             }
 
             // Reset file input so the same file can be selected again

@@ -110,13 +110,13 @@ Frontend extensions of the backend plugins in `fastapi_app/plugins`, with the fr
 
 | Extension | Backend plugin | Dependencies |
 | --- | --- | --- |
-| `dashboard` | `dashboard` | `config`, `services` |
-| `document-search` | `document_search` | `backend-plugins` |
-| `inference-usage` | `inference_usage` | `backend-plugins` |
-| `recent-documents` | `recent_documents` | `dashboard` |
-| `review-queue` | `review_queue` | `dashboard` |
-| `tei-wizard` | `tei_wizard` | `logger`, `xmleditor`, `config`, `acl-utils`, `sl-utils`, `xml-utils`, `ui`, `xsl-applicability`, `unit-review`, `dialog` |
-| `tei-xslt-viewer` | `xslt_export` | `xsl-viewer` |
+| `dashboard` | `dashboard` | `config`, `i18n`, `locale-format`, `services` |
+| `document-search` | `document_search` | `backend-plugins`, `i18n` |
+| `inference-usage` | `inference_usage` | `backend-plugins`, `i18n` |
+| `recent-documents` | `recent_documents` | `i18n`, `dashboard` |
+| `review-queue` | `review_queue` | `i18n`, `dashboard` |
+| `tei-wizard` | `tei_wizard` | `logger`, `xmleditor`, `config`, `acl-utils`, `sl-utils`, `xml-utils`, `ui`, `xsl-applicability`, `unit-review`, `dialog`, `i18n` |
+| `tei-xslt-viewer` | `xslt_export` | `xsl-viewer`, `i18n` |
 
 ## Generated and built files
 

@@ -37,6 +37,7 @@ from fastapi_app.lib.jobs.files import job_output_path
 from fastapi_app.lib.core.data_restore import STAGING_DIR, RestoreError, stage_restore
 from fastapi_app.lib.core.worker_recycle import can_recycle_workers, recycle_workers
 from fastapi_app.lib.plugins.plugin_manifest import get_pte_version
+from fastapi_app.lib.i18n.messages import user_error, user_message
 from fastapi_app.lib.sse.sse_utils import broadcast_to_all_sessions, send_notification
 from fastapi_app.plugins.backup_restore.archive import create_backup_zip
 from fastapi_app.plugins.backup_restore.plugin import BACKUP_JOB_TYPE
@@ -94,7 +95,7 @@ def _authorize(operation: str, user: dict[str, Any]) -> None:
         HTTPException: 403 if no role of the user allows the operation
     """
     if not any(_user_has_role(user, role) for role in _ROLE_ALLOWED[operation]):
-        raise HTTPException(status_code=403, detail=f"The '{operation}' role is required")
+        raise user_error(403, "plugin.backup-restore:errors.role_required", role=operation)
 
 
 def _is_supervised() -> bool:
@@ -176,12 +177,12 @@ async def _own_backup_job(job_id: str, user: dict[str, Any], manager: JobManager
     try:
         job = await manager.get(job_id)
     except JobNotFound:
-        raise HTTPException(status_code=404, detail="Backup not found")
+        raise user_error(404, "plugin.backup-restore:errors.not_found")
     if job.type != BACKUP_JOB_TYPE:
-        raise HTTPException(status_code=404, detail="Backup not found")
+        raise user_error(404, "plugin.backup-restore:errors.not_found")
     principal = Principal(id=user["username"], is_admin=user_is_admin(user))
     if not manager.can_view(principal, job):
-        raise HTTPException(status_code=403, detail="Not your backup")
+        raise user_error(403, "plugin.backup-restore:errors.not_yours")
     return job
 
 
@@ -225,10 +226,10 @@ async def get_backup_file(
     result = job.result
     filename = result.get("filename") if isinstance(result, dict) else None
     if job.status != "done" or not isinstance(filename, str):
-        raise HTTPException(status_code=404, detail="The backup is not finished")
+        raise user_error(404, "plugin.backup-restore:errors.not_finished")
     path = job_output_path(job.id) / filename
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="The backup file no longer exists")
+        raise user_error(404, "plugin.backup-restore:errors.file_missing")
     return FileResponse(path, media_type="application/zip", filename=filename)
 
 
@@ -251,10 +252,10 @@ async def download_backup(
     data_root = settings.data_root
 
     if not data_root.exists():
-        raise HTTPException(status_code=404, detail="Data directory not found")
+        raise user_error(404, "plugin.backup-restore:errors.no_data_directory")
 
     if _backup_lock.locked():
-        raise HTTPException(status_code=409, detail="Another backup is already in progress")
+        raise user_error(409, "plugin.backup-restore:errors.in_progress")
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     filename = f"backup_{timestamp}.zip"
@@ -313,14 +314,14 @@ async def restore_backup(
         await asyncio.to_thread(shutil.copyfileobj, file.file, tmp, 1024 * 1024)
     try:
         if zip_path.stat().st_size == 0:
-            raise HTTPException(status_code=400, detail="Empty file uploaded")
+            raise user_error(400, "plugin.backup-restore:errors.empty_file")
 
         # Validate ZIP
         try:
             with zipfile.ZipFile(zip_path) as zf:
                 names = set(zf.namelist())
         except zipfile.BadZipFile:
-            raise HTTPException(status_code=400, detail="Invalid ZIP file")
+            raise user_error(400, "plugin.backup-restore:errors.invalid_zip")
 
         # Check for required files (handle both with and without leading data/ prefix)
         missing_required = []
@@ -330,9 +331,9 @@ async def restore_backup(
                 missing_required.append(req)
 
         if missing_required:
-            detail = f"ZIP is missing required files: {', '.join(missing_required)}"
-            send_notification(sse_service, session_id, detail, "danger", "exclamation-octagon")
-            raise HTTPException(status_code=400, detail=detail)
+            missing = user_message("plugin.backup-restore:errors.missing_required", {"files": ", ".join(missing_required)})
+            send_notification(sse_service, session_id, missing, "danger", "exclamation-octagon")
+            raise HTTPException(status_code=400, detail=missing.model_dump())
 
         # Warn about recommended files
         missing_recommended = []
@@ -341,9 +342,9 @@ async def restore_backup(
                 missing_recommended.append(rec)
 
         if missing_recommended:
-            warn_msg = f"ZIP is missing recommended files: {', '.join(missing_recommended)}"
-            send_notification(sse_service, session_id, warn_msg, "warning", "exclamation-triangle")
-            logger.warning(warn_msg)
+            warning = user_message("plugin.backup-restore:restore.missing_recommended", {"files": ", ".join(missing_recommended)})
+            send_notification(sse_service, session_id, warning, "warning", "exclamation-triangle")
+            logger.warning(warning.message)
 
         # Determine if ZIP contents are nested under a top-level directory
         # (e.g., "data/db/..." vs "db/..." directly)
@@ -373,7 +374,7 @@ async def restore_backup(
 
     send_notification(
         sse_service, session_id,
-        "Restore data extracted. Preparing server restart...",
+        user_message("plugin.backup-restore:restore.extracted"),
         "success", "check-circle",
     )
 
@@ -383,13 +384,13 @@ async def restore_backup(
             sse_service=sse_service,
             session_manager=session_manager,
             event_type="maintenanceOn",
-            data={"message": "Application restarting for data restore, please wait..."},
+            data=user_message("plugin.backup-restore:restore.restarting").model_dump(),
             logger=logger,
         )
         _schedule(RESTART_DELAY_SECONDS, recycle_workers)
         return JSONResponse({
             "status": "ok",
-            "message": f"Restore data uploaded. Server will restart in {RESTART_DELAY_SECONDS} seconds.",
+            **user_message("plugin.backup-restore:restore.restart_scheduled", {"seconds": RESTART_DELAY_SECONDS}).model_dump(),
             "supervised": True,
         })
 
@@ -403,7 +404,7 @@ async def restore_backup(
             sse_service=sse_service,
             session_manager=session_manager,
             event_type="maintenanceOn",
-            data={"message": "Application restarting for data restore, please wait..."},
+            data=user_message("plugin.backup-restore:restore.restarting").model_dump(),
             logger=logger,
         )
 
@@ -417,7 +418,7 @@ async def restore_backup(
 
         return JSONResponse({
             "status": "ok",
-            "message": f"Restore data uploaded. Server will restart in {RESTART_DELAY_SECONDS} seconds.",
+            **user_message("plugin.backup-restore:restore.restart_scheduled", {"seconds": RESTART_DELAY_SECONDS}).model_dump(),
             "supervised": True,
         })
     else:
@@ -425,12 +426,12 @@ async def restore_backup(
 
         send_notification(
             sse_service, session_id,
-            "Restore data saved. Please restart the server manually to apply.",
+            user_message("plugin.backup-restore:restore.restart_manually"),
             "warning", "exclamation-triangle",
         )
 
         return JSONResponse({
             "status": "ok",
-            "message": "Restore data saved. Please restart the server manually to apply the restore.",
+            **user_message("plugin.backup-restore:restore.saved_restart_manually").model_dump(),
             "supervised": False,
         })

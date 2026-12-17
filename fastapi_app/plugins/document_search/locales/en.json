@@ -1,0 +1,28 @@
+{
+ "metadata": {
+  "name": "Document Search",
+  "description": "Search across all accessible documents"
+ },
+ "search_button": "Search documents",
+ "placeholder": "Search… e.g. brahms  |  status:published  |  is_gold_standard:true",
+ "clear": "Clear search",
+ "filters": {
+  "label": "Filters:",
+  "combined": "combined with AND; plain terms use full-text search."
+ },
+ "refresh": {
+  "label": "Refresh index",
+  "title": "Rebuild search index"
+ },
+ "status": {
+  "min_length": "Type at least 4 characters to search.",
+  "empty": "Type to search. Use field filters like status:published.",
+  "more_characters_one": "{{count}} more character needed (or add a filter like status:published).",
+  "more_characters_other": "{{count}} more characters needed (or add a filter like status:published).",
+  "searching": "Searching…",
+  "no_results": "No results found.",
+  "failed": "Search failed. Please try again."
+ },
+ "results_one": "{{count}} result",
+ "results_other": "{{count}} results"
+}

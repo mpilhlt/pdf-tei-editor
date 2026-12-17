@@ -8,5 +8,14 @@
   "no_worker": "Der Auftrag wurde unterbrochen, und kein Worker kann ihn ausführen.",
   "interrupted_too_often": "Der Auftrag wurde zu oft unterbrochen.",
   "worker_lost": "Der Auftrag wurde unterbrochen: Sein Worker wurde neu gestartet oder reagiert nicht mehr."
+ },
+ "plugin_page": {
+  "dialog": {
+   "ok": "OK",
+   "cancel": "Abbrechen",
+   "information": "Information",
+   "confirm": "Bestätigen",
+   "input": "Eingabe"
+  }
  }
 }

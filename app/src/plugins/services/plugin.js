@@ -19,7 +19,7 @@ import { ServerChangeMonitor } from '../../modules/server-change-monitor.js'
 import { testLog } from '../../modules/test-log.js'
 import { UrlHash } from '../../modules/browser-utils.js'
 import { parseNavigationXpath } from '../../modules/navigation-xpath-utils.js'
-import { t } from '../../modules/i18n.js'
+import { t, translateServerMessage } from '../../modules/i18n.js'
 
 class ServicesPlugin extends Plugin {
   /** @type {import('../logger/plugin.js').default} */
@@ -74,7 +74,8 @@ class ServicesPlugin extends Plugin {
     this.getDependency('sse').addEventListener('maintenanceOn', async (event) => {
       const data = JSON.parse(event.data)
       await this.dispatchStateChange({ maintenanceMode: true })
-      ui.spinner.show(data.message || '')
+      // a message with a code is shown in the user's language (fastapi_app/lib/i18n/messages.py)
+      ui.spinner.show(typeof data.code === 'string' ? translateServerMessage(data) : data.message || '')
     })
 
     this.getDependency('sse').addEventListener('maintenanceOff', async (event) => {

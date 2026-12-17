@@ -1,0 +1,41 @@
+{
+ "metadata": {
+  "name": "Log Viewer",
+  "description": "View application logs in real-time"
+ },
+ "endpoints": {
+  "show_logs": {
+   "label": "Show Logs",
+   "description": "Open real-time log viewer"
+  }
+ },
+ "clear": "Clear",
+ "level": "Level:",
+ "filter": {
+  "placeholder": "Filter (* = wildcard)",
+  "title": "Case-insensitive; * matches any characters"
+ },
+ "auto_scroll": "Auto-scroll",
+ "pause": "Pause",
+ "bottom": {
+  "label": "Jump to bottom",
+  "title": "Jump to the newest entry"
+ },
+ "save": {
+  "label": "Save",
+  "title": "Save the shown entries as a text file"
+ },
+ "status": {
+  "connecting": "Connecting...",
+  "connected": "Connected",
+  "reconnecting": "Reconnecting...",
+  "failed": "Connection failed",
+  "reopen": "Connection failed. Reopen log viewer from the plugin menu."
+ },
+ "count": {
+  "all_one": "{{count}} entry",
+  "all_other": "{{count}} entries",
+  "filtered_one": "{{shown}} of {{count}} entry",
+  "filtered_other": "{{shown}} of {{count}} entries"
+ }
+}

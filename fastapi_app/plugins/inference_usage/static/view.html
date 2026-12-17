@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inference Usage</title>
+    <title data-i18n="plugin.inference-usage:title">Inference usage</title>
     <script src="/api/v1/plugins/sandbox-client.js"></script>
     <style>
         body {
@@ -29,55 +29,55 @@
     </style>
 </head>
 <body>
-    <h1>Inference usage</h1>
+    <h1 data-i18n="plugin.inference-usage:title">Inference usage</h1>
     <div id="controls">
-        <label>Period
+        <label><span data-i18n="plugin.inference-usage:period.label">Period</span>
             <select id="period">
-                <option value="month">This month</option>
-                <option value="year">This year</option>
-                <option value="total">Total</option>
+                <option value="month" data-i18n="plugin.inference-usage:period.month">This month</option>
+                <option value="year" data-i18n="plugin.inference-usage:period.year">This year</option>
+                <option value="total" data-i18n="plugin.inference-usage:period.total">Total</option>
             </select>
         </label>
-        <label id="user-control" hidden>User
+        <label id="user-control" hidden><span data-i18n="plugin.inference-usage:user">User</span>
             <select id="user"></select>
         </label>
         <span id="since" class="muted"></span>
     </div>
     <div id="error"></div>
 
-    <h2>Requests and tokens</h2>
+    <h2 data-i18n="plugin.inference-usage:usage.heading">Requests and tokens</h2>
     <table id="usage-table">
         <thead>
             <tr>
-                <th>Provider</th>
-                <th>Model</th>
-                <th>Mode</th>
-                <th class="number">Requests</th>
-                <th class="number">Failed</th>
-                <th class="number">Images</th>
-                <th class="number">Prompt tokens</th>
-                <th class="number">Completion tokens</th>
-                <th class="number">Total tokens</th>
+                <th data-i18n="plugin.inference-usage:columns.provider">Provider</th>
+                <th data-i18n="plugin.inference-usage:columns.model">Model</th>
+                <th data-i18n="plugin.inference-usage:columns.mode">Mode</th>
+                <th class="number" data-i18n="plugin.inference-usage:columns.requests">Requests</th>
+                <th class="number" data-i18n="plugin.inference-usage:columns.failed">Failed</th>
+                <th class="number" data-i18n="plugin.inference-usage:columns.images">Images</th>
+                <th class="number" data-i18n="plugin.inference-usage:columns.prompt_tokens">Prompt tokens</th>
+                <th class="number" data-i18n="plugin.inference-usage:columns.completion_tokens">Completion tokens</th>
+                <th class="number" data-i18n="plugin.inference-usage:columns.total_tokens">Total tokens</th>
             </tr>
         </thead>
         <tbody></tbody>
     </table>
     <p id="usage-note" class="muted"></p>
 
-    <h2>Last rate-limit information</h2>
+    <h2 data-i18n="plugin.inference-usage:rate_limits.heading">Last rate-limit information</h2>
     <table id="rate-limit-table">
         <thead>
             <tr>
-                <th>Provider</th>
-                <th>Model</th>
-                <th>API key</th>
-                <th>Headers</th>
-                <th>Received</th>
+                <th data-i18n="plugin.inference-usage:columns.provider">Provider</th>
+                <th data-i18n="plugin.inference-usage:columns.model">Model</th>
+                <th data-i18n="plugin.inference-usage:columns.api_key">API key</th>
+                <th data-i18n="plugin.inference-usage:columns.headers">Headers</th>
+                <th data-i18n="plugin.inference-usage:columns.received">Received</th>
             </tr>
         </thead>
         <tbody></tbody>
     </table>
-    <p id="rate-limit-note" class="muted">Rate limits of shared keys are the same for every user. Services that send no rate-limit headers are not listed.</p>
+    <p id="rate-limit-note" class="muted" data-i18n="plugin.inference-usage:rate_limits.note">Rate limits of shared keys are the same for every user. Services that send no rate-limit headers are not listed.</p>
 
     <script type="module" src="/api/plugins/inference-usage/static/view.js"></script>
 </body>

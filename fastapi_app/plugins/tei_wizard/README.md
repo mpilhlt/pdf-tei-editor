@@ -96,6 +96,24 @@ export const appliesTo = "//tei:listBibl";
 export const confirmation = "Convert XML comments into document comments?";
 ```
 
+### Translations
+
+The wizard shows `name`, `description` and `confirmation` in the interface language if the catalogs of the plugin that provides the enhancement (`locales/<locale>.json`, namespace `plugin.<plugin id>`, see [docs/code-assistant/i18n.md](../../../docs/code-assistant/i18n.md)) have the messages `enhancements.<file name without .js>.name`, `.description` and `.confirmation`, e.g. for `convert-xml-comments.js`:
+
+```json
+{
+  "enhancements": {
+    "convert-xml-comments": {
+      "name": "Convert XML comments",
+      "description": "Turns the XML comments inside <text> into comments on elements ...",
+      "confirmation": "Convert XML comments into document comments?"
+    }
+  }
+}
+```
+
+Otherwise it shows the exported texts.
+
 ### Execution Environment
 
 `execute()` receives an `EnhancementEnv` object as fourth argument:

@@ -12,12 +12,13 @@ import uuid
 from typing import Any, Optional
 from fastapi_app.lib.sse.sse_service import SSEService
 from fastapi_app.lib.core.sessions import SessionManager, SessionDict
+from fastapi_app.lib.i18n.messages import UserMessage
 
 
 def send_notification(
     sse_service: SSEService,
     session_id: str,
-    message: str,
+    message: str | UserMessage,
     variant: str = "info",
     icon: str | None = None
 ) -> bool:
@@ -27,14 +28,16 @@ def send_notification(
     Args:
         sse_service: SSE service instance
         session_id: Target session ID
-        message: Notification message text
+        message: Notification message text, or a message with a code (``user_message()``), which the
+            browser shows in the user's language
         variant: Alert variant - "info", "success", "warning", "error"
         icon: Optional icon name
 
     Returns:
         True if message was queued successfully
     """
-    data: dict[str, Any] = {"message": message, "variant": variant}
+    data: dict[str, Any] = message.model_dump() if isinstance(message, UserMessage) else {"message": message}
+    data["variant"] = variant
     if icon:
         data["icon"] = icon
     return sse_service.send_message(
