@@ -557,8 +557,9 @@ LOG_LEVEL=INFO
     await this.startServerProcess(verbose);
 
     // Step 4: Wait for startup
-    // Use longer timeout on Windows (server startup is slower)
-    const timeoutSec = platform() === 'win32' ? 30 : 15;
+    // The dev server runs `npm run generate` before uvicorn starts, which takes
+    // about 14s on CI runners; allow ample margin (more on Windows, where startup is slower)
+    const timeoutSec = platform() === 'win32' ? 90 : 60;
     const started = await this.waitForStartup(timeoutSec);
     if (!started) {
       throw new Error('Server failed to start');
