@@ -1,0 +1,22 @@
+{
+  "correction_menu_path": "KI-Werkzeuge > OCR > OCR-Fehler im PDF ohne Prüfung korrigieren",
+  "no_model": "Kein Standardmodell konfiguriert. Wählen Sie eines unter KI-Werkzeuge > Modell.",
+  "llm_correction_note": "Die LLM-Korrektur von OCR-Fehlern ist eingeschaltet ({{model}}).",
+  "llm_correction_cancelled": "Die Korrektur mit einem Sprachmodell wurde abgebrochen. Das Ergebnis der Texterkennung wurde beibehalten. Um die Korrektur erneut auszuführen, wählen Sie {{path}}.",
+  "llm_correction_failed": "Die Korrektur mit einem Sprachmodell wurde nicht abgeschlossen: {{error}}",
+  "llm_corrections": {
+    "made_one": "Das Sprachmodell hat {{count}} Korrektur vorgenommen: {{list}}",
+    "made_other": "Das Sprachmodell hat {{count}} Korrekturen vorgenommen: {{list}}",
+    "more": "und {{count}} weitere"
+  },
+  "dialog": {
+    "title": "Optionen der Texterkennung",
+    "title_engine": "Optionen der Texterkennung: {{engine}}",
+    "languages": "Sprachen des Dokuments",
+    "languages_help": "Wählen Sie alle Sprachen, die im Dokument vorkommen. Weniger Sprachen ergeben schnellere und bessere Ergebnisse.",
+    "llm_correction": "OCR-Fehler mit einem Sprachmodell korrigieren",
+    "llm_help": "Verwendet {{model}}, um falsch erkannte Wörter, vor allem Fußnotenziffern, auf Seiten mit schlechter Qualität zu korrigieren. Ändert den Text ohne Prüfung; jede Korrektur wird anschließend aufgelistet. Kostet etwa einen LLM-Aufruf pro zwei solcher Seiten.",
+    "select_model": "Wählen Sie zuerst unter KI-Werkzeuge > Modell ein Standardmodell.",
+    "select_language": "Wählen Sie mindestens eine Sprache"
+  }
+}

@@ -20,13 +20,17 @@ import { notify } from '../../modules/sl-utils.js'
 import { describeLlmCorrections } from './ocr-llm-corrections.js'
 import { JobCancelledError, JobFailedError } from '../../modules/job-client.js'
 import { OcrCancelledError } from '../../modules/ocr-errors.js'
+import { t } from '../../modules/i18n.js'
 
 export { OcrCancelledError }
 
 await registerTemplate('ocr-dialog', new URL('./ocr-dialog.html', import.meta.url))
 
-/** Where the user finds the standalone correction (see ocr-correction.js) */
-export const CORRECTION_MENU_PATH = 'AI tools > OCR > Correct OCR errors in PDF without review'
+/**
+ * Where the user finds the standalone correction (see ocr-correction.js)
+ * @returns {string}
+ */
+export const correctionMenuPath = () => t('ocr:correction_menu_path')
 
 /**
  * Parameters of an OCR run
@@ -201,7 +205,7 @@ class OcrPlugin extends Plugin {
     const inference = this.getDependency('inference-settings')
     const model = inference.getDefaultModel()
     if (!model) return ''
-    return `LLM correction of OCR errors is on (${inference.getModelLabel(model.providerId, model.modelId)}).`
+    return t('ocr:llm_correction_note', { model: inference.getModelLabel(model.providerId, model.modelId) })
   }
 
   /**
@@ -214,7 +218,7 @@ class OcrPlugin extends Plugin {
   async configure(engine, settings) {
     const dialogUi = this.#dialogUi
 
-    dialogUi.label = `Text recognition options: ${engine.name}`
+    dialogUi.label = t('ocr:dialog.title_engine', { engine: engine.name })
     dialogUi.engineDescription.textContent = engine.description
     setLanguageOptions(dialogUi.languages, engine.languages, settings.languages)
 
@@ -225,10 +229,10 @@ class OcrPlugin extends Plugin {
     llm.checked = Boolean(model) && settings.llmCorrection === true
     if (model) {
       llm.title = ''
-      llm.setAttribute('help-text', `Uses ${inference.getModelLabel(model.providerId, model.modelId)} to correct misread words, mainly footnote numbers, on pages that look poor. Changes the text without review; every correction is listed afterwards. Costs about one LLM call per two such pages.`)
+      llm.setAttribute('help-text', t('ocr:dialog.llm_help', { model: inference.getModelLabel(model.providerId, model.modelId) }))
     } else {
-      llm.title = 'Select a default model under AI tools > Model first.'
-      llm.setAttribute('help-text', 'Select a default model under AI tools > Model first.')
+      llm.title = t('ocr:dialog.select_model')
+      llm.setAttribute('help-text', t('ocr:dialog.select_model'))
     }
 
     const optionsContainer = dialogUi.engineOptions
@@ -258,7 +262,7 @@ class OcrPlugin extends Plugin {
 
         const languages = getSelectedLanguages(dialogUi.languages)
         if (!languages.length) {
-          dialogUi.languages.setCustomValidity('Select at least one language')
+          dialogUi.languages.setCustomValidity(t('ocr:dialog.select_language'))
           dialogUi.languages.reportValidity()
           continue
         }
@@ -354,7 +358,7 @@ class OcrPlugin extends Plugin {
   async correct(stableId, { signal } = {}) {
     const model = this.getDependency('inference-settings').getDefaultModel()
     if (!model) {
-      throw new Error('No default model configured. Choose one under AI tools > Model.')
+      throw new Error(t('ocr:no_model'))
     }
     this.getDependency('logger').info(`Correcting the OCR errors of ${stableId} with ${model.providerId}/${model.modelId}`)
     const client = this.#client
@@ -422,9 +426,9 @@ class OcrPlugin extends Plugin {
       notify(describeLlmCorrections(corrections), 'primary', 'info-circle', 15000)
     }
     if (result.llm_correction_cancelled) {
-      notify(`The correction with a language model was cancelled. The result of the text recognition was kept. To run the correction again, choose ${CORRECTION_MENU_PATH}.`, 'primary', 'info-circle', 10000)
+      notify(t('ocr:llm_correction_cancelled', { path: correctionMenuPath() }), 'primary', 'info-circle', 10000)
     } else if (error) {
-      notify(`The correction with a language model did not finish: ${error}`, 'warning', 'exclamation-triangle', 10000)
+      notify(t('ocr:llm_correction_failed', { error }), 'warning', 'exclamation-triangle', 10000)
     } else if (requested && !corrections.length && result.message) {
       // Why nothing was corrected, e.g. "No OCR errors found on 3 reviewed pages."
       notify(result.message, 'primary', 'info-circle', 10000)

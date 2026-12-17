@@ -1,0 +1,77 @@
+{
+  "toggle_tooltip": "Review: mark units as OK or not OK. Right-click an element to review it, or use the shortcuts: {{ok}} OK · {{notOk}} not OK with comment · {{finalOk}} / {{finalNotOk}} final OK / not OK · {{remove}} remove my review · F7 / Shift+F7 next unreviewed / not-OK unit",
+  "no_comment": "No comment",
+  "no_unit_here": "There is no review unit here.",
+  "final_mode_only": "Final reviews are only available in the \"final\" review mode.",
+  "comment_prompt_title": "✕ Not OK · line {{line}}",
+  "all_reviewed": "All units are reviewed.",
+  "none_not_ok": "No units are marked not OK.",
+  "error": {
+    "others_need_edit_access": "Reviews by other reviewers (e.g. the LLM Reviewer) need edit access to the document. Create your own version first.",
+    "not_well_formed": "The XML is not well-formed: fix it before reviewing.",
+    "superseded": "This version is superseded by a newer version and cannot be reviewed.",
+    "read_only": "The document is read-only.",
+    "merge_view": "Close the comparison view before reviewing.",
+    "parsing": "The document is still being parsed, try again in a moment.",
+    "only_reviewers": "Only reviewers can mark units."
+  },
+  "layout": {
+    "loading": "Loading the page layout…",
+    "missing": "The layout information of this document is missing.",
+    "failed": "The page layout could not be loaded: {{error}}",
+    "cannot_review_by_page": "This document cannot be reviewed by page: {{message}}"
+  },
+  "state": {
+    "ok_final": "OK (final review)",
+    "ok": "OK ({{ok}} : {{notOk}})",
+    "not_ok_final": "Not OK (final review)",
+    "not_ok": "Not OK ({{notOk}} : {{ok}})",
+    "disputed": "Disputed ({{ok}} OK · {{notOk}} not OK), needs another review",
+    "stale": "Edited since it was reviewed, needs a new review"
+  },
+  "title": {
+    "before_edit_ok": "before the last edit: OK ({{reviewer}})",
+    "before_edit_not_ok": "before the last edit: not OK ({{reviewer}})"
+  },
+  "strip": {
+    "uncertain": "Several units with different reviews on this line. Pretty-print the document to put each unit on its own line.",
+    "click_to_open": "Click to open the review."
+  },
+  "popover": {
+    "line": "Line {{line}}",
+    "combined": "Combined: {{state}}",
+    "shared_line": "{{count}} units share this line; your review applies to all of them."
+  },
+  "meter": {
+    "hint_drawer": "Click to show the units that are not OK in the diagnostics drawer. F7: next unit you have not reviewed.",
+    "hint_next": "Click to go to the next unit not reviewed yet. F7: next unit you have not reviewed.",
+    "no_pages": "No pages to review: {{message}}",
+    "ok": "{{count}} OK",
+    "not_ok": "{{count}} not OK",
+    "disputed": "{{count}} disputed",
+    "open": "{{count}} not reviewed"
+  },
+  "diagnostic": {
+    "changed": "Changed after a not-OK review",
+    "disputed": "Review disputed",
+    "not_ok": "Marked not OK",
+    "message": "{{what}} ({{comments}})",
+    "message_recheck": "{{what}} ({{comments}}), please check again",
+    "recheck_hint": "↻ Changed since this review, please check again"
+  },
+  "action": {
+    "view": "View",
+    "delete_mine": "Delete my review"
+  },
+  "menu": {
+    "label": "Review",
+    "ok": "Mark as OK and go to the next unit ({{shortcut}})",
+    "not_ok": "Mark as not OK, with a short comment ({{shortcut}})",
+    "final_ok": "Final review: OK, overrides all other marks ({{shortcut}})",
+    "final_not_ok": "Final review: not OK, overrides all other marks ({{shortcut}})",
+    "remove": "Remove my review ({{shortcut}})",
+    "mark_above": "Mark everything above as OK (only the units you have not marked yet)",
+    "next_open": "Go to the next unit you have not reviewed (F7)",
+    "next_not_ok": "Go to the next unit that is not OK, disputed or changed after a not-OK review (Shift+F7)"
+  }
+}

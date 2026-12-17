@@ -1,7 +1,7 @@
-<sl-dialog name="documentRulesProposeDialog" label="Propose upstream" style="--width: 80vw;">
+<sl-dialog name="documentRulesProposeDialog" label="Propose upstream" data-i18n-attr="label=document-rules:propose.title" style="--width: 80vw;">
   <div style="display: flex; gap: 1.5rem; margin-bottom: 0.75rem;">
-    <sl-checkbox name="includeHuman" size="small">Guide section (human)</sl-checkbox>
-    <sl-checkbox name="includeMachine" size="small">Machine rules</sl-checkbox>
+    <sl-checkbox name="includeHuman" size="small" data-i18n="document-rules:propose.include_human">Guide section (human)</sl-checkbox>
+    <sl-checkbox name="includeMachine" size="small" data-i18n="document-rules:propose.include_machine">Machine rules</sl-checkbox>
   </div>
 
   <div name="notice" style="display: none; margin-bottom: 0.75rem; font-size: var(--sl-font-size-small);"></div>
@@ -10,16 +10,16 @@
 
   <div name="prSection" style="display: none; margin-top: 0.75rem;">
     <div name="prTarget" style="margin-bottom: 0.5rem; font-size: var(--sl-font-size-small);"></div>
-    <sl-input name="prTitle" size="small" label="Pull request title"></sl-input>
-    <sl-textarea name="prBody" size="small" rows="5" label="Description" style="margin-top: 0.5rem;"></sl-textarea>
+    <sl-input name="prTitle" size="small" label="Pull request title" data-i18n-attr="label=document-rules:propose.pr_title"></sl-input>
+    <sl-textarea name="prBody" size="small" rows="5" label="Description" data-i18n-attr="label=document-rules:propose.pr_body" style="margin-top: 0.5rem;"></sl-textarea>
     <div name="prResult" style="margin-top: 0.5rem; font-size: var(--sl-font-size-small);"></div>
   </div>
 
-  <div name="hint" style="margin-top: 0.75rem; font-size: var(--sl-font-size-small); color: var(--sl-color-neutral-600);">Apply the patch in a clone of the guide repository with "git apply &lt;file&gt;", then commit and open a pull request.</div>
+  <div name="hint" data-i18n="document-rules:propose.hint" style="margin-top: 0.75rem; font-size: var(--sl-font-size-small); color: var(--sl-color-neutral-600);">Apply the patch in a clone of the guide repository with "git apply &lt;file&gt;", then commit and open a pull request.</div>
 
   <div slot="footer" style="display: flex; justify-content: flex-end; gap: 0.5rem; width: 100%;">
-    <sl-button name="createPrBtn" size="small" style="display: none;" disabled>Create pull request</sl-button>
-    <sl-button name="downloadBtn" size="small" variant="primary" disabled>Download patch</sl-button>
-    <sl-button name="closeBtn" size="small">Close</sl-button>
+    <sl-button name="createPrBtn" size="small" style="display: none;" disabled data-i18n="document-rules:propose.create_pr">Create pull request</sl-button>
+    <sl-button name="downloadBtn" size="small" variant="primary" disabled data-i18n="document-rules:propose.download">Download patch</sl-button>
+    <sl-button name="closeBtn" size="small" data-i18n="common:close">Close</sl-button>
   </div>
 </sl-dialog>

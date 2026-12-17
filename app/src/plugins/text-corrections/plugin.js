@@ -34,29 +34,13 @@ import { notify } from '../../modules/sl-utils.js'
 import { testLog } from '../../modules/test-log.js'
 import { userHasReviewerRole } from '../../modules/acl-utils.js'
 import { summarizePreview } from './text-corrections.js'
+import { t } from '../../modules/i18n.js'
 
 export { summarizePreview }
 
 await registerTemplate('text-corrections-dialog', new URL('./text-corrections-dialog.html', import.meta.url))
 await registerTemplate('text-corrections-menu-item', new URL('./text-corrections-menu-item.html', import.meta.url))
 
-/** Shown when the action is chosen while it runs */
-const BUSY_MESSAGE = 'Text corrections are being written to the PDF. Please wait until this is finished.'
-
-/** Shown when the document is open read-only */
-const READ_ONLY_MESSAGE = 'The document is open read-only (it is edited in another session, or you cannot edit it). Text corrections can only be written from a document you are editing.'
-
-/** Note of the dialog when the whole document is written */
-const VERSION_NOTE = 'The corrections are written into a copy of the PDF, which the new version is attached to. This version and its PDF are not changed.'
-
-/** Note of the dialog when the corrections of some pages are written */
-const PAGES_NOTE = 'The corrections are written into a copy of the PDF, which this version is then attached to. Other versions keep their PDF.'
-
-/** Title of the progress widget of loading the result */
-const PROGRESS_TITLE = 'Writing text corrections to PDF'
-
-/** Shown when the user cancelled the preview or the write */
-const CANCELLED_MESSAGE = 'Writing the text corrections was cancelled. The PDF and the document are unchanged.'
 
 /**
  * Whether an error of a preview or write request says that the user cancelled it.
@@ -66,9 +50,6 @@ const CANCELLED_MESSAGE = 'Writing the text corrections was cancelled. The PDF a
 function isCancelledError(error) {
   return error?.statusCode === 409 && error?.detail?.code === 'cancelled'
 }
-
-/** Shown when the editor content could not be saved */
-const UNSAVED_MESSAGE = 'The document has changes that could not be saved, for example because the XML is not well-formed. Fix and save the document before writing text corrections.'
 
 class TextCorrectionsPlugin extends Plugin {
   /** @param {PluginContext} context */
@@ -149,11 +130,11 @@ class TextCorrectionsPlugin extends Plugin {
     const stableId = this.state.xml
     if (!stableId) return
     if (this.#busy) {
-      notify(BUSY_MESSAGE, 'primary', 'info-circle')
+      notify(t('text-corrections:busy'), 'primary', 'info-circle')
       return
     }
     if (this.state.editorReadOnly) {
-      notify(READ_ONLY_MESSAGE, 'warning', 'lock')
+      notify(t('text-corrections:read_only'), 'warning', 'lock')
       testLog('TEXT_CORRECTIONS_REFUSED', { reason: 'read-only' })
       return
     }
@@ -188,11 +169,11 @@ class TextCorrectionsPlugin extends Plugin {
     const stableId = this.state.xml
     if (!stableId) return 'failed'
     if (this.#busy) {
-      notify(BUSY_MESSAGE, 'primary', 'info-circle')
+      notify(t('text-corrections:busy'), 'primary', 'info-circle')
       return 'failed'
     }
     if (this.state.editorReadOnly) {
-      notify(READ_ONLY_MESSAGE, 'warning', 'lock')
+      notify(t('text-corrections:read_only'), 'warning', 'lock')
       testLog('TEXT_CORRECTIONS_REFUSED', { reason: 'read-only' })
       return 'failed'
     }
@@ -264,7 +245,7 @@ class TextCorrectionsPlugin extends Plugin {
 
   /** Tell the user that the preview or the write was cancelled. */
   #notifyCancelled() {
-    notify(CANCELLED_MESSAGE, 'primary', 'info-circle')
+    notify(t('text-corrections:cancelled'), 'primary', 'info-circle')
     testLog('TEXT_CORRECTIONS_CANCELLED', {})
   }
 
@@ -302,7 +283,7 @@ class TextCorrectionsPlugin extends Plugin {
       await xmlEditor.saveIfDirty()
       // the preview and the write use the stored document: refuse if the editor content is not it
       if (xmlEditor.isDirty() || !xmlEditor.getXmlTree()) {
-        notify(UNSAVED_MESSAGE, 'warning', 'exclamation-triangle')
+        notify(t('text-corrections:unsaved'), 'warning', 'exclamation-triangle')
         testLog('TEXT_CORRECTIONS_REFUSED', { reason: 'unsaved' })
         return null
       }
@@ -330,18 +311,18 @@ class TextCorrectionsPlugin extends Plugin {
     const dlg = this.#dialogUi
     const summary = summarizePreview(preview)
     dlg.summary.textContent = summary.text
-    fillList(dlg.correctionsSection.corrections, preview.corrections.map(c => `Page ${c.page + 1} · ${c.old} → ${c.new || "(removed)"}`))
+    fillList(dlg.correctionsSection.corrections, preview.corrections.map(c => t('text-corrections:dialog.correction', { page: c.page + 1, old: c.old, new: c.new || t('text-corrections:dialog.removed') })))
     dlg.correctionsSection.style.display = preview.corrections.length ? '' : 'none'
     fillList(dlg.unwritableSection.unwritable, preview.unwritable.map(u => {
       const tei = u.tei_text ? ` → ${u.tei_text}` : ''
-      return `Page ${u.page + 1} · ${u.layer_text}${tei} (${u.reason})`
+      return t('text-corrections:dialog.unwritable', { page: u.page + 1, text: u.layer_text + tei, reason: u.reason })
     }))
     dlg.unwritableSection.style.display = preview.unwritable.length ? '' : 'none'
     dlg.unwritableSection.skipUnwritable.checked = false
     dlg.unwritableSection.skipUnwritable.style.display = summary.needsSkip ? '' : 'none'
     dlg.write.style.display = summary.canApply ? '' : 'none'
     dlg.write.disabled = summary.needsSkip
-    dlg.versionNote.textContent = pages ? PAGES_NOTE : VERSION_NOTE
+    dlg.versionNote.textContent = pages ? t('text-corrections:dialog.pages_note') : t('text-corrections:dialog.version_note')
 
     const skipBox = dlg.unwritableSection.skipUnwritable
     const controller = new AbortController()
@@ -375,16 +356,16 @@ class TextCorrectionsPlugin extends Plugin {
       return
     }
     const progressId = `text-corrections-load-${result.tei_stable_id}`
-    this.#progress.show(progressId, { title: PROGRESS_TITLE, label: 'Loading the new version and the corrected PDF…', value: null, cancellable: false })
+    this.#progress.show(progressId, { title: t('text-corrections:progress.title'), label: t('text-corrections:progress.loading_version'), value: null, cancellable: false })
     try {
       await this.getDependency('file-selection').reload({ refresh: true })
       // passing the PDF reloads it in the viewer, although its stable_id did not change
       await this.getDependency('services').load({ pdf: result.pdf_stable_id, xml: result.tei_stable_id })
-      notify('Corrections written to the PDF. You are now editing a new version based on the corrected PDF.', 'success', 'check-circle')
+      notify(t('text-corrections:written_version'), 'success', 'check-circle')
       testLog('TEXT_CORRECTIONS_APPLIED', { newFileId: result.tei_stable_id, pdf: result.pdf_stable_id, corrections: result.corrections })
     } catch (error) {
       const reason = /** @type {Error} */ (error)?.message ?? String(error)
-      notify(`The corrections were written to the PDF and a new version based on the corrected PDF was created, but it could not be opened (${reason}). Open the newest version of the document from the file selection.`, 'danger', 'exclamation-octagon', 15000)
+      notify(t('text-corrections:version_open_failed', { reason }), 'danger', 'exclamation-octagon', 15000)
       testLog('TEXT_CORRECTIONS_FAILED', { message: reason, afterApply: true })
     } finally {
       this.#progress.hide(progressId)
@@ -399,7 +380,7 @@ class TextCorrectionsPlugin extends Plugin {
    */
   async #loadPageResult(result) {
     const progressId = `text-corrections-load-${result.tei_stable_id}`
-    this.#progress.show(progressId, { title: PROGRESS_TITLE, label: 'Loading the corrected PDF…', value: null, cancellable: false })
+    this.#progress.show(progressId, { title: t('text-corrections:progress.title'), label: t('text-corrections:progress.loading_pdf'), value: null, cancellable: false })
     try {
       const xmlEditor = this.getDependency('xmleditor')
       // the editor keeps its position and folds; if the changes cannot be applied, the version is loaded again
@@ -412,11 +393,11 @@ class TextCorrectionsPlugin extends Plugin {
       } else {
         await services.load({ pdf: result.pdf_stable_id, xml: result.tei_stable_id })
       }
-      notify(`${result.corrections} correction${result.corrections === 1 ? '' : 's'} written to the PDF.`, 'success', 'check-circle')
+      notify(t('text-corrections:written_pages', { count: result.corrections }), 'success', 'check-circle')
       testLog('TEXT_CORRECTIONS_APPLIED', { newFileId: result.tei_stable_id, pdf: result.pdf_stable_id, corrections: result.corrections, newVersion: false })
     } catch (error) {
       const reason = /** @type {Error} */ (error)?.message ?? String(error)
-      notify(`The corrections were written to the PDF, but the corrected PDF could not be shown (${reason}). Open the document again from the file selection.`, 'danger', 'exclamation-octagon', 15000)
+      notify(t('text-corrections:pdf_show_failed', { reason }), 'danger', 'exclamation-octagon', 15000)
       testLog('TEXT_CORRECTIONS_FAILED', { message: reason, afterApply: true })
     } finally {
       this.#progress.hide(progressId)
@@ -430,7 +411,7 @@ class TextCorrectionsPlugin extends Plugin {
   #fail(error) {
     const lines = error?.detail?.lines
     let message = error?.message ?? String(error)
-    if (Array.isArray(lines) && lines.length) message += ` (lines: ${lines.join(', ')})`
+    if (Array.isArray(lines) && lines.length) message += ` (${t('text-corrections:error_lines', { lines: lines.join(', ') })})`
     notify(message, 'danger', 'exclamation-octagon', 10000)
     testLog('TEXT_CORRECTIONS_FAILED', { message })
   }

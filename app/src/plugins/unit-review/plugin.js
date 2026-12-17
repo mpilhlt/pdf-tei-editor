@@ -55,6 +55,7 @@ import { mentionCandidates } from '../../modules/mention-autocomplete.js'
 import { getFileDataById } from '../../modules/file-data-utils.js'
 import { isRemoteUpdate } from '../../modules/xmleditor.js'
 import { reviewMessageRenderer } from './review-message.js'
+import { t } from '../../modules/i18n.js'
 
 /** Diagnostic source tag of this plugin's diagnostics */
 const SOURCE = 'unit-review'
@@ -87,8 +88,17 @@ const IS_MAC = /Mac/.test(navigator.userAgent)
 /** @param {string} shortcut */
 const key = shortcut => IS_MAC ? shortcut.replace('Ctrl+', '⌘').replace('Alt+', '⌥') : shortcut
 
-/** Tooltip of the toolbar toggle */
-const REVIEW_TOOLTIP = `Review: mark units as OK or not OK. Right-click an element to review it, or use the shortcuts: ${key('Ctrl+Enter')} OK · ${key('Ctrl+Shift+Enter')} not OK with comment · ${key('Ctrl+Alt+Enter')} / ${key('Ctrl+Alt+Shift+Enter')} final OK / not OK · ${key('Ctrl+Shift+Backspace')} remove my review · F7 / Shift+F7 next unreviewed / not-OK unit`
+/**
+ * Tooltip of the toolbar toggle
+ * @returns {string}
+ */
+const reviewTooltip = () => t('unit-review:toggle_tooltip', {
+  ok: key('Ctrl+Enter'),
+  notOk: key('Ctrl+Shift+Enter'),
+  finalOk: key('Ctrl+Alt+Enter'),
+  finalNotOk: key('Ctrl+Alt+Shift+Enter'),
+  remove: key('Ctrl+Shift+Backspace')
+})
 
 /**
  * A mark set through {@link UnitReviewPlugin#setMarks}
@@ -225,7 +235,7 @@ class UnitReviewPlugin extends Plugin {
     this.#toggle = PanelUtils.createToggleButton({
       name: 'unitReviewToggle',
       icon: 'clipboard-check',
-      tooltip: REVIEW_TOOLTIP,
+      tooltip: reviewTooltip(),
       appearance: 'flat'
     })
     this.#toggle.addEventListener('widget-change', () => this.setEnabled(Boolean(this.#toggle.checked)))
@@ -349,7 +359,7 @@ class UnitReviewPlugin extends Plugin {
     if (!this.#canWrite(false)) return false
     // the server keeps only the user's own review in documents the user cannot edit
     if (this.state?.editorReadOnly && reviewer.id !== this.state.user?.username) {
-      notify('Reviews by other reviewers (e.g. the LLM Reviewer) need edit access to the document. Create your own version first.', 'warning', 'exclamation-triangle')
+      notify(t('unit-review:error.others_need_edit_access'), 'warning', 'exclamation-triangle')
       return false
     }
     const who = { id: reviewer.id, name: reviewer.name ?? null, isLlm: reviewer.id.startsWith('llm-') }
@@ -515,18 +525,18 @@ class UnitReviewPlugin extends Plugin {
       return
     }
     if (this.#layout?.stableId === stableId) return
-    this.#layout = { stableId, linePages: null, message: 'Loading the page layout…', loading: true }
+    this.#layout = { stableId, linePages: null, message: t('unit-review:layout.loading'), loading: true }
     let layout
     try {
       const response = await this.getDependency('client').apiClient.filesGetLayout(stableId)
       layout = {
         stableId,
         linePages: response.status === 'ok' ? response.pages : null,
-        message: response.message || 'The layout information of this document is missing.',
+        message: response.message || t('unit-review:layout.missing'),
         loading: false
       }
     } catch (e) {
-      layout = { stableId, linePages: null, message: `The page layout could not be loaded: ${String(e)}`, loading: false }
+      layout = { stableId, linePages: null, message: t('unit-review:layout.failed', { error: String(e) }), loading: false }
     }
     if (this.state?.xml !== stableId) return
     this.#layout = layout
@@ -542,7 +552,7 @@ class UnitReviewPlugin extends Plugin {
   #warnMissingLayout() {
     const message = this.getMissingLayoutMessage()
     if (message && this.#layout && !this.#layout.loading) {
-      notify(`This document cannot be reviewed by page: ${message}`, 'warning', 'exclamation-triangle')
+      notify(t('unit-review:layout.cannot_review_by_page', { message }), 'warning', 'exclamation-triangle')
     }
   }
 
@@ -552,7 +562,7 @@ class UnitReviewPlugin extends Plugin {
    * @returns {string|null}
    */
   getMissingLayoutMessage() {
-    return this.#scan.layoutMissing ? (this.#layout?.message ?? 'The layout information of this document is missing.') : null
+    return this.#scan.layoutMissing ? (this.#layout?.message ?? t('unit-review:layout.missing')) : null
   }
 
   /**
@@ -787,14 +797,14 @@ class UnitReviewPlugin extends Plugin {
       if (!silent) notify(message, 'warning', 'exclamation-triangle')
       return false
     }
-    if (!this.#xmlEditor.getXmlTree()) return fail('The XML is not well-formed: fix it before reviewing.')
+    if (!this.#xmlEditor.getXmlTree()) return fail(t('unit-review:error.not_well_formed'))
     // not the editor's own read-only flag: annotation mode sets it to block typing only. In
     // documents they cannot edit, reviewers still review (saved by the server)
     if (this.state?.editorReadOnly && (this.state.connectionLost || !standOffContributions(this.state.user, this.state.xml).reviews)) {
-      return fail(isFrozenFile(this.state.xml) ? 'This version is superseded by a newer version and cannot be reviewed.' : 'The document is read-only.')
+      return fail(isFrozenFile(this.state.xml) ? t('unit-review:error.superseded') : t('unit-review:error.read_only'))
     }
-    if (this.#xmlEditor.isMergeViewActive()) return fail('Close the comparison view before reviewing.')
-    if (!this.#scan.complete) return fail('The document is still being parsed, try again in a moment.')
+    if (this.#xmlEditor.isMergeViewActive()) return fail(t('unit-review:error.merge_view'))
+    if (!this.#scan.complete) return fail(t('unit-review:error.parsing'))
     return true
   }
 
@@ -843,7 +853,7 @@ class UnitReviewPlugin extends Plugin {
    */
   async markUnits(fingerprints, state, options = {}) {
     if (!this.#isReviewer()) {
-      notify('Only reviewers can mark units.', 'warning', 'exclamation-triangle')
+      notify(t('unit-review:error.only_reviewers'), 'warning', 'exclamation-triangle')
       return false
     }
     this.#refresh()
@@ -937,11 +947,11 @@ class UnitReviewPlugin extends Plugin {
     this.#refresh()
     const units = pos === undefined || this.#inSelection(pos) ? this.#selectedUnits() : this.#unitsAt(pos)
     if (!units.length) {
-      notify('There is no review unit here.', 'primary', 'info-circle')
+      notify(t('unit-review:no_unit_here'), 'primary', 'info-circle')
       return true
     }
     if (final && this.#mode !== 'final') {
-      notify('Final reviews are only available in the "final" review mode.', 'primary', 'info-circle')
+      notify(t('unit-review:final_mode_only'), 'primary', 'info-circle')
       return true
     }
     const fps = units.map(u => u.fingerprint)
@@ -972,7 +982,7 @@ class UnitReviewPlugin extends Plugin {
     const line = view.state.doc.lineAt(current.from).number
     const user = /** @type {any} */ (this.state?.user)
     const existing = this.#data.reviewers.get(user.username)?.marks.get(current.fingerprint)?.comment ?? ''
-    openCommentPrompt({ left: coords.left, bottom: coords.bottom }, `✕ Not OK · line ${line}`, existing, comment => {
+    openCommentPrompt({ left: coords.left, bottom: coords.bottom }, t('unit-review:comment_prompt_title', { line }), existing, comment => {
       view.focus()
       if (comment === null) return
       this.#refresh()
@@ -1036,7 +1046,7 @@ class UnitReviewPlugin extends Plugin {
     const after = units.filter(u => (afterPos === undefined ? doc.lineAt(u.from).number > line : u.from >= afterPos) && wanted(u))
     const target = after[0] ?? units.find(wanted)
     if (!target) {
-      notify(kind !== 'not-ok' ? 'All units are reviewed.' : 'No units are marked not OK.', 'success', 'check-circle')
+      notify(kind !== 'not-ok' ? t('unit-review:all_reviewed') : t('unit-review:none_not_ok'), 'success', 'check-circle')
       return true
     }
     const targetLine = doc.lineAt(target.from)
@@ -1072,11 +1082,11 @@ class UnitReviewPlugin extends Plugin {
     const ok = combined.reviews.filter(r => r.mark.state === 'ok').length
     const notOk = combined.reviews.length - ok
     switch (combined.state) {
-      case 'ok': return combined.final ? 'OK (final review)' : `OK (${ok} : ${notOk})`
-      case 'not-ok': return combined.final ? 'Not OK (final review)' : `Not OK (${notOk} : ${ok})`
-      case 'disputed': return `Disputed (${ok} OK · ${notOk} not OK), needs another review`
-      case 'stale': return 'Edited since it was reviewed, needs a new review'
-      default: return 'Unreviewed'
+      case 'ok': return combined.final ? t('unit-review:state.ok_final') : t('unit-review:state.ok', { ok, notOk })
+      case 'not-ok': return combined.final ? t('unit-review:state.not_ok_final') : t('unit-review:state.not_ok', { ok, notOk })
+      case 'disputed': return t('unit-review:state.disputed', { ok, notOk })
+      case 'stale': return t('unit-review:state.stale')
+      default: return t('common:unit_review.unreviewed')
     }
   }
 
@@ -1091,10 +1101,12 @@ class UnitReviewPlugin extends Plugin {
     const lines = [`${unit.label ?? `<${unit.name}>`} · ${this.#describe(combined)}`]
     for (const { reviewer, mark } of combined.reviews) {
       const sign = mark.state === 'ok' ? '✓' : '✕'
-      lines.push(`${sign} ${this.#reviewerName(reviewer)}${mark.final ? ' (final)' : ''} · ${formatWhen(reviewer.when)}${mark.comment ? `: ${mark.comment}` : ''}`)
+      lines.push(`${sign} ${this.#reviewerName(reviewer)}${mark.final ? ` (${t('common:unit_review.final_marker')})` : ''} · ${formatWhen(reviewer.when)}${mark.comment ? `: ${mark.comment}` : ''}`)
     }
     for (const { reviewer, mark } of combined.was) {
-      lines.push(`before the last edit: ${mark.state === 'ok' ? 'OK' : 'not OK'} (${this.#reviewerName(reviewer)})${mark.comment ? `: ${mark.comment}` : ''}`)
+      const name = this.#reviewerName(reviewer)
+      const before = mark.state === 'ok' ? t('unit-review:title.before_edit_ok', { reviewer: name }) : t('unit-review:title.before_edit_not_ok', { reviewer: name })
+      lines.push(before + (mark.comment ? `: ${mark.comment}` : ''))
     }
     return lines.join('\n')
   }
@@ -1167,10 +1179,10 @@ class UnitReviewPlugin extends Plugin {
       }
       if (!state) continue
       let title = e.titles.join('\n\n')
-      if (state === 'uncertain') title = 'Several units with different reviews on this line. Pretty-print the document to put each unit on its own line.\n\n' + title
+      if (state === 'uncertain') title = t('unit-review:strip.uncertain') + '\n\n' + title
       // a tab with a speech bubble on the first line of a unit whose review needs attention
       const bubble = state !== 'uncertain' && state !== 'drag' ? e.bubble : undefined
-      if (bubble) title += '\n\nClick to open the review.'
+      if (bubble) title += '\n\n' + t('unit-review:strip.click_to_open')
       marks.push({ line, state, title, bubble })
     }
     view.dispatch({ effects: setUnitReviewMarkersEffect.of(buildUnitReviewMarkers(doc, marks)) })
@@ -1250,15 +1262,15 @@ class UnitReviewPlugin extends Plugin {
     const readOnly = !this.#isReviewer() || !this.#canWrite(true)
     openReviewPopover({
       at: { left: coords.left, bottom: coords.bottom },
-      title: `Line ${line}`,
+      title: t('unit-review:popover.line', { line }),
       subtitle: `<${unit.name}> ${text.slice(0, 60)}`,
       state: mine?.mark.state ?? null,
       comment: mine?.mark.comment ?? '',
       final: Boolean(mine?.mark.final),
       canFinal: this.#mode === 'final' && this.#isReviewer(),
       others,
-      combined: `Combined: ${this.#describe(combined)}`,
-      note: units.length > 1 ? `${units.length} units share this line; your review applies to all of them.` : undefined,
+      combined: t('unit-review:popover.combined', { state: this.#describe(combined) }),
+      note: units.length > 1 ? t('unit-review:popover.shared_line', { count: units.length }) : undefined,
       readOnly,
       hideOwn: !this.#isReviewer(),
       mentions: this.#mentionCandidates(),
@@ -1318,8 +1330,8 @@ class UnitReviewPlugin extends Plugin {
     const hint = this.#meter?.querySelector('.ur-hint')
     if (!hint) return
     hint.textContent = this.getMissingLayoutMessage() !== null ? '' : this.#diagnosticsKey
-      ? 'Click to show the units that are not OK in the diagnostics drawer. F7: next unit you have not reviewed.'
-      : 'Click to go to the next unit not reviewed yet. F7: next unit you have not reviewed.'
+      ? t('unit-review:meter.hint_drawer')
+      : t('unit-review:meter.hint_next')
   }
 
   #updateMeter() {
@@ -1333,7 +1345,7 @@ class UnitReviewPlugin extends Plugin {
     ;/** @type {HTMLElement} */ (meter.querySelector('.ur-warning')).style.display = missingLayout !== null ? '' : 'none'
     if (!visible) return
     if (missingLayout !== null) {
-      ;/** @type {HTMLElement} */ (meter.querySelector('.ur-text')).textContent = `No pages to review: ${missingLayout}`
+      ;/** @type {HTMLElement} */ (meter.querySelector('.ur-text')).textContent = t('unit-review:meter.no_pages', { message: missingLayout })
       for (const bar of /** @type {HTMLElement[]} */ (Array.from(meter.querySelectorAll('.ur-bar i')))) bar.style.width = '0'
       return
     }
@@ -1342,9 +1354,9 @@ class UnitReviewPlugin extends Plugin {
     ;/** @type {HTMLElement} */ (bars[0]).style.width = pct(s.ok)
     ;/** @type {HTMLElement} */ (bars[1]).style.width = pct(s.notOk)
     ;/** @type {HTMLElement} */ (bars[2]).style.width = pct(s.disputed)
-    const parts = [`${s.ok} OK`, `${s.notOk} not OK`]
-    if (s.disputed) parts.push(`${s.disputed} disputed`)
-    parts.push(`${s.open} not reviewed`)
+    const parts = [t('unit-review:meter.ok', { count: s.ok }), t('unit-review:meter.not_ok', { count: s.notOk })]
+    if (s.disputed) parts.push(t('unit-review:meter.disputed', { count: s.disputed }))
+    parts.push(t('unit-review:meter.open', { count: s.open }))
     ;/** @type {HTMLElement} */ (meter.querySelector('.ur-text')).textContent = parts.join(' · ')
   }
 
@@ -1369,23 +1381,24 @@ class UnitReviewPlugin extends Plugin {
       if (!humanNotOk && combined.state === 'not-ok' && llmRanges.some(d => d.from < unit.to && d.to > unit.from)) continue
       const notOkReviews = (recheck ? combined.was : combined.reviews).filter(r => r.mark.state === 'not-ok')
       const comments = notOkReviews.map(r => `${this.#reviewerName(r.reviewer)}${r.mark.comment ? `: ${r.mark.comment}` : ''}`)
-      const what = recheck ? 'Changed after a not-OK review' : combined.state === 'disputed' ? 'Review disputed' : 'Marked not OK'
+      const what = recheck ? t('unit-review:diagnostic.changed') : combined.state === 'disputed' ? t('unit-review:diagnostic.disputed') : t('unit-review:diagnostic.not_ok')
       // the diagnostics drawer gives the entry the stripe the review gutter shows for the unit
       const kind = recheck ? 'changed' : combined.state === 'disputed' ? 'disputed' : 'not-ok'
       const line = state.doc.lineAt(unit.from)
       const fp = unit.fingerprint
-      const message = `${what} (${comments.join('; ')})${recheck ? ', please check again' : ''}`
+      const params = { what, comments: comments.join('; ') }
+      const message = recheck ? t('unit-review:diagnostic.message_recheck', params) : t('unit-review:diagnostic.message', params)
       if (this.#dismissed.has(`${fp}\u0000${message}`)) continue
       const ownNotOk = reviewer && !recheck && combined.reviews.some(r => r.reviewer.id === me && r.mark.state === 'not-ok')
       /** @type {DrawerAction[]} */
       const actions = [
         // only reviewers can mark units
         ...(reviewer ? [
-          { name: '✓ OK', apply: () => { this.markUnits([fp], 'ok') } },
-          { name: '✕ Not OK', apply: () => { this.markUnits([fp], 'not-ok') } }
+          { name: t('common:unit_review.ok'), apply: () => { this.markUnits([fp], 'ok') } },
+          { name: t('common:unit_review.not_ok'), apply: () => { this.markUnits([fp], 'not-ok') } }
         ] : []),
-        { name: 'View', apply: (/** @type {EditorView} */ v, /** @type {number} */ from) => { this.openReview(v.state.doc.lineAt(from).number) } },
-        ...(ownNotOk ? [{ name: 'Delete my review', icon: 'trash', apply: () => { this.markUnits([fp], null) } }] : [])
+        { name: t('unit-review:action.view'), apply: (/** @type {EditorView} */ v, /** @type {number} */ from) => { this.openReview(v.state.doc.lineAt(from).number) } },
+        ...(ownNotOk ? [{ name: t('unit-review:action.delete_mine'), icon: 'trash', apply: () => { this.markUnits([fp], null) } }] : [])
       ]
       own.push(/** @type {Diagnostic & {unitFingerprint: string}} */ ({
         from: unit.from,
@@ -1397,7 +1410,7 @@ class UnitReviewPlugin extends Plugin {
         // state is shown by the stripe colour (markClass)
         renderMessage: reviewMessageRenderer(
           notOkReviews.map(r => ({ reviewer: r.reviewer.id, reviewerName: this.#reviewerName(r.reviewer), comment: r.mark.comment || undefined })),
-          recheck ? '↻ Changed since this review, please check again' : undefined
+          recheck ? t('unit-review:diagnostic.recheck_hint') : undefined
         ),
         // for #onDeleted()
         unitFingerprint: fp,
@@ -1474,21 +1487,21 @@ class UnitReviewPlugin extends Plugin {
     let pos = 0
     /** @type {Array<{icon: string, cls: string, title: string, run: () => void, final?: boolean, nav?: boolean}>} */
     const specs = [
-      { icon: 'check-lg', cls: 'ok', title: `Mark as OK and go to the next unit (${key('Ctrl+Enter')})`, run: () => this.#markAtCursor('ok', false, pos) },
-      { icon: 'x-lg', cls: 'not-ok', title: `Mark as not OK, with a short comment (${key('Ctrl+Shift+Enter')})`, run: () => this.#markAtCursor('not-ok', false, pos) },
-      { icon: 'patch-check', cls: 'ok', final: true, title: `Final review: OK, overrides all other marks (${key('Ctrl+Alt+Enter')})`, run: () => this.#markAtCursor('ok', true, pos) },
-      { icon: 'patch-exclamation', cls: 'not-ok', final: true, title: `Final review: not OK, overrides all other marks (${key('Ctrl+Alt+Shift+Enter')})`, run: () => this.#markAtCursor('not-ok', true, pos) },
-      { icon: 'eraser', cls: 'remove', title: `Remove my review (${key('Ctrl+Shift+Backspace')})`, run: () => this.#markAtCursor(null, false, pos) },
-      { icon: 'check2-all', cls: 'ok-outline', title: 'Mark everything above as OK (only the units you have not marked yet)', run: () => this.#markAbove(pos) },
-      { icon: 'arrow-down-circle', cls: 'nav', nav: true, title: 'Go to the next unit you have not reviewed (F7)', run: () => this.goToNext('open', this.#view().state.doc.lineAt(pos).number) },
-      { icon: 'exclamation-circle', cls: 'nav', nav: true, title: 'Go to the next unit that is not OK, disputed or changed after a not-OK review (Shift+F7)', run: () => this.goToNext('not-ok', this.#view().state.doc.lineAt(pos).number) }
+      { icon: 'check-lg', cls: 'ok', title: t('unit-review:menu.ok', { shortcut: key('Ctrl+Enter') }), run: () => this.#markAtCursor('ok', false, pos) },
+      { icon: 'x-lg', cls: 'not-ok', title: t('unit-review:menu.not_ok', { shortcut: key('Ctrl+Shift+Enter') }), run: () => this.#markAtCursor('not-ok', false, pos) },
+      { icon: 'patch-check', cls: 'ok', final: true, title: t('unit-review:menu.final_ok', { shortcut: key('Ctrl+Alt+Enter') }), run: () => this.#markAtCursor('ok', true, pos) },
+      { icon: 'patch-exclamation', cls: 'not-ok', final: true, title: t('unit-review:menu.final_not_ok', { shortcut: key('Ctrl+Alt+Shift+Enter') }), run: () => this.#markAtCursor('not-ok', true, pos) },
+      { icon: 'eraser', cls: 'remove', title: t('unit-review:menu.remove', { shortcut: key('Ctrl+Shift+Backspace') }), run: () => this.#markAtCursor(null, false, pos) },
+      { icon: 'check2-all', cls: 'ok-outline', title: t('unit-review:menu.mark_above'), run: () => this.#markAbove(pos) },
+      { icon: 'arrow-down-circle', cls: 'nav', nav: true, title: t('unit-review:menu.next_open'), run: () => this.goToNext('open', this.#view().state.doc.lineAt(pos).number) },
+      { icon: 'exclamation-circle', cls: 'nav', nav: true, title: t('unit-review:menu.next_not_ok'), run: () => this.goToNext('not-ok', this.#view().state.doc.lineAt(pos).number) }
     ]
     const row = document.createElement('div')
     row.className = 'xml-editor-context-menu__history-row unit-review-menu-row'
     row.dataset.testid = 'unit-review-menu-row'
     const label = document.createElement('span')
     label.className = 'xml-editor-context-menu__history-label'
-    label.textContent = 'Review'
+    label.textContent = t('unit-review:menu.label')
     row.append(label)
     const buttons = specs.map(spec => {
       const btn = document.createElement('button')

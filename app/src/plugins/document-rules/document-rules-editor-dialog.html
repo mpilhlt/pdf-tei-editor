@@ -1,7 +1,7 @@
 <sl-dialog name="documentRulesEditorDialog" label="Resource" style="--width: 70vw;">
   <sl-tab-group name="layerTabs" style="display: none; margin-bottom: 0.75rem;">
-    <sl-tab slot="nav" panel="human" name="humanLayerTab">Guide (human)</sl-tab>
-    <sl-tab slot="nav" panel="machine" name="machineLayerTab">Machine rules</sl-tab>
+    <sl-tab slot="nav" panel="human" name="humanLayerTab" data-i18n="document-rules:dialog.human_tab">Guide (human)</sl-tab>
+    <sl-tab slot="nav" panel="machine" name="machineLayerTab" data-i18n="document-rules:dialog.machine_tab">Machine rules</sl-tab>
     <sl-tab-panel name="human" style="--padding: 0;"></sl-tab-panel>
     <sl-tab-panel name="machine" style="--padding: 0;"></sl-tab-panel>
   </sl-tab-group>
@@ -10,12 +10,12 @@
 
   <div name="overrideRow" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;"></div>
 
-  <sl-input name="noteInput" label="Note" placeholder="Note describing what this override changes" size="small" style="display: none; margin-bottom: 0.75rem;"></sl-input>
+  <sl-input name="noteInput" label="Note" placeholder="Note describing what this override changes" data-i18n-attr="label=document-rules:dialog.note; placeholder=document-rules:dialog.note_placeholder" size="small" style="display: none; margin-bottom: 0.75rem;"></sl-input>
 
   <div name="textBody" style="display: none;">
     <sl-tab-group name="textTabs">
-      <sl-tab slot="nav" panel="edit" name="editTab">Edit</sl-tab>
-      <sl-tab slot="nav" panel="preview" name="previewTab">Preview</sl-tab>
+      <sl-tab slot="nav" panel="edit" name="editTab" data-i18n="document-rules:dialog.edit_tab">Edit</sl-tab>
+      <sl-tab slot="nav" panel="preview" name="previewTab" data-i18n="document-rules:dialog.preview_tab">Preview</sl-tab>
       <sl-tab-panel name="edit" data-name="editPanel">
         <div name="mdContainer" style="border: 1px solid var(--sl-color-neutral-300);"></div>
       </sl-tab-panel>
@@ -30,13 +30,13 @@
   </div>
 
   <div slot="footer" style="display: flex; justify-content: flex-end; gap: 0.5rem; width: 100%;">
-    <sl-button name="newOverrideBtn" size="small">New override</sl-button>
-    <sl-button name="saveBtn" size="small" variant="primary" style="display: none;">Save</sl-button>
-    <sl-button name="deleteBtn" size="small" variant="danger" style="display: none;">Delete override</sl-button>
-    <sl-button name="resetBtn" size="small" style="display: none;">Reset to original</sl-button>
-    <sl-button name="updateToUpstreamBtn" size="small" style="display: none;">Update to upstream</sl-button>
-    <sl-button name="proposeUpstreamBtn" size="small" style="display: none;">Propose change upstream</sl-button>
-    <sl-button name="updateFromGuideBtn" size="small" style="display: none;">Update from guide</sl-button>
-    <sl-button name="closeBtn" size="small">Close</sl-button>
+    <sl-button name="newOverrideBtn" size="small" data-i18n="document-rules:action.new_override">New override</sl-button>
+    <sl-button name="saveBtn" size="small" variant="primary" data-i18n="common:save" style="display: none;">Save</sl-button>
+    <sl-button name="deleteBtn" size="small" variant="danger" data-i18n="document-rules:action.delete_override" style="display: none;">Delete override</sl-button>
+    <sl-button name="resetBtn" size="small" data-i18n="document-rules:action.reset" style="display: none;">Reset to original</sl-button>
+    <sl-button name="updateToUpstreamBtn" size="small" data-i18n="document-rules:action.update_to_upstream" style="display: none;">Update to upstream</sl-button>
+    <sl-button name="proposeUpstreamBtn" size="small" data-i18n="document-rules:action.propose_change" style="display: none;">Propose change upstream</sl-button>
+    <sl-button name="updateFromGuideBtn" size="small" data-i18n="document-rules:action.update_from_guide" style="display: none;">Update from guide</sl-button>
+    <sl-button name="closeBtn" size="small" data-i18n="common:close">Close</sl-button>
   </div>
 </sl-dialog>

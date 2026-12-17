@@ -33,6 +33,7 @@ import { testLog } from '../../modules/test-log.js'
 import { readPeople, rolesForUser, canAddPeople, addPersonRole, PERSON_ROLES } from './document-people.js'
 import { standOffContributions } from '../../modules/acl-utils.js'
 import ui from '../../ui.js'
+import { t } from '../../modules/i18n.js'
 
 await registerTemplate('document-people-dialog', new URL('./document-people-dialog.html', import.meta.url))
 
@@ -94,7 +95,7 @@ class DocumentPeoplePlugin extends Plugin {
     }
     this.#button = PanelUtils.createButton({
       icon: 'people',
-      tooltip: 'People involved in this document',
+      tooltip: t('document-people:button_tooltip'),
       name: 'documentPeopleBtn'
     })
     this.#button.dataset.testid = 'document-people-btn'
@@ -210,14 +211,14 @@ class DocumentPeoplePlugin extends Plugin {
 
     const counts = document.createElement('span')
     counts.className = 'document-people-counts'
-    counts.textContent = `${plural(person.edits, 'edit')} · ${plural(person.comments, 'comment')}`
-    counts.title = 'Revisions in the revision history, and comments on elements'
+    counts.textContent = `${t('document-people:edits', { count: person.edits })} · ${t('document-people:comments', { count: person.comments })}`
+    counts.title = t('document-people:counts_tooltip')
 
     const messageBtn = document.createElement('sl-icon-button')
     messageBtn.setAttribute('name', 'chat-dots')
     messageBtn.dataset.testid = 'document-people-message-btn'
     const recipient = this.#messageRecipient(person)
-    messageBtn.setAttribute('label', recipient ? `Send a message to ${person.name}` : 'Not a user who can receive messages')
+    messageBtn.setAttribute('label', recipient ? t('document-people:message.send_to', { name: person.name }) : t('document-people:message.not_a_user'))
     messageBtn.title = messageBtn.getAttribute('label') ?? ''
     if (!recipient) messageBtn.setAttribute('disabled', '')
     messageBtn.addEventListener('click', () => this.#toggleMessageField(row, person))
@@ -255,7 +256,7 @@ class DocumentPeoplePlugin extends Plugin {
     const input = /** @type {SlInput} */ (document.createElement('sl-input'))
     input.setAttribute('size', 'small')
     input.setAttribute('maxlength', String(MAX_MESSAGE_LENGTH))
-    input.setAttribute('placeholder', `Message to ${person.name}`)
+    input.setAttribute('placeholder', t('document-people:message.placeholder', { name: person.name }))
     input.dataset.testid = 'document-people-message-input'
     const send = document.createElement('sl-button')
     send.setAttribute('size', 'small')
@@ -264,18 +265,18 @@ class DocumentPeoplePlugin extends Plugin {
     const icon = document.createElement('sl-icon')
     icon.setAttribute('slot', 'prefix')
     icon.setAttribute('name', 'send')
-    send.append(icon, 'Send')
+    send.append(icon, t('document-people:message.send'))
     const submit = async () => {
       const text = String(input.value ?? '').trim()
       if (!text || !this.state?.xml) return
       try {
         await this.getDependency('client').apiClient.messagesSendDirect({ stable_id: this.state.xml, recipient, text })
       } catch (error) {
-        notify(`The message could not be sent: ${String(error)}`, 'danger', 'exclamation-octagon')
+        notify(t('document-people:message.failed', { error: String(error) }), 'danger', 'exclamation-octagon')
         return
       }
       field.remove()
-      notify(`Message sent to ${person.name}.`, 'success', 'check-circle')
+      notify(t('document-people:message.sent', { name: person.name }), 'success', 'check-circle')
       testLog('DOCUMENT_PEOPLE_MESSAGE_SENT', { recipient })
     }
     send.addEventListener('click', submit)
@@ -320,8 +321,8 @@ class DocumentPeoplePlugin extends Plugin {
     userSelect.value = users.some(u => u.username === previous) ? previous : ''
     userSelect.disabled = readOnly || users.length === 0
     addNote.textContent = readOnly
-      ? 'The document is read-only.'
-      : 'The responsibilities offered are those matching the roles of the selected user.'
+      ? t('document-people:read_only')
+      : t('document-people:add_note')
     this.#updateRoleSelect()
   }
 
@@ -339,7 +340,7 @@ class DocumentPeoplePlugin extends Plugin {
     roleSelect.replaceChildren(...roles.map(role => {
       const option = document.createElement('sl-option')
       option.setAttribute('value', role.id)
-      option.textContent = role.resp
+      option.textContent = roleLabel(role)
       return option
     }))
     roleSelect.value = roles.some(r => r.id === previous) ? previous : (roles[0]?.id ?? '')
@@ -395,7 +396,7 @@ class DocumentPeoplePlugin extends Plugin {
     if (!user || !role) return
     const allowed = rolesForUser({ username: user.username, fullname: user.fullname ?? '', roles: user.roles ?? ['user'] })
     if (!allowed.includes(role)) {
-      notify(`${displayName(user)} does not have the role required to be ${role.resp.toLowerCase()}.`, 'warning', 'exclamation-triangle')
+      notify(t('document-people:role_missing', { name: displayName(user), role: roleLabel(role) }), 'warning', 'exclamation-triangle')
       return
     }
     let added
@@ -425,7 +426,7 @@ class DocumentPeoplePlugin extends Plugin {
     try {
       added = addPersonRole(xmlDoc, { username: user.username, fullname: user.fullname || undefined }, role)
     } catch (error) {
-      notify(`The person could not be added: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('document-people:add_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
       return null
     }
     if (added) {
@@ -457,7 +458,7 @@ class DocumentPeoplePlugin extends Plugin {
         role: /** @type {'annotator'|'reviewer'|'commenter'} */ (role.id)
       })
     } catch (error) {
-      notify(`The person could not be added: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('document-people:add_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
       return null
     }
     if (stableId !== this.state?.xml) return null
@@ -501,12 +502,17 @@ class DocumentPeoplePlugin extends Plugin {
 const HEADER_XPATH = '//tei:teiHeader'
 
 /**
- * @param {number} count
- * @param {string} word
+ * Returns the translated name of a responsibility, for the interface (the document gets `role.resp`)
+ * @param {PersonRole} role
  * @returns {string}
  */
-function plural(count, word) {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
+function roleLabel(role) {
+  switch (role.id) {
+    case 'annotator': return t('document-people:role.annotator')
+    case 'reviewer': return t('document-people:role.reviewer')
+    case 'commenter': return t('document-people:role.commenter')
+    default: return role.resp
+  }
 }
 
 /**

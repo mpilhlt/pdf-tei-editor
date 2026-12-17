@@ -8,6 +8,7 @@
  */
 
 import { messageNodes } from '../../modules/message-format.js'
+import { t } from '../../modules/i18n.js'
 
 /**
  * One review shown in a review diagnostic
@@ -17,8 +18,11 @@ import { messageNodes } from '../../modules/message-format.js'
  * @property {string} [comment] - The reviewer's comment, if any
  */
 
-/** Text shown for a review without a comment */
-export const NO_COMMENT = 'No comment'
+/**
+ * Text shown for a review without a comment
+ * @returns {string}
+ */
+export const noCommentText = () => t('unit-review:no_comment')
 
 /**
  * Creates the element showing the reviews of a review diagnostic
@@ -44,7 +48,7 @@ export function reviewMessageElement(reviews, hint) {
       text.append(...messageNodes(comment))
     } else {
       text.classList.add('review-message-no-comment')
-      text.textContent = NO_COMMENT
+      text.textContent = noCommentText()
     }
     const by = document.createElement('span')
     by.className = 'review-message-reviewer'
