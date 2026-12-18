@@ -18,6 +18,12 @@
  * @property {string|null} variant - Variant id of the document
  * @property {string|null} unitPath - Review unit path configured for the variant, null if none or "auto"
  * @property {(doc: Document) => Element[]} findUnits - The review unit elements of a document ([] without a unit path)
+ * @property {(key: string, params?: Record<string, string|number|boolean|null|undefined>) => string} t - Translates a
+ *   key of a catalog (`plugin.<id>:<key>`) into the user's locale, e.g. for the message of an error the enhancement throws
+ * @property {(key: string) => boolean} hasTranslation - Whether a catalog has a message for the key
+ *
+ * An error that an enhancement throws is shown with its message. An error with a `code` (and
+ * `params`), the key of a catalog message, is shown in the user's locale.
  */
 
 /**
@@ -208,11 +214,29 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
   _env() {
     const unitReview = this.getDependency('unit-review');
     const unitPath = unitReview.getUnitPath();
+    const { t, hasTranslation } = this.getDependency('i18n');
     return {
       variant: unitReview.getVariant(),
       unitPath,
-      findUnits: (/** @type {Document} */ doc) => unitReview.findUnitElements(doc, unitPath)
+      findUnits: (/** @type {Document} */ doc) => unitReview.findUnitElements(doc, unitPath),
+      t,
+      hasTranslation
     };
+  }
+
+  /**
+   * The message of an error thrown by an enhancement: for an error with a `code` (a catalog key),
+   * its message in the user's locale, else the error's own message.
+   * @param {unknown} error
+   * @returns {string}
+   */
+  _errorText(error) {
+    const { translateServerMessage } = this.getDependency('i18n');
+    const err = /** @type {{code?: unknown, params?: Record<string, any>, message?: string}} */ (error ?? {});
+    if (typeof err.code === 'string' && err.code.includes(':')) {
+      return translateServerMessage({ code: err.code, params: err.params ?? {}, message: err.message });
+    }
+    return err.message ?? String(error);
   }
 
   /**
@@ -260,7 +284,7 @@ export default class TeiWizardExtension extends FrontendExtensionPlugin {
       }
     } catch (error) {
       logger.error(`Error during enhancement "${enhancement.name}": ${String(error)}`);
-      notify(t('plugin.tei-wizard:failed', { name: label, error: error.message }), 'danger', 'exclamation-octagon');
+      notify(t('plugin.tei-wizard:failed', { name: label, error: this._errorText(error) }), 'danger', 'exclamation-octagon');
       return;
     }
 

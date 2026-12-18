@@ -123,6 +123,10 @@ Otherwise it shows the exported texts.
 | `variant` | `string \| null` | Variant id of the document (`variant-id` label of its extractor) |
 | `unitPath` | `string \| null` | Review unit path configured for the variant by its extractor (`reviewUnits`), `null` if none or `auto` |
 | `findUnits` | `(doc: Document) => Element[]` | The review unit elements of a document by `unitPath`; `[]` without a path, for `pages` and if nothing matches |
+| `t` | `(key: string, params?: object) => string` | Translates a catalog key (`plugin.<id>:<key>`) into the interface language |
+| `hasTranslation` | `(key: string) => boolean` | Whether a catalog has a message for the key |
+
+An error thrown by `execute()` is shown in a notification. To show it in the interface language, give it the catalog key and its parameters: `throw Object.assign(new Error('The document has no body'), { code: 'plugin.<id>:enhancements.<name>.errors.no_body', params: {} })`.
 
 ## Enhancement File Requirements
 
