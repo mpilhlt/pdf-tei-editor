@@ -28,6 +28,8 @@ import { manualWindowUrl, parseManualWindowUrl } from './modules/manual-links.js
 import { addHeadingLinkButtons } from './modules/markdown-toc.js'
 import { notify } from './modules/sl-utils.js'
 import { getCachedLocale, initI18n, t, translateElement } from './modules/i18n.js'
+import { ApiClientV1 } from './modules/api-client-v1.js'
+import { localizeManualContribution } from './modules/registered-texts.js'
 
 /**
  * The named elements of the window
@@ -55,6 +57,13 @@ const ui = /** @type {any} */ (Object.fromEntries(
   [...document.querySelectorAll('[data-name]')].map(el => [/** @type {HTMLElement} */ (el).dataset.name, el])
 ))
 
+/** API client for the requests of this window, which need no session */
+const apiClient = new ApiClientV1(async (/** @type {string} */ endpoint) => {
+  const response = await fetch(`/api/v1${endpoint}`)
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+  return response.json()
+})
+
 /** Language requested in the URL, kept while navigating */
 let lang = new URLSearchParams(window.location.search).get('lang') || ''
 
@@ -69,7 +78,7 @@ function getContributions() {
   if (!contributions) {
     contributions = fetch('/api/v1/manual/contributions?all_roles=true')
       .then(response => response.ok ? response.json() : { contributions: [] })
-      .then(data => /** @type {ManualContributionsResponse} */ (data).contributions)
+      .then(data => /** @type {ManualContributionsResponse} */ (data).contributions.map(localizeManualContribution))
       .catch(() => [])
   }
   return contributions
@@ -97,7 +106,11 @@ function getPages() {
 }
 
 // the locale of the pages: `?lang`, else the one last chosen in the application, else the browser's
-await initI18n({ candidates: [lang, getCachedLocale(), ...navigator.languages] })
+// with the catalogs of the server and the backend plugins (titles of the plugins' pages)
+await initI18n({
+  candidates: [lang, getCachedLocale(), ...navigator.languages],
+  loadServerCatalog: locale => apiClient.i18nCatalog(locale)
+})
 translateElement(document.body)
 document.title = t('common:manual_window.title')
 

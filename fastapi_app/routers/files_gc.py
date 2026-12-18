@@ -46,6 +46,7 @@ def build_response(runs: list[GcTaskRun], dry_run: bool) -> GarbageCollectRespon
             details=run.result.details,
             errors=run.result.errors,
             skipped=run.result.skipped,
+            i18n_prefix=run.i18n_prefix or None,
         )
         for run in runs
     ]

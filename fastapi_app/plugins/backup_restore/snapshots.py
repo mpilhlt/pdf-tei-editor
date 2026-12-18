@@ -85,6 +85,7 @@ def register_snapshot_gc_task() -> None:
         "Data replaced by restores",
         lambda ctx: collect_restore_snapshots(ctx, get_settings().data_root),
         order=810,
+        i18n_prefix=f"plugin.backup-restore:gc.{TASK_ID}",
     )
 
 

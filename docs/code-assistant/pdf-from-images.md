@@ -65,6 +65,8 @@ The first button of the Extraction group is a split button: the button uploads a
 }
 ```
 
+The `title` and `description` of `image_upload` are shown in the user's locale with the messages `endpoints.<endpoint>.image_upload.title` and `endpoints.<endpoint>.image_upload.description` of the plugin's catalog, like the endpoint's `label` (`endpoints.<endpoint>.label`, `localizePlugin()` in `app/src/plugins/backend-plugins/plugin.js`). The fields of the form are translated through their `i18n_prefix`, see [Document Metadata](document-metadata.md#fields).
+
 ### The "Document from images" dialog
 
 `app/src/plugins/image-upload/` (`getDependency('image-upload').open(config)`, `ImageUploadConfig`): collection, document ID (or the `doc_id_field`), `<pte-photographs>`, `<pte-metadata-form>` with the variant's fields (from `apiClient.metadataFields()`), "Load draft…"/"Save draft" (the `description.json` of `bin/upload-images.py`), "New document from this one" (keeps the values of `shared` fields), and a draft per upload method in `uiStorage` that is restored when the dialog opens again.

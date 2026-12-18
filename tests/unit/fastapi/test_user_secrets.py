@@ -162,7 +162,7 @@ class TestSecretsRouter(unittest.TestCase):
         listed = self.client.get("/api/v1/secrets").json()
         self.assertEqual(listed, [{
             "id": "anthropic", "label": "Anthropic Claude", "description": "Billed to you",
-            "help_url": "https://console.anthropic.com/", "is_set": False,
+            "help_url": "https://console.anthropic.com/", "is_set": False, "i18n_prefix": "",
         }])
         response = self.client.put("/api/v1/secrets/anthropic", json={"value": f"  {SECRET} "})
         self.assertEqual(response.status_code, 200)
@@ -246,7 +246,8 @@ class TestExtractionMissingSecret(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(ctx.exception.status_code, 428)
             self.assertEqual(ctx.exception.detail, {
                 "code": "secret_required", "message": "Anthropic Claude needs your API key", "service": "anthropic",
-                "label": "Anthropic Claude", "description": "", "help_url": "https://console.anthropic.com/",
+                "message_code": "secrets.required", "params": {"service": "Anthropic Claude"},
+                "label": "Anthropic Claude", "description": "", "help_url": "https://console.anthropic.com/", "i18n_prefix": "",
             })
         finally:
             SecretServiceRegistry.clear()

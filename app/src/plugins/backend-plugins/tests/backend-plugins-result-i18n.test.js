@@ -30,7 +30,7 @@ mock.module('../../../modules/backend-plugin-sandbox.js', {
 });
 
 const i18n = await import('../../../modules/i18n.js');
-const { resultErrorText } = await import('../plugin.js');
+const { resultErrorText, localizePlugin } = await import('../plugin.js');
 
 describe('backend plugin results', () => {
   beforeEach(() => {
@@ -52,5 +52,31 @@ describe('backend plugin results', () => {
 
   it('falls back to the English message of an unknown code', () => {
     assert.strictEqual(resultErrorText({ code: 'plugin.example:unknown', message: 'English' }), 'English');
+  });
+});
+
+describe('localizePlugin', () => {
+  beforeEach(() => {
+    i18n.resetCatalogs();
+    i18n.addCatalog('de', {
+      'plugin.example:endpoints.upload.label': 'Dokument aus Bildern…',
+      'plugin.example:endpoints.upload.image_upload.title': 'Archivdokument aus Bildern',
+      'plugin.example:endpoints.upload.image_upload.description': 'Füllen Sie die Beschreibung aus.'
+    });
+    i18n.setLocale('de');
+  });
+
+  it('translates the title and the description of the "Document from images" dialog', () => {
+    const plugin = {
+      id: 'example', name: 'Example', description: '', category: 'upload',
+      endpoints: [{
+        name: 'upload', label: 'Document from images…', description: '', state_params: [],
+        image_upload: { variant: 'v', title: 'Archival document from images', description: 'Fill in the description.' }
+      }]
+    };
+    const endpoint = localizePlugin(/** @type {any} */ (plugin)).endpoints[0];
+    assert.strictEqual(endpoint.label, 'Dokument aus Bildern…');
+    assert.deepStrictEqual(endpoint.image_upload, { variant: 'v', title: 'Archivdokument aus Bildern', description: 'Füllen Sie die Beschreibung aus.' });
+    assert.strictEqual(plugin.endpoints[0].image_upload.title, 'Archival document from images');
   });
 });

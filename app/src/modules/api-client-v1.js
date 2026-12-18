@@ -654,6 +654,7 @@
  * @property {ExtractorInference|null=} inference - Set if the extractor runs on an LLM: the capabilities the model must have; the client offers the models that have them and sends the chosen one as the provider_id/model_id options
  * @property {boolean=} uses_inference_model - Alias of `inference`: true if `inference` is set
  * @property {Object<string, any>=} options - Configuration options supported by the extractor
+ * @property {string|null=} i18n_prefix - Prefix of the catalog keys that translate the texts of the extractor: `<prefix>.name`, `.description`, `.options.<option>.label`, `.options.<option>.description`, `.options.<option>.values.<value>`, `.variants.<variant_id>.label`, `.variants.<variant_id>.description`
  * @property {Array<string>=} variants - List of supported variant identifiers
  * @property {Object<string, VariantInfo>=} variantInfo - Display metadata of the variants, keyed by variant_id; variants without an entry are shown by their id
  * @property {Object<string, any>=} navigation_xpath - XPath expressions for navigation, keyed by variant_id
@@ -829,6 +830,7 @@
  * @property {Object<string, number>} details - Task-specific counts, e.g. `records_purged`, `rows_updated`
  * @property {Array<string>} errors
  * @property {boolean} skipped - True if the task did not run (no dry-run support)
+ * @property {string|null=} i18n_prefix - Prefix of the catalog key that translates the label: `<prefix>.label`
  */
 
 /**
@@ -1154,6 +1156,7 @@
  * @property {string} description
  * @property {string} help_url
  * @property {boolean} is_set - Whether the current user has stored a key for the service
+ * @property {string=} i18n_prefix - Prefix of the catalog keys that translate the label and the description: `<prefix>.label`, `<prefix>.description` (empty: none)
  */
 
 /**
@@ -1285,6 +1288,8 @@
  * @property {boolean} [derived] - Follows from other fields: not shown in forms, not edited
  * @property {boolean} [read_only] - Shown, but not edited
  * @property {boolean} [shared] - Kept by "New document from this one" of the upload form
+ * @property {string|null} [i18n_prefix] - Prefix of the catalog keys that translate the texts of the field: `<prefix>.label`, `.help`, `.section`, `.values.<choice>`
+ * @property {Object<string, string>} [valueLabels] - Labels of the choices in the active locale (set by `localizeMetadataField()`, not sent by the server)
  */
 
 /**
@@ -1292,6 +1297,7 @@
  * @property {string} field - Field id
  * @property {string} label
  * @property {string} message
+ * @property {UserMessage|null=} message_detail - The message with its code, which the client translates; its parameter `label` is the field's label
  */
 
 /**

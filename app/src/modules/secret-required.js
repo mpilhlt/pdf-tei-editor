@@ -1,6 +1,10 @@
 /**
  * Detection of the backend's "API key required" response (HTTP 428, `detail.code === 'secret_required'`).
+ *
+ * @import { MessageParams } from './i18n.js'
  */
+
+import { localizeLabeled } from './registered-texts.js'
 
 /**
  * Service information of a `secret_required` error.
@@ -9,7 +13,22 @@
  * @property {string} label - Human-readable service name
  * @property {string=} description
  * @property {string=} help_url - Where to get a key
+ * @property {string=} message - The English message
+ * @property {string=} message_code - Code of the message (`secrets.required`)
+ * @property {MessageParams=} params - Parameters of the message (`service`: the label)
+ * @property {string=} i18n_prefix - Prefix of the catalog keys of the label and the description
  */
+
+/**
+ * A `secret_required` detail with the label and description of the service in the active locale
+ * (its `i18n_prefix`), also in the parameter `service` of the message.
+ * @param {SecretRequiredDetail} detail
+ * @returns {SecretRequiredDetail}
+ */
+export function localizeSecretRequired(detail) {
+  const localized = localizeLabeled(detail)
+  return { ...localized, params: { ...detail.params, service: localized.label } }
+}
 
 /**
  * The service information if the error says that the user has to provide an API key.

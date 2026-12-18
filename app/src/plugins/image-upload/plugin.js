@@ -78,6 +78,7 @@ import { registerTemplate, createSingleFromTemplate } from '../../ui.js'
 import { testLog } from '../../modules/test-log.js'
 import { baseName, configFromEndpoint, sharedValues } from './image-upload-config.js'
 import { t } from '../../modules/i18n.js'
+import { localizeMetadataField, metadataWarningText } from '../../modules/registered-texts.js'
 import { formatNumber } from '../../modules/locale-format.js'
 
 await registerTemplate('image-upload-dialog', new URL('./image-upload-dialog.html', import.meta.url))
@@ -155,7 +156,7 @@ class ImageUploadPlugin extends Plugin {
     if (!config?.id || !config.variant) throw new Error('An image upload needs an id and a variant')
     await this.#loadComponents()
     const ui = this.#ui
-    const fields = await this.#client.apiClient.metadataFields({ variant: config.variant })
+    const fields = (await this.#client.apiClient.metadataFields({ variant: config.variant })).map(localizeMetadataField)
     this.#config = config
     const edit = ui.main.editView
     const check = ui.main.checkView
@@ -413,7 +414,8 @@ class ImageUploadPlugin extends Plugin {
       this.#form.validate()
       /** @type {MetadataWarning[]} */
       const warnings = await this.#client.apiClient.metadataCheck({ variant: config.variant, values: this.#form.values })
-      this.#fieldWarnings = warnings.map(warning => ({ text: warning.message, blocking: false }))
+      const fields = this.#form.fields
+      this.#fieldWarnings = warnings.map(warning => ({ text: metadataWarningText(warning, fields), blocking: false }))
     } catch (error) {
       this.#fieldWarnings = [{ text: t('image-upload:problem.check_failed', { error: error instanceof Error ? error.message : String(error) }), blocking: false }]
     } finally {

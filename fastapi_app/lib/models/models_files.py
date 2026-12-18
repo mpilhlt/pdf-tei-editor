@@ -270,6 +270,7 @@ class GarbageCollectTaskResult(BaseModel):
     details: dict[str, int] = {}  # Task-specific counts, e.g. records_purged, rows_updated
     errors: list[str] = []
     skipped: bool = False  # True if the task did not run (no dry-run support)
+    i18n_prefix: str | None = None  # Prefix of the catalog key that translates the label: <prefix>.label
 
 
 class GarbageCollectTotals(BaseModel):

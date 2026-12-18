@@ -29,6 +29,7 @@ import { JobCancelledError, JobFailedError } from '../../modules/job-client.js'
 import { loadWhenFinished } from '../../modules/background-result.js'
 import { requiredCapabilities, qualifyingModelGroups, defaultModelChoice, describeCapabilities } from './inference-models.js'
 import { t } from '../../modules/i18n.js'
+import { localizeExtractor } from '../../modules/registered-texts.js'
 import { formatDateTime } from '../../modules/locale-format.js'
 
 /**
@@ -65,6 +66,7 @@ import { formatDateTime } from '../../modules/locale-format.js'
  * @property {string[]} [options] - Predefined values for select options
  * @property {Array<{label: string, options: string[]}>} [groups] - Grouped values; renders as flat list with "[group] value" display text; values use "group/value" format
  * @property {Record<string, string>} [depends] - Only render this option when all key=value pairs match current dynamic option values
+ * @property {Record<string, string>} [valueLabels] - Labels of the values of `options` in the active locale (from the extractor's `i18n_prefix`, set by `localizeExtractor()`)
  */
 
 /**
@@ -356,7 +358,7 @@ class ExtractionPlugin extends Plugin {
       let fileId
       let extractorName
       try {
-        const extractorList = await this.#client.apiClient.extractList()
+        const extractorList = (await this.#client.apiClient.extractList()).map(localizeExtractor)
         const selectedExtractor = extractorList.find(e => e.id === options.extractor)
         const needsXmlContent = selectedExtractor && selectedExtractor.input.includes('xml')
         extractorName = selectedExtractor?.name ?? options.extractor
@@ -595,7 +597,7 @@ class ExtractionPlugin extends Plugin {
     let availableExtractors = []
     try {
       if (!this.#extractors?.length) {
-        this.#extractors = await this.#client.apiClient.extractList()
+        this.#extractors = (await this.#client.apiClient.extractList()).map(localizeExtractor)
       }
 
       availableExtractors = this.#extractors.filter(extractor => {
@@ -829,7 +831,7 @@ class ExtractionPlugin extends Plugin {
           for (const optionValue of optionConfig.options) {
             const option = Object.assign(new SlOption, {
               value: optionValue,
-              textContent: optionValue
+              textContent: optionConfig.valueLabels?.[optionValue] ?? optionValue
             })
             select.appendChild(option)
             allValues.push(optionValue)

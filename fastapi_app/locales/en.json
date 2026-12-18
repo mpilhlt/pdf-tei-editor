@@ -113,12 +113,136 @@
   "phases": {
    "extracting": "Extracting with {{extractor}}",
    "saving": "Saving the extraction result"
+  },
+  "errors": {
+   "unknown_extractor": "Unknown extractor: {{extractor}}",
+   "file_not_found": "File not found: {{file_id}}",
+   "wrong_input": "Extractor {{extractor}} expects {{expected}} input, but file has type: {{file_type}}",
+   "content_missing": "Physical file not found for: {{file_id}}",
+   "failed": "Extraction failed: {{error}}",
+   "missing_resource": "The job must hold the resource {{resource}}",
+   "invalid_step": "The saved extraction step is invalid"
   }
  },
  "pdf_from_images": {
   "phases": {
    "reading_images": "Reading the images",
    "building_pdf": "Building the PDF"
+  }
+ },
+ "gc": {
+  "tasks": {
+   "tmp": {
+    "label": "Temporary files"
+   },
+   "deleted-files": {
+    "label": "Deleted files"
+   },
+   "superseded-pdfs": {
+    "label": "Unreferenced PDFs"
+   },
+   "orphaned-storage-files": {
+    "label": "Orphaned storage files"
+   },
+   "duplicate-entries": {
+    "label": "Duplicate file records"
+   },
+   "tei-collections": {
+    "label": "TEI collections synced with PDF"
+   },
+   "inbox-assignment": {
+    "label": "Files moved to the inbox"
+   },
+   "orphaned-xml": {
+    "label": "Orphaned XML files"
+   },
+   "message-index": {
+    "label": "Message index"
+   },
+   "migration-backups": {
+    "label": "Database backups from migrations"
+   },
+   "access-tokens": {
+    "label": "Revoked and expired access tokens"
+   },
+   "bookmarks": {
+    "label": "Bookmarks"
+   },
+   "user-preferences": {
+    "label": "User preferences"
+   },
+   "annotation-rules-cache": {
+    "label": "Annotation-rules cache"
+   },
+   "schema-cache": {
+    "label": "Schema cache"
+   }
+  }
+ },
+ "secrets": {
+  "required": "{{service}} needs your API key",
+  "services": {
+   "github": {
+    "label": "GitHub",
+    "description": "Personal access token used to open pull requests with document rule changes. Use a classic token with the public_repo scope (repo if the guide repository is private); it also lets the editor fork the repository when you have no push access. A fine-grained token only works with push access, and needs read and write access to Contents and Pull requests on the guide repository."
+   }
+  }
+ },
+ "metadata": {
+  "required_empty": "The required field {{label}} is empty.",
+  "fields": {
+   "title": {
+    "label": "Title",
+    "section": "Bibliographic data",
+    "help": "The title of the work."
+   },
+   "authors": {
+    "label": "Author(s)",
+    "section": "Bibliographic data",
+    "help": "Family and given name of each author."
+   },
+   "docAuthors": {
+    "label": "Document author(s)",
+    "section": "Bibliographic data",
+    "help": "Authors of this TEI document (titleStmt)."
+   },
+   "date": {
+    "label": "Publication date",
+    "section": "Bibliographic data"
+   },
+   "journal": {
+    "label": "Journal",
+    "section": "Bibliographic data"
+   },
+   "volume": {
+    "label": "Volume",
+    "section": "Bibliographic data"
+   },
+   "issue": {
+    "label": "Issue",
+    "section": "Bibliographic data"
+   },
+   "pages": {
+    "label": "Pages",
+    "section": "Bibliographic data"
+   },
+   "publisher": {
+    "label": "Publisher",
+    "section": "Bibliographic data"
+   },
+   "doi": {
+    "label": "DOI",
+    "section": "Identifiers"
+   },
+   "url": {
+    "label": "URL",
+    "section": "Identifiers"
+   },
+   "language": {
+    "label": "Language",
+    "section": "Bibliographic data",
+    "help": "The language of the document as a BCP 47 code, e.g. \"en\" or \"de\" (\"und\" if undetermined)."
+   }
   }
  }
 }

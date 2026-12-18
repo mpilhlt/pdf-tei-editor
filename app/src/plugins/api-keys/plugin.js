@@ -15,7 +15,8 @@ import { Plugin } from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { notify } from '../../modules/sl-utils.js'
-import { withKeyPrompt } from '../../modules/secret-required.js'
+import { localizeSecretRequired, withKeyPrompt } from '../../modules/secret-required.js'
+import { localizeLabeled } from '../../modules/registered-texts.js'
 import { t } from '../../modules/i18n.js'
 
 await registerTemplate('api-keys-dialog', new URL('./api-keys-dialog.html', import.meta.url))
@@ -97,7 +98,8 @@ class ApiKeysPlugin extends Plugin {
    * @returns {Promise<boolean>} True if the key was saved and the request can be repeated
    */
   async promptForKey(detail) {
-    const message = t('api-keys:needs_key', { service: detail.label }) + (detail.description ? ` ${detail.description}` : '')
+    const { label, description } = localizeSecretRequired(detail)
+    const message = t('api-keys:needs_key', { service: label }) + (description ? ` ${description}` : '')
     return this.show(message, detail.service)
   }
 
@@ -118,6 +120,7 @@ class ApiKeysPlugin extends Plugin {
   async #loadServices() {
     const services = (await this.#client.apiClient.secretsList())
       .filter(s => !this.#onlyService || s.id === this.#onlyService)
+      .map(localizeLabeled)
     this.#renderServices(services)
   }
 

@@ -33,6 +33,7 @@ import { notify } from '../../modules/sl-utils.js'
 import ui from '../../ui.js'
 import { changedValues, normalizeValue, replaceHeaderContent, resolveSourcePath } from './tei-header-form.js'
 import { t } from '../../modules/i18n.js'
+import { localizeMetadataField } from '../../modules/registered-texts.js'
 
 await registerTemplate('tei-header-editor-dialog', new URL('./tei-header-editor-dialog.html', import.meta.url))
 
@@ -121,7 +122,7 @@ class TeiHeaderEditorPlugin extends Plugin {
     this.#openedValues = Object.fromEntries(response.fields.map((f) => [f.field.id, normalizeValue(f.value)]))
     const readOnly = this.state.editorReadOnly
     this.#documentReadOnly = readOnly
-    this.#renderFields(response.fields, header, readOnly)
+    this.#renderFields(response.fields.map(state => ({ ...state, field: localizeMetadataField(state.field) })), header, readOnly)
     this.#dialogUi.label = readOnly ? t('tei-header-editor:dialog_read_only') : t('tei-header-editor:edit')
     this.#dialogUi.saveBtn.disabled = readOnly
     this.#dialogUi.saveBtn.style.display = readOnly ? 'none' : ''
@@ -292,7 +293,7 @@ class TeiHeaderEditorPlugin extends Plugin {
       for (const choice of field.choices) {
         const option = /** @type {any} */ (document.createElement('sl-option'))
         option.value = choice
-        option.textContent = choice
+        option.textContent = field.valueLabels?.[choice] ?? choice
         select.appendChild(option)
       }
       select.value = entry ?? ''

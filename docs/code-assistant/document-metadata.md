@@ -17,6 +17,7 @@ SHELFMARK = MetadataField(
     xmp=XmpProperty("https://example.org/ns/1.0/", "ex", "shelfmark"),  # optional
     role="shelfmark",                 # optional key in the document's doc_metadata
     section="Identification", order=10, kind="text", help="", required=False, repeatable=False,
+    i18n_prefix="plugin.archival-edition:fields.shelfmark",  # optional: catalog keys of label, help, section, choices
 )
 ```
 
@@ -28,7 +29,8 @@ SHELFMARK = MetadataField(
 | `read_only` | Shown in forms and the header editor, but not edited there |
 | `visible_when` | `(field_id, values)`: shown in forms only while that field has one of the values (case-insensitive), e.g. the fields of letters only for the document type "letter"; hidden fields are neither submitted nor checked |
 | `shared` | Kept by "New document from this one" of the upload dialog: values shared by a batch of documents (holding institution, rights) |
-| `check` | `check(value) -> list[str]`: warnings about a value, e.g. a date in an unexpected form, shown before a document is created |
+| `check` | `check(value) -> list[str \| UserMessage]`: warnings about a value, e.g. a date in an unexpected form, shown before a document is created. A `UserMessage` (`user_message("plugin.<id>:<key>", params)`) is shown in the user's locale; its parameter `label`, if any, is replaced by the translated label of the field |
+| `i18n_prefix` | Prefix of the catalog keys of the field's texts (plugin API 1.25): `<prefix>.label`, `<prefix>.help`, `<prefix>.section` and `<prefix>.values.<choice>` (the text shown for a value of `choices`; the value itself is stored). The header editor and the upload form show them where the catalogs have them, else the English texts (`localizeMetadataField()` in `app/src/modules/registered-texts.js`). The core fields use `server:metadata.fields.<name>` |
 | `xmp.value_type` | `Text`, `Seq`, `Bag` or `LangAlt`; `namespace_prefix_match=True` also reads older versions of a versioned namespace (PRISM 2.x for 3.0) |
 
 Values (`FieldValue`) are a string, a list of strings (`repeatable`) or a list of names `{"given": ..., "family": ...}` (kind `names`).
@@ -78,7 +80,7 @@ The header editor (`app/src/plugins/tei-header-editor/`) renders the fields of t
 | Route | Purpose |
 | --- | --- |
 | `GET /api/v1/metadata/fields?variant=` | The fields of a variant (`apiClient.metadataFields()`) |
-| `POST /api/v1/metadata/check` | Warnings about `values` of a `variant` before a document is created (`metadataCheck()`) |
+| `POST /api/v1/metadata/check` | Warnings about `values` of a `variant` before a document is created (`metadataCheck()`): `{field, label, message, message_detail}`, where `message_detail` is the coded message (`metadata.required_empty` for an empty required field, or a `UserMessage` of a `check`), shown with `metadataWarningText()` |
 | `POST /api/v1/metadata/read` | Fields with their values in a teiHeader (`header` as XML), whether they are structured, the element paths of their sources and, with `pdf_id`, the PDF's XMP values that differ (`metadataRead()`) |
 | `POST /api/v1/metadata/apply` | Writes changed values (`values` by field id) into a teiHeader and returns it; nothing is saved (`metadataApply()`) |
 

@@ -58,5 +58,10 @@
   "empty_file": "Empty file uploaded",
   "invalid_zip": "Invalid ZIP file",
   "missing_required": "ZIP is missing required files: {{files}}"
+ },
+ "gc": {
+  "restore-snapshots": {
+   "label": "Data replaced by restores"
+  }
  }
 }
