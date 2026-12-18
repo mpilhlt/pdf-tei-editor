@@ -11,6 +11,11 @@
  * Writes:
  *   - app/src/generated/locales/<locale>.json: `{ "<namespace>:<a.b.c>": message }`
  *   - app/src/generated/locales/index.json: `{ "locales": [...] }`, English first
+ *   - app/src/generated/locales/sources.json: `{ "namespaces": { "<namespace>": "<locales directory>" } }`,
+ *     the directory relative to the project root, so that the server knows the files of the frontend
+ *     catalogs after app/src is gone (production image)
+ *   - app/src/generated/locales/status/<locale>.json: the review status entries of the locale's catalogs
+ *     (`locales/status/<locale>.json`, see lib/catalog-status.js) with flat `<namespace>:<path>` keys
  *   - the same files in app/dist/locales/ (with `--dist`)
  *   - app/src/generated/component-translations.js: imports the translations of the Shoelace components' own
  *     strings ("Clear entry", "Close") for the locales that have a catalog and that Shoelace translates. It
@@ -32,6 +37,11 @@ import { fileURLToPath } from 'url';
 import { distDir, generatedDir, projectRoot, srcDir } from './lib/paths.js';
 import { listPluginEntries } from './lib/plugin-files.js';
 import { flattenCatalog, FALLBACK_LOCALE } from '../../app/src/modules/i18n.js';
+import { readStatusDirs, STATUS_DIR } from './lib/catalog-status.js';
+
+/**
+ * @import { StatusEntry } from './lib/catalog-status.js'
+ */
 
 /** Namespace of the catalogs in app/src/locales/ */
 export const CORE_NAMESPACE = 'common';
@@ -140,6 +150,34 @@ function writeCatalogs(dir, catalogs) {
 }
 
 /**
+ * The `[namespace, locales directory]` pairs of catalog sources, in order.
+ * @param {CatalogSource[]} sources
+ * @returns {Array<[string, string]>}
+ */
+export function localeDirs(sources) {
+  /** @type {Map<string, string>} */
+  const dirs = new Map();
+  for (const { namespace, file } of sources) dirs.set(namespace, path.dirname(file));
+  return [...dirs];
+}
+
+/**
+ * Write the source directories and the merged status entries next to the catalogs.
+ * @param {string} dir - Output directory, already written by writeCatalogs()
+ * @param {Array<[string, string]>} dirs - `[namespace, locales directory]` pairs
+ * @param {Map<string, Record<string, StatusEntry>>} status
+ */
+function writeSourcesAndStatus(dir, dirs, status) {
+  const namespaces = Object.fromEntries(dirs.map(([namespace, localesDir]) => [namespace, path.relative(projectRoot, localesDir).split(path.sep).join('/')]));
+  writeFileSync(path.join(dir, 'sources.json'), JSON.stringify({ namespaces }, null, 1) + '\n');
+  if (!status.size) return;
+  mkdirSync(path.join(dir, STATUS_DIR), { recursive: true });
+  for (const [locale, entries] of status) {
+    writeFileSync(path.join(dir, STATUS_DIR, `${locale}.json`), JSON.stringify(entries, null, 1) + '\n');
+  }
+}
+
+/**
  * The module that registers the Shoelace translations of the given locales. Shoelace names its
  * files in lower case (`de.js`, `pt-br.js`) and needs none for English.
  * @param {Iterable<string>} locales
@@ -162,7 +200,10 @@ export function renderComponentTranslations(locales, exists) {
 }
 
 function main() {
-  const catalogs = buildCatalogs(collectCatalogSources(srcDir), file => readFileSync(file, 'utf-8'));
+  const sources = collectCatalogSources(srcDir);
+  const catalogs = buildCatalogs(sources, file => readFileSync(file, 'utf-8'));
+  const dirs = localeDirs(sources);
+  const status = readStatusDirs(dirs, projectRoot);
   if (process.env.I18N_PSEUDO === '1') {
     const english = catalogs.get(FALLBACK_LOCALE) ?? {};
     catalogs.set(PSEUDO_LOCALE, Object.fromEntries(Object.entries(english).map(([key, message]) => [key, pseudoLocalize(message)])));
@@ -171,6 +212,7 @@ function main() {
   if (process.argv.includes('--dist')) targets.push(path.join(distDir, 'locales'));
   for (const dir of targets) {
     writeCatalogs(dir, catalogs);
+    writeSourcesAndStatus(dir, dirs, status);
     console.log(`Generated ${path.relative(projectRoot, dir)}/ (${[...catalogs.keys()].join(', ') || 'no catalogs'})`);
   }
   const componentTranslations = path.join(generatedDir, 'component-translations.js');

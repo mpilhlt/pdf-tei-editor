@@ -109,7 +109,8 @@ function getPages() {
 // with the catalogs of the server and the backend plugins (titles of the plugins' pages)
 await initI18n({
   candidates: [lang, getCachedLocale(), ...navigator.languages],
-  loadServerCatalog: locale => apiClient.i18nCatalog(locale)
+  loadServerCatalog: locale => apiClient.i18nCatalog(locale),
+  loadServerLocales: () => apiClient.i18nLocales()
 })
 translateElement(document.body)
 document.title = t('common:manual_window.title')

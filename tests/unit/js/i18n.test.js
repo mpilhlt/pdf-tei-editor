@@ -170,6 +170,30 @@ describe('i18n', () => {
       assert.strictEqual(t('server:files.not_found'), 'Datei nicht gefunden');
     });
 
+    it('offers the locales of the server and loads a locale that only the server has', async () => {
+      resetCatalogs();
+      const locale = await initI18n({
+        candidates: ['pl'],
+        fetchJson: async url => (url.endsWith('index.json') ? { locales: ['en', 'de'] } : null),
+        loadServerLocales: async () => ({ locales: ['en', 'de', 'pl'] }),
+        loadServerCatalog: async locale => (locale === 'pl' ? { 'common:save': 'Zapisz' } : {})
+      });
+      assert.strictEqual(locale, 'pl');
+      assert.deepStrictEqual(getAvailableLocales(), ['en', 'de', 'pl']);
+      assert.strictEqual(t('common:save'), 'Zapisz');
+    });
+
+    it('keeps the generated locales when the server list cannot be loaded', async () => {
+      resetCatalogs();
+      const locale = await initI18n({
+        candidates: ['de'],
+        fetchJson: async url => (url.endsWith('index.json') ? { locales: ['en', 'de'] } : {}),
+        loadServerLocales: async () => { throw new Error('offline'); }
+      });
+      assert.strictEqual(locale, 'de');
+      assert.deepStrictEqual(getAvailableLocales(), ['en', 'de']);
+    });
+
     it('stays in English without generated catalogs', async () => {
       resetCatalogs();
       const locale = await initI18n({ candidates: ['de'], fetchJson: async () => null });

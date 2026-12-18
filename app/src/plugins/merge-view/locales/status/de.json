@@ -1,0 +1,17 @@
+{"keys": {
+ "computing": {"state":"reviewed","source":"Computing file differences, please wait..."},
+ "window_title": {"state":"reviewed","source":"Diff: {{incoming}} ↔ {{current}}"},
+ "popup_blocked": {"state":"reviewed","source":"The side-by-side diff window was blocked by the browser. Please allow popups for this site."},
+ "selector": {"state":"reviewed","source":"Compare with version"},
+ "toolbar.prev": {"state":"reviewed","source":"Previous diff"},
+ "toolbar.next": {"state":"reviewed","source":"Next diff"},
+ "toolbar.reject_all": {"state":"reviewed","source":"Reject all changes"},
+ "toolbar.accept_all": {"state":"reviewed","source":"Accept all changes"},
+ "toolbar.strict": {"state":"reviewed","source":"Strict diff (whitespace & linebreaks significant)"},
+ "toolbar.side_by_side": {"state":"reviewed","source":"Show side-by-side diff in a new window"},
+ "side_by_side.title": {"state":"reviewed","source":"Side-by-side diff"},
+ "side_by_side.sync_tooltip": {"state":"reviewed","source":"Scroll this window and the XML editor together, by the line numbers of the current document"},
+ "side_by_side.sync": {"state":"reviewed","source":"Scroll with editor"},
+ "side_by_side.compared": {"state":"reviewed","source":"Compared version:"},
+ "side_by_side.current": {"state":"reviewed","source":"Current document:"}
+}}

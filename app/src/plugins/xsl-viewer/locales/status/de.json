@@ -1,0 +1,12 @@
+{"keys": {
+ "button": {"state":"reviewed","source":"Show the document in other views and formats"},
+ "none": {"state":"reviewed","source":"No transformations for this document"},
+ "copied": {"state":"reviewed","source":"Copied to clipboard"},
+ "copied_plain": {"state":"reviewed","source":"Copied as plain text"},
+ "copy_failed": {"state":"reviewed","source":"Failed to copy to clipboard"},
+ "not_found": {"state":"reviewed","source":"Stylesheet not found"},
+ "no_document": {"state":"reviewed","source":"No XML document loaded"},
+ "failed": {"state":"reviewed","source":"Transformation failed: {{error}}"},
+ "overlay.title": {"state":"reviewed","source":"Document view"},
+ "overlay.copy": {"state":"reviewed","source":"Copy to clipboard"}
+}}

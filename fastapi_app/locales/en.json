@@ -244,5 +244,8 @@
     "help": "The language of the document as a BCP 47 code, e.g. \"en\" or \"de\" (\"und\" if undetermined)."
    }
   }
+ },
+ "i18n": {
+  "translator_required": "Only translators and administrators can use the translation tools."
  }
 }

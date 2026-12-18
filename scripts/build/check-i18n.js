@@ -16,9 +16,12 @@
  *   - a key of another locale has no English message
  *   - a message uses other `{{placeholders}}` than its English message
  *   - a catalog cannot be read
+ *   - a review status file (`locales/status/<locale>.json`, see lib/catalog-status.js) cannot be read,
+ *     or names a key that its catalog does not have
  * Warnings (`--verbose` lists them; they never fail):
  *   - English keys that no code uses with a literal key (they may be built at runtime)
  *   - keys of a locale without a message (untranslated, shown in English)
+ *   - keys whose English message changed since they were translated (outdated, from the status files)
  *
  * With `--plugins-dir <dir>`, it checks instead the backend plugins found under `<dir>` (directories
  * with a plugin.py, e.g. the pte-plugins repository): their key uses and catalogs, against the
@@ -32,8 +35,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { projectRoot, srcDir } from './lib/paths.js';
 import { listSourceFiles } from './lib/plugin-files.js';
-import { buildCatalogs, collectCatalogSources } from './generate-locales.js';
+import { buildCatalogs, collectCatalogSources, localeDirs } from './generate-locales.js';
 import { flattenCatalog, FALLBACK_LOCALE, serverMessageKey } from '../../app/src/modules/i18n.js';
+import { checkStatus, readStatusDirs } from './lib/catalog-status.js';
 
 /** Plural suffixes of i18next keys (`Intl.PluralRules` categories) */
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
@@ -52,6 +56,8 @@ const PLACEHOLDER = /\{\{\s*(\w+)\s*\}\}/g;
  * @property {string[]} errors
  * @property {string[]} unused - English keys without a literal use
  * @property {Record<string, string[]>} untranslated - Locale -> English keys without a message
+ * @property {Record<string, string[]>} outdated - Locale -> keys whose English message changed since
+ *   they were translated
  */
 
 /**
@@ -168,6 +174,15 @@ function readLocaleDirs(dirs, root) {
  * @returns {Map<string, Record<string, string>>}
  */
 export function collectServerCatalogs(root) {
+  return readLocaleDirs(serverLocaleDirs(root), root);
+}
+
+/**
+ * The `locales` directories of the server and the backend plugins in this repository.
+ * @param {string} root - Project root
+ * @returns {Array<[string, string]>} `[namespace, locales directory]` pairs
+ */
+export function serverLocaleDirs(root) {
   /** @type {Array<[string, string]>} */
   const dirs = [['server', path.join(root, 'fastapi_app', 'locales')]];
   const pluginsDir = path.join(root, 'fastapi_app', 'plugins');
@@ -178,7 +193,7 @@ export function collectServerCatalogs(root) {
       dirs.push([`plugin.${backendPluginId(dir)}`, path.join(dir, 'locales')]);
     }
   }
-  return readLocaleDirs(dirs, root);
+  return dirs;
 }
 
 /** Directories never searched for plugins */
@@ -302,7 +317,7 @@ export function checkCatalogs(catalogs, uses) {
 
   const used = new Set(uses.map(u => u.key));
   const unused = Object.keys(english).filter(key => !used.has(key) && !used.has(baseKey(key)));
-  return { errors, unused, untranslated };
+  return { errors, unused, untranslated, outdated: {} };
 }
 
 /**
@@ -315,9 +330,13 @@ export function checkProject(root = projectRoot) {
   const readErrors = [];
   /** @type {Map<string, Record<string, string>>} */
   let catalogs = new Map();
+  /** @type {Array<[string, string]>} */
+  let dirs = [];
   try {
-    catalogs = buildCatalogs(collectCatalogSources(root === projectRoot ? srcDir : path.join(root, 'app', 'src')), file => readFileSync(file, 'utf-8'));
+    const sources = collectCatalogSources(root === projectRoot ? srcDir : path.join(root, 'app', 'src'));
+    catalogs = buildCatalogs(sources, file => readFileSync(file, 'utf-8'));
     for (const [locale, catalog] of collectServerCatalogs(root)) catalogs.set(locale, { ...catalogs.get(locale), ...catalog });
+    dirs = [...localeDirs(sources), ...serverLocaleDirs(root)];
   } catch (error) {
     readErrors.push(error instanceof Error ? error.message : String(error));
   }
@@ -329,7 +348,26 @@ export function checkProject(root = projectRoot) {
   }
   const result = checkCatalogs(catalogs, uses);
   result.errors.unshift(...readErrors);
+  addStatusCheck(result, dirs, catalogs, root);
   return result;
+}
+
+/**
+ * Check the review status files of `locales` directories and add the errors and outdated keys to a result.
+ * @param {CheckResult} result
+ * @param {Array<[string, string]>} dirs - `[namespace, locales directory]` pairs
+ * @param {Map<string, Record<string, string>>} catalogs - Locale -> flat catalog, with English
+ * @param {string} root - Directory the file names in error messages are relative to
+ * @param {(key: string) => boolean} [include] - Keys whose outdated state is reported
+ */
+function addStatusCheck(result, dirs, catalogs, root, include = () => true) {
+  try {
+    const { errors, outdated } = checkStatus(readStatusDirs(dirs, root), catalogs, FALLBACK_LOCALE);
+    result.errors.push(...errors);
+    result.outdated = Object.fromEntries(Object.entries(outdated).map(([locale, keys]) => [locale, keys.filter(include)]));
+  } catch (error) {
+    result.errors.push(error instanceof Error ? error.message : String(error));
+  }
 }
 
 /**
@@ -369,6 +407,7 @@ export function checkPlugins(pluginsDir, root = projectRoot) {
   result.errors.unshift(...readErrors);
   result.unused = result.unused.filter(own);
   for (const locale of Object.keys(result.untranslated)) result.untranslated[locale] = (result.untranslated[locale] ?? []).filter(own);
+  addStatusCheck(result, pluginDirs.map(dir => [`plugin.${backendPluginId(dir)}`, path.join(dir, 'locales')]), catalogs, pluginsDir, own);
   return result;
 }
 
@@ -389,9 +428,12 @@ function main() {
     if (verbose) {
       for (const key of result.unused) console.log(`unused (no literal use): ${key}`);
       for (const [locale, keys] of Object.entries(result.untranslated)) for (const key of keys) console.log(`untranslated (${locale}): ${key}`);
+      for (const [locale, keys] of Object.entries(result.outdated)) for (const key of keys) console.log(`outdated (${locale}): ${key}`);
     }
-    const summary = Object.entries(result.untranslated).map(([locale, keys]) => `${locale}: ${keys.length} untranslated`).join(', ');
-    console.log(`${result.errors.length} errors, ${result.unused.length} English keys without a literal use${summary ? `, ${summary}` : ''}${!verbose && (result.unused.length || untranslatedCount) ? ' (--verbose lists them)' : ''}`);
+    const summary = Object.entries(result.untranslated)
+      .map(([locale, keys]) => `${locale}: ${keys.length} untranslated${result.outdated[locale]?.length ? `, ${result.outdated[locale].length} outdated` : ''}`)
+      .join(', ');
+    console.log(`${result.errors.length} errors, ${result.unused.length} English keys without a literal use${summary ? `, ${summary}` : ''}${!verbose && (result.unused.length || untranslatedCount || Object.values(result.outdated).some(keys => keys.length)) ? ' (--verbose lists them)' : ''}`);
   }
   process.exit(result.errors.length > 0 ? 1 : 0);
 }

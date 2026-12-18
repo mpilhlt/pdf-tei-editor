@@ -244,5 +244,8 @@
     "help": "Die Sprache des Dokuments als BCP-47-Code, z. B. „en“ oder „de“ („und“, wenn sie unbestimmt ist)."
    }
   }
+ },
+ "i18n": {
+  "translator_required": "Nur Übersetzer und Administratoren können die Übersetzungswerkzeuge verwenden."
  }
 }

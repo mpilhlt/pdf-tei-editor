@@ -1,0 +1,7 @@
+{"keys": {
+ "login": {"state":"reviewed","source":"Login"},
+ "username": {"state":"reviewed","source":"Username"},
+ "password": {"state":"reviewed","source":"Password"},
+ "session_ended": {"state":"reviewed","source":"Your session has been ended."},
+ "wrong_credentials": {"state":"reviewed","source":"Wrong username or password"}
+}}
