@@ -8,30 +8,39 @@ import { createServer } from 'net';
  */
 
 /**
- * Check if a port is available
+ * Whether a port can be bound on one address.
+ *
+ * @param {number} port
+ * @param {string} host
+ * @returns {Promise<boolean | null>} null if the address does not exist (no IPv6)
+ */
+function canListen(port, host) {
+  return new Promise((resolve) => {
+    const server = createServer();
+    server.once('error', (/** @type {NodeJS.ErrnoException} */ err) => {
+      resolve(err.code === 'EADDRNOTAVAIL' || err.code === 'EAFNOSUPPORT' ? null : false);
+    });
+    server.once('listening', () => {
+      server.close(() => resolve(true));
+    });
+    server.listen(port, host);
+  });
+}
+
+/**
+ * Check if a port is available on the loopback addresses.
+ *
+ * The test servers listen on `localhost`, which resolves to `::1` on some systems (macOS): a
+ * server there does not block binding `127.0.0.1`, so both addresses are checked.
  *
  * @param {number} port - Port to check
  * @returns {Promise<boolean>} True if port is available
  */
 async function isPortAvailable(port) {
-  return new Promise((resolve) => {
-    const server = createServer();
-
-    server.once('error', (err) => {
-      if (err.code === 'EADDRINUSE') {
-        resolve(false);
-      } else {
-        resolve(false);
-      }
-    });
-
-    server.once('listening', () => {
-      server.close();
-      resolve(true);
-    });
-
-    server.listen(port, '127.0.0.1');
-  });
+  for (const host of ['127.0.0.1', '::1']) {
+    if ((await canListen(port, host)) === false) return false;
+  }
+  return true;
 }
 
 /**

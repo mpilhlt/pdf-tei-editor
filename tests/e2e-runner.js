@@ -16,7 +16,6 @@
  *
  * Environment Variables:
  *   E2E_BASE_URL - Override base URL for tests
- *   E2E_PORT     - Port for containerized server (default: 8001)
  *   CI=true      - Automatically use container mode
  */
 
@@ -102,6 +101,8 @@ const testFiles = program.args;
  * @property {Record<string, string>} envVars - Environment variables from --env
  * @property {string} [envFile] - Path to .env file
  * @property {boolean} noRebuild - Skip image rebuild (container mode)
+ * @property {string} [host] - Server host (--host)
+ * @property {number} [port] - Server port (--port); without it, the first free port from 8010
  */
 
 /**
@@ -242,7 +243,7 @@ class PlaywrightRunner {
     const env = { ...envFromFile, ...options.envVars };
 
     if (options.mode === 'local') {
-      this.serverManager = new LocalServerManager();
+      this.serverManager = new LocalServerManager({ host: options.host, port: options.port });
       await this.serverManager.start({
         cleanDb: options.cleanDb,
         verbose: options.verbose,
@@ -416,6 +417,8 @@ class PlaywrightRunner {
       envVars,
       envFile: cliOptions.envFile,
       noRebuild: cliOptions.rebuild === false,
+      host: cliOptions.host,
+      port: cliOptions.port ? parseInt(cliOptions.port, 10) : undefined,
     };
 
     /** @type {PlaywrightOptions} */
