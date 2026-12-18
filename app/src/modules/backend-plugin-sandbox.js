@@ -8,6 +8,7 @@
 import { findCorrespondingSource } from './file-data-utils.js';
 import { notify as notifyUser } from './sl-utils.js';
 import ep from '../extension-points.js';
+import { pluginApiError } from './plugin-api-error.js';
 
 /**
  * @import { ApplicationState } from '../state.js'
@@ -400,7 +401,7 @@ export class PluginSandbox {
     const response = await fetch(url.toString(), options);
     if (!response.ok) {
       const err = await response.json().catch(() => ({ detail: response.statusText }));
-      throw new Error(err.detail || response.statusText);
+      throw pluginApiError(err.detail, response);
     }
     return response.json();
   }

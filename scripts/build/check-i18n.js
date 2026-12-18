@@ -81,11 +81,11 @@ export function placeholders(message) {
 export function findKeyUses(content, kind) {
   /** @type {string[]} */
   const keys = [];
-  // html: plugin pages have inline scripts
-  if (kind === 'js' || kind === 'html') {
+  // html: plugin pages have inline scripts; py: pages and scripts built in Python strings
+  if (kind === 'js' || kind === 'html' || kind === 'py') {
     for (const m of content.matchAll(/\b(?:t|hasTranslation)\(\s*(['"`])([^'"`$\n]+)\1/g)) keys.push(/** @type {string} */ (m[2]));
   }
-  if (kind === 'js' || kind === 'html') {
+  if (kind === 'js' || kind === 'html' || kind === 'py') {
     for (const m of content.matchAll(/\sdata-i18n="([^"]+)"/g)) keys.push(/** @type {string} */ (m[1]).trim());
     for (const m of content.matchAll(/\sdata-i18n-attr="([^"]+)"/g)) {
       for (const part of /** @type {string} */ (m[1]).split(';')) {
@@ -102,18 +102,42 @@ export function findKeyUses(content, kind) {
 }
 
 /**
- * The id of a backend plugin: the first `"id": "..."` in its plugin.py after `def metadata` (before it,
- * e.g. ids of roles), else the first in the file, else the directory name.
+ * The id of a backend plugin: the first `"id": ...` in its plugin.py after `def metadata` (before it,
+ * e.g. ids of roles), else the first in the file. The value is a string literal or the name of a
+ * constant assigned a string literal in plugin.py (`PLUGIN_ID = "my-plugin"`). Without one, the
+ * name of the `pte.plugins` entry point in the pyproject.toml of an installable package (two levels
+ * up: `plugins/<name>/src/<package>/`), else the directory name.
  * @param {string} pluginDir
  * @returns {string}
  */
-function backendPluginId(pluginDir) {
+export function backendPluginId(pluginDir) {
   const file = path.join(pluginDir, 'plugin.py');
   const content = existsSync(file) ? readFileSync(file, 'utf-8') : '';
   const metadataIndex = content.indexOf('def metadata');
-  const pattern = /["']id["']\s*:\s*["']([^"']+)["']/;
+  const pattern = /["']id["']\s*:\s*(?:["']([^"']+)["']|([A-Za-z_]\w*))/;
   const match = (metadataIndex >= 0 ? pattern.exec(content.slice(metadataIndex)) : null) ?? pattern.exec(content);
-  return match ? /** @type {string} */ (match[1]) : path.basename(pluginDir);
+  if (match?.[1]) return match[1];
+  if (match?.[2]) {
+    for (const line of content.split('\n')) {
+      if (!line.startsWith(match[2])) continue;
+      const assignment = /^\s*(?::\s*\w+\s*)?=\s*["']([^"']+)["']/.exec(line.slice(match[2].length));
+      if (assignment) return /** @type {string} */ (assignment[1]);
+    }
+  }
+  const pyproject = path.join(pluginDir, '..', '..', 'pyproject.toml');
+  if (existsSync(pyproject)) {
+    const toml = readFileSync(pyproject, 'utf-8');
+    const section = toml.indexOf('[project.entry-points."pte.plugins"]');
+    if (section >= 0) {
+      // the first `name = "package"` line of the section
+      for (const line of toml.slice(section).split('\n').slice(1)) {
+        if (line.trim().startsWith('[')) break;
+        const entry = /^["']?([\w.-]+)["']?\s*=/.exec(line.trim());
+        if (entry) return /** @type {string} */ (entry[1]);
+      }
+    }
+  }
+  return path.basename(pluginDir);
 }
 
 /**

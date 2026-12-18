@@ -12,7 +12,8 @@ import { notify } from '../../modules/sl-utils.js';
 import { PluginSandbox } from '../../modules/backend-plugin-sandbox.js';
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js';
 import { UrlHash } from '../../modules/browser-utils.js';
-import { hasTranslation, t } from '../../modules/i18n.js';
+import { hasTranslation, t, translateElement } from '../../modules/i18n.js';
+import { errorDetailText } from '../../modules/plugin-api-error.js';
 
 /**
  * @import { ApplicationState } from '../../state.js'
@@ -633,10 +634,8 @@ export class BackendPluginsPlugin extends Plugin {
    */
   async #responseErrorMessage(response) {
     try {
-      const body = await response.json();
-      if (typeof body?.detail === 'string' && body.detail) {
-        return body.detail;
-      }
+      const text = errorDetailText((await response.json())?.detail);
+      if (text) return text;
     } catch {
       // Not a JSON body, fall back to the status
     }
@@ -730,7 +729,7 @@ export class BackendPluginsPlugin extends Plugin {
 
     // Check if result signals a notification-only error (no dialog)
     if (result && result.error && result.notify) {
-      notify(result.error, 'warning', 'exclamation-triangle');
+      notify(resultErrorText(result.error), 'warning', 'exclamation-triangle');
       return;
     }
 
@@ -758,6 +757,8 @@ export class BackendPluginsPlugin extends Plugin {
       dialog.style.setProperty("--width", "80vw");
       dialog.icon.innerHTML = '';
       dialog.content.innerHTML = result.html;
+      // texts marked with data-i18n / data-i18n-attr, as in templates
+      translateElement(dialog.content);
 
       // Execute any scripts that were in the HTML (innerHTML doesn't execute them)
       const scripts = dialog.content.querySelectorAll('script');
@@ -783,7 +784,13 @@ export class BackendPluginsPlugin extends Plugin {
       dialog.setAttribute("label", t('backend-plugins:error_title'));
       dialog.style.setProperty("--width", "50vw");
       dialog.icon.innerHTML = `<sl-icon name="exclamation-triangle" style="color: var(--sl-color-danger-500);"></sl-icon>`;
-      dialog.content.innerHTML = `<p>${result.error}</p>`;
+      if (typeof result.error === 'string') {
+        dialog.content.innerHTML = `<p>${result.error}</p>`;
+      } else {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = resultErrorText(result.error);
+        dialog.content.replaceChildren(paragraph);
+      }
       dialog.openWindowBtn.style.display = 'none';
       dialog.exportBtn.style.display = 'none';
       dialog.executeBtn.style.display = 'none';
@@ -833,3 +840,13 @@ export class BackendPluginsPlugin extends Plugin {
 }
 
 export default BackendPluginsPlugin;
+
+/**
+ * The text of the `error` of an endpoint result: a text as it is, a message with a code
+ * (`user_message()` on the server) in the user's locale.
+ * @param {string | {code: string, params?: Record<string, any>, message?: string}} error
+ * @returns {string}
+ */
+export function resultErrorText(error) {
+  return errorDetailText(error) ?? String(error);
+}
