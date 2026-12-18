@@ -216,6 +216,17 @@ describe('i18n', () => {
       assert.strictEqual(input.getAttribute('help-text'), 'English only');
     });
 
+    it('fills placeholders and plural forms from data-i18n-params', () => {
+      addCatalog('de', { 'common:files_one': '{{count}} Datei in {{name}}', 'common:files_other': '{{count}} Dateien in {{name}}' });
+      const span = element(`<span data-i18n="common:files" data-i18n-attr="title=common:files" data-i18n-params='{"count": 2, "name": "A"}'>2 files in A</span>`);
+      translateElement(span);
+      assert.strictEqual(span.textContent, '2 Dateien in A');
+      assert.strictEqual(span.getAttribute('title'), '2 Dateien in A');
+      const invalid = element(`<span data-i18n="common:save" data-i18n-params="not json">Save</span>`);
+      translateElement(invalid);
+      assert.strictEqual(invalid.textContent, 'Speichern');
+    });
+
     it('keeps the template text when no locale has the key', () => {
       const span = element('<span data-i18n="common:missing" title="Old" data-i18n-attr="title=common:missing">Old</span>');
       translateElement(span);

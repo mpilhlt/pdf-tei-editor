@@ -23,6 +23,7 @@
  * `createFromTemplate()` instantiates them:
  *   `data-i18n="ns:key"`                         sets the element's own text, keeping its child elements
  *   `data-i18n-attr="label=ns:key; title=ns:key2"`  sets attributes, of any name
+ *   `data-i18n-params='{"name": "x", "count": 2}'`  placeholder values of these keys (JSON)
  * Text already in the template stays when the key has no message in any locale.
  *
  * The server and the backend plugins have their own catalogs (namespaces `server` and `plugin.<id>`,
@@ -439,14 +440,31 @@ export function translateElement(root) {
   }
   elements.push(...root.querySelectorAll('[data-i18n], [data-i18n-attr]'))
   for (const element of elements) {
+    const params = parseParams(element.getAttribute('data-i18n-params'))
     const textKey = element.getAttribute('data-i18n')
-    if (textKey && hasTranslation(textKey)) setOwnText(element, t(textKey))
+    if (textKey && hasTranslation(textKey)) setOwnText(element, t(textKey, params))
     const attributeKeys = element.getAttribute('data-i18n-attr')
     if (attributeKeys) {
       for (const [name, key] of parseAttributeKeys(attributeKeys)) {
-        if (hasTranslation(key)) element.setAttribute(name, t(key))
+        if (hasTranslation(key)) element.setAttribute(name, t(key, params))
       }
     }
+  }
+}
+
+/**
+ * The placeholder values of a `data-i18n-params` attribute: a JSON object; empty if missing or
+ * invalid.
+ * @param {string|null} value
+ * @returns {MessageParams}
+ */
+export function parseParams(value) {
+  if (!value) return {}
+  try {
+    const params = JSON.parse(value)
+    return params && typeof params === 'object' && !Array.isArray(params) ? params : {}
+  } catch {
+    return {}
   }
 }
 

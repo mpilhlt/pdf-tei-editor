@@ -47,6 +47,16 @@ def send_notification(
     )
 
 
+def _text_fields(name: str, text: str | UserMessage) -> dict[str, Any]:
+    """
+    The event fields of a progress text: ``<name>`` with the English text, and for a message with a
+    code also ``<name>_detail`` (the message), which the browser shows in the user's locale.
+    """
+    if isinstance(text, UserMessage):
+        return {name: text.message, f"{name}_detail": text.model_dump()}
+    return {name: text}
+
+
 class ProgressBar:
     """
     Controls a frontend progress widget instance via SSE events.
@@ -59,6 +69,10 @@ class ProgressBar:
     - progressValue: Sets progress value (0-100) or indeterminate (None)
     - progressLabel: Sets the text label (current status)
     - progressTitle: Sets the title (names the process)
+
+    Labels and titles are texts or messages with a code (:class:`UserMessage`, from
+    ``user_message()``); a message is shown in the user's locale (``label_detail``/``title_detail``
+    next to the English ``label``/``title``).
     - progressHide: Hides the widget
 
     Example usage:
@@ -112,11 +126,11 @@ class ProgressBar:
 
     def show(
         self,
-        label: Optional[str] = None,
+        label: str | UserMessage | None = None,
         value: Optional[int] = None,
         cancellable: bool = True,
         cancel_url: Optional[str] = None,
-        title: Optional[str] = None
+        title: str | UserMessage | None = None
     ) -> bool:
         """
         Show the progress widget.
@@ -136,9 +150,9 @@ class ProgressBar:
             "cancellable": cancellable
         }
         if title is not None:
-            data["title"] = title
+            data.update(_text_fields("title", title))
         if label is not None:
-            data["label"] = label
+            data.update(_text_fields("label", label))
         if value is not None:
             data["value"] = value
         if cancel_url is not None:
@@ -180,34 +194,34 @@ class ProgressBar:
             data=json.dumps(data)
         )
 
-    def set_label(self, label: str) -> bool:
+    def set_label(self, label: str | UserMessage) -> bool:
         """
         Set the text label.
 
         Args:
-            label: Label text to display
+            label: Label text to display, or a message with a code
 
         Returns:
             True if message was queued successfully
         """
-        data: dict[str, Any] = {"progress_id": self._progress_id, "label": label}
+        data: dict[str, Any] = {"progress_id": self._progress_id, **_text_fields("label", label)}
         return self._sse_service.send_message(
             client_id=self._session_id,
             event_type="progressLabel",
             data=json.dumps(data)
         )
 
-    def set_title(self, title: str) -> bool:
+    def set_title(self, title: str | UserMessage) -> bool:
         """
         Set the title.
 
         Args:
-            title: Title text naming the process
+            title: Title text naming the process, or a message with a code
 
         Returns:
             True if message was queued successfully
         """
-        data: dict[str, Any] = {"progress_id": self._progress_id, "title": title}
+        data: dict[str, Any] = {"progress_id": self._progress_id, **_text_fields("title", title)}
         return self._sse_service.send_message(
             client_id=self._session_id,
             event_type="progressTitle",
