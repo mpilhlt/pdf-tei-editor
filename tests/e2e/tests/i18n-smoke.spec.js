@@ -35,8 +35,15 @@ const DATA_SELECTORS = [
   'sl-menu-item[name="userFullnameMenuItem"]'
 ];
 
-/** Texts of the test fixtures (tests/fixtures/plugins) */
-const FIXTURE_TEXTS = new Set(['Reference Plugin']);
+/**
+ * Texts not from this repository: the test fixtures (tests/fixtures/plugins) and the plugins of
+ * the pte-plugins repository that the CI image installs. Remove the pte-plugins texts once those
+ * plugins use catalogs (#1227).
+ */
+const FIXTURE_TEXTS = new Set([
+  'Reference Plugin',
+  'Revision Feeds' // pte-plugins: revision-feed
+]);
 
 /** An i18next key as `t()` returns it when the key is missing: `namespace:key.path` */
 const RAW_KEY = /^[a-z][\w.-]*:[a-z_][\w.-]*$/i;
