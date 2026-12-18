@@ -34,6 +34,79 @@
  * `{ message }`) for files that cannot be added.
  */
 
+/**
+ * The fixed texts of the element, in English. A host translates them with {@link PtePhotographs#translate};
+ * `{{name}}` marks a parameter. The keys under `reason_` and `error_` are the codes of {@link readZip}.
+ */
+export const TEXTS = {
+  drop: 'Drop photographs or a ZIP archive here, or {{browse}}',
+  browse: 'browse',
+  formats: 'JPEG, PNG, TIFF, HEIC and other image formats, in reading order; drag the rows to change the order',
+  column_image: 'Image',
+  column_file: 'File',
+  column_size: 'Size',
+  column_label: 'Page label',
+  labels: 'Labels:',
+  label_scheme: 'Page label scheme',
+  labels_hint: 'then edit single labels.',
+  sort: 'Sort by name',
+  sort_title: 'Order the pages by file name (natural order)',
+  clear: 'Remove all',
+  scheme_recto_verso: 'Label all pages as recto and verso of leaves',
+  scheme_numbers: 'Number all pages',
+  scheme_none: 'none',
+  scheme_none_title: 'No page labels: the PDF shows page numbers',
+  image: 'image',
+  grip: 'Drag to change the order',
+  page_label: 'Label of page {{number}}',
+  move_up: 'Move up',
+  move_down: 'Move down',
+  rotate_left: 'Rotate left',
+  rotate_right: 'Rotate right',
+  remove: 'Remove',
+  not_image_or_zip: '{{file}}: not an image or ZIP archive',
+  file_error: '{{file}}: {{error}}',
+  skipped: '{{file}}: skipped {{entries}}',
+  skipped_entry: '{{name}} ({{reason}})',
+  reason_invalid_path: 'invalid path',
+  reason_hidden: 'hidden or system file',
+  reason_nested: 'nested archives are not unpacked',
+  reason_not_image: 'not an image',
+  reason_compression: 'unsupported compression',
+  error_unreadable: 'not a readable ZIP archive',
+  error_zip64: 'ZIP64 archives are not supported, please unpack the archive',
+  error_encrypted: '{{name}}: encrypted entries are not supported'
+}
+
+/**
+ * Translates a fixed text of the element: returns the text for the key (of {@link TEXTS}) with the
+ * parameters filled in, or `undefined` to keep the English text
+ * @typedef {(key: string, params?: Record<string, string|number>) => string|undefined} TextTranslator
+ */
+
+/**
+ * Fill `{{name}}` parameters into a text
+ * @param {string} text
+ * @param {Record<string, string|number>} [params]
+ * @returns {string}
+ */
+function fill (text, params = {}) {
+  return text.replace(/\{\{(\w+)\}\}/g, (match, name) => name in params ? String(params[name]) : match)
+}
+
+/** An error of {@link readZip}, with the key of its text in {@link TEXTS} */
+export class ZipError extends Error {
+  /**
+   * @param {'error_unreadable'|'error_zip64'|'error_encrypted'} code
+   * @param {Record<string, string>} [params]
+   */
+  constructor (code, params = {}) {
+    super(fill(TEXTS[code], params))
+    this.code = code
+    this.params = params
+  }
+}
+
 /** File name extensions of the images the server accepts */
 export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'jpe', 'jfif', 'png', 'tif', 'tiff', 'webp', 'heic', 'heif', 'bmp', 'gif']
 
@@ -99,13 +172,21 @@ export function isImageName (name) {
   return IMAGE_EXTENSIONS.includes(extension(name))
 }
 
+/** @typedef {'reason_invalid_path'|'reason_hidden'|'reason_nested'|'reason_not_image'|'reason_compression'} SkippedCode */
+/** @typedef {{name: string, reason: string, code: SkippedCode}} SkippedEntry */
+
 /**
  * Read the files of a ZIP archive (stored or deflated entries; no ZIP64, no encryption), with the
- * names of the entries that are not used and why.
+ * names of the entries that are not used and why (`reason` in English, `code` the key of its text in {@link TEXTS}).
+ * Throws a {@link ZipError} for archives it cannot read.
  * @param {Blob} blob
- * @returns {Promise<{files: Array<{name: string, file: File}>, skipped: Array<{name: string, reason: string}>}>}
+ * @returns {Promise<{files: Array<{name: string, file: File}>, skipped: SkippedEntry[]}>}
  */
 export async function readZip (blob) {
+  /** @type {SkippedEntry[]} */
+  const skipped = []
+  /** @param {string} name @param {SkippedCode} code */
+  const skip = (name, code) => skipped.push({ name, reason: TEXTS[code], code })
   const buffer = new Uint8Array(await blob.arrayBuffer())
   const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
   // end of central directory record: signature 0x06054b50, searched from the end (comment up to 64 KB)
@@ -113,17 +194,15 @@ export async function readZip (blob) {
   for (let i = buffer.length - 22; i >= Math.max(0, buffer.length - 22 - 0xffff); i--) {
     if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break }
   }
-  if (eocd < 0) throw new Error('not a readable ZIP archive')
+  if (eocd < 0) throw new ZipError('error_unreadable')
   const count = view.getUint16(eocd + 10, true)
   let offset = view.getUint32(eocd + 16, true)
-  if (count === 0xffff || offset === 0xffffffff) throw new Error('ZIP64 archives are not supported, please unpack the archive')
+  if (count === 0xffff || offset === 0xffffffff) throw new ZipError('error_zip64')
   const decoder = new TextDecoder()
   /** @type {Array<{name: string, file: File}>} */
   const files = []
-  /** @type {Array<{name: string, reason: string}>} */
-  const skipped = []
   for (let n = 0; n < count; n++) {
-    if (view.getUint32(offset, true) !== 0x02014b50) throw new Error('not a readable ZIP archive')
+    if (view.getUint32(offset, true) !== 0x02014b50) throw new ZipError('error_unreadable')
     const flags = view.getUint16(offset + 8, true)
     const method = view.getUint16(offset + 10, true)
     const compressedSize = view.getUint32(offset + 20, true)
@@ -135,11 +214,11 @@ export async function readZip (blob) {
     offset += 46 + nameLength + extraLength + commentLength
     if (name.endsWith('/')) continue
     const parts = name.split('/')
-    if (parts.includes('..') || name.startsWith('/')) { skipped.push({ name, reason: 'invalid path' }); continue }
-    if (parts.some(part => part === '__MACOSX' || part.startsWith('.'))) { skipped.push({ name, reason: 'hidden or system file' }); continue }
-    if (extension(name) === 'zip') { skipped.push({ name, reason: 'nested archives are not unpacked' }); continue }
-    if (!isImageName(name)) { skipped.push({ name, reason: 'not an image' }); continue }
-    if (flags & 0x1) throw new Error(`${name}: encrypted entries are not supported`)
+    if (parts.includes('..') || name.startsWith('/')) { skip(name, 'reason_invalid_path'); continue }
+    if (parts.some(part => part === '__MACOSX' || part.startsWith('.'))) { skip(name, 'reason_hidden'); continue }
+    if (extension(name) === 'zip') { skip(name, 'reason_nested'); continue }
+    if (!isImageName(name)) { skip(name, 'reason_not_image'); continue }
+    if (flags & 0x1) throw new ZipError('error_encrypted', { name })
     const localNameLength = view.getUint16(localOffset + 26, true)
     const localExtraLength = view.getUint16(localOffset + 28, true)
     const start = localOffset + 30 + localNameLength + localExtraLength
@@ -151,7 +230,7 @@ export async function readZip (blob) {
       const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
       content = await new Response(stream).blob()
     } else {
-      skipped.push({ name, reason: 'unsupported compression' })
+      skip(name, 'reason_compression')
       continue
     }
     files.push({ name, file: new File([content], parts[parts.length - 1]) })
@@ -170,10 +249,10 @@ const ICONS = {
 }
 
 /** Label schemes offered as buttons */
-const SCHEMES = /** @type {Array<[LabelScheme, string, string]>} */ ([
-  ['recto-verso', '1r, 1v, 2r …', 'Label all pages as recto and verso of leaves'],
-  ['numbers', '1, 2, 3 …', 'Number all pages'],
-  ['none', 'none', 'No page labels: the PDF shows page numbers']
+const SCHEMES = /** @type {Array<[LabelScheme, string|null, keyof typeof TEXTS]>} */ ([
+  ['recto-verso', '1r, 1v, 2r …', 'scheme_recto_verso'],
+  ['numbers', '1, 2, 3 …', 'scheme_numbers'],
+  ['none', null, 'scheme_none_title']
 ])
 
 /**
@@ -259,21 +338,21 @@ const TEMPLATE = `
   .segmented .btn[aria-pressed="true"] { position: relative; color: var(--sl-color-neutral-0, #fff); background: var(--pte-accent); border-color: var(--pte-accent); }
 </style>
 <div class="drop" part="drop-zone" tabindex="0" role="button">
-  Drop photographs or a ZIP archive here, or <button type="button" class="link choose">browse</button>
-  <span class="formats">JPEG, PNG, TIFF, HEIC and other image formats, in reading order; drag the rows to change the order</span>
+  <span class="prompt"></span>
+  <span class="formats" data-text="formats"></span>
   <input type="file" multiple hidden>
 </div>
 <div class="messages" part="messages" role="alert"></div>
 <table part="pages" hidden>
-  <thead><tr><th></th><th>#</th><th>Image</th><th>File</th><th>Size</th><th>Page label</th><th></th></tr></thead>
+  <thead><tr><th></th><th>#</th><th data-text="column_image"></th><th data-text="column_file"></th><th data-text="column_size"></th><th data-text="column_label"></th><th></th></tr></thead>
   <tbody></tbody>
 </table>
 <div class="bar" part="toolbar" hidden>
-  <span>Labels:</span>
-  <span class="segmented" role="group" aria-label="Page label scheme"></span>
-  <span class="grow">then edit single labels.</span>
-  <button type="button" class="btn sort" title="Order the pages by file name (natural order)">Sort by name</button>
-  <button type="button" class="btn clear">Remove all</button>
+  <span data-text="labels"></span>
+  <span class="segmented" role="group" data-aria-label="label_scheme"></span>
+  <span class="grow" data-text="labels_hint"></span>
+  <button type="button" class="btn sort" data-text="sort" data-title="sort_title"></button>
+  <button type="button" class="btn clear" data-text="clear"></button>
 </div>
 `
 
@@ -289,6 +368,8 @@ export class PtePhotographs extends Base {
   #root
   /** @type {number|null} index of the page being dragged */
   #dragIndex = null
+  /** @type {TextTranslator|null} */
+  #translate = null
 
   constructor () {
     super()
@@ -309,13 +390,71 @@ export class PtePhotographs extends Base {
     })
     const segmented = /** @type {HTMLElement} */ (this.#root.querySelector('.segmented'))
     for (const [scheme, text, title] of SCHEMES) {
-      const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: text, title })
+      const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn' })
+      if (text) button.textContent = text
+      else button.dataset.text = 'scheme_none'
+      button.dataset.title = title
       button.dataset.scheme = scheme
       button.addEventListener('click', () => { this.labelScheme = scheme; this.applyScheme(true) })
       segmented.append(button)
     }
     this.#root.querySelector('.sort')?.addEventListener('click', () => this.sortByName())
     this.#root.querySelector('.clear')?.addEventListener('click', () => this.clear())
+    this.#applyTexts()
+  }
+
+  /**
+   * The translator of the fixed texts (see {@link TEXTS}); setting it shows the texts again
+   * @returns {TextTranslator|null}
+   */
+  get translate () {
+    return this.#translate
+  }
+
+  /** @param {TextTranslator|null} translate */
+  set translate (translate) {
+    this.#translate = translate
+    this.#applyTexts()
+    this.#render()
+  }
+
+  /**
+   * A fixed text, translated if the translator has it
+   * @param {keyof typeof TEXTS} key
+   * @param {Record<string, string|number>} [params]
+   * @returns {string}
+   */
+  #text (key, params) {
+    return this.#translate?.(key, params) ?? fill(TEXTS[key], params)
+  }
+
+  /** Show the fixed texts of the template (`data-text`, `data-title`, `data-aria-label`) and the drop prompt */
+  #applyTexts () {
+    for (const element of this.#root.querySelectorAll('[data-text]')) {
+      element.textContent = this.#text(/** @type {keyof typeof TEXTS} */ (/** @type {HTMLElement} */ (element).dataset.text))
+    }
+    for (const element of this.#root.querySelectorAll('[data-title]')) {
+      /** @type {HTMLElement} */ (element).title = this.#text(/** @type {keyof typeof TEXTS} */ (/** @type {HTMLElement} */ (element).dataset.title))
+    }
+    for (const element of this.#root.querySelectorAll('[data-aria-label]')) {
+      element.setAttribute('aria-label', this.#text(/** @type {keyof typeof TEXTS} */ (/** @type {HTMLElement} */ (element).dataset.ariaLabel)))
+    }
+    // the prompt with the "browse" button in place of its {{browse}} parameter
+    const prompt = /** @type {HTMLElement} */ (this.#root.querySelector('.prompt'))
+    const marker = '\u0000'
+    const [before, after = ''] = this.#text('drop', { browse: marker }).split(marker)
+    const browse = Object.assign(document.createElement('button'), { type: 'button', className: 'link choose', textContent: this.#text('browse') })
+    prompt.replaceChildren(before, browse, after)
+  }
+
+  /**
+   * The text of an error of reading a file
+   * @param {unknown} error
+   * @returns {string}
+   */
+  #errorText (error) {
+    if (error instanceof ZipError) return this.#text(error.code, error.params)
+    return error instanceof Error ? error.message : String(error)
   }
 
   attributeChangedCallback () {
@@ -362,14 +501,17 @@ export class PtePhotographs extends Base {
           const { files: entries, skipped } = await readZip(file)
           entries.sort((a, b) => naturalCompare(a.name, b.name))
           added.push(...entries.map(entry => ({ name: `${file.name}/${entry.name}`, file: entry.file })))
-          if (skipped.length) messages.push(`${file.name}: skipped ${skipped.map(s => `${s.name} (${s.reason})`).join(', ')}`)
+          if (skipped.length) {
+            const entries = skipped.map(s => this.#text('skipped_entry', { name: s.name, reason: this.#text(s.code) })).join(', ')
+            messages.push(this.#text('skipped', { file: file.name, entries }))
+          }
         } catch (error) {
-          messages.push(`${file.name}: ${error instanceof Error ? error.message : String(error)}`)
+          messages.push(this.#text('file_error', { file: file.name, error: this.#errorText(error) }))
         }
       } else if (isImageName(file.name)) {
         added.push({ name: file.name, file })
       } else {
-        messages.push(`${file.name}: not an image or ZIP archive`)
+        messages.push(this.#text('not_image_or_zip', { file: file.name }))
       }
     }
     added.sort((a, b) => naturalCompare(a.name, b.name))
@@ -519,7 +661,7 @@ export class PtePhotographs extends Base {
 
     const grip = cell('grip')
     grip.innerHTML = ICONS.grip
-    grip.title = 'Drag to change the order'
+    grip.title = this.#text('grip')
 
     const frame = document.createElement('div')
     /** @type {HTMLElement} */
@@ -539,7 +681,7 @@ export class PtePhotographs extends Base {
     } else {
       image = document.createElement('span')
       image.className = 'placeholder'
-      image.textContent = extension(page.name) || 'image'
+      image.textContent = extension(page.name) || this.#text('image')
     }
     image.style.transform = `rotate(${page.rotation}deg)`
     frame.append(image)
@@ -550,7 +692,7 @@ export class PtePhotographs extends Base {
     const input = document.createElement('input')
     input.value = page.label
     input.placeholder = String(index + 1)
-    input.setAttribute('aria-label', `Label of page ${index + 1}`)
+    input.setAttribute('aria-label', this.#text('page_label', { number: index + 1 }))
     input.addEventListener('input', () => this.setLabel(index, input.value))
 
     /**
@@ -571,11 +713,11 @@ export class PtePhotographs extends Base {
       return b
     }
     const actions = cell('actions',
-      button('up', 'Move up', () => this.move(index, index - 1), index === 0),
-      button('down', 'Move down', () => this.move(index, index + 1), index === this.#pages.length - 1),
-      button('left', 'Rotate left', () => this.rotate(index, -90)),
-      button('right', 'Rotate right', () => this.rotate(index, 90)),
-      button('remove', 'Remove', () => this.remove(index))
+      button('up', this.#text('move_up'), () => this.move(index, index - 1), index === 0),
+      button('down', this.#text('move_down'), () => this.move(index, index + 1), index === this.#pages.length - 1),
+      button('left', this.#text('rotate_left'), () => this.rotate(index, -90)),
+      button('right', this.#text('rotate_right'), () => this.rotate(index, 90)),
+      button('remove', this.#text('remove'), () => this.remove(index))
     )
 
     row.addEventListener('dragstart', event => {

@@ -21,6 +21,7 @@
  * @import { SlDialog } from '../../ui.js'
  * @import { MetadataFieldInfo, MetadataWarning, MetadataFieldValue } from '../../modules/api-client-v1.js'
  * @import { imageUploadDialogPart } from './image-upload-dialog.types.js'
+ * @import { TextTranslator } from './component-texts.js'
  */
 
 /**
@@ -57,7 +58,8 @@
  *   pages: Array<{file: File, name: string, label: string, rotation: number, preview: string|null}>,
  *   setLabel: (index: number, label: string) => void,
  *   clear: () => void,
- *   appendTo: (form: FormData) => void
+ *   appendTo: (form: FormData) => void,
+ *   translate: TextTranslator
  * }} PhotographsElement
  */
 
@@ -68,7 +70,8 @@
  *   values: Record<string, MetadataFieldValue>,
  *   validate: () => string[],
  *   sections: Array<{id: string, title: string, hidden: boolean, required: number, missing: string[]}>,
- *   showSection: (id: string) => void
+ *   showSection: (id: string) => void,
+ *   translate: TextTranslator
  * }} MetadataFormElement
  */
 
@@ -78,6 +81,7 @@ import { registerTemplate, createSingleFromTemplate } from '../../ui.js'
 import { testLog } from '../../modules/test-log.js'
 import { baseName, configFromEndpoint, sharedValues } from './image-upload-config.js'
 import { t } from '../../modules/i18n.js'
+import { componentTranslator } from './component-texts.js'
 import { localizeMetadataField, metadataWarningText } from '../../modules/registered-texts.js'
 import { formatNumber } from '../../modules/locale-format.js'
 
@@ -170,6 +174,7 @@ class ImageUploadPlugin extends Plugin {
       : t('image-upload:create_info')
 
     const photographs = /** @type {PhotographsElement} */ (document.createElement('pte-photographs'))
+    photographs.translate = componentTranslator('photographs')
     photographs.setAttribute('label-scheme', config.labelScheme || 'recto-verso')
     photographs.addEventListener('change', () => this.#updateProgress())
     photographs.addEventListener('error', (/** @type {Event} */ event) => this.#status(/** @type {CustomEvent} */ (event).detail.message))
@@ -177,6 +182,7 @@ class ImageUploadPlugin extends Plugin {
     this.#photographs = photographs
 
     const form = /** @type {MetadataFormElement} */ (document.createElement('pte-metadata-form'))
+    form.translate = componentTranslator('metadata_form')
     form.fields = fields
     form.addEventListener('change', () => { this.#saveLocalDraft(); this.#updateProgress() })
     edit.formSlot.replaceChildren(form)

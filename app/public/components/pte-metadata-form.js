@@ -40,6 +40,38 @@
 const FIELDS_ROUTE = '/api/v1/metadata/fields'
 
 /**
+ * The fixed texts of the form, in English. A host translates them with {@link PteMetadataForm#translate};
+ * `{{name}}` marks a parameter.
+ */
+export const TEXTS = {
+  general: 'General',
+  given_name: 'Given name',
+  family_name: 'Family name',
+  name_part: '{{field}}: {{part}} {{number}}',
+  languages_placeholder: 'e.g. de, la',
+  keywords_placeholder: 'separated by commas',
+  add_another: 'Add another',
+  remove: 'Remove',
+  load_failed: 'Cannot load the metadata fields: {{error}}'
+}
+
+/**
+ * Translates a fixed text of a component: returns the text for the key (of {@link TEXTS}) with the
+ * parameters filled in, or `undefined` to keep the English text
+ * @typedef {(key: string, params?: Record<string, string|number>) => string|undefined} TextTranslator
+ */
+
+/**
+ * Fill `{{name}}` parameters into a text
+ * @param {string} text
+ * @param {Record<string, string|number>} [params]
+ * @returns {string}
+ */
+function fill (text, params = {}) {
+  return text.replace(/\{\{(\w+)\}\}/g, (match, name) => name in params ? String(params[name]) : match)
+}
+
+/**
  * A metadata field as `GET /api/v1/metadata/fields` lists it
  * @typedef {object} MetadataFieldInfo
  * @property {string} id
@@ -206,6 +238,8 @@ export class PteMetadataForm extends Base {
   #fields = []
   /** @type {Record<string, FieldValue>} */
   #values = {}
+  /** @type {TextTranslator|null} */
+  #translate = null
   /** @type {ShadowRoot} */
   #root
   /** @type {Promise<void>} Resolves when the fields of the `variant` attribute are loaded */
@@ -256,10 +290,34 @@ export class PteMetadataForm extends Base {
       this.fields = await response.json()
       this.dispatchEvent(new CustomEvent('load'))
     } catch (error) {
-      const message = `Cannot load the metadata fields: ${error instanceof Error ? error.message : String(error)}`
+      const message = this.#text('load_failed', { error: error instanceof Error ? error.message : String(error) })
       this.dispatchEvent(new CustomEvent('error', { detail: { message } }))
       throw new Error(message)
     }
+  }
+
+  /**
+   * The translator of the fixed texts (see {@link TEXTS}); setting it renders the form again
+   * @returns {TextTranslator|null}
+   */
+  get translate () {
+    return this.#translate
+  }
+
+  /** @param {TextTranslator|null} translate */
+  set translate (translate) {
+    this.#translate = translate
+    this.#render()
+  }
+
+  /**
+   * A fixed text, translated if the translator has it
+   * @param {keyof typeof TEXTS} key
+   * @param {Record<string, string|number>} [params]
+   * @returns {string}
+   */
+  #text (key, params) {
+    return this.#translate?.(key, params) ?? fill(TEXTS[key], params)
   }
 
   /** @returns {MetadataFieldInfo[]} */
@@ -367,7 +425,7 @@ export class PteMetadataForm extends Base {
       const required = shown.filter(field => field.required && !field.read_only)
       return {
         id: slug(section),
-        title: section || 'General',
+        title: section || this.#text('general'),
         hidden: shown.length === 0,
         required: required.length,
         missing: required.filter(field => isEmpty(values[field.id])).map(field => field.label)
@@ -447,7 +505,7 @@ export class PteMetadataForm extends Base {
     if (field.kind === 'languages' || field.kind === 'keywords') {
       const input = document.createElement('input')
       input.id = inputId
-      input.placeholder = field.kind === 'languages' ? 'e.g. de, la' : 'separated by commas'
+      input.placeholder = this.#text(field.kind === 'languages' ? 'languages_placeholder' : 'keywords_placeholder')
       input.value = Array.isArray(value) ? value.join(', ') : (value ?? '')
       input.addEventListener('input', () => this.#set(field.id, input.value.split(',').map(item => item.trim()).filter(Boolean)))
       return input
@@ -538,8 +596,8 @@ export class PteMetadataForm extends Base {
       for (const part of /** @type {Array<'given'|'family'>} */ (['given', 'family'])) {
         const input = document.createElement('input')
         if (index === 0 && part === 'given') input.id = inputId
-        input.placeholder = part === 'given' ? 'Given name' : 'Family name'
-        input.setAttribute('aria-label', `${field.label}: ${input.placeholder} ${index + 1}`)
+        input.placeholder = this.#text(part === 'given' ? 'given_name' : 'family_name')
+        input.setAttribute('aria-label', this.#text('name_part', { field: field.label, part: input.placeholder, number: index + 1 }))
         input.value = name[part] ?? ''
         input.addEventListener('input', () => { list[index][part] = input.value; this.#set(field.id, list.map(n => ({ ...n }))) })
         row.append(input)
@@ -556,7 +614,7 @@ export class PteMetadataForm extends Base {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'add'
-    button.textContent = 'Add another'
+    button.textContent = this.#text('add_another')
     button.addEventListener('click', onClick)
     return button
   }
@@ -567,8 +625,8 @@ export class PteMetadataForm extends Base {
     button.type = 'button'
     button.className = 'icon'
     button.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>'
-    button.title = 'Remove'
-    button.setAttribute('aria-label', 'Remove')
+    button.title = this.#text('remove')
+    button.setAttribute('aria-label', button.title)
     button.addEventListener('click', onClick)
     return button
   }
