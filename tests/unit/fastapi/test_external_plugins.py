@@ -392,6 +392,13 @@ class TestPluginManifest(unittest.TestCase):
         self.assertEqual(record.load_status, "incompatible")
         self.assertEqual(manager.registry.status("too-new"), ("incompatible", "Requires PDF-TEI-Editor >=0.80.0, but this is 0.75.2"))
         self.assertFalse(self.executed.exists())
+        info = build_plugin_info(manager.registry, record)
+        self.assertEqual(info["status_reason"], "Requires PDF-TEI-Editor >=0.80.0, but this is 0.75.2")
+        self.assertEqual(info["status_reason_detail"], {
+            "code": "plugins.status.requires_pte",
+            "params": {"required": ">=0.80.0", "current": "0.75.2"},
+            "message": "Requires PDF-TEI-Editor >=0.80.0, but this is 0.75.2",
+        })
         self.assertNotIn("too-new", manager.registry.get_all_plugins())
 
     def test_plugin_api_range_is_checked(self):
@@ -413,6 +420,9 @@ class TestPluginManifest(unittest.TestCase):
         self.assertEqual(record.load_status, "failed")
         self.assertIn("engines.pte", record.error or "")
         self.assertFalse(self.executed.exists())
+        detail = build_plugin_info(self._discover().registry, record)["status_reason_detail"]
+        self.assertEqual(detail["code"], "plugins.status.invalid_manifest")
+        self.assertIn("engines.pte", detail["params"]["error"])
 
     def test_manifest_without_fields_declares_no_constraints(self):
         self._plugin("plain", "")

@@ -1056,6 +1056,7 @@
  * @property {Array<string>} required_roles
  * @property {string} status
  * @property {string} status_reason
+ * @property {{code: string, params: Object<string, string|number|boolean|null>, message: string}|null} [status_reason_detail] - `status_reason` as a message the client translates
  * @property {boolean} enabled
  * @property {boolean} protected
  * @property {Array<string>} dependencies

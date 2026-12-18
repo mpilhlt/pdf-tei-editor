@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 MANIFEST_FILE = "pte-plugin.json"
 
-PLUGIN_API_VERSION = "1.23.0"
+PLUGIN_API_VERSION = "1.24.0"
 """Version of the supported plugin API (``fastapi_app.plugin_api``); the major changes only for breaking changes."""
 
 
@@ -275,9 +275,31 @@ def get_pte_version() -> str | None:
     return _pte_version
 
 
+_INCOMPATIBILITY_TEXTS = {
+    "plugins.status.requires_plugin_api": "Requires plugin API {required}, but this is {current}",
+    "plugins.status.requires_pte": "Requires PDF-TEI-Editor {required}, but this is {current}",
+}
+"""The English texts of the codes of incompatibility_code() (the catalog has them for the browser)."""
+
+
 def incompatibility(manifest: PluginManifest | None, pte_version: str | None = None) -> str | None:
     """
     Why a plugin cannot run with this PDF-TEI-Editor, or None if it can.
+
+    Args:
+        manifest: The plugin's manifest, if it has one
+        pte_version: Editor version to check against (default: this installation's)
+    """
+    found = incompatibility_code(manifest, pte_version)
+    if found is None:
+        return None
+    code, params = found
+    return _INCOMPATIBILITY_TEXTS[code].format(**params)
+
+
+def incompatibility_code(manifest: PluginManifest | None, pte_version: str | None = None) -> tuple[str, dict[str, str]] | None:
+    """
+    The message code and parameters of incompatibility(), or None if the plugin can run.
 
     Args:
         manifest: The plugin's manifest, if it has one
@@ -288,7 +310,7 @@ def incompatibility(manifest: PluginManifest | None, pte_version: str | None = N
     if manifest.plugin_api is not None:
         try:
             if not satisfies(PLUGIN_API_VERSION, manifest.plugin_api):
-                return f"Requires plugin API {manifest.plugin_api}, but this is {PLUGIN_API_VERSION}"
+                return "plugins.status.requires_plugin_api", {"required": manifest.plugin_api, "current": PLUGIN_API_VERSION}
         except SemverError:
             pass
     if manifest.pte is None:
@@ -301,4 +323,4 @@ def incompatibility(manifest: PluginManifest | None, pte_version: str | None = N
             return None
     except SemverError:
         return None
-    return f"Requires PDF-TEI-Editor {manifest.pte}, but this is {current}"
+    return "plugins.status.requires_pte", {"required": manifest.pte, "current": current}

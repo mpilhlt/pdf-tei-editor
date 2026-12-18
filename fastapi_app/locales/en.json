@@ -23,5 +23,20 @@
   "other_user": "This document is being edited by {{username}}",
   "unknown_user": "This document is being edited by another user",
   "job": "This document is locked while a background job runs on it."
+ },
+ "plugins": {
+  "status": {
+   "unavailable": "Not available in this environment",
+   "invalid_manifest": "Invalid manifest: {{error}}",
+   "requires_plugin_api": "Requires plugin API {{required}}, but this is {{current}}",
+   "requires_pte": "Requires PDF-TEI-Editor {{required}}, but this is {{current}}",
+   "no_plugin_class": "No Plugin subclass found",
+   "load_failed": "Could not be loaded: {{error}}",
+   "dependency_unavailable": "Dependency {{dependency}} is unavailable",
+   "missing_dependency": "Missing dependency: {{dependency}}",
+   "dependency_failed": "Dependency {{dependency}} could not be loaded",
+   "id_mismatch": "Plugin id {{id}} does not match the installed id {{installed_id}}",
+   "initialize_failed": "initialize() failed: {{error}}"
+  }
  }
 }
