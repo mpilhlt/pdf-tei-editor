@@ -178,6 +178,7 @@ def _engine_info(engine: OcrEngine) -> OcrEngineInfo:
         languages=engine.get_languages(),
         default_languages=engine.get_default_languages(),
         options={key: OcrOptionInfo.model_validate(option) for key, option in engine.get_options().items()},
+        i18n_prefix=engine.i18n_prefix or None,
     )
 
 

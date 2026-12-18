@@ -1,0 +1,74 @@
+{
+ "unavailable": {
+  "no_tesseract": "Das Programm „tesseract“ ist nicht installiert."
+ },
+ "engine": {
+  "name": "OCRmyPDF (Tesseract)",
+  "description": "Quelloffene Texterkennung mit Tesseract, unterstützt mehr als 100 Sprachen.",
+  "options": {
+   "mode": {
+    "label": "Modus",
+    "description": "Automatisch: nach dem Zustand der Textebene gewählt; Nur Seiten ohne Text: erkennt nur Seiten ohne Text; OCR-Ebene ersetzen: ersetzt eine vorhandene OCR-Ebene, digitaler Text bleibt erhalten; Vektorgrafik behalten: ersetzt eine fehlerhafte digitale Textebene und behält die Seiten als Vektorgrafik (rastert, wenn das nicht möglich ist); Alles neu erkennen: rastert alle Seiten und erkennt sie neu",
+    "values": {
+     "auto": "Automatisch",
+     "skip": "Nur Seiten ohne Text",
+     "redo": "OCR-Ebene ersetzen",
+     "vectorize": "Vektorgrafik behalten",
+     "force": "Alles neu erkennen"
+    }
+   },
+   "rasterize_fallback": {
+    "label": "Bei Bedarf rastern",
+    "description": "Kann der Text eines digitalen PDFs nicht in Umrisse umgewandelt werden, werden die Seiten stattdessen in Bilder umgewandelt. Das gespeicherte PDF wird ersetzt, die Seiten verlieren dann ihre Vektorgrafik. Ohne diese Option schlägt die Texterkennung stattdessen fehl."
+   },
+   "deskew": {
+    "label": "Schiefe Seiten begradigen",
+    "description": "Dreht schief eingescannte Seiten vor der Erkennung um kleine Winkel. Nicht verfügbar im Modus „OCR-Ebene ersetzen“ und nicht angewendet, wenn die Seiten als Vektorgrafik erhalten bleiben."
+   },
+   "repair_footnote_markers": {
+    "label": "Fußnotenzeichen reparieren",
+    "description": "Liest hochgestellte Fußnotenzeichen, die Tesseract als Satzzeichen erkannt hat, erneut und korrigiert sie, wo die Zahl zur Fußnotennummerierung des Dokuments passt."
+   },
+   "optimize_images": {
+    "label": "Bilder optimieren",
+    "description": "Komprimiert die Seitenbilder des Ergebnisses verlustfrei neu. Die Datei wird kleiner, die Erkennung dauert länger. Der Text ändert sich nicht."
+   },
+   "rotate_pages": {
+    "label": "Seitenausrichtung korrigieren",
+    "description": "Dreht Seiten, die auf dem Kopf stehen oder seitlich liegen. Ändert die Ausrichtung der Seiten, sodass die Koordinaten vorhandener Annotationen nicht mehr passen können."
+   },
+   "model": {
+    "label": "Erkennungsmodell",
+    "description": "Schnell: die Standardmodelle von Tesseract; Genau: die genaueren tessdata_best-Modelle, die ein Mehrfaches an Zeit brauchen. Sprachen ohne genaues Modell verwenden das schnelle.",
+    "values": {
+     "fast": "Schnell",
+     "best": "Genau"
+    }
+   }
+  }
+ },
+ "run": {
+  "finished": {
+   "skip": "Texterkennung abgeschlossen: Seiten ohne Text wurden erkannt (Modelle: {{models}}).",
+   "redo": "Texterkennung abgeschlossen: Die vorhandene OCR-Ebene wurde ersetzt (Modelle: {{models}}).",
+   "force": "Texterkennung abgeschlossen: Alle Seiten wurden gerastert und erkannt (Modelle: {{models}}).",
+   "vectorize": "Texterkennung abgeschlossen: Die Textebene wurde ersetzt, die Seiten blieben als Vektorgrafik erhalten (Modelle: {{models}}).",
+   "other": "Texterkennung abgeschlossen: {{mode}} (Modelle: {{models}})."
+  },
+  "repaired_markers_one": "{{count}} falsch erkanntes Fußnotenzeichen wurde korrigiert.",
+  "repaired_markers_other": "{{count}} falsch erkannte Fußnotenzeichen wurden korrigiert.",
+  "skipped": {
+   "repair": "Übersprungen: Reparatur der Fußnotenzeichen.",
+   "optimize": "Übersprungen: Bildoptimierung.",
+   "both": "Übersprungen: Reparatur der Fußnotenzeichen, Bildoptimierung."
+  },
+  "not_deskewed": "Schiefe Seiten wurden nicht begradigt, da die Seiten als Vektorgrafik erhalten blieben.",
+  "rasterized": "Die Seiten wurden in Bilder umgewandelt. Grund: {{reason}}."
+ },
+ "errors": {
+  "language_not_installed": "Die Sprache „{{language}}“ ist für Tesseract nicht installiert",
+  "deskew_in_redo_mode": "Schiefe Seiten können im Modus „OCR-Ebene ersetzen“ nicht begradigt werden",
+  "rasterizing_needed": "Die Textebene konnte nicht ersetzt werden, ohne die Seiten zu rastern: {{reason}}.",
+  "password_protected": "Das PDF ist durch ein Passwort geschützt"
+ }
+}

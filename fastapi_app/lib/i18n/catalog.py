@@ -129,6 +129,19 @@ def catalog_sources(registry: PluginRegistry | None, active_only: bool = True) -
     return sources
 
 
+def builtin_catalog_sources() -> list[tuple[str, Path]]:
+    """
+    The ``locales`` directories of the core and of the built-in plugins, without a plugin registry
+    (CLI, tests); a plugin's id is taken to be its directory name with ``-`` for ``_``.
+    """
+    plugins_dir = Path(__file__).resolve().parents[2] / "plugins"
+    sources: list[tuple[str, Path]] = [(SERVER_NAMESPACE, CORE_LOCALES_DIR)]
+    for directory in sorted(plugins_dir.iterdir()) if plugins_dir.is_dir() else []:
+        if (directory / "locales").is_dir():
+            sources.append((plugin_namespace(directory.name.replace("_", "-")), directory / "locales"))
+    return sources
+
+
 def load_catalog(locale: str, sources: list[tuple[str, Path]]) -> FlatCatalog:
     """
     The merged catalog of one locale from the given sources; empty for an invalid locale code.

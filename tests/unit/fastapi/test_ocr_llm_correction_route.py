@@ -362,7 +362,7 @@ def correction_run(**fields: Any) -> llm_correction.CorrectionRun:
 
 class TestLlmCorrectionMessage(unittest.TestCase):
     def message(self, **fields: Any) -> str:
-        return ocr_job_types.llm_correction_message(correction_run(**fields), "m")
+        return ocr_job_types.join_message(ocr_job_types.llm_correction_message(correction_run(**fields), "m")) or ""
 
     def test_no_page_selected(self) -> None:
         self.assertEqual(self.message(), "No pages needed correction.")

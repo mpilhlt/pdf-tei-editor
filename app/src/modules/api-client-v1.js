@@ -438,12 +438,21 @@
  */
 
 /**
+ * A message for the user that the client translates (`fastapi_app/lib/i18n/messages.py`), see `translateServerMessage()`
+ * @typedef {Object} UserMessage
+ * @property {string} code - Catalog key; without ':' a key of the 'server' namespace
+ * @property {Object<string, string|number|boolean|null>} params - Values of the placeholders
+ * @property {string} message - The message in English
+ */
+
+/**
  * @typedef {Object} OcrOptionInfo
  * @property {'string'|'boolean'|'integer'} type - Value type; a 'string' option with 'options' is a choice
  * @property {string|null=} label - Field label
  * @property {string|null=} description - Help text
  * @property {Array<string>|null=} options - Allowed values of a 'string' option
  * @property {OcrOptionValue|null=} default - Default value
+ * @property {Object<string, string>=} valueLabels - Labels of the values of a choice in the active locale (set by the `ocr` plugin, not sent by the server)
  */
 
 /**
@@ -454,6 +463,7 @@
  * @property {Array<string>} languages - Supported languages as normalized BCP 47 codes
  * @property {Array<string>} default_languages - Languages used when none are given
  * @property {Object<string, OcrOptionInfo>} options - Parameters apart from the languages
+ * @property {string|null=} i18n_prefix - Prefix of the catalog keys that translate the texts of the engine: `<prefix>.name`, `.description`, `.options.<option>.label`, `.description`, `.values.<value>`
  */
 
 /**
@@ -528,6 +538,7 @@
  * @property {string} source_stable_id - stable_id of the PDF the run started from; it is not changed
  * @property {boolean} changed - Whether a new PDF was created
  * @property {string|null=} message - Message of the engine, if any
+ * @property {Array<UserMessage>=} message_parts - The message as sentences that the client translates
  * @property {OcrMethod|null=} method - How the text layer was created, if the engine reports it
  * @property {string|null=} fallback_reason - Why the engine fell back from the preferred method
  * @property {TextQualityReport} quality - Text layer quality after OCR
@@ -1056,7 +1067,7 @@
  * @property {Array<string>} required_roles
  * @property {string} status
  * @property {string} status_reason
- * @property {{code: string, params: Object<string, string|number|boolean|null>, message: string}|null} [status_reason_detail] - `status_reason` as a message the client translates
+ * @property {UserMessage|null} [status_reason_detail] - `status_reason` as a message the client translates
  * @property {boolean} enabled
  * @property {boolean} protected
  * @property {Array<string>} dependencies
