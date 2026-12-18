@@ -57,7 +57,7 @@ Template: `env-templates/deploy.example.org.env`, copied to `.env.deploy.example
 DEPLOY_FQDN=editor.company.com          # Your domain
 DEPLOY_TYPE=production                  # Persistent storage
 DEPLOY_DATA_DIR=/opt/pdf-tei-editor/data  # Data directory
-DEPLOY_PORT=8001                        # Internal port
+DEPLOY_PORT=8001                        # Host port, bound to 127.0.0.1 (nginx proxies to it)
 DEPLOY_TAG=latest                       # Image version
 DEPLOY_EMAIL=admin@company.com          # For SSL cert
 
@@ -98,6 +98,7 @@ These variables control how the container is deployed:
 | `DEPLOY_TYPE` | Deployment type | `production` or `demo` |
 | `DEPLOY_DATA_DIR` | Persistent data directory (production only) | `/opt/pdf-tei-editor/data` |
 | `DEPLOY_PORT` | Host port binding | `8001` (default for deploy) |
+| `DEPLOY_BIND_ADDRESS` | Host address the port is published on. The default makes the port reachable only from the host itself (nginx); use `0.0.0.0` to accept connections from other hosts without nginx | `127.0.0.1` (default) |
 | `DEPLOY_TAG` | Container image tag | `latest`, `v1.0.0` |
 | `DEPLOY_EMAIL` | Email for SSL certificate | `admin@company.com` |
 | `DEPLOY_YES` | Skip confirmation prompt | `true` or `false` |

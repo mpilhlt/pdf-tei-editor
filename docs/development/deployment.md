@@ -127,7 +127,7 @@ Emitted command:
 ```bash
 podman run -d \
   --name pdf-tei-editor-editor-company-com \
-  -p 8001:8000 \
+  -p 127.0.0.1:8001:8000 \
   -e PORT=8000 \
   -e DATA_ROOT=/app/data \
   -e GEMINI_API_KEY \
@@ -164,6 +164,7 @@ Includes DNS resolution check before attempting certificate request.
 | `--name <name>` | Optional | Accepted, but currently ignored: the container is always named `pdf-tei-editor-{fqdn}` (see [Container Naming](#container-naming)) |
 | `--tag <tag>` | Optional | Image tag (default: `latest`) |
 | `--port <port>` | Optional | Host port (default: `8001`) |
+| `--bind-address <address>` | Optional | Host address the port is published on (default: `127.0.0.1`, see [Port Binding](#port-binding)) |
 | `--type <type>` | Optional | `production` or `demo` (default: `production`) |
 | `--data-dir <dir>` | Optional | Persistent data directory (production only) |
 | `--shared-dir <dir>` | Optional | Host-wide shared data directory (downloaded models), mounted at `/app/shared` with `SHARED_DATA_DIR` set; shared by all instances on the host |
@@ -197,7 +198,7 @@ podman build \
 # Executed by: npm run container:start -- --port 8080
 podman run -d \
   --name pdf-tei-editor-latest \
-  -p 8080:8000 \
+  -p 127.0.0.1:8080:8000 \
   -e PORT=8000 \
   --restart unless-stopped \
   pdf-tei-editor:latest
@@ -209,7 +210,7 @@ podman run -d \
 # Executed by: npm run container:start -- --data-dir /opt/data --env GEMINI_API_KEY
 podman run -d \
   --name pdf-tei-editor-latest \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   -e PORT=8000 \
   -e DATA_ROOT=/app/data \
   -e GEMINI_API_KEY=${GEMINI_API_KEY} \
@@ -233,7 +234,7 @@ podman rm pdf-tei-editor-editor-company-com
 # 3. Start new container
 podman run -d \
   --name pdf-tei-editor-editor-company-com \
-  -p 8001:8000 \
+  -p 127.0.0.1:8001:8000 \
   -e PORT=8000 \
   -e DATA_ROOT=/app/data \
   -e APP_ADMIN_PASSWORD=${APP_ADMIN_PASSWORD} \
@@ -343,6 +344,14 @@ The `startContainer()` function processes three environment variable sources:
 1. Built-in: `PORT=8000` (always set)
 2. Additional: `DATA_ROOT=/app/data` (when data directory mounted)
 3. User-specified: From `--env` parameters
+
+### Port Binding
+
+`start`, `restart` and `deploy` publish the application port on the host's loopback address only: `-p 127.0.0.1:<port>:8000` (built by `buildPortMapping()` in [scripts/deploy/port-mapping.js](../../scripts/deploy/port-mapping.js)). In a deployment, the host's nginx (`proxy_pass http://127.0.0.1:<port>`) is the only client of the container, so the port is not reachable from other hosts even if the firewall lets the traffic through. The `address:hostPort:containerPort` form works with podman 3.x (CNI portmap), podman 4 and later (netavark) and docker.
+
+To publish on another address, pass `--bind-address <address>` (`DEPLOY_BIND_ADDRESS` in a deployment environment file), e.g. `0.0.0.0` for all interfaces when a deployment without nginx is used from other hosts. IPv6 addresses are written without brackets (`--bind-address ::1`).
+
+The binding is fixed when the container is created. `restart` without `--rebuild` stops and starts the existing container and keeps its old binding; to change the binding of an existing deployment, run the deployment again (`deploy` recreates the container).
 
 ### Container Naming
 
