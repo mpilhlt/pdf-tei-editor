@@ -28,7 +28,7 @@ describe('check-i18n', () => {
     });
 
     it('finds marks and t() calls in Python strings', () => {
-      const py = `html = f'<th data-i18n="plugin.x:col">Col</th>'\nscript = "pteI18n.t('plugin.x:msg')"`;
+      const py = `html = f'<th data-i18n="plugin.x:col">Col</th><td data-i18n="{NAMESPACE}:{key}"></td>'\nscript = "pteI18n.t('plugin.x:msg')"`;
       assert.deepStrictEqual(findKeyUses(py, 'py'), ['plugin.x:msg', 'plugin.x:col']);
     });
 

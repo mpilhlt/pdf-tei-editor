@@ -98,7 +98,8 @@ export function findKeyUses(content, kind) {
     for (const m of content.matchAll(/\buser_error\(\s*[^,()]+,\s*(['"])([^'"\n]+)\1/g)) keys.push(serverMessageKey(/** @type {string} */ (m[2])));
     for (const m of content.matchAll(/\buser_message\(\s*(['"])([^'"\n]+)\1/g)) keys.push(serverMessageKey(/** @type {string} */ (m[2])));
   }
-  return keys.filter(key => key.includes(':'));
+  // keys built in a Python f-string or a template (`{NAMESPACE}:{key}`) are not literal
+  return keys.filter(key => key.includes(':') && !key.includes('{'));
 }
 
 /**
