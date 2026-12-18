@@ -98,6 +98,23 @@ def find_external_plugins(base: Path, max_depth: int = EXTERNAL_SEARCH_DEPTH) ->
     return found
 
 
+def _locate_entry_point(entry_point: importlib.metadata.EntryPoint) -> tuple[str, Path] | None:
+    """
+    The package name and directory of an entry point's plugin, without importing it; None (logged)
+    if the package cannot be found.
+    """
+    package_name = entry_point.value.split(":")[0].strip()
+    try:
+        spec = importlib.util.find_spec(package_name)
+    except (ImportError, ValueError) as e:
+        logger.error(f"Cannot locate plugin package {package_name} of entry point {entry_point.name}: {e}")
+        return None
+    if spec is None or not spec.submodule_search_locations:
+        logger.error(f"Entry point {entry_point.name} does not refer to a package: {package_name}")
+        return None
+    return package_name, Path(next(iter(spec.submodule_search_locations)))
+
+
 def get_installed_plugin_dirs() -> list[Path]:
     """
     Return the package directories of installed plugins (entry point group ``pte.plugins``).
@@ -110,20 +127,30 @@ def get_installed_plugin_dirs() -> list[Path]:
     """
     dirs: list[Path] = []
     for entry_point in importlib.metadata.entry_points(group=ENTRY_POINT_GROUP):
-        package_name = entry_point.value.split(":")[0].strip()
-        try:
-            spec = importlib.util.find_spec(package_name)
-        except (ImportError, ValueError) as e:
-            logger.error(f"Cannot locate plugin package {package_name} of entry point {entry_point.name}: {e}")
+        located = _locate_entry_point(entry_point)
+        if located is None:
             continue
-        if spec is None or not spec.submodule_search_locations:
-            logger.error(f"Entry point {entry_point.name} does not refer to a package: {package_name}")
-            continue
-        plugin_dir = Path(next(iter(spec.submodule_search_locations)))
+        package_name, plugin_dir = located
         _package_names[plugin_dir.resolve()] = package_name
         _installed_packages.add(package_name)
         dirs.append(plugin_dir)
     return dirs
+
+
+def get_installed_plugin_ids() -> list[tuple[str, Path]]:
+    """
+    Return the ids (entry point names) and package directories of the installed plugins, without
+    importing or registering them; for code that runs without a plugin registry (CLI, tests).
+
+    Returns:
+        ``(plugin id, plugin directory)`` pairs, in entry point order
+    """
+    found: list[tuple[str, Path]] = []
+    for entry_point in importlib.metadata.entry_points(group=ENTRY_POINT_GROUP):
+        located = _locate_entry_point(entry_point)
+        if located is not None:
+            found.append((entry_point.name, located[1]))
+    return found
 
 
 def register_installed_package(plugin_dir: Path, package_name: str) -> None:

@@ -20,7 +20,11 @@
  *   - English keys that no code uses with a literal key (they may be built at runtime)
  *   - keys of a locale without a message (untranslated, shown in English)
  *
- * Usage: node scripts/build/check-i18n.js [--verbose] [--json]
+ * With `--plugins-dir <dir>`, it checks instead the backend plugins found under `<dir>` (directories
+ * with a plugin.py, e.g. the pte-plugins repository): their key uses and catalogs, against the
+ * English catalogs of this repository and of these plugins.
+ *
+ * Usage: node scripts/build/check-i18n.js [--verbose] [--json] [--plugins-dir <dir>]
  */
 
 import { existsSync, readdirSync, readFileSync } from 'fs';
@@ -113,6 +117,27 @@ function backendPluginId(pluginDir) {
 }
 
 /**
+ * Read `locales` directories into flat catalogs per locale.
+ * @param {Array<[string, string]>} dirs - `[namespace, locales directory]` pairs; missing directories are skipped
+ * @param {string} root - Directory the file names in error messages are relative to
+ * @returns {Map<string, Record<string, string>>}
+ */
+function readLocaleDirs(dirs, root) {
+  /** @type {Map<string, Record<string, string>>} */
+  const catalogs = new Map();
+  for (const [namespace, dir] of dirs) {
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir).filter(n => n.endsWith('.json')).sort()) {
+      const locale = name.slice(0, -'.json'.length);
+      const file = path.join(dir, name);
+      const flat = flattenCatalog(namespace, JSON.parse(readFileSync(file, 'utf-8')), path.relative(root, file));
+      catalogs.set(locale, { ...catalogs.get(locale), ...flat });
+    }
+  }
+  return catalogs;
+}
+
+/**
  * The catalogs of the server and the backend plugins in this repository, per locale.
  * @param {string} root - Project root
  * @returns {Map<string, Record<string, string>>}
@@ -128,18 +153,44 @@ export function collectServerCatalogs(root) {
       dirs.push([`plugin.${backendPluginId(dir)}`, path.join(dir, 'locales')]);
     }
   }
-  /** @type {Map<string, Record<string, string>>} */
-  const catalogs = new Map();
-  for (const [namespace, dir] of dirs) {
-    if (!existsSync(dir)) continue;
-    for (const name of readdirSync(dir).filter(n => n.endsWith('.json')).sort()) {
-      const locale = name.slice(0, -'.json'.length);
-      const file = path.join(dir, name);
-      const flat = flattenCatalog(namespace, JSON.parse(readFileSync(file, 'utf-8')), path.relative(root, file));
-      catalogs.set(locale, { ...catalogs.get(locale), ...flat });
+  return readLocaleDirs(dirs, root);
+}
+
+/** Directories never searched for plugins */
+const SKIPPED_DIRS = new Set(['node_modules', '__pycache__', 'tests', 'archived', '.git', '.venv', 'venv', 'dist', 'build']);
+
+/**
+ * The backend plugin directories under a directory: those with a plugin.py, up to four levels deep
+ * (`plugins/<name>/src/<package>/` in the pte-plugins repository).
+ * @param {string} dir
+ * @returns {string[]}
+ */
+export function findPluginDirs(dir) {
+  /** @type {string[]} */
+  const found = [];
+  /** @param {string} current @param {number} depth */
+  const visit = (current, depth) => {
+    if (existsSync(path.join(current, 'plugin.py'))) {
+      found.push(current);
+      return;
     }
-  }
-  return catalogs;
+    if (depth >= 4) return;
+    for (const entry of readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entry.isDirectory() && !SKIPPED_DIRS.has(entry.name) && !entry.name.startsWith('.')) visit(path.join(current, entry.name), depth + 1);
+    }
+  };
+  visit(dir, 0);
+  return found;
+}
+
+/**
+ * The catalogs of backend plugins outside this repository, per locale.
+ * @param {string[]} pluginDirs - Plugin directories (see findPluginDirs())
+ * @param {string} root - Directory the file names in error messages are relative to
+ * @returns {Map<string, Record<string, string>>}
+ */
+export function collectPluginCatalogs(pluginDirs, root) {
+  return readLocaleDirs(pluginDirs.map(dir => [`plugin.${backendPluginId(dir)}`, path.join(dir, 'locales')]), root);
 }
 
 /** Files whose documentation shows example keys: the i18n implementation itself */
@@ -167,6 +218,24 @@ function listUseFiles(root) {
     const rel = path.relative(root, file).split(path.sep).join('/');
     return !rel.includes('/tests/') && !rel.includes('/generated/') && !IGNORED_FILES.some(ignored => rel.startsWith(ignored));
   });
+}
+
+/**
+ * The source files of backend plugins outside this repository whose key uses are checked.
+ * @param {string[]} pluginDirs
+ * @returns {Array<{file: string, kind: 'js' | 'html' | 'py'}>}
+ */
+function listPluginUseFiles(pluginDirs) {
+  /** @type {Array<{file: string, kind: 'js' | 'html' | 'py'}>} */
+  const files = [];
+  for (const dir of pluginDirs) {
+    for (const kind of /** @type {const} */ (['js', 'html', 'py'])) {
+      for (const file of listSourceFiles(dir, [`.${kind}`])) {
+        if (!path.relative(dir, file).split(path.sep).includes('tests')) files.push({ file, kind });
+      }
+    }
+  }
+  return files;
 }
 
 /**
@@ -238,9 +307,55 @@ export function checkProject(root = projectRoot) {
   return result;
 }
 
+/**
+ * Run the check on backend plugins outside this repository: their key uses against the English
+ * catalogs of this repository and of the plugins, and their catalogs of other locales. Unused and
+ * untranslated keys are reported for the plugins' namespaces only.
+ * @param {string} pluginsDir - Directory to search for plugins (see findPluginDirs())
+ * @param {string} [root] - Project root of the editor
+ * @returns {CheckResult}
+ */
+export function checkPlugins(pluginsDir, root = projectRoot) {
+  const pluginDirs = findPluginDirs(pluginsDir);
+  /** @type {string[]} */
+  const readErrors = pluginDirs.length ? [] : [`no plugin.py found under ${pluginsDir}`];
+  /** @type {Map<string, Record<string, string>>} */
+  let plugins = new Map();
+  /** @type {Record<string, string>} */
+  let coreEnglish = {};
+  try {
+    const core = buildCatalogs(collectCatalogSources(root === projectRoot ? srcDir : path.join(root, 'app', 'src')), file => readFileSync(file, 'utf-8'));
+    coreEnglish = { ...core.get(FALLBACK_LOCALE), ...collectServerCatalogs(root).get(FALLBACK_LOCALE) };
+    plugins = collectPluginCatalogs(pluginDirs, pluginsDir);
+  } catch (error) {
+    readErrors.push(error instanceof Error ? error.message : String(error));
+  }
+  const namespaces = pluginDirs.map(dir => `plugin.${backendPluginId(dir)}:`);
+  const own = (/** @type {string} */ key) => namespaces.some(ns => key.startsWith(ns));
+  const catalogs = new Map(plugins);
+  catalogs.set(FALLBACK_LOCALE, { ...coreEnglish, ...plugins.get(FALLBACK_LOCALE) });
+  /** @type {KeyUse[]} */
+  const uses = [];
+  for (const { file, kind } of listPluginUseFiles(pluginDirs)) {
+    const rel = path.relative(pluginsDir, file);
+    for (const key of findKeyUses(readFileSync(file, 'utf-8'), kind)) uses.push({ key, file: rel });
+  }
+  const result = checkCatalogs(catalogs, uses);
+  result.errors.unshift(...readErrors);
+  result.unused = result.unused.filter(own);
+  for (const locale of Object.keys(result.untranslated)) result.untranslated[locale] = (result.untranslated[locale] ?? []).filter(own);
+  return result;
+}
+
 function main() {
   const verbose = process.argv.includes('--verbose');
-  const result = checkProject();
+  const pluginsDirIndex = process.argv.indexOf('--plugins-dir');
+  const pluginsDir = pluginsDirIndex >= 0 ? process.argv[pluginsDirIndex + 1] : undefined;
+  if (pluginsDirIndex >= 0 && !pluginsDir) {
+    console.error('--plugins-dir needs a directory');
+    process.exit(2);
+  }
+  const result = pluginsDir ? checkPlugins(path.resolve(pluginsDir)) : checkProject();
   if (process.argv.includes('--json')) {
     console.log(JSON.stringify(result, null, 2));
   } else {
