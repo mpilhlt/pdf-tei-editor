@@ -17,5 +17,11 @@
    "confirm": "Bestätigen",
    "input": "Eingabe"
   }
+ },
+ "locks": {
+  "own_session": "Sie haben dieses Dokument in einem anderen Fenster oder einer anderen Sitzung zur Bearbeitung geöffnet",
+  "other_user": "Dieses Dokument wird von {{username}} bearbeitet",
+  "unknown_user": "Dieses Dokument wird von einem anderen Benutzer bearbeitet",
+  "job": "Dieses Dokument ist gesperrt, während ein Hintergrundauftrag daran arbeitet."
  }
 }

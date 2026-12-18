@@ -208,7 +208,9 @@
  * @property {'user'|'own_session'|'process'} holder - A session of another (or an unknown) user,
  *   another session of the requesting user, or a non-session holder such as a background job
  * @property {string=} username - The user holding the lock, if `holder` is 'user' or 'own_session'
- * @property {string} message - Notice to show to the user
+ * @property {string} message - Notice to show to the user, in English
+ * @property {string=} message_code - Message code of the notice, which the client translates
+ * @property {Object<string, string|number|boolean|null>=} params - Parameters of the message
  */
 
 /**

@@ -17,5 +17,11 @@
    "confirm": "Confirm",
    "input": "Input"
   }
+ },
+ "locks": {
+  "own_session": "You have this document open for editing in another window or session",
+  "other_user": "This document is being edited by {{username}}",
+  "unknown_user": "This document is being edited by another user",
+  "job": "This document is locked while a background job runs on it."
  }
 }

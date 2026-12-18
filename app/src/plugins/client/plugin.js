@@ -263,10 +263,12 @@ async function callApi(endpoint, method = 'GET', body = null, retryAttempts = 3,
     // handle error responses
     let message = result.detail
     // structured errors ({code, message, ...}) keep the object for callers that react to the code;
-    // the message is shown in the user's locale if the code has a translation (see i18n.js)
+    // the message is shown in the user's locale if the code has a translation (see i18n.js). A detail
+    // whose `code` is a condition for callers (e.g. 'locked') names the message in `message_code`.
     const detail = (message && typeof message === 'object' && !Array.isArray(message)) ? message : undefined
     if (detail) {
-      message = typeof detail.code === 'string' ? translateServerMessage(detail) : (detail.message || JSON.stringify(detail))
+      const code = typeof detail.message_code === 'string' ? detail.message_code : detail.code
+      message = typeof code === 'string' ? translateServerMessage({ code, params: detail.params, message: detail.message }) : (detail.message || JSON.stringify(detail))
     }
 
     // FastAPI validation errors (422) return detail as an array of error objects
