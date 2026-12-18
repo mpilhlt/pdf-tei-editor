@@ -58,5 +58,10 @@
   "empty_file": "Leere Datei hochgeladen",
   "invalid_zip": "Ungültige ZIP-Datei",
   "missing_required": "In der ZIP-Datei fehlen erforderliche Dateien: {{files}}"
+ },
+ "gc": {
+  "restore-snapshots": {
+   "label": "Durch Wiederherstellungen ersetzte Daten"
+  }
  }
 }

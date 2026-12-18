@@ -23,6 +23,12 @@ class BaseExtractor(ABC):
             - input: list of supported input types ["pdf", "xml"]
             - output: list of supported output types ["tei-document", "tei-fragment"]
             - options: dict describing configurable options
+            - i18n_prefix (optional): prefix of the catalog keys that translate the name,
+              description and options in the browser, e.g. ``"plugin.my-plugin:extractor"``:
+              ``<prefix>.name``, ``.description``, ``.options.<option>.label``,
+              ``.options.<option>.description``, ``.options.<option>.values.<value>`` (as
+              ``OcrEngine.i18n_prefix``, see docs/code-assistant/i18n.md); the English texts are
+              shown where the catalogs have no message
         """
         pass
 
@@ -57,7 +63,7 @@ class BaseExtractor(ABC):
 
     @abstractmethod
     async def extract(self, pdf_path: Optional[str] = None, xml_content: Optional[str] = None,
-                      options: Dict[str, Any] = None) -> str:
+                      options: Optional[Dict[str, Any]] = None) -> str:
         """
         Perform the extraction.
 

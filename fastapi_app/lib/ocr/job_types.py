@@ -35,7 +35,7 @@ from fastapi_app.config import get_settings
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
 from fastapi_app.lib.core.locking import LOCAL_LOCK_PREFIX, acquire_lock, release_lock
 from fastapi_app.lib.jobs import get_job_manager, job_type, job_user, register_client_type
-from fastapi_app.lib.i18n.messages import ParamValue, UserMessage, user_error, user_message
+from fastapi_app.lib.i18n.messages import ParamValue, UserMessage, detail_message, user_error, user_message
 from fastapi_app.lib.jobs.hooks import job_lock_holder
 from fastapi_app.lib.jobs.http_errors import job_http_error
 from fastapi_app.lib.llm import LLMProvider, LLMProviderRegistry, inference_context
@@ -304,11 +304,11 @@ def _job_errors(failure: str) -> Iterator[None]:
     except (OcrJobError, OcrUserError):
         raise
     except HTTPException as e:
-        detail = e.detail
-        if isinstance(detail, dict) and isinstance(detail.get("code"), str):
-            # a UserMessage (user_error()): keep its code for the browser
-            raise OcrJobError(str(detail.get("message") or detail["code"]), e.status_code, detail["code"], detail.get("params") or {}) from e
-        raise OcrJobError(str(detail), e.status_code) from e
+        # a UserMessage (user_error()) keeps its code for the browser
+        message = detail_message(e.detail)
+        if isinstance(message, UserMessage):
+            raise OcrJobError(message.message, e.status_code, message.code, message.params) from e
+        raise OcrJobError(message, e.status_code) from e
     except Exception as e:
         raise OcrJobError(f"{failure}: {e}", 500) from e
 

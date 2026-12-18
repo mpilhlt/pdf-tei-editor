@@ -36,6 +36,7 @@ import { notify } from '../../modules/sl-utils.js'
 import { ManualViewer, resolveManualPath } from '../../modules/manual-viewer.js'
 import { ManualSearchBox, attachDrawerSearch, loadManualIndex, markSectionMatches } from '../../modules/manual-search-box.js'
 import { t } from '../../modules/i18n.js'
+import { localizeManualContribution } from '../../modules/registered-texts.js'
 
 // Register templates
 await registerTemplate('info-dialog', new URL('./info-drawer.html', import.meta.url));
@@ -277,7 +278,7 @@ class InfoPlugin extends Plugin {
     if (this.#contributions?.username !== username) {
       try {
         const { contributions } = await this.getDependency('client').apiClient.manualContributions()
-        this.#contributions = { username, contributions }
+        this.#contributions = { username, contributions: contributions.map(localizeManualContribution) }
         this.#searchBox?.invalidate()
       } catch (error) {
         this.getDependency('logger').warn(`Could not load the manual pages of plugins: ${error instanceof Error ? error.message : String(error)}`)

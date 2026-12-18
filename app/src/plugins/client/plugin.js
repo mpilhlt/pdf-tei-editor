@@ -21,6 +21,7 @@
 import Plugin from '../../modules/plugin-base.js';
 import { ApiClientV1 } from '../../modules/api-client-v1.js';
 import { t, translateServerMessage } from '../../modules/i18n.js';
+import { localizeSecretRequired } from '../../modules/secret-required.js';
 
 /**
  * Parent class for all API errors
@@ -265,7 +266,9 @@ async function callApi(endpoint, method = 'GET', body = null, retryAttempts = 3,
     // structured errors ({code, message, ...}) keep the object for callers that react to the code;
     // the message is shown in the user's locale if the code has a translation (see i18n.js). A detail
     // whose `code` is a condition for callers (e.g. 'locked') names the message in `message_code`.
-    const detail = (message && typeof message === 'object' && !Array.isArray(message)) ? message : undefined
+    let detail = (message && typeof message === 'object' && !Array.isArray(message)) ? message : undefined
+    // the service of an "API key required" detail is named in the user's locale, in the message and the prompt
+    if (detail?.code === 'secret_required') detail = localizeSecretRequired(detail)
     if (detail) {
       const code = typeof detail.message_code === 'string' ? detail.message_code : detail.code
       message = typeof code === 'string' ? translateServerMessage({ code, params: detail.params, message: detail.message }) : (detail.message || JSON.stringify(detail))

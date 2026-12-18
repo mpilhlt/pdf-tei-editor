@@ -42,4 +42,18 @@ describe('pluginApiError', () => {
     assert.strictEqual(error.message, 'OpenAI needs your API key');
     assert.deepStrictEqual(getSecretRequired(error), detail);
   });
+
+  it('translates the message of a request for an API key with the translated service name', () => {
+    i18n.addCatalog('de', {
+      'server:secrets.required': '{{service}} benötigt Ihren API-Schlüssel',
+      'plugin.example:secrets.svc.label': 'Beispieldienst'
+    });
+    const detail = {
+      code: 'secret_required', message_code: 'secrets.required', params: { service: 'Example service' },
+      service: 'svc', label: 'Example service', message: 'Example service needs your API key', i18n_prefix: 'plugin.example:secrets.svc'
+    };
+    const error = pluginApiError(detail, response(428));
+    assert.strictEqual(error.message, 'Beispieldienst benötigt Ihren API-Schlüssel');
+    assert.deepStrictEqual(error.detail, detail);
+  });
 });

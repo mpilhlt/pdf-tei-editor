@@ -26,6 +26,7 @@ import { notify } from '../../modules/sl-utils.js'
 import { sortCollections, sortProjectCollections } from '../../modules/collection-utils.js'
 import { t } from '../../modules/i18n.js'
 import { formatNumber } from '../../modules/locale-format.js'
+import { localizeLabeled } from '../../modules/registered-texts.js'
 
 /** `detail.code` of the 409 response of `PUT /files/{stable_id}/standoff` when the editor's text is not the stored text */
 const TEXT_CHANGED_CODE = 'document_text_changed';
@@ -388,7 +389,7 @@ class FiledataPlugin extends Plugin {
       row.style.borderBottom = '1px solid var(--sl-color-neutral-200)';
       const details = formatTaskDetails(task);
       const cells = [
-        { text: task.label, align: 'left' },
+        { text: localizeLabeled(task).label, align: 'left' },
         { text: task.skipped ? '–' : String(task.items_deleted), align: 'right' },
         { text: formatBytes(task.bytes_freed), align: 'right' },
         { text: details, align: 'left' }

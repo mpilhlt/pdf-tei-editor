@@ -19,7 +19,7 @@ from pydantic import JsonValue
 
 from fastapi_app.config import get_settings
 from fastapi_app.lib.core.db_utils import get_connection, init_database, transaction
-from fastapi_app.lib.core.gc_registry import GcContext, GcResult, register_gc_task
+from fastapi_app.lib.core.gc_registry import GcContext, GcResult, core_gc_prefix, register_gc_task
 from fastapi_app.lib.permissions.user_utils import list_users
 
 logger = logging.getLogger(__name__)
@@ -169,7 +169,7 @@ def collect_user_preference_garbage(ctx: GcContext) -> GcResult:
 
 def register_user_preference_gc_task() -> None:
     """Registers the cleanup of the preferences of removed users."""
-    register_gc_task("user-preferences", "User preferences", collect_user_preference_garbage, order=620)
+    register_gc_task("user-preferences", "User preferences", collect_user_preference_garbage, order=620, i18n_prefix=core_gc_prefix("user-preferences"))
 
 
 register_user_preference_gc_task()

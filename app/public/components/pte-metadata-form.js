@@ -57,6 +57,7 @@ const FIELDS_ROUTE = '/api/v1/metadata/fields'
  * @property {boolean} [derived]
  * @property {boolean} [read_only]
  * @property {boolean} [shared]
+ * @property {Record<string, string>} [valueLabels] - Text shown for a value of `choices` (e.g. translated); the value itself is stored
  */
 
 /** @typedef {{given?: string, family?: string}} PersonName */
@@ -472,7 +473,7 @@ export class PteMetadataForm extends Base {
       for (const choice of ['', ...(field.choices ?? [])]) {
         const option = document.createElement('option')
         option.value = choice
-        option.textContent = choice
+        option.textContent = field.valueLabels?.[choice] ?? choice
         select.append(option)
       }
       input = select

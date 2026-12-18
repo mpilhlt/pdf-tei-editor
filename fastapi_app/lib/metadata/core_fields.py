@@ -25,7 +25,7 @@ def _prism(name: str) -> XmpProperty:
 
 CORE_FIELDS: tuple[MetadataField, ...] = (
     MetadataField(
-        id="core.title", label="Title", role="title", section="Bibliographic data", order=10,
+        id="core.title", i18n_prefix="server:metadata.fields.title", label="Title", role="title", section="Bibliographic data", order=10,
         tei=XPathMapping(
             read_paths=(f"{_BIBL}/tei:analytic/tei:title[@level='a']", ".//tei:titleStmt/tei:title[@level='a']"),
             write_path="fileDesc/sourceDesc/biblStruct/analytic/title[@level='a']",
@@ -34,18 +34,18 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
         help="The title of the work.",
     ),
     MetadataField(
-        id="core.authors", label="Author(s)", role="authors", kind="names", repeatable=True, section="Bibliographic data", order=20,
+        id="core.authors", i18n_prefix="server:metadata.fields.authors", label="Author(s)", role="authors", kind="names", repeatable=True, section="Bibliographic data", order=20,
         tei=PersNameMapping(read_paths=(f"{_BIBL}/tei:analytic/tei:author",), write_path="fileDesc/sourceDesc/biblStruct/analytic/author"),
         xmp=XmpProperty(DC, "dc", "creator", "Seq"),
         help="Family and given name of each author.",
     ),
     MetadataField(
-        id="core.docAuthors", label="Document author(s)", kind="names", repeatable=True, section="Bibliographic data", order=25,
+        id="core.docAuthors", i18n_prefix="server:metadata.fields.docAuthors", label="Document author(s)", kind="names", repeatable=True, section="Bibliographic data", order=25,
         tei=PersNameMapping(read_paths=(".//tei:titleStmt/tei:author",), write_path="fileDesc/titleStmt/author"),
         help="Authors of this TEI document (titleStmt).",
     ),
     MetadataField(
-        id="core.date", label="Publication date", role="date", kind="date", section="Bibliographic data", order=30,
+        id="core.date", i18n_prefix="server:metadata.fields.date", label="Publication date", role="date", kind="date", section="Bibliographic data", order=30,
         tei=XPathMapping(
             read_paths=(f"{_BIBL}/tei:monogr/tei:imprint/tei:date",),
             write_path="fileDesc/sourceDesc/biblStruct/monogr/imprint/date",
@@ -53,27 +53,27 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
         xmp=XmpProperty(DC, "dc", "date", "Seq"),
     ),
     MetadataField(
-        id="core.journal", label="Journal", role="journal", section="Bibliographic data", order=40,
+        id="core.journal", i18n_prefix="server:metadata.fields.journal", label="Journal", role="journal", section="Bibliographic data", order=40,
         tei=XPathMapping(read_paths=(f"{_BIBL}/tei:monogr/tei:title[@level='j']",), write_path="fileDesc/sourceDesc/biblStruct/monogr/title[@level='j']"),
         xmp=_prism("publicationName"),
     ),
     MetadataField(
-        id="core.volume", label="Volume", role="volume", section="Bibliographic data", order=50,
+        id="core.volume", i18n_prefix="server:metadata.fields.volume", label="Volume", role="volume", section="Bibliographic data", order=50,
         tei=XPathMapping(read_paths=(f"{_BIBL}/tei:monogr/tei:imprint/tei:biblScope[@unit='volume']",), write_path="fileDesc/sourceDesc/biblStruct/monogr/imprint/biblScope[@unit='volume']"),
         xmp=_prism("volume"),
     ),
     MetadataField(
-        id="core.issue", label="Issue", role="issue", section="Bibliographic data", order=60,
+        id="core.issue", i18n_prefix="server:metadata.fields.issue", label="Issue", role="issue", section="Bibliographic data", order=60,
         tei=XPathMapping(read_paths=(f"{_BIBL}/tei:monogr/tei:imprint/tei:biblScope[@unit='issue']",), write_path="fileDesc/sourceDesc/biblStruct/monogr/imprint/biblScope[@unit='issue']"),
         xmp=_prism("number"),
     ),
     MetadataField(
-        id="core.pages", label="Pages", role="pages", section="Bibliographic data", order=70,
+        id="core.pages", i18n_prefix="server:metadata.fields.pages", label="Pages", role="pages", section="Bibliographic data", order=70,
         tei=XPathMapping(read_paths=(f"{_BIBL}/tei:monogr/tei:imprint/tei:biblScope[@unit='page']",), write_path="fileDesc/sourceDesc/biblStruct/monogr/imprint/biblScope[@unit='page']"),
         xmp=_prism("pageRange"),
     ),
     MetadataField(
-        id="core.publisher", label="Publisher", role="publisher", section="Bibliographic data", order=80,
+        id="core.publisher", i18n_prefix="server:metadata.fields.publisher", label="Publisher", role="publisher", section="Bibliographic data", order=80,
         tei=XPathMapping(
             read_paths=(f"{_BIBL}/tei:monogr/tei:imprint/tei:publisher",),
             write_path="fileDesc/sourceDesc/biblStruct/monogr/imprint/publisher",
@@ -81,7 +81,7 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
         xmp=XmpProperty(DC, "dc", "publisher", "Bag"),
     ),
     MetadataField(
-        id="core.doi", label="DOI", role="doi", kind="identifier", section="Identifiers", order=90,
+        id="core.doi", i18n_prefix="server:metadata.fields.doi", label="DOI", role="doi", kind="identifier", section="Identifiers", order=90,
         tei=XPathMapping(
             read_paths=(f"{_BIBL}/tei:idno[@type='DOI']", f"{_BIBL}/tei:analytic/tei:idno[@type='DOI']", f"{_BIBL}/tei:monogr/tei:idno[@type='DOI']"),
             write_path="fileDesc/sourceDesc/biblStruct/idno[@type='DOI']",
@@ -89,7 +89,7 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
         xmp=_prism("doi"),
     ),
     MetadataField(
-        id="core.url", label="URL", role="url", kind="url", section="Identifiers", order=100,
+        id="core.url", i18n_prefix="server:metadata.fields.url", label="URL", role="url", kind="url", section="Identifiers", order=100,
         tei=XPathMapping(
             read_paths=(f"{_BIBL}/tei:ptr", f"{_BIBL}/tei:analytic/tei:ptr", f"{_BIBL}/tei:monogr/tei:ptr"),
             write_path="fileDesc/sourceDesc/biblStruct/ptr", attribute="target",
@@ -97,7 +97,7 @@ CORE_FIELDS: tuple[MetadataField, ...] = (
         xmp=_prism("url"),
     ),
     MetadataField(
-        id="core.language", label="Language", kind="text", section="Bibliographic data", order=120,
+        id="core.language", i18n_prefix="server:metadata.fields.language", label="Language", kind="text", section="Bibliographic data", order=120,
         tei=XPathMapping(read_paths=(".//tei:profileDesc/tei:langUsage/tei:language",), write_path="profileDesc/langUsage/language", attribute="ident"),
         xmp=XmpProperty(DC, "dc", "language", "Bag"),
         help='The language of the document as a BCP 47 code, e.g. "en" or "de" ("und" if undetermined).',

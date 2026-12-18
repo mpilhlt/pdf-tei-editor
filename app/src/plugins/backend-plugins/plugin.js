@@ -45,7 +45,9 @@ const DOCUMENT_STATE_PARAMS = ['pdf', 'xml'];
  * in the interface locale: the messages `metadata.name`, `metadata.description`,
  * `endpoints.<endpoint>.label` and `endpoints.<endpoint>.description` of the plugin's catalog
  * (namespace `plugin.<id>`, docs/code-assistant/i18n.md), where they exist; the texts sent by the
- * server otherwise.
+ * server otherwise. The title and description of the "Document from images" dialog of an upload
+ * endpoint (`image_upload`) are the messages `endpoints.<endpoint>.image_upload.title` and
+ * `.description`.
  * @param {BackendPlugin} plugin
  * @returns {BackendPlugin}
  */
@@ -65,7 +67,14 @@ export function localizePlugin(plugin) {
     endpoints: plugin.endpoints?.map(endpoint => ({
       ...endpoint,
       label: translate(`endpoints.${endpoint.name}.label`, endpoint.label),
-      description: translate(`endpoints.${endpoint.name}.description`, endpoint.description)
+      description: translate(`endpoints.${endpoint.name}.description`, endpoint.description),
+      ...(endpoint.image_upload ? {
+        image_upload: {
+          ...endpoint.image_upload,
+          title: translate(`endpoints.${endpoint.name}.image_upload.title`, endpoint.image_upload.title),
+          description: translate(`endpoints.${endpoint.name}.image_upload.description`, endpoint.image_upload.description)
+        }
+      } : {})
     }))
   };
 }

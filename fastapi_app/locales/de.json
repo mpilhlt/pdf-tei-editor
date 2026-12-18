@@ -113,12 +113,136 @@
   "phases": {
    "extracting": "Extraktion mit {{extractor}}",
    "saving": "Das Extraktionsergebnis wird gespeichert"
+  },
+  "errors": {
+   "unknown_extractor": "Unbekannter Extraktor: {{extractor}}",
+   "file_not_found": "Datei nicht gefunden: {{file_id}}",
+   "wrong_input": "Der Extraktor {{extractor}} erwartet {{expected}} als Eingabe, die Datei hat aber den Typ {{file_type}}",
+   "content_missing": "Der Inhalt der Datei {{file_id}} wurde nicht gefunden",
+   "failed": "Die Extraktion ist fehlgeschlagen: {{error}}",
+   "missing_resource": "Der Auftrag muss die Ressource {{resource}} halten",
+   "invalid_step": "Der gespeicherte Extraktionsschritt ist ungültig"
   }
  },
  "pdf_from_images": {
   "phases": {
    "reading_images": "Die Bilder werden gelesen",
    "building_pdf": "Das PDF wird erstellt"
+  }
+ },
+ "gc": {
+  "tasks": {
+   "tmp": {
+    "label": "Temporäre Dateien"
+   },
+   "deleted-files": {
+    "label": "Gelöschte Dateien"
+   },
+   "superseded-pdfs": {
+    "label": "Nicht referenzierte PDFs"
+   },
+   "orphaned-storage-files": {
+    "label": "Verwaiste Dateien im Speicher"
+   },
+   "duplicate-entries": {
+    "label": "Doppelte Dateieinträge"
+   },
+   "tei-collections": {
+    "label": "Mit dem PDF abgeglichene TEI-Sammlungen"
+   },
+   "inbox-assignment": {
+    "label": "In die Inbox verschobene Dateien"
+   },
+   "orphaned-xml": {
+    "label": "Verwaiste XML-Dateien"
+   },
+   "message-index": {
+    "label": "Nachrichtenindex"
+   },
+   "migration-backups": {
+    "label": "Datenbanksicherungen aus Migrationen"
+   },
+   "access-tokens": {
+    "label": "Widerrufene und abgelaufene Zugriffstoken"
+   },
+   "bookmarks": {
+    "label": "Lesezeichen"
+   },
+   "user-preferences": {
+    "label": "Benutzereinstellungen"
+   },
+   "annotation-rules-cache": {
+    "label": "Cache der Annotationsregeln"
+   },
+   "schema-cache": {
+    "label": "Schema-Cache"
+   }
+  }
+ },
+ "secrets": {
+  "required": "{{service}} benötigt Ihren API-Schlüssel",
+  "services": {
+   "github": {
+    "label": "GitHub",
+    "description": "Persönliches Zugriffstoken, mit dem Pull Requests mit Änderungen an Dokumentregeln erstellt werden. Verwenden Sie ein klassisches Token mit dem Bereich public_repo (repo, wenn das Repository des Leitfadens privat ist); damit kann der Editor das Repository auch forken, wenn Sie keine Schreibrechte haben. Ein feingranulares Token funktioniert nur mit Schreibrechten und benötigt Lese- und Schreibzugriff auf Contents und Pull requests im Repository des Leitfadens."
+   }
+  }
+ },
+ "metadata": {
+  "required_empty": "Das Pflichtfeld {{label}} ist leer.",
+  "fields": {
+   "title": {
+    "label": "Titel",
+    "section": "Bibliographische Daten",
+    "help": "Der Titel des Werks."
+   },
+   "authors": {
+    "label": "Autor(en)",
+    "section": "Bibliographische Daten",
+    "help": "Nachname und Vorname jedes Autors."
+   },
+   "docAuthors": {
+    "label": "Autor(en) des Dokuments",
+    "section": "Bibliographische Daten",
+    "help": "Autoren dieses TEI-Dokuments (titleStmt)."
+   },
+   "date": {
+    "label": "Erscheinungsdatum",
+    "section": "Bibliographische Daten"
+   },
+   "journal": {
+    "label": "Zeitschrift",
+    "section": "Bibliographische Daten"
+   },
+   "volume": {
+    "label": "Band",
+    "section": "Bibliographische Daten"
+   },
+   "issue": {
+    "label": "Heft",
+    "section": "Bibliographische Daten"
+   },
+   "pages": {
+    "label": "Seiten",
+    "section": "Bibliographische Daten"
+   },
+   "publisher": {
+    "label": "Verlag",
+    "section": "Bibliographische Daten"
+   },
+   "doi": {
+    "label": "DOI",
+    "section": "Kennungen"
+   },
+   "url": {
+    "label": "URL",
+    "section": "Kennungen"
+   },
+   "language": {
+    "label": "Sprache",
+    "section": "Bibliographische Daten",
+    "help": "Die Sprache des Dokuments als BCP-47-Code, z. B. „en“ oder „de“ („und“, wenn sie unbestimmt ist)."
+   }
   }
  }
 }
