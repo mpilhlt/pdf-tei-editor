@@ -68,6 +68,7 @@ import { xml, xmlLanguage } from "@codemirror/lang-xml";
 import { syntaxTree, syntaxParserRunning, indentUnit, foldInside, foldedRanges, foldEffect, unfoldEffect, foldGutter, foldKeymap, indentOnInput, syntaxHighlighting, bracketMatching } from "@codemirror/language"
 import { history, historyKeymap, defaultKeymap, indentWithTab } from "@codemirror/commands"
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete"
+import { editorPhrases } from "./codemirror/phrases.js"
 import { searchKeymap } from "@codemirror/search"
 import { linter, lintGutter, forceLinting, nextDiagnostic } from "@codemirror/lint"
 
@@ -264,6 +265,7 @@ export class XMLEditor extends EventEmitter {
   #updateListenerCompartment = new Compartment()
   #selectionChangeCompartment = new Compartment()
   #lineWrappingCompartment = new Compartment()
+  #foldGutterCompartment = new Compartment()
   #horizontalScrollbarCompartment = new Compartment()
   #tabSizeCompartment = new Compartment()
   #indentationCompartment = new Compartment()
@@ -302,11 +304,12 @@ export class XMLEditor extends EventEmitter {
     // list of extensions to be used in the editor
     // history() is placed in a compartment so it can be cleared when a new document is loaded (fixes #387)
     const extensions = [
+      editorPhrases(),
       lineNumbers(),
       highlightActiveLineGutter(),
       highlightSpecialChars(),
       this.#historyCompartment.of(history()),
-      foldGutter(),
+      this.#foldGutterCompartment.of(foldGutter()),
       drawSelection(),
       dropCursor(),
       EditorState.allowMultipleSelections.of(true),
@@ -1240,6 +1243,14 @@ export class XMLEditor extends EventEmitter {
       return ''
     }
     return this.#serialize(tree, false);
+  }
+
+  /**
+   * Redraws the texts that CodeMirror translates itself (see codemirror/phrases.js). The editor is
+   * created before the translations are loaded, and the fold markers drawn then keep their texts.
+   */
+  refreshPhrases() {
+    this.#view.dispatch({ effects: this.#foldGutterCompartment.reconfigure(foldGutter()) });
   }
 
   /**

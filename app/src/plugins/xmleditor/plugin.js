@@ -35,7 +35,7 @@ import { sortContributions } from '../../modules/contributions.js'
 import { formatDate, formatDateTime, formatTime } from '../../modules/locale-format.js'
 import XmlEditorDraftStore from './xml-editor-draft-store.js'
 import { XmlEditorContextMenu } from './xml-editor-context-menu.js'
-import { t } from '../../modules/i18n.js'
+import { t, hasTranslation } from '../../modules/i18n.js'
 
 /**
  * Adaptive draft save throttle (ms): well-formed typing is flushed less often, malformed
@@ -273,6 +273,8 @@ class XmlEditorPlugin extends Plugin {
   async install(initialState) {
     await super.install(initialState);
     this.#logger.debug(`Installing plugin "${this.name}"`);
+    // the editor was created with the plugin, before the translations were loaded
+    this.#xmlEditor.refreshPhrases();
 
     // Capture panel references (panels are pre-existing DOM elements)
     // the panel's bars are core containers; their widgets of this plugin are typed locally
@@ -441,6 +443,9 @@ class XmlEditorPlugin extends Plugin {
     }
     this.#indentationStatusWidget = this.#statusbar.indentationStatusWidget;
     this.#cursorPositionWidget = this.#statusbar.cursorPositionWidget;
+    // the template has no text: it would show before the first document is loaded
+    this.#updateIndentationStatus('  ');
+    this.#cursorPositionWidget.text = t('xmleditor:cursor_position', { line: 1, column: 1 });
     this.#wrapToggle = this.#toolbar.wrapToggle;
 
     // Store toolbar widget references
@@ -1368,7 +1373,10 @@ class XmlEditorPlugin extends Plugin {
     if (changed && fileId) testLog('DOCUMENT_STATUS_SHOWN', { fileId, status });
     if (!this.#documentStatusWidget) return;
     const visible = Boolean(fileId && status);
-    this.#documentStatusWidget.text = visible ? t('xmleditor:document_status', { status }) : '';
+    // the names of the lifecycle statuses are those of the document-actions plugin, if it is installed
+    const statusKey = `document-actions:status.${status}`;
+    const statusName = status && hasTranslation(statusKey) ? t(statusKey) : status;
+    this.#documentStatusWidget.text = visible ? t('xmleditor:document_status', { status: statusName }) : '';
     this.#documentStatusWidget.style.display = visible ? '' : 'none';
   }
 

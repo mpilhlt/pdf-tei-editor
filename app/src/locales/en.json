@@ -237,5 +237,34 @@
  "markdown": {
   "no_headings": "No headings found",
   "toc": "Table of Contents"
+ },
+ "codemirror": {
+  "fold_line": "Fold line",
+  "unfold_line": "Unfold line",
+  "folded_code": "folded code",
+  "unfold": "unfold",
+  "to": "to",
+  "find": "Find",
+  "replace_label": "Replace",
+  "next": "next",
+  "previous": "previous",
+  "all": "all",
+  "match_case": "match case",
+  "regexp": "regexp",
+  "by_word": "by word",
+  "replace": "replace",
+  "replace_all": "replace all",
+  "close": "close",
+  "current_match": "current match",
+  "on_line": "on line",
+  "go_to_line": "Go to line",
+  "go": "go",
+  "replaced_matches": "replaced $ matches",
+  "replaced_match_on_line": "replaced match on line $",
+  "diagnostics": "Diagnostics",
+  "no_diagnostics": "No diagnostics",
+  "completions": "Completions",
+  "control_character": "Control character",
+  "selection_deleted": "Selection deleted"
  }
 }
