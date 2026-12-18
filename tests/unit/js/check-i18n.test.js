@@ -13,7 +13,7 @@ import assert from 'node:assert';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { findKeyUses, checkCatalogs, placeholders, baseKey, checkProject, checkPlugins, findPluginDirs } from '../../../scripts/build/check-i18n.js';
+import { findKeyUses, checkCatalogs, placeholders, baseKey, checkProject, checkPlugins, findPluginDirs, backendPluginId } from '../../../scripts/build/check-i18n.js';
 
 describe('check-i18n', () => {
   describe('findKeyUses', () => {
@@ -25,6 +25,11 @@ describe('check-i18n', () => {
     it('finds marker attributes in templates', () => {
       const html = '<sl-input data-i18n="a:b" data-i18n-attr="label=a:c; help-text = a:d"></sl-input>';
       assert.deepStrictEqual(findKeyUses(html, 'html'), ['a:b', 'a:c', 'a:d']);
+    });
+
+    it('finds marks and t() calls in Python strings', () => {
+      const py = `html = f'<th data-i18n="plugin.x:col">Col</th>'\nscript = "pteI18n.t('plugin.x:msg')"`;
+      assert.deepStrictEqual(findKeyUses(py, 'py'), ['plugin.x:msg', 'plugin.x:col']);
     });
 
     it('finds message codes in Python', () => {
@@ -94,6 +99,27 @@ describe('check-i18n', () => {
       ]);
       assert.deepStrictEqual(result.unused, ['plugin.example:spare']);
       assert.deepStrictEqual(result.untranslated, { de: ['plugin.example:spare'] });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('reads the plugin id from a literal, a constant or the entry point', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'check-i18n-id-'));
+    try {
+      const write = (/** @type {string} */ dir, /** @type {string} */ py) => {
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(path.join(dir, 'plugin.py'), py);
+        return dir;
+      };
+      const literal = write(path.join(root, 'a'), 'ROLES = [{"id": "role"}]\ndef metadata(self):\n    return {"id": "literal-id"}\n');
+      const constant = write(path.join(root, 'b'), 'PLUGIN_ID: str = "constant-id"\ndef metadata(self):\n    return {"id": PLUGIN_ID}\n');
+      const pkg = path.join(root, 'plugins', 'c');
+      const entry = write(path.join(pkg, 'src', 'pte_plugin_c'), 'def metadata(self):\n    return {"id": imported_id()}\n');
+      writeFileSync(path.join(pkg, 'pyproject.toml'), '[project]\nname = "pte-plugin-c"\n\n[project.entry-points."pte.plugins"]\nentry-id = "pte_plugin_c"\n');
+      assert.strictEqual(backendPluginId(literal), 'literal-id');
+      assert.strictEqual(backendPluginId(constant), 'constant-id');
+      assert.strictEqual(backendPluginId(entry), 'entry-id');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

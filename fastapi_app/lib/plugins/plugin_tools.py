@@ -300,7 +300,7 @@ _I18N_SCRIPT = r"""
     }
 
     /**
-     * Translate the elements marked with data-i18n="ns:key" and data-i18n-attr="attr=ns:key; ..."
+     * Translate the elements marked with the data-i18n and data-i18n-attr marks
      * in an element and its descendants; marked text without a message stays as it is.
      * @param {Element|Document|DocumentFragment} root
      */
@@ -909,7 +909,9 @@ def generate_datatable_page(
     enable_sandbox_client: bool = True,
     custom_css: str = "",
     custom_js: str = "",
-    extra_content_before_table: str = ""
+    extra_content_before_table: str = "",
+    title_key: str | None = None,
+    header_keys: list[str | None] | None = None,
 ) -> str:
     """
     Generate a complete HTML page with a DataTables-powered table.
@@ -926,6 +928,14 @@ def generate_datatable_page(
         custom_css: Additional CSS to include in <style> tag
         custom_js: Additional JavaScript to run after DataTable initialization
         extra_content_before_table: Additional HTML content to insert before the table
+        title_key: Catalog key of the title (``plugin.<id>:<key>``); the page shows its message in
+            the user's locale, ``title`` until the catalogs are loaded and where the key is missing
+        header_keys: Catalog keys of the column headers, in the order of ``headers``; None for a
+            header that is not translated
+
+    With the sandbox client, the marks are translated and the DataTables texts (search, paging,
+    entry counts) taken from the catalog (``server:plugin_page.datatable.*``) before the table is set
+    up, so ``custom_js`` runs after the translation.
 
     Returns:
         Complete HTML document as string
@@ -950,6 +960,14 @@ def generate_datatable_page(
     import json
     datatable_options_json = json.dumps(datatable_options)
 
+    def i18n_mark(key: str | None) -> str:
+        return f' data-i18n="{escape_html(key)}"' if key else ""
+
+    keys = header_keys or []
+    header_cells = "".join(
+        f"<th{i18n_mark(keys[i] if i < len(keys) else None)}>{escape_html(h)}</th>" for i, h in enumerate(headers)
+    )
+
     # Generate sandbox client script if requested
     sandbox_script = ""
     if enable_sandbox_client:
@@ -961,7 +979,7 @@ def generate_datatable_page(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{escape_html(title)}</title>
+    <title{i18n_mark(title_key)}>{escape_html(title)}</title>
 
     {sandbox_script}
 
@@ -999,14 +1017,14 @@ def generate_datatable_page(
     </style>
 </head>
 <body>
-    <h1>{escape_html(title)}</h1>
+    <h1{i18n_mark(title_key)}>{escape_html(title)}</h1>
 
     {extra_content_before_table}
 
     <table id="{table_id}" class="display stripe hover">
         <thead>
             <tr>
-                {''.join(f'<th>{escape_html(h)}</th>' for h in headers)}
+                {header_cells}
             </tr>
         </thead>
         <tbody>
@@ -1022,10 +1040,21 @@ def generate_datatable_page(
 
     <script>
         $(document).ready(function() {{
-            var table = $('#{table_id}').DataTable({datatable_options_json});
-            console.log('DataTable initialized');
+            var options = {datatable_options_json};
+            var i18n = window.pteI18n;
+            // translate the marks and the DataTables texts before DataTables wraps the headers
+            (i18n ? i18n.ready.catch(function() {{}}) : Promise.resolve()).then(function() {{
+                if (i18n) {{
+                    ['search', 'lengthMenu', 'info', 'infoEmpty', 'infoFiltered', 'zeroRecords', 'emptyTable'].forEach(function(name) {{
+                        var key = 'server:plugin_page.datatable.' + name;
+                        if (i18n.hasTranslation(key)) options.language[name] = i18n.t(key);
+                    }});
+                }}
+                var table = $('#{table_id}').DataTable(options);
+                console.log('DataTable initialized');
 
-            {custom_js}
+                {custom_js}
+            }});
         }});
     </script>
 </body>

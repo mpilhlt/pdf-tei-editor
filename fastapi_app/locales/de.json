@@ -34,6 +34,15 @@
    "information": "Information",
    "confirm": "Bestätigen",
    "input": "Eingabe"
+  },
+  "datatable": {
+   "search": "Suchen:",
+   "lengthMenu": "_MENU_ Einträge anzeigen",
+   "info": "_START_ bis _END_ von _TOTAL_ Einträgen",
+   "infoEmpty": "Keine Einträge",
+   "infoFiltered": "(gefiltert aus _MAX_ Einträgen)",
+   "zeroRecords": "Keine passenden Einträge",
+   "emptyTable": "Keine Daten"
   }
  },
  "locks": {
