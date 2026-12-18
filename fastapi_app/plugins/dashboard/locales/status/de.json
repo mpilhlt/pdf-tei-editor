@@ -1,0 +1,12 @@
+{"keys": {
+ "show": {"state":"reviewed","source":"Show dashboard"},
+ "title": {"state":"reviewed","source":"Dashboard"},
+ "empty": {"state":"reviewed","source":"There is nothing to show on the dashboard."},
+ "show_on_login": {"state":"reviewed","source":"Show on login"},
+ "documents_one": {"state":"reviewed","source":"{{count}} doc"},
+ "documents_other": {"state":"reviewed","source":"{{count}} docs"},
+ "time.now": {"state":"reviewed","source":"now"},
+ "time.minutes": {"state":"reviewed","source":"{{count}} min"},
+ "time.hours": {"state":"reviewed","source":"{{count}} h"},
+ "time.days": {"state":"reviewed","source":"{{count}} d"}
+}}

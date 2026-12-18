@@ -1,0 +1,14 @@
+{
+ "button": "Show the document in other views and formats",
+ "none": "No transformations for this document",
+ "copied": "Copied to clipboard",
+ "copied_plain": "Copied as plain text",
+ "copy_failed": "Failed to copy to clipboard",
+ "not_found": "Stylesheet not found",
+ "no_document": "No XML document loaded",
+ "failed": "Transformation failed: {{error}}",
+ "overlay": {
+  "title": "Document view",
+  "copy": "Copy to clipboard"
+ }
+}

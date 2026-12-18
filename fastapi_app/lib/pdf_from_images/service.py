@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field, JsonValue
 from fastapi_app.config import get_settings
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
 from fastapi_app.lib.extraction.job_types import ExtractJobError, extract_in_job
+from fastapi_app.lib.i18n.messages import UserMessage
 from fastapi_app.lib.jobs import job_type, job_user
 from fastapi_app.lib.metadata import FieldValue, MetadataField, normalize_values, to_doc_metadata
 from fastapi_app.lib.models import FileCreate
@@ -202,6 +203,8 @@ class FromImagesResult(BaseModel):
     """stable_id of the extracted TEI document, if an extraction was requested and succeeded."""
     extraction_error: str | None = None
     """Why the requested extraction failed; the PDF is stored nevertheless."""
+    extraction_error_detail: UserMessage | None = None
+    """``extraction_error`` as a message the browser translates, if the error has a message code."""
 
 
 @dataclass
@@ -329,7 +332,7 @@ async def run_from_images(ctx: JobContext, params: FromImagesParams) -> dict[str
             return (await _extract(ctx, params, stored_result)).model_dump(mode="json")
         user = job_user(ctx.job)
         repo, storage = _file_repository(), _file_storage()
-        await ctx.report(phase="Reading the images")
+        await ctx.report(phase_code="pdf_from_images.phases.reading_images")
         ordered = await asyncio.to_thread(collect_images, params, directory, limits())
         if params.rotations is not None and len(params.rotations) != len(ordered.images):
             raise FromImagesError(f"{len(params.rotations)} rotations were given for {len(ordered.images)} images", 400)
@@ -337,11 +340,11 @@ async def run_from_images(ctx: JobContext, params: FromImagesParams) -> dict[str
             ImagePage(image.path, image.name, params.rotations[i] if params.rotations else 0)
             for i, image in enumerate(ordered.images)
         ]
-        await ctx.report(done=0, total=len(pages), unit="images", phase="Building the PDF")
+        await ctx.report(done=0, total=len(pages), unit="images", phase_code="pdf_from_images.phases.building_pdf")
 
         def progress(done: int, total: int) -> None:
             ctx.check_cancelled()
-            ctx.report_threadsafe(done=done, total=total, unit="images", phase="Building the PDF")
+            ctx.report_threadsafe(done=done, total=total, unit="images", phase_code="pdf_from_images.phases.building_pdf")
 
         def build() -> tuple[BuildResult, dict[str, FieldValue]]:
             fields = check_values(params.metadata, params.variant)
@@ -385,7 +388,7 @@ async def _extract(ctx: JobContext, params: FromImagesParams, result: FromImages
         response = await extract_in_job(ctx, params.extract.extractor, result.stable_id, options, job_user(ctx.job), base_url=params.base_url)
     except ExtractJobError as e:
         logger.warning(f"Extraction from the new PDF {result.stable_id} failed: {e}")
-        return result.model_copy(update={"extraction_error": str(e)})
+        return result.model_copy(update={"extraction_error": str(e), "extraction_error_detail": e.user_message})
     return result.model_copy(update={"xml": response.xml})
 
 

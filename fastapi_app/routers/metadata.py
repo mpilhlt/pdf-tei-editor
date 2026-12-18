@@ -13,6 +13,7 @@ from lxml import etree
 from pydantic import BaseModel, Field
 
 from ..lib.core.dependencies import get_file_repository, get_file_storage, require_authenticated_user
+from ..lib.i18n.messages import UserMessage
 from ..lib.metadata import check_field_values, get_metadata_fields, read_pdf_xmp, read_xmp, write_tei
 from ..lib.metadata.editor import document_variant, field_states
 from ..lib.metadata.fields import MetadataField, get_header
@@ -46,6 +47,7 @@ class MetadataFieldInfo(BaseModel):
     derived: bool = Field(False, description="Follows from other fields: not shown in forms, not edited")
     read_only: bool = Field(False, description="Shown, but not edited")
     shared: bool = Field(False, description="Kept by \"New document from this one\" of the upload form")
+    i18n_prefix: Optional[str] = Field(None, description="Prefix of the catalog keys that translate the texts of the field: `<prefix>.label`, `.help`, `.section`, `.values.<choice>`")
 
 
 class FieldCondition(BaseModel):
@@ -71,6 +73,7 @@ class MetadataWarning(BaseModel):
     field: str
     label: str
     message: str
+    message_detail: Optional[UserMessage] = Field(None, description="The message with its code, which the browser translates; its parameter `label` is the field's label")
 
 
 class MetadataFieldState(BaseModel):
@@ -122,7 +125,7 @@ def _field_info(f: MetadataField) -> MetadataFieldInfo:
         xmp=f.xmp.qname if f.xmp else None,
         tei=(f"{write_path}/@{attribute}" if write_path and attribute else write_path),
         visible_when=FieldCondition(field=f.visible_when[0], values=list(f.visible_when[1])) if f.visible_when else None,
-        derived=f.derived, read_only=f.read_only, shared=f.shared,
+        derived=f.derived, read_only=f.read_only, shared=f.shared, i18n_prefix=f.i18n_prefix or None,
     )
 
 
@@ -173,7 +176,7 @@ async def check_metadata(
     """
     values = {k: v for k, v in request.values.items() if v is not None}
     warnings = check_field_values(values, get_metadata_fields(request.variant))
-    return [MetadataWarning(field=w.field, label=w.label, message=w.message) for w in warnings]
+    return [MetadataWarning(field=w.field, label=w.label, message=w.message, message_detail=w.detail) for w in warnings]
 
 
 @router.post("/read", response_model=ReadMetadataResponse)

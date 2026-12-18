@@ -1,0 +1,41 @@
+{
+ "metadata": {
+  "name": "Protokollanzeige",
+  "description": "Protokolle der Anwendung in Echtzeit anzeigen"
+ },
+ "endpoints": {
+  "show_logs": {
+   "label": "Protokolle anzeigen",
+   "description": "Protokollanzeige in Echtzeit öffnen"
+  }
+ },
+ "clear": "Leeren",
+ "level": "Stufe:",
+ "filter": {
+  "placeholder": "Filter (* = Platzhalter)",
+  "title": "Groß-/Kleinschreibung egal; * steht für beliebige Zeichen"
+ },
+ "auto_scroll": "Automatisch scrollen",
+ "pause": "Anhalten",
+ "bottom": {
+  "label": "Zum Ende springen",
+  "title": "Zum neuesten Eintrag springen"
+ },
+ "save": {
+  "label": "Speichern",
+  "title": "Die angezeigten Einträge als Textdatei speichern"
+ },
+ "status": {
+  "connecting": "Verbindung wird hergestellt...",
+  "connected": "Verbunden",
+  "reconnecting": "Verbindung wird wiederhergestellt...",
+  "failed": "Verbindung fehlgeschlagen",
+  "reopen": "Verbindung fehlgeschlagen. Öffnen Sie die Protokollanzeige erneut über das Plugin-Menü."
+ },
+ "count": {
+  "all_one": "{{count}} Eintrag",
+  "all_other": "{{count}} Einträge",
+  "filtered_one": "{{shown}} von {{count}} Eintrag",
+  "filtered_other": "{{shown}} von {{count}} Einträgen"
+ }
+}

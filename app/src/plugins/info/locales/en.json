@@ -1,0 +1,11 @@
+{
+ "manual": "User Manual",
+ "about": "About",
+ "search_shortcut": "Search the manual (Ctrl+K)",
+ "open_window": "Open in new window",
+ "contents": "Contents",
+ "back": "Back",
+ "home": "Home",
+ "forward": "Forward",
+ "load_failed": "Failed to load documentation: {{error}}"
+}

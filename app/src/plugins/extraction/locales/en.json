@@ -1,0 +1,64 @@
+{
+ "group": "Extraction",
+ "new_tooltip": "Upload a new PDF and extract data",
+ "upload_methods": "Other upload methods",
+ "upload_pdf": "TEI extraction from PDF",
+ "current_tooltip": "Extract from the current PDF into a new XML document version",
+ "dialog": {
+  "title": "Extraction options",
+  "doi_help": "Please enter the DOI of the document to add document metadata",
+  "collection": "Collection",
+  "collection_help": "Choose the collection to which the extraction will be added",
+  "extractor": "Extractor",
+  "extractor_help": "Choose the extraction engine",
+  "no_extractor": "No extraction engine is installed for this document type. Extraction requires an extractor plugin.",
+  "ocr_loading": "Loading OCR options…",
+  "apply_ocr": "Apply text recognition before extraction",
+  "ocr_engine": "Text recognition engine",
+  "configure_ocr": "Configure OCR options",
+  "submit": "Extract"
+ },
+ "key_source": {
+  "user_key": "your key",
+  "user_account": "your account",
+  "shared": "shared key"
+ },
+ "capability": {
+  "chat": "text input",
+  "vision": "image input"
+ },
+ "model": {
+  "label": "Model",
+  "server_default": "Server default",
+  "none_accepts": "No configured model accepts {{needs}}",
+  "help": "Models with {{needs}}. The default is set under AI tools > Model",
+  "configured_help": "Models are configured under AI tools > Model",
+  "missing": "{{extractor}} needs a model that accepts {{needs}}, but none is configured."
+ },
+ "invalid_doi": "\"{{doi}}\" does not seem to be a valid DOI. Please correct it or leave the field empty.",
+ "pdf_only": "Extraction is only possible from PDF files",
+ "preparing": "Preparing the extraction, please wait",
+ "extractor_unavailable": "{{extractor}} cannot be used at the moment, so text recognition was not started: {{message}}",
+ "cancelled_ocr": "Text recognition was cancelled. The PDF is unchanged.",
+ "cancelled": "The extraction was cancelled.",
+ "converted_to_images": "The pages were converted to images, since {{reason}}.",
+ "ocr_finished_correction_cancelled": "Text recognition is finished (the correction was cancelled).",
+ "ocr_finished_extraction_cancelled": "Text recognition is finished (the extraction was cancelled).",
+ "ocr_extraction_finished": "Text recognition and extraction are finished.",
+ "finished": "The extraction is finished.",
+ "finished_title": "Finished",
+ "language": {
+  "title": "Document language",
+  "confirm": "The bibliographic metadata declare the language of this document as {{declared}}, but its text reads as {{detected}}. Declare {{detected}} as the language of the document?",
+  "changed": "The language of the document was changed to {{language}}."
+ },
+ "text_layer": {
+  "checking": "Checking the text layer…",
+  "check_failed": "Could not check the text layer: {{error}}",
+  "comparing": "Comparing the text layer with the page images…",
+  "matches": "The text layer matches the words recognized on sample pages.",
+  "ocr_applied": "Text recognition was applied on {{date}} ({{engine}}, {{languages}}).",
+  "converted": "The pages were converted to images.",
+  "converted_reason": "The pages were converted to images, since {{reason}}."
+ }
+}

@@ -1,0 +1,21 @@
+{"keys": {
+ "deleted_by_other": {"state":"reviewed","source":"The document you were viewing was deleted by another user"},
+ "read_only": {"state":"reviewed","source":"Cannot save: the document is read-only."},
+ "not_well_formed": {"state":"reviewed","source":"Cannot save: the XML in the editor is not well-formed. Fix XML errors and try again."},
+ "gc.menu": {"state":"reviewed","source":"Garbage Collection"},
+ "gc.tooltip": {"state":"reviewed","source":"Remove expired files from the trash, orphans and caches, and free storage space"},
+ "gc.confirm": {"state":"reviewed","source":"This runs all garbage collection tasks. Files in the trash are deleted permanently once their retention period has passed; use the trash to delete them earlier. Continue?"},
+ "gc.confirm_title": {"state":"reviewed","source":"Confirm Garbage Collection"},
+ "gc.failed": {"state":"reviewed","source":"Garbage collection failed: {{error}}"},
+ "gc.result_title": {"state":"reviewed","source":"Garbage Collection Result"},
+ "gc.column.task": {"state":"reviewed","source":"Task"},
+ "gc.column.items": {"state":"reviewed","source":"Items"},
+ "gc.column.freed": {"state":"reviewed","source":"Freed"},
+ "gc.column.details": {"state":"reviewed","source":"Details"},
+ "gc.would_delete": {"state":"reviewed","source":"Would delete {{count}} items"},
+ "gc.deleted": {"state":"reviewed","source":"Deleted {{count}} items"},
+ "gc.freed": {"state":"reviewed","source":"{{summary}}, {{size}} freed"},
+ "gc.errors_one": {"state":"reviewed","source":"{{summary}}; {{count}} error"},
+ "gc.errors_other": {"state":"reviewed","source":"{{summary}}; {{count}} errors"},
+ "gc.skipped": {"state":"reviewed","source":"skipped (no dry run)"}
+}}

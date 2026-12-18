@@ -18,7 +18,7 @@ from fastapi_jobqueue import JobContext
 
 from fastapi_app.lib.jobs import job_file_url, job_output_dir, job_type, thread_callbacks
 from fastapi_app.lib.plugins.plugin_base import Plugin, PluginContext
-from fastapi_app.lib.utils.data_utils import get_data_file_path, load_json_file, save_json_file
+from fastapi_app.lib.permissions.role_utils import ensure_roles as add_missing_roles
 
 logger = logging.getLogger(__name__)
 
@@ -45,19 +45,7 @@ def ensure_roles(db_dir: Path) -> list[str]:
     Returns:
         IDs of the roles that were added
     """
-    roles_file = get_data_file_path(db_dir, "roles")
-    if not roles_file.exists():
-        return []
-    roles = load_json_file(roles_file, create_if_missing=False)
-    if not isinstance(roles, list):
-        logger.warning(f"Unexpected format in {roles_file}, not adding backup/restore roles")
-        return []
-    existing = {r.get("id") for r in roles if isinstance(r, dict)}
-    missing = [r for r in PLUGIN_ROLES if r["id"] not in existing]
-    if missing:
-        save_json_file(roles_file, roles + missing)
-        logger.info(f"Added roles to {roles_file}: {[r['id'] for r in missing]}")
-    return [r["id"] for r in missing]
+    return add_missing_roles(db_dir, PLUGIN_ROLES)
 
 
 BACKUP_JOB_TYPE = "backup-restore.backup"

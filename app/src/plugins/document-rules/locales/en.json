@@ -1,0 +1,137 @@
+{
+  "menu": {
+    "edit": "Edit document rules",
+    "refresh": "Refresh document rules"
+  },
+  "widget": {
+    "text": "Overrides active",
+    "tooltip": "Edit document rules"
+  },
+  "action": {
+    "new_override": "New override",
+    "delete_override": "Delete override",
+    "reset": "Reset to original",
+    "update_to_upstream": "Update to upstream",
+    "propose_change": "Propose change upstream",
+    "update_from_guide": "Update from guide",
+    "mark_in_sync": "Mark as in sync"
+  },
+  "dialog": {
+    "human_tab": "Guide (human)",
+    "machine_tab": "Machine rules",
+    "note": "Note",
+    "note_placeholder": "Note describing what this override changes",
+    "edit_tab": "Edit",
+    "preview_tab": "Preview"
+  },
+  "drift": {
+    "title": "Document rules outdated",
+    "message": "The document rules are outdated: the rules upstream have changed since they were added to this document. {{message}} Refresh the document rules now?",
+    "update_message": "The document rules are outdated. {{change}} Update to upstream? {{action}}"
+  },
+  "sync_status": {
+    "in_sync": "In sync with the guide",
+    "machine_outdated": "Machine rules outdated: the guide changed since the last sync",
+    "machine_edited": "Machine rules edited by hand since the last sync",
+    "both_changed": "Guide and machine rules both changed since they were last marked as in sync",
+    "no_marker": "No sync marker",
+    "both_changed_hint": "If the machine rules already reflect the guide, you can mark them as in sync. This only updates the sync marker in the repository, not the texts",
+    "last_sync": "last sync: {{commit}}"
+  },
+  "upstream": {
+    "refs_behind": "The guide upstream has changed since this document was annotated.",
+    "in_upstream_one": "{{count}} override now in upstream.",
+    "in_upstream_other": "{{count}} overrides now in upstream.",
+    "use_link": "Use {{link}} to apply it.",
+    "compare_failed_human": "Could not compare the Guide with upstream: {{error}}",
+    "compare_failed_machine": "Could not compare the Machine rules with upstream: {{error}}",
+    "compare_failed": "Could not compare the {{layer}} with upstream: {{error}}"
+  },
+  "override": {
+    "original": "Original",
+    "label": "Override {{number}}",
+    "outdated_tooltip": "Based on an older version of the original",
+    "in_upstream_tooltip": "Upstream contains this text; it is removed when you update to upstream.",
+    "selected": "{{override}} selected for {{resource}}.",
+    "saved": "Override saved.",
+    "delete_confirm": "Delete this override? This cannot be undone."
+  },
+  "reset": {
+    "confirm": "This will reload the resource from its origin and remove all overrides.",
+    "refreshed": "Reset to original: refreshed from upstream and removed all overrides.",
+    "up_to_date": "Reset to original: overrides removed (already up to date).",
+    "reloaded": "Reset to original: \"{{resource}}\" and its overrides have been reloaded."
+  },
+  "update_to_upstream": {
+    "text": "This updates the document to the current upstream rules.",
+    "removes_one": "This updates the document to the current upstream rules and removes {{count}} override that upstream now contains.",
+    "removes_other": "This updates the document to the current upstream rules and removes {{count}} overrides that upstream now contains.",
+    "kept_one": "{{count}} other override is kept.",
+    "kept_other": "{{count}} other overrides are kept.",
+    "done_one": "Updated to upstream: removed {{count}} override, kept {{kept}}.",
+    "done_other": "Updated to upstream: removed {{count}} overrides, kept {{kept}}."
+  },
+  "machine_outdated": {
+    "title": "Machine rules outdated",
+    "message": "The guide section has changed since the machine rules were last updated from it. Update the machine rules from the guide now?"
+  },
+  "propose_change": {
+    "no_forge": "This resource is not hosted on a recognized git forge; no upstream link is available.",
+    "prefilled": "This opens a new tab with the upstream editor, prefilled with your override text.",
+    "clipboard": "This copies your override text to the clipboard and opens the upstream editor in a new tab. Paste the copied text into the file once it opens."
+  },
+  "unsaved": {
+    "title": "Unsaved changes",
+    "message": "The selected override has unsaved changes. Save them? Otherwise they are lost."
+  },
+  "propose": {
+    "title": "Propose upstream",
+    "include_human": "Guide section (human)",
+    "include_machine": "Machine rules",
+    "pr_title": "Pull request title",
+    "pr_body": "Description",
+    "hint": "Apply the patch in a clone of the guide repository with \"git apply <file>\", then commit and open a pull request.",
+    "create_pr": "Create pull request",
+    "download": "Download patch",
+    "unsaved": "Unsaved changes in the editor are not included. Save them first.",
+    "upstream_changed": "The section in {{path}} changed upstream since your version; the patch replaces those changes.",
+    "guide_only": "The machine rules will be marked as outdated until they are updated from the guide.",
+    "machine": "The sync marker is updated: the machine rules are marked as in sync with the guide.",
+    "machine_outdated": "The machine rules were derived from a guide text that differs from the guide upstream; they will be marked as outdated.",
+    "merge_instructions": "Once the pull request has been merged, close the \"Propose upstream\" dialog and use \"Update to upstream\" to apply the merged rules to this document.",
+    "pr_target": "The pull request will be opened on {{repository}}.",
+    "pr_created": "Pull request #{{number}} created: {{url}}",
+    "pr_created_fork": "Pull request #{{number}} created from your fork {{fork}}: {{url}}"
+  },
+  "update": {
+    "title": "Update machine rules from guide",
+    "guide_change": "Change in the guide",
+    "generate": "Generate",
+    "proposed": "Proposed machine rules",
+    "accept": "Accept as new override",
+    "align_mode": "No sync base found: the model compares the whole guide section with the machine rules.",
+    "unchanged_guide": "The guide section has not changed since the last sync.",
+    "no_model": "No language model is available. Update the machine rules by hand, using the change shown above.",
+    "repeated": "The selected machine rules were already updated from the guide. Running the update again may apply the same change twice."
+  },
+  "refresh": {
+    "no_document": "No document is open.",
+    "confirm_title": "Refresh document rules?"
+  },
+  "error": {
+    "load_resource": "Could not load resource: {{error}}",
+    "change_selection": "Could not change selection: {{error}}",
+    "create_override": "Could not create override: {{error}}",
+    "save_override": "Could not save override: {{error}}",
+    "delete_override": "Could not delete override: {{error}}",
+    "refresh_resource": "Could not refresh resource: {{error}}",
+    "remove_overrides": "Could not remove overrides: {{error}}",
+    "reload_resource": "Could not reload resource: {{error}}",
+    "upstream_link": "Could not build the upstream link: {{error}}",
+    "guide_change": "Could not load the guide change: {{error}}",
+    "update_machine": "Could not update the machine rules: {{error}}",
+    "preview_refresh": "Could not preview the refresh: {{error}}",
+    "refresh": "Could not refresh document rules: {{error}}",
+    "reload_editor": "Refresh succeeded, but reloading the editor failed: {{error}}"
+  }
+}

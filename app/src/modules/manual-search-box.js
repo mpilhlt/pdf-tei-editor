@@ -11,7 +11,9 @@
  */
 
 import { buildIndex, highlightParts, parseQuery, search } from './manual-search.js'
+import { getLocale, resolveLocale } from './i18n.js'
 import { pickManualFile, pluginPagePath } from './manual-slots.js'
+import { t } from './i18n.js'
 
 /**
  * What to open when a result is chosen
@@ -30,7 +32,7 @@ import { pickManualFile, pluginPagePath } from './manual-slots.js'
  * @property {() => Promise<ManualIndex>} loadIndex - Builds the index; called once until `invalidate()`
  * @property {(target: ManualSearchTarget) => void} onOpen - Called when a result is chosen
  * @property {() => void} [onClose] - Called when the search is closed with Esc
- * @property {string} [subject] - What is searched, in the messages (default: "the manual")
+ * @property {'manual'|'guide'} [subject] - What is searched, for the messages (default: `'manual'`)
  * @property {boolean} [groupByPage] - Whether to list the results under their page (default: yes); without, a
  *   single page is searched
  */
@@ -102,19 +104,19 @@ export class ManualSearchBox {
   async update() {
     const { input, panel } = this.#options
     const query = input.value
-    const subject = this.#options.subject ?? 'the manual'
-    if (!this.#index) this.#showMessage(`Loading ${subject}…`)
+    const subject = this.#options.subject ?? 'manual'
+    if (!this.#index) this.#showMessage(t(`common:manual_search.${subject}.loading`))
     let index
     try {
       index = await this.#getIndex()
     } catch (error) {
-      this.#showMessage(`${subject.charAt(0).toUpperCase()}${subject.slice(1)} could not be loaded: ${error instanceof Error ? error.message : String(error)}`)
+      this.#showMessage(t(`common:manual_search.${subject}.failed`, { error: error instanceof Error ? error.message : String(error) }))
       return
     }
     if (input.value !== query) return
     const hits = search(index, query, (this.#options.groupByPage ?? true) ? {} : { sectionsPerPage: 10 })
     if (hits.length === 0) {
-      this.#showMessage(`Nothing in ${subject} matches.`)
+      this.#showMessage(t(`common:manual_search.${subject}.no_match`))
       return
     }
     this.#render(hits, parseQuery(query).words)
@@ -153,7 +155,7 @@ export class ManualSearchBox {
       if (pageRow && hit.source) {
         const badge = document.createElement('span')
         badge.className = 'manual-search-source'
-        badge.textContent = `${hit.source} plugin`
+        badge.textContent = t('common:manual_search.plugin', { plugin: hit.source })
         pageRow.append(badge)
       }
       for (const [sectionIndex, section] of hit.sections.entries()) {
@@ -163,7 +165,7 @@ export class ManualSearchBox {
         const row = this.#row(groupByPage ? 'manual-search-section' : 'manual-search-section manual-search-ungrouped', { path: hit.path, anchor: section.anchor, occurrence: section.occurrence, words: queryWords })
         const heading = document.createElement('span')
         heading.className = 'manual-search-heading'
-        heading.append(...this.#highlighted(isPageTop ? 'Introduction' : section.heading, queryWords))
+        heading.append(...this.#highlighted(isPageTop ? t('common:manual_search.introduction') : section.heading, queryWords))
         row.append(heading)
         if (section.snippet) {
           const snippet = document.createElement('span')
@@ -178,7 +180,7 @@ export class ManualSearchBox {
       this.#select(bestIndex)
       const footer = document.createElement('div')
       footer.className = 'manual-search-message'
-      footer.textContent = '↑↓ to select · Enter to open · Esc to close'
+      footer.textContent = t('common:manual_search.keys')
       panel.append(footer)
     }
   }
@@ -330,7 +332,12 @@ export function clearSectionMarks(container) {
  */
 export async function loadManualIndex(viewer, corePages, contributions, languages = navigator.languages) {
   /** @type {{path: string, title?: string, source?: string, description?: string}[]} */
-  const pages = corePages.map(page => ({ path: page.path, title: page.title }))
+  // titles in the locale the viewer shows the pages in (see ManualViewer.fetchPage())
+  const locale = getLocale()
+  const pages = corePages.map(page => {
+    const translated = resolveLocale([locale], Object.keys(page.translations ?? {}), '')
+    return { path: page.path, title: translated ? /** @type {Record<string, string>} */ (page.translations)[translated] : page.title }
+  })
   const seen = new Set()
   for (const contribution of contributions) {
     if (!contribution.active) continue

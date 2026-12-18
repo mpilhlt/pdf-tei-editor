@@ -49,6 +49,9 @@
     "production",
     "testing"
   ],
+  "i18n.default_locale": "",
+  "i18n.default_locale.description": "Locale of the user interface for users who have not chosen one, e.g. 'de'; empty to use the browser language",
+  "i18n.default_locale.type": "string",
   "application.login-message": "",
   "application.login-message.description": "Optional HTML message shown on the login screen",
   "application.login-message.type": "string",

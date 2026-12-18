@@ -1,0 +1,15 @@
+{
+ "title": "Move/Copy to Collection",
+ "intro": "Select target collection(s) for the {{count}} selected document(s).",
+ "new": "New",
+ "move": "Move",
+ "copy": "Copy",
+ "no_project": "No project",
+ "no_collections": "No collections available. Click \"New\" to create one.",
+ "id_prompt": "Enter new collection ID (Only letters, numbers, '-' and '_'):",
+ "new_title": "New collection",
+ "invalid_id": "Invalid collection ID. Only letters, numbers, hyphens, and underscores are allowed.",
+ "name_prompt": "Enter collection display name (optional, leave blank to use ID):",
+ "created": "Collection '{{name}}' created",
+ "create_failed": "Error creating collection: {{error}}"
+}

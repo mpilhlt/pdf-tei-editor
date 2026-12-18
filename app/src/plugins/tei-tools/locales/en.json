@@ -1,0 +1,10 @@
+{
+ "show_history": "Show revision history",
+ "drawer": {
+  "title": "Revision History",
+  "date": "Date",
+  "description": "Description",
+  "status": "Status",
+  "who": "Who"
+ }
+}

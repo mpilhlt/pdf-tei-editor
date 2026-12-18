@@ -85,13 +85,13 @@ describe('pte-photographs helpers', () => {
     assert.deepStrictEqual(files.map(f => f.name), ['scans/p2.jpg', 'scans/p10.png']);
     assert.strictEqual(await files[1].file.text(), 'ten ten ten ten');
     assert.deepStrictEqual(skipped, [
-      { name: '__MACOSX/._p2.jpg', reason: 'hidden or system file' },
-      { name: 'notes.txt', reason: 'not an image' },
+      { name: '__MACOSX/._p2.jpg', reason: 'hidden or system file', code: 'reason_hidden' },
+      { name: 'notes.txt', reason: 'not an image', code: 'reason_not_image' },
     ]);
   });
 
   it('rejects data that is no ZIP archive', async () => {
-    await assert.rejects(readZip(new Blob(['nothing'])), /not a readable ZIP archive/);
+    await assert.rejects(readZip(new Blob(['nothing'])), { message: 'not a readable ZIP archive', code: 'error_unreadable' });
   });
 });
 
@@ -139,5 +139,52 @@ describe('<pte-photographs>', () => {
 
     element.clear();
     assert.strictEqual(element.pages.length, 0);
+  });
+});
+
+describe('<pte-photographs> texts', () => {
+  /**
+   * A translator that marks every text it translates
+   * @param {string} key
+   * @param {Record<string, string|number>} [params]
+   * @returns {string|undefined}
+   */
+  const translate = (key, params = {}) => key === 'drop' ? `DE drop ${params.browse} here` : `DE ${key}${Object.keys(params).length ? ' ' + JSON.stringify(params) : ''}`;
+
+  it('shows the English texts without a translator', () => {
+    const element = /** @type {InstanceType<typeof PtePhotographs>} */ (document.createElement('pte-photographs'));
+    const root = /** @type {ShadowRoot} */ (element.shadowRoot);
+    assert.match(root.querySelector('.drop')?.textContent ?? '', /Drop photographs or a ZIP archive here, or browse/);
+    assert.strictEqual(root.querySelector('.sort')?.textContent, 'Sort by name');
+    assert.strictEqual(root.querySelector('.segmented')?.getAttribute('aria-label'), 'Page label scheme');
+  });
+
+  it('translates the fixed texts, rows and messages', async () => {
+    const element = /** @type {InstanceType<typeof PtePhotographs>} */ (document.createElement('pte-photographs'));
+    document.body.append(element);
+    element.translate = translate;
+    const root = /** @type {ShadowRoot} */ (element.shadowRoot);
+    const prompt = /** @type {HTMLElement} */ (root.querySelector('.prompt'));
+    assert.strictEqual(prompt.textContent, 'DE drop DE browse here');
+    assert.strictEqual(prompt.querySelector('button.choose')?.textContent, 'DE browse');
+    assert.strictEqual(root.querySelector('.sort')?.getAttribute('title'), 'DE sort_title');
+    assert.strictEqual(root.querySelector('[data-scheme="none"]')?.textContent, 'DE scheme_none');
+    assert.strictEqual(root.querySelector('[data-scheme="numbers"]')?.textContent, '1, 2, 3 …');
+
+    /** @type {string[]} */
+    const errors = [];
+    element.addEventListener('error', event => errors.push(/** @type {CustomEvent} */ (event).detail.message));
+    await element.addFiles([
+      new File(['a'], 'p1.jpg'),
+      new File(['x'], 'notes.pdf'),
+      /** @type {File} */ (/** @type {unknown} */ (Object.assign(new Blob(['nothing']), { name: 'broken.zip' }))),
+    ]);
+    assert.deepStrictEqual(errors, [
+      'DE not_image_or_zip {"file":"notes.pdf"}',
+      'DE file_error {"file":"broken.zip","error":"DE error_unreadable"}',
+    ]);
+    assert.strictEqual(root.querySelector('tr[data-index="0"] button[aria-label="DE remove"]')?.getAttribute('title'), 'DE remove');
+    assert.strictEqual(root.querySelector('tr[data-index="0"] td.label input')?.getAttribute('aria-label'), 'DE page_label {"number":1}');
+    element.remove();
   });
 });

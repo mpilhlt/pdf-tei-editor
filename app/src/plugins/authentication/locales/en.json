@@ -1,0 +1,7 @@
+{
+ "login": "Login",
+ "username": "Username",
+ "password": "Password",
+ "session_ended": "Your session has been ended.",
+ "wrong_credentials": "Wrong username or password"
+}

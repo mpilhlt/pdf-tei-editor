@@ -10,6 +10,23 @@
  */
 
 import { getEntitySchema } from '../../modules/rbac/entity-schemas.js'
+import { t } from '../../modules/i18n.js'
+
+/**
+ * The note that there is nothing to choose from, e.g. in an empty list of roles
+ * @param {string} entityType - Entity type of the options (user, project, group, role, collection)
+ * @returns {string}
+ */
+export function noneAvailable(entityType) {
+  switch (entityType) {
+    case 'user': return t('rbac-manager:none_available.user')
+    case 'project': return t('rbac-manager:none_available.project')
+    case 'group': return t('rbac-manager:none_available.group')
+    case 'role': return t('rbac-manager:none_available.role')
+    case 'collection': return t('rbac-manager:none_available.collection')
+    default: return t('rbac-manager:none_available.other')
+  }
+}
 
 /**
  * Render a complete form for an entity
@@ -221,7 +238,7 @@ function renderMultiselect(field, value, optionsData, isNew) {
   if (field.name === 'collections' || field.name === 'groups' || field.name === 'roles') {
     const wildcardCheckbox = document.createElement('sl-checkbox')
     wildcardCheckbox.value = '*'
-    wildcardCheckbox.textContent = '* (All)'
+    wildcardCheckbox.textContent = t('rbac-manager:form.all')
     wildcardCheckbox.checked = selectedValues.includes('*')
     wildcardCheckbox.style.fontWeight = '600'
     checkboxGroup.appendChild(wildcardCheckbox)
@@ -248,7 +265,7 @@ function renderMultiselect(field, value, optionsData, isNew) {
     const noOptions = document.createElement('div')
     noOptions.style.color = 'var(--sl-color-neutral-500)'
     noOptions.style.fontStyle = 'italic'
-    noOptions.textContent = `No ${field.options}s available`
+    noOptions.textContent = noneAvailable(field.options)
     checkboxGroup.appendChild(noOptions)
   }
 

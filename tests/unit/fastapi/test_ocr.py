@@ -623,7 +623,7 @@ class TestOcrRouter(OcrJobsHarness, unittest.TestCase):
         with self.assertLogs("fastapi_jobqueue", level="ERROR"):
             job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
         self.assertEqual(job["status"], "error")
-        self.assertEqual(job["error"], {"message": "The PDF is protected by a password", "status": 400})
+        self.assertEqual(job["error"], {"message": "The PDF is protected by a password", "status": 400, "code": None, "params": {}})
         self.engine.error = RuntimeError("tesseract crashed")
         with self.assertLogs("fastapi_app.lib.ocr.job_types", level="ERROR"), self.assertLogs("fastapi_jobqueue", level="ERROR"):
             job = self.run_ocr({"stable_id": "pdf1", "engine": "fake"})
@@ -639,7 +639,7 @@ class TestOcrRouter(OcrJobsHarness, unittest.TestCase):
             self.assertTrue(started.wait(10))
             response = self.client.post("/ocr", json={"stable_id": "pdf1", "engine": "fake"})
             self.assertEqual(response.status_code, 409, response.text)
-            self.assertEqual(response.json()["detail"], "Text recognition is already running for this PDF")
+            self.assertEqual(response.json()["detail"]["message"], "Text recognition is already running for this PDF")
             # another PDF is queued behind the first job (one text recognition at a time)
             other = self.start({"stable_id": "pdf2", "engine": "fake"})
             time.sleep(0.2)

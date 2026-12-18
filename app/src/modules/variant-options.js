@@ -11,6 +11,7 @@
  */
 import { SlOption, SlIcon, SlDivider, SlTooltip } from '../ui.js'
 import { splitPatternList } from './pattern-list.js'
+import { t } from './i18n.js'
 
 /**
  * @typedef {object} VariantOption
@@ -220,7 +221,7 @@ export function appendVariantOptions(select, groups) {
       select.append(new SlDivider())
       const header = document.createElement('small')
       header.className = 'variant-group-header'
-      header.textContent = group.name ?? 'Other'
+      header.textContent = group.name ?? t('common:document.variant_other')
       select.append(header)
     }
     for (const variant of group.variants) select.append(createVariantOption(variant))

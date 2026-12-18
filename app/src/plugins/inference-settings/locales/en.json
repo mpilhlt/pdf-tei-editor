@@ -1,0 +1,23 @@
+{
+ "default_model": "Default Model",
+ "favorites": "Favorites",
+ "save_favorites_failed": "Could not save your favorite models: {{error}}",
+ "add_key": "Add your API key…",
+ "unavailable_favorite": "Not available at the moment. Click the star to remove it.",
+ "remove_favorite": "Remove from favorites",
+ "add_favorite": "Add to favorites",
+ "models_unavailable_key": "Models unavailable, check your API key…",
+ "models_unavailable": "Models unavailable",
+ "status": "This model is currently {{availability}} and may time out.",
+ "status_detail": "This model is currently {{availability}} ({{detail}}) and may time out.",
+ "vision": "This model accepts images, e.g. the page images in the OCR error review",
+ "copy_label": "Copy model id {{id}}",
+ "copy_tooltip": "Copy \"{{id}}\"",
+ "copied": "Copied model id: {{id}}",
+ "copy_failed": "Could not copy the model id: {{error}}",
+ "needs_key": "{{provider}} needs your API key to list its models.",
+ "session_model": "Inference model for this session is now: {{name}}",
+ "confirm_default": "Set {{name}} as default model for all users?",
+ "default_set": "Default inference model is now: {{name}}",
+ "default_failed": "Could not set the default model: {{error}}"
+}

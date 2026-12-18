@@ -1,0 +1,51 @@
+{
+ "metadata": {
+  "name": "Inference Usage",
+  "description": "Requests, tokens and rate limits of LLM inference, per user"
+ },
+ "menu_item": "Inference usage",
+ "title": "Inference usage",
+ "period": {
+  "label": "Period",
+  "month": "This month",
+  "year": "This year",
+  "total": "Total"
+ },
+ "user": "User",
+ "since": "since {{date}}",
+ "all_users": "All users",
+ "load_failed": "Could not load the usage: {{error}}",
+ "modes": {
+  "text": "Text",
+  "image": "Images",
+  "pdf": "PDF"
+ },
+ "columns": {
+  "provider": "Provider",
+  "model": "Model",
+  "mode": "Mode",
+  "requests": "Requests",
+  "failed": "Failed",
+  "images": "Images",
+  "prompt_tokens": "Prompt tokens",
+  "completion_tokens": "Completion tokens",
+  "total_tokens": "Total tokens",
+  "api_key": "API key",
+  "headers": "Headers",
+  "received": "Received"
+ },
+ "usage": {
+  "heading": "Requests and tokens",
+  "empty": "No requests in this period.",
+  "total": "Total",
+  "without_tokens_one": "{{number}} request without token counts: the service sent none, or the request failed.",
+  "without_tokens_other": "{{number}} requests without token counts: the service sent none, or the request failed."
+ },
+ "rate_limits": {
+  "heading": "Last rate-limit information",
+  "note": "Rate limits of shared keys are the same for every user. Services that send no rate-limit headers are not listed.",
+  "empty": "No rate-limit information.",
+  "own_key": "Own key",
+  "shared": "Shared"
+ }
+}

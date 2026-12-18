@@ -406,10 +406,10 @@ class TestExtractionJob(unittest.TestCase):
     def test_extract_job_validation_is_synchronous(self):
         response = self.client.post("/extract/job", json={"extractor": "no-such-extractor", "file_id": self.pdf.stable_id})
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["detail"], "Unknown extractor: no-such-extractor")
+        self.assertEqual(response.json()["detail"]["message"], "Unknown extractor: no-such-extractor")
         response = self.client.post("/extract/job", json={"extractor": "mock-extractor", "file_id": "no-such-file"})
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.json()["detail"], "File not found: no-such-file")
+        self.assertEqual(response.json()["detail"]["message"], "File not found: no-such-file")
         self.assertEqual(self.client.portal.call(self.manager.list), [])
         self.assertEqual(self.calls, [])
 
@@ -627,7 +627,7 @@ class TestExtractionJob(unittest.TestCase):
             })
             # the extract job waits for the engine
             deadline = time.monotonic() + 10
-            while self.get_job(extract_job["id"])["progress"]["phase"] != ocr_job_types.OCR_ENGINE_WAIT_PHASE:
+            while (self.get_job(extract_job["id"])["progress"].get("phase_detail") or {}).get("code") != ocr_job_types.OCR_ENGINE_WAIT_PHASE:
                 self.assertLess(time.monotonic(), deadline, self.get_job(extract_job["id"]))
                 time.sleep(0.02)
             self.assertEqual(events, ["start1"])
@@ -658,7 +658,7 @@ class TestExtractionJob(unittest.TestCase):
             "ocr": {"stable_id": self.pdf.stable_id, "engine": "fake"},
         })
         deadline = time.monotonic() + 10
-        while self.get_job(job["id"])["progress"]["phase"] != ocr_job_types.OCR_ENGINE_WAIT_PHASE:
+        while (self.get_job(job["id"])["progress"].get("phase_detail") or {}).get("code") != ocr_job_types.OCR_ENGINE_WAIT_PHASE:
             self.assertLess(time.monotonic(), deadline)
             time.sleep(0.02)
         self.client.portal.call(self.manager.cancel, job["id"])
@@ -677,11 +677,12 @@ class TestExtractionJob(unittest.TestCase):
                 raise MissingSecretError("anthropic", "alice")
 
         with patch.object(extraction_run, "create_extractor", lambda extractor_id: NeedsKey()), \
-                patch.object(extraction_run, "secret_required_detail", lambda e: {"code": "secret_required", "message": "Anthropic needs your API key"}):
+                patch.object(extraction_run, "secret_required_detail", lambda e: {"code": "secret_required", "message_code": "secrets.required", "params": {"service": "Anthropic"}, "message": "Anthropic needs your API key"}):
             with self.assertLogs("fastapi_jobqueue", level="ERROR"):
                 job = self.wait_for(self.submit({"extractor": "mock-extractor", "file_id": self.pdf.stable_id}))
         self.assertEqual(job["status"], "error")
-        self.assertEqual(job["error"], {"message": "Anthropic needs your API key", "status": 428})
+        # the job error carries the message of the detail, which the browser translates
+        self.assertEqual(job["error"], {"message": "Anthropic needs your API key", "status": 428, "code": "secrets.required", "params": {"service": "Anthropic"}})
 
 
 if __name__ == '__main__':

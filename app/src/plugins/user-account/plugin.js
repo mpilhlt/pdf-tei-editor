@@ -13,6 +13,7 @@ import { registerTemplate, createSingleFromTemplate, createFromTemplate } from '
 import Plugin from '../../modules/plugin-base.js';
 import ep from '../../extension-points.js';
 import { notify } from '../../modules/sl-utils.js';
+import { t } from '../../modules/i18n.js';
 
 // Register templates
 await registerTemplate('user-profile-dialog', new URL('./user-profile-dialog.html', import.meta.url));
@@ -146,12 +147,12 @@ class UserAccountPlugin extends Plugin {
 
     if (password || repeatPassword) {
       if (password !== repeatPassword) {
-        this.#dialogUi.profileForm.errorMessage.textContent = 'Passwords do not match';
+        this.#dialogUi.profileForm.errorMessage.textContent = t('user-account:profile.password_mismatch');
         this.#dialogUi.profileForm.errorMessage.style.display = 'block';
         return;
       }
       if (password.length < 6) {
-        this.#dialogUi.profileForm.errorMessage.textContent = 'Password must be at least 6 characters';
+        this.#dialogUi.profileForm.errorMessage.textContent = t('user-account:profile.password_too_short', { count: 6 });
         this.#dialogUi.profileForm.errorMessage.style.display = 'block';
         return;
       }
@@ -176,12 +177,12 @@ class UserAccountPlugin extends Plugin {
         }
       });
 
-      notify('Profile updated successfully', 'success', 'check-circle');
+      notify(t('user-account:profile.updated'), 'success', 'check-circle');
       this.#dialogUi.hide();
       this.#logger.info('User profile updated successfully');
     } catch (error) {
       this.#logger.error('Error updating profile: ' + String(error));
-      this.#dialogUi.profileForm.errorMessage.textContent = 'Failed to update profile: ' + String(error);
+      this.#dialogUi.profileForm.errorMessage.textContent = t('user-account:profile.update_failed', { error: String(error) });
       this.#dialogUi.profileForm.errorMessage.style.display = 'block';
     }
   }

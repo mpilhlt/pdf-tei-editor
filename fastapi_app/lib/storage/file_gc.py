@@ -17,7 +17,7 @@ purged records, also those that other records still reference.
 
 from __future__ import annotations
 
-from fastapi_app.lib.core.gc_registry import GcContext, GcResult, register_gc_task
+from fastapi_app.lib.core.gc_registry import GcContext, GcResult, core_gc_prefix, register_gc_task
 from fastapi_app.lib.models.models import FileMetadata
 from fastapi_app.lib.permissions.acl_utils import delete_permissions_for_file
 from fastapi_app.lib.repository.file_repository import FileRepository
@@ -192,15 +192,15 @@ def purge_orphaned_xml(ctx: GcContext) -> GcResult:
 
 def register_file_gc_tasks() -> None:
     """Register the tasks of the file repository and storage."""
-    register_gc_task("deleted-files", "Deleted files", purge_deleted_files, order=100)
-    register_gc_task("superseded-pdfs", "Unreferenced PDFs", purge_unreferenced_pdfs, order=150)
-    register_gc_task("orphaned-storage-files", "Orphaned storage files", delete_orphaned_storage_files, order=200)
+    register_gc_task("deleted-files", "Deleted files", purge_deleted_files, order=100, i18n_prefix=core_gc_prefix("deleted-files"))
+    register_gc_task("superseded-pdfs", "Unreferenced PDFs", purge_unreferenced_pdfs, order=150, i18n_prefix=core_gc_prefix("superseded-pdfs"))
+    register_gc_task("orphaned-storage-files", "Orphaned storage files", delete_orphaned_storage_files, order=200, i18n_prefix=core_gc_prefix("orphaned-storage-files"))
     register_gc_task("duplicate-entries", "Duplicate file records", remove_duplicate_entries, order=300,
-                     supports_dry_run=False)
+                     supports_dry_run=False, i18n_prefix=core_gc_prefix("duplicate-entries"))
     register_gc_task("tei-collections", "TEI collections synced with PDF", sync_tei_collections, order=400,
-                     supports_dry_run=False)
-    register_gc_task("inbox-assignment", "Files moved to the inbox", assign_inbox, order=410, supports_dry_run=False)
-    register_gc_task("orphaned-xml", "Orphaned XML files", purge_orphaned_xml, order=500)
+                     supports_dry_run=False, i18n_prefix=core_gc_prefix("tei-collections"))
+    register_gc_task("inbox-assignment", "Files moved to the inbox", assign_inbox, order=410, supports_dry_run=False, i18n_prefix=core_gc_prefix("inbox-assignment"))
+    register_gc_task("orphaned-xml", "Orphaned XML files", purge_orphaned_xml, order=500, i18n_prefix=core_gc_prefix("orphaned-xml"))
 
 
 register_file_gc_tasks()

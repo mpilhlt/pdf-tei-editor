@@ -65,3 +65,20 @@ describe('withKeyPrompt', () => {
     assert.equal(outcome.message, 'other')
   })
 })
+
+describe('localizeSecretRequired', () => {
+  it('names the service in the active locale, also in the parameter of the message', async () => {
+    const i18n = await import('../../../app/src/modules/i18n.js')
+    const { localizeSecretRequired } = await import('../../../app/src/modules/secret-required.js')
+    i18n.resetCatalogs()
+    i18n.addCatalog('de', { 'plugin.x:secrets.svc.label': 'Dienst', 'plugin.x:secrets.svc.description': 'Ein Schlüssel' })
+    i18n.setLocale('de')
+    const required = {
+      code: 'secret_required', message: 'Service needs your API key', message_code: 'secrets.required',
+      params: { service: 'Service' }, service: 'svc', label: 'Service', description: 'A key', i18n_prefix: 'plugin.x:secrets.svc'
+    }
+    assert.deepEqual(localizeSecretRequired(required), { ...required, label: 'Dienst', description: 'Ein Schlüssel', params: { service: 'Dienst' } })
+    const plain = { ...required, i18n_prefix: '' }
+    assert.deepEqual(localizeSecretRequired(plain), plain)
+  })
+})

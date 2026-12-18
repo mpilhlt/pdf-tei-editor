@@ -32,6 +32,7 @@ import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-sys
 import { userHasRole } from '../../modules/acl-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import { checkNavigationXpath, labelToText, indexAtOrAfterNode, navigationXpath, parseNavigationXpath } from '../../modules/navigation-xpath-utils.js'
+import { t } from '../../modules/i18n.js'
 
 await registerTemplate('xpath-navigation-dialog', new URL('./xpath-navigation-dialog.html', import.meta.url))
 
@@ -118,24 +119,24 @@ class XpathNavigationPlugin extends Plugin {
   async install(initialState) {
     await super.install(initialState)
 
-    this.#prevNodeBtn = PanelUtils.createButton({ icon: 'chevron-left', tooltip: 'Previous node', name: 'prevNodeBtn' })
+    this.#prevNodeBtn = PanelUtils.createButton({ icon: 'chevron-left', tooltip: t('xpath-navigation:prev_node'), name: 'prevNodeBtn' })
     this.#xpathDropdown = PanelUtils.createDropdown({
-      placeholder: 'Review unit',
-      tooltip: 'Choose the kind of element to step through one by one with ‹ and ›, e.g. references or pages',
+      placeholder: t('xpath-navigation:dropdown.placeholder'),
+      tooltip: t('xpath-navigation:dropdown.tooltip'),
       name: 'xpathDropdown'
     })
-    this.#nextNodeBtn = PanelUtils.createButton({ icon: 'chevron-right', tooltip: 'Next node', name: 'nextNodeBtn' })
+    this.#nextNodeBtn = PanelUtils.createButton({ icon: 'chevron-right', tooltip: t('xpath-navigation:next_node'), name: 'nextNodeBtn' })
     this.#nodeCounterWidget = PanelUtils.createText({ text: '(0/0)', name: 'nodeCounterWidget' })
     this.#focusToggle = PanelUtils.createToggleButton({
       icon: 'search',
-      tooltip: 'Focus on the navigated-to node (Esc to exit)',
+      tooltip: t('xpath-navigation:focus'),
       appearance: 'flat',
       name: 'focusToggle',
       disabled: true
     })
     this.#clearNodeBtn = PanelUtils.createButton({
       icon: 'x-lg',
-      tooltip: 'Turn off node navigation',
+      tooltip: t('xpath-navigation:clear'),
       name: 'clearNodeBtn',
       disabled: true
     })
@@ -305,7 +306,7 @@ class XpathNavigationPlugin extends Plugin {
     const variant = this.state?.variant
     if (!variant || !this.#canEdit(this.state)) return
     const ui = this.#dialogUi
-    ui.intro.textContent = `XPath expressions of the variant "${variant}" in the navigation dropdown. The expressions provided by the extractor cannot be changed or deleted.`
+    ui.intro.textContent = t('xpath-navigation:dialog.intro', { variant })
     this.#resetForm()
     this.#renderEntries()
     await ui.show()
@@ -341,7 +342,7 @@ class XpathNavigationPlugin extends Plugin {
   async #populateDropdown(state) {
     const variant = state.variant
     if (!variant) {
-      this.#setItems([{ value: '', text: 'No variant selected', disabled: true }], state)
+      this.#setItems([{ value: '', text: t('xpath-navigation:dropdown.no_variant'), disabled: true }], state)
       return
     }
     if (!state.user) {
@@ -352,13 +353,13 @@ class XpathNavigationPlugin extends Plugin {
       await this.#load()
     } catch (error) {
       this.#logger.warn('Failed to load navigation XPaths: ' + String(error))
-      this.#xpathDropdown.setItems([{ value: '', text: 'Error loading navigation paths', disabled: true }])
+      this.#xpathDropdown.setItems([{ value: '', text: t('xpath-navigation:dropdown.load_error'), disabled: true }])
       return
     }
     // the variant may have changed while loading
     if (variant !== this.state?.variant) return
     const items = this.getEntries(variant).map(entry => ({ value: entry.value, text: entry.label }))
-    this.#setItems(items.length ? items : [{ value: '', text: `No navigation paths for variant: ${variant}`, disabled: true }], state)
+    this.#setItems(items.length ? items : [{ value: '', text: t('xpath-navigation:dropdown.no_paths', { variant }), disabled: true }], state)
   }
 
   /**
@@ -368,7 +369,7 @@ class XpathNavigationPlugin extends Plugin {
    */
   #setItems(items, state) {
     if (this.#canEdit(state)) {
-      items = [...items, { divider: true }, { action: EDIT_ACTION, text: 'Edit...', icon: 'pencil-square' }]
+      items = [...items, { divider: true }, { action: EDIT_ACTION, text: t('xpath-navigation:dropdown.edit'), icon: 'pencil-square' }]
     }
     this.#xpathDropdown.setItems(items)
   }
@@ -506,7 +507,7 @@ class XpathNavigationPlugin extends Plugin {
 
   /** Called when the user clicks on the counter to enter the node index */
   async #onClickSelectionIndex() {
-    const index = await this.getDependency('dialog').prompt('Enter node index', 'Go to node')
+    const index = await this.getDependency('dialog').prompt(t('xpath-navigation:go_to.prompt'), t('xpath-navigation:go_to.title'))
     if (!index) return
     const parsedIndex = parseInt(index, 10)
     const node = parseNavigationXpath(this.state?.xpath)
@@ -708,14 +709,14 @@ class XpathNavigationPlugin extends Plugin {
     if (entries.length === 0) {
       const empty = document.createElement('p')
       empty.className = 'xpath-navigation-empty'
-      empty.textContent = 'There are no navigation XPaths for this variant.'
+      empty.textContent = t('xpath-navigation:dialog.empty')
       ui.entryList.append(empty)
       return
     }
     const table = document.createElement('table')
     table.className = 'xpath-navigation-table'
     const head = table.createTHead().insertRow()
-    for (const title of ['XPath', 'Label', '']) {
+    for (const title of [t('xpath-navigation:dialog.xpath'), t('xpath-navigation:dialog.label'), '']) {
       const th = document.createElement('th')
       th.textContent = title
       head.append(th)
@@ -735,16 +736,16 @@ class XpathNavigationPlugin extends Plugin {
       actions.className = 'xpath-navigation-actions'
       if (editable) {
         actions.append(
-          this.#iconButton('pencil', 'Edit', 'edit-btn', () => this.#startEdit(entry)),
-          this.#iconButton('trash', 'Delete', 'delete-btn', () => this.#deleteEntry(entry))
+          this.#iconButton('pencil', t('xpath-navigation:dialog.edit'), 'edit-btn', () => this.#startEdit(entry)),
+          this.#iconButton('trash', t('common:delete'), 'delete-btn', () => this.#deleteEntry(entry))
         )
       } else {
         const badge = document.createElement('span')
         badge.className = 'xpath-navigation-default'
-        badge.title = 'Provided by the extractor, cannot be changed'
+        badge.title = t('xpath-navigation:dialog.default_tooltip')
         const icon = document.createElement('sl-icon')
         icon.setAttribute('name', 'lock')
-        badge.append(icon, 'Default')
+        badge.append(icon, t('xpath-navigation:dialog.default'))
         actions.append(badge)
       }
     }
@@ -772,11 +773,11 @@ class XpathNavigationPlugin extends Plugin {
   #startEdit(entry) {
     const form = this.#dialogUi.entryForm
     this.#editingValue = entry.value
-    form.formTitle.textContent = 'Edit XPath'
+    form.formTitle.textContent = t('xpath-navigation:dialog.edit_title')
     form.xpathInput.value = entry.value
     const label = labelToText(entry.label)
     form.labelInput.value = label === entry.value ? '' : label
-    form.submitBtn.textContent = 'Save'
+    form.submitBtn.textContent = t('common:save')
     form.cancelEditBtn.style.display = ''
     this.#showXpathError(null)
     this.#renderEntries()
@@ -786,10 +787,10 @@ class XpathNavigationPlugin extends Plugin {
   #resetForm() {
     const form = this.#dialogUi.entryForm
     this.#editingValue = null
-    form.formTitle.textContent = 'Add XPath'
+    form.formTitle.textContent = t('xpath-navigation:dialog.add_title')
     form.xpathInput.value = ''
     form.labelInput.value = ''
-    form.submitBtn.textContent = 'Add'
+    form.submitBtn.textContent = t('xpath-navigation:dialog.add')
     form.cancelEditBtn.style.display = 'none'
     this.#showXpathError(null)
   }
@@ -817,8 +818,8 @@ class XpathNavigationPlugin extends Plugin {
     const duplicate = entries.find(entry => entry.value === xpath && entry.value !== this.#editingValue)
     if (duplicate) {
       this.#showXpathError(duplicate.edit === false
-        ? 'This XPath expression is provided by the extractor'
-        : 'This XPath expression is already in the list')
+        ? t('xpath-navigation:dialog.duplicate_default')
+        : t('xpath-navigation:dialog.duplicate'))
       return
     }
     const custom = this.#customInputs(entries)
@@ -883,7 +884,7 @@ class XpathNavigationPlugin extends Plugin {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       this.#showXpathError(message)
-      notify(`Cannot save the navigation XPaths: ${message}`, 'danger', 'exclamation-octagon')
+      notify(t('xpath-navigation:save_failed', { error: message }), 'danger', 'exclamation-octagon')
       return false
     }
     this.#renderEntries()

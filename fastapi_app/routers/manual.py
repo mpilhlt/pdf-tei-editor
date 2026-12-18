@@ -48,6 +48,7 @@ class ManualPageItem(BaseModel):
 
     path: str = Field(description="Path relative to docs/, e.g. 'user-manual/review-workflow.md'")
     title: str = Field(description="First level-1 heading of the page")
+    translations: dict[str, str] = Field(default_factory=dict, description="Locale -> title of the translation in docs/i18n/<locale>/<path>, for the locales that have one")
 
 
 class ManualPagesResponse(BaseModel):
@@ -100,7 +101,7 @@ def manual_contributions(
 @router.get("/pages", response_model=ManualPagesResponse)
 def manual_pages(docs_root: Path = Depends(get_docs_root)) -> ManualPagesResponse:
     """The pages of the core user manual (`index.md`, `about.md`, `user-manual/**`), in the order in which they are linked from `index.md`, then alphabetically. Served without authentication, like the manual."""
-    return ManualPagesResponse(pages=[ManualPageItem(path=p.path, title=p.title) for p in list_manual_pages(docs_root)])
+    return ManualPagesResponse(pages=[ManualPageItem(path=p.path, title=p.title, translations=p.translations) for p in list_manual_pages(docs_root)])
 
 
 @router.get("/plugins/{plugin_id}/{path:path}", response_class=FileResponse)

@@ -23,6 +23,7 @@ import { userHasRole, isGoldFile, isFrozenFile } from '../../modules/acl-utils.j
 import { removeUnitReviews, parseSummary, LIST_TYPE as UNIT_REVIEW_LIST_TYPE } from '../../modules/unit-review.js'
 import { LIST_TYPE as UNIT_COMMENT_LIST_TYPE } from '../../modules/unit-comments.js'
 import { removeStandOffLists } from '../../modules/standoff-list.js'
+import { hasTranslation, t } from '../../modules/i18n.js'
 
 
 // Register templates
@@ -152,22 +153,22 @@ class DocumentActionsPlugin extends Plugin {
     const versionLabel = fileSelection.getOptionValues('xml').find(o => o.value === xmlValue)?.label
 
     if (!xmlValue) {
-      this.getDependency('dialog').error("No file selected for deletion")
+      this.getDependency('dialog').error(t('document-actions:delete.no_file'))
       return
     }
 
     if (state.pdf && typeof xmlValue === 'string') {
       const fileData = getFileDataById(xmlValue)
       if (fileData && fileData.type === 'gold' && !userHasRole(state.user, ['admin', 'reviewer'])) {
-        this.getDependency('dialog').error("You cannot delete the gold version")
+        this.getDependency('dialog').error(t('document-actions:delete.gold'))
       }
     }
 
     const filePathsToDelete = [xmlValue]
     if (filePathsToDelete.length > 0) {
-      const versionName = versionLabel || 'current version'
-      const msg = `Are you sure you want to delete the current version "${versionName}"?`
-      if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
+      const versionName = versionLabel || t('document-actions:delete.current_version')
+      const msg = t('document-actions:delete.confirm_current', { name: versionName })
+      if (!await this.getDependency('dialog').confirm(msg, t('common:delete'), 'warning')) return
 
       await this.#hideMergeView()
       await this.#client.apiClient.filesDelete({ files: /** @type {string[]} */ (filePathsToDelete) })
@@ -177,7 +178,7 @@ class DocumentActionsPlugin extends Plugin {
         const xml = this.getDependency('file-selection').getDefaultVersion()
         await this.#services.load({ xml })
         testLog('VERSION_DELETED', { deletedId: xmlValue, loadedId: xml ?? null })
-        notify(`Version "${versionName}" has been deleted.`)
+        notify(t('document-actions:delete.deleted_current', { name: versionName }))
         this.context.invokePluginEndpoint(ep.sync.syncFiles, state)
           .then(summary => summary && console.debug(summary))
           .catch(e => console.error(e))
@@ -213,7 +214,7 @@ class DocumentActionsPlugin extends Plugin {
     const state = this.state
     const xml = state.xml
     if (!xml) {
-      this.getDependency('dialog').error("No file selected for deletion")
+      this.getDependency('dialog').error(t('document-actions:delete.no_file'))
       return
     }
 
@@ -224,9 +225,9 @@ class DocumentActionsPlugin extends Plugin {
       labels.find(o => o.value === id)?.label || getFileDataById(id)?.item?.label || id
     const list = files.map(id => `- ${describe(id)}`).join('\n')
     const msg = files.length > 1
-      ? `Are you sure you want to delete the current version and ${files.length - 1} earlier version(s) that no other version is based on? This cannot be undone.\n\n${list}`
-      : `No other version would be deleted with "${describe(xml)}": its earlier versions are shared with other versions. Delete the current version?`
-    if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
+      ? t('document-actions:delete.confirm_history', { count: files.length - 1, list })
+      : t('document-actions:delete.confirm_history_none', { name: describe(xml) })
+    if (!await this.getDependency('dialog').confirm(msg, t('common:delete'), 'warning')) return
 
     await this.#hideMergeView()
     const result = await api.filesDeleteHistory({ file_id: xml })
@@ -235,7 +236,7 @@ class DocumentActionsPlugin extends Plugin {
       await this.getDependency('file-selection').reload()
       const next = this.getDependency('file-selection').getDefaultVersion()
       await this.#services.load({ xml: next })
-      notify(`${result.files.length} version(s) have been deleted.`)
+      notify(t('document-actions:delete.deleted_versions', { count: result.files.length }))
       this.context.invokePluginEndpoint(ep.sync.syncFiles, state)
         .then(summary => summary && console.debug(summary))
         .catch(e => console.error(e))
@@ -268,13 +269,10 @@ class DocumentActionsPlugin extends Plugin {
     const filePathsToDelete = artifactsToDelete.map(/** @param {any} artifact */ artifact => artifact.id)
 
     if (filePathsToDelete.length > 0) {
-      const variantText = variant === "none" ? "without variant" :
-        variant && variant !== "" ? `with variant "${variant}"` : ""
-      const msg = `Are you sure you want to delete ${filePathsToDelete.length} version(s) ${variantText}? This cannot be undone.`
-      if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
+      const msg = t(`document-actions:delete.confirm_versions${variantSuffix(variant)}`, { count: filePathsToDelete.length, variant })
+      if (!await this.getDependency('dialog').confirm(msg, t('common:delete'), 'warning')) return
     } else {
-      const variantText = variant === "none" ? "without variant" : `with variant "${variant}"`
-      notify(`No versions ${variantText} found to delete.`)
+      notify(variant === "none" ? t('document-actions:delete.none_no_variant') : t('document-actions:delete.none_variant', { variant }))
       return
     }
 
@@ -282,7 +280,7 @@ class DocumentActionsPlugin extends Plugin {
     try {
       await this.#client.apiClient.filesDelete({ files: filePathsToDelete })
     } catch (err) {
-      notify(err.message || 'Failed to delete files.', 'danger', 'exclamation-octagon')
+      notify(err.message || t('document-actions:delete.failed'), 'danger', 'exclamation-octagon')
       await this.getDependency('file-selection').reload()
       return
     }
@@ -306,9 +304,7 @@ class DocumentActionsPlugin extends Plugin {
         await this.#services.load({ xml: goldToLoad.id })
       }
 
-      const variantText = variant === "none" ? "without variant" :
-        variant && variant !== "" ? `with variant "${variant}"` : ""
-      notify(`All versions ${variantText} have been deleted`)
+      notify(t(`document-actions:delete.deleted_all_versions${variantSuffix(variant)}`, { variant }))
       this.context.invokePluginEndpoint(ep.sync.syncFiles, state)
         .then(summary => summary && console.debug(summary))
         .catch(e => console.error(e))
@@ -329,7 +325,7 @@ class DocumentActionsPlugin extends Plugin {
     const isReviewer = userHasRole(state.user, ["admin", "reviewer"])
 
     if (!isReviewer && !isOwner) {
-      notify("You can only delete documents you own.", "warning", "exclamation-triangle")
+      notify(t('document-actions:delete.not_owner'), "warning", "exclamation-triangle")
       return
     }
 
@@ -343,8 +339,8 @@ class DocumentActionsPlugin extends Plugin {
     )).filter(Boolean)
 
     if (filePathsToDelete.length > 0) {
-      const msg = `Are you sure you want to delete ${filePathsToDelete.length} files? This cannot be undone.`
-      if (!await this.getDependency('dialog').confirm(msg, 'Delete', 'warning')) return
+      const msg = t('document-actions:delete.confirm_files', { count: filePathsToDelete.length })
+      if (!await this.getDependency('dialog').confirm(msg, t('common:delete'), 'warning')) return
     }
 
     await this.#hideMergeView()
@@ -352,7 +348,7 @@ class DocumentActionsPlugin extends Plugin {
 
     try {
       await this.#client.apiClient.filesDelete({ files: /** @type {string[]} */ (filePathsToDelete) })
-      notify(`${filePathsToDelete.length} files have been deleted.`)
+      notify(t('document-actions:delete.deleted_files', { count: filePathsToDelete.length }))
       this.context.invokePluginEndpoint(ep.sync.syncFiles, state)
         .then(summary => summary && console.debug(summary))
         .catch(e => console.error(e))
@@ -468,7 +464,7 @@ class DocumentActionsPlugin extends Plugin {
         for (const status of lifecycleOrder) {
           const option = document.createElement('sl-option')
           option.value = status
-          option.textContent = status.charAt(0).toUpperCase() + status.slice(1)
+          option.textContent = hasTranslation(`document-actions:status.${status}`) ? t(`document-actions:status.${status}`) : status.charAt(0).toUpperCase() + status.slice(1)
           option.disabled = !allowedStatuses.includes(status)
           dlg.status.appendChild(option)
         }
@@ -581,9 +577,9 @@ class DocumentActionsPlugin extends Plugin {
         testLog('NEW_VERSION_LOADED', { fileId: newFileId, editorReadOnly: this.state.editorReadOnly })
 
         if (saveAsGold) {
-          await this.applyGoldStandardIfRequested(newFileId, "Document was duplicated and marked as Gold version.")
+          await this.applyGoldStandardIfRequested(newFileId, t('document-actions:save.duplicated_gold'))
         } else {
-          notify("Document was duplicated. You are now editing the copy.")
+          notify(t('document-actions:save.duplicated'))
         }
       } else {
         await this.addTeiHeaderInfo(respStmt, undefined, revisionChange)
@@ -605,9 +601,9 @@ class DocumentActionsPlugin extends Plugin {
         })
 
         if (saveAsGold) {
-          await this.applyGoldStandardIfRequested(state.xml, "Revision saved and marked as Gold version")
+          await this.applyGoldStandardIfRequested(state.xml, t('document-actions:save.saved_gold'))
         } else {
-          notify("Revision saved successfully")
+          notify(t('document-actions:save.saved'))
         }
       }
 
@@ -618,7 +614,7 @@ class DocumentActionsPlugin extends Plugin {
       this.#xmlEditor.markAsClean()
     } catch (error) {
       console.error(error)
-      notify(`Save failed: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('document-actions:save.failed', { error: String(error) }), 'danger', 'exclamation-octagon')
     } finally {
       this.#ui.documentActions.saveRevision.disabled = false
     }
@@ -637,10 +633,9 @@ class DocumentActionsPlugin extends Plugin {
     const newer = findCurrentDescendants(versions, xml)
     testLog('OUTDATED_VERSION_COPY_WARNING', { fileId: xml, newerVersions: newer.map(a => a.id) })
     const names = newer.map(a => `• ${a.label || `v${a.version}`}${a.created_by ? ` (${a.created_by})` : ''}`).join('\n')
-    const newerText = names ? `Newer versions have been created from it:\n${names}\n\n` : 'Newer versions have been created from it. '
     return this.getDependency('dialog').confirm(
-      `This version is outdated. ${newerText}A new version created from this one will not contain their changes. Create a new version from the outdated one anyway?`,
-      'Outdated version',
+      names ? t('document-actions:outdated.newer_list', { names }) : t('document-actions:outdated.newer'),
+      t('document-actions:outdated.title'),
       'warning'
     )
   }
@@ -655,15 +650,15 @@ class DocumentActionsPlugin extends Plugin {
     const summary = match ? parseSummary(match[1] ?? '') : null
     if (!summary) return true
     const problems = [
-      summary.notOk && `${summary.notOk} not OK`,
-      summary.disputed && `${summary.disputed} disputed`,
-      summary.open && `${summary.open} not reviewed`
+      summary.notOk && t('document-actions:open_reviews.not_ok', { count: summary.notOk }),
+      summary.disputed && t('document-actions:open_reviews.disputed', { count: summary.disputed }),
+      summary.open && t('document-actions:open_reviews.open', { count: summary.open })
     ].filter(Boolean)
     if (!problems.length) return true
     testLog('UNIT_REVIEW_APPROVAL_WARNING', { ...summary })
     return this.getDependency('dialog').confirm(
-      `The unit review of this document has units that are ${problems.join(', ')}. Set the status to "approved" anyway?`,
-      'Open reviews'
+      t('document-actions:open_reviews.confirm', { problems: problems.join(', ') }),
+      t('document-actions:open_reviews.title')
     )
   }
 
@@ -680,7 +675,7 @@ class DocumentActionsPlugin extends Plugin {
       notify(successMessage)
     } catch (goldError) {
       console.error("Failed to set gold standard:", goldError)
-      notify("Saved, but failed to set as Gold version", "warning")
+      notify(t('document-actions:save.gold_failed'), "warning")
     }
   }
 
@@ -712,3 +707,13 @@ class DocumentActionsPlugin extends Plugin {
 }
 
 export default DocumentActionsPlugin
+
+/**
+ * The key suffix of the messages that name the variant whose versions are deleted
+ * @param {string|null|undefined} variant - The variant filter: "none", a variant id or empty for all
+ * @returns {string} "_no_variant", "_variant" or "" (all variants)
+ */
+function variantSuffix(variant) {
+  if (variant === "none") return "_no_variant"
+  return variant ? "_variant" : ""
+}

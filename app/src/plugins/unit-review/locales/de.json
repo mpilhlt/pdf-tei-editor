@@ -1,0 +1,77 @@
+{
+  "toggle_tooltip": "Prüfen: Einheiten als OK oder nicht OK markieren. Klicken Sie mit der rechten Maustaste auf ein Element, um es zu prüfen, oder verwenden Sie die Tastenkürzel: {{ok}} OK · {{notOk}} nicht OK mit Kommentar · {{finalOk}} / {{finalNotOk}} abschließend OK / nicht OK · {{remove}} eigene Prüfung entfernen · F7 / Umschalt+F7 nächste ungeprüfte / nicht-OK-Einheit",
+  "no_comment": "Kein Kommentar",
+  "no_unit_here": "Hier gibt es keine Prüfeinheit.",
+  "final_mode_only": "Abschließende Prüfungen sind nur im Prüfmodus „final“ verfügbar.",
+  "comment_prompt_title": "✕ Nicht OK · Zeile {{line}}",
+  "all_reviewed": "Alle Einheiten sind geprüft.",
+  "none_not_ok": "Keine Einheit ist als nicht OK markiert.",
+  "error": {
+    "others_need_edit_access": "Prüfungen anderer Prüfer (z. B. des LLM-Prüfers) erfordern Schreibzugriff auf das Dokument. Legen Sie zuerst eine eigene Version an.",
+    "not_well_formed": "Das XML ist nicht wohlgeformt: Korrigieren Sie es vor der Prüfung.",
+    "superseded": "Diese Version wurde durch eine neuere ersetzt und kann nicht geprüft werden.",
+    "read_only": "Das Dokument ist schreibgeschützt.",
+    "merge_view": "Schließen Sie vor der Prüfung die Vergleichsansicht.",
+    "parsing": "Das Dokument wird noch analysiert, versuchen Sie es gleich noch einmal.",
+    "only_reviewers": "Nur Prüfer können Einheiten markieren."
+  },
+  "layout": {
+    "loading": "Seitenlayout wird geladen…",
+    "missing": "Die Layoutinformationen dieses Dokuments fehlen.",
+    "failed": "Das Seitenlayout konnte nicht geladen werden: {{error}}",
+    "cannot_review_by_page": "Dieses Dokument kann nicht seitenweise geprüft werden: {{message}}"
+  },
+  "state": {
+    "ok_final": "OK (abschließende Prüfung)",
+    "ok": "OK ({{ok}} : {{notOk}})",
+    "not_ok_final": "Nicht OK (abschließende Prüfung)",
+    "not_ok": "Nicht OK ({{notOk}} : {{ok}})",
+    "disputed": "Strittig ({{ok}} OK · {{notOk}} nicht OK), benötigt eine weitere Prüfung",
+    "stale": "Seit der Prüfung bearbeitet, benötigt eine neue Prüfung"
+  },
+  "title": {
+    "before_edit_ok": "vor der letzten Bearbeitung: OK ({{reviewer}})",
+    "before_edit_not_ok": "vor der letzten Bearbeitung: nicht OK ({{reviewer}})"
+  },
+  "strip": {
+    "uncertain": "Mehrere Einheiten mit unterschiedlichen Prüfungen in dieser Zeile. Formatieren Sie das Dokument, damit jede Einheit in einer eigenen Zeile steht.",
+    "click_to_open": "Klicken, um die Prüfung zu öffnen."
+  },
+  "popover": {
+    "line": "Zeile {{line}}",
+    "combined": "Gesamt: {{state}}",
+    "shared_line": "{{count}} Einheiten teilen sich diese Zeile; Ihre Prüfung gilt für alle."
+  },
+  "meter": {
+    "hint_drawer": "Klicken, um die nicht OK markierten Einheiten in der Diagnoseleiste anzuzeigen. F7: nächste Einheit, die Sie noch nicht geprüft haben.",
+    "hint_next": "Klicken, um zur nächsten noch nicht geprüften Einheit zu gehen. F7: nächste Einheit, die Sie noch nicht geprüft haben.",
+    "no_pages": "Keine Seiten zu prüfen: {{message}}",
+    "ok": "{{count}} OK",
+    "not_ok": "{{count}} nicht OK",
+    "disputed": "{{count}} strittig",
+    "open": "{{count}} nicht geprüft"
+  },
+  "diagnostic": {
+    "changed": "Nach einer Nicht-OK-Prüfung geändert",
+    "disputed": "Prüfung strittig",
+    "not_ok": "Als nicht OK markiert",
+    "message": "{{what}} ({{comments}})",
+    "message_recheck": "{{what}} ({{comments}}), bitte erneut prüfen",
+    "recheck_hint": "↻ Seit dieser Prüfung geändert, bitte erneut prüfen"
+  },
+  "action": {
+    "view": "Anzeigen",
+    "delete_mine": "Meine Prüfung löschen"
+  },
+  "menu": {
+    "label": "Prüfen",
+    "ok": "Als OK markieren und zur nächsten Einheit gehen ({{shortcut}})",
+    "not_ok": "Als nicht OK markieren, mit kurzem Kommentar ({{shortcut}})",
+    "final_ok": "Abschließende Prüfung: OK, hat Vorrang vor allen anderen Markierungen ({{shortcut}})",
+    "final_not_ok": "Abschließende Prüfung: nicht OK, hat Vorrang vor allen anderen Markierungen ({{shortcut}})",
+    "remove": "Meine Prüfung entfernen ({{shortcut}})",
+    "mark_above": "Alles oberhalb als OK markieren (nur die Einheiten, die Sie noch nicht markiert haben)",
+    "next_open": "Zur nächsten Einheit gehen, die Sie noch nicht geprüft haben (F7)",
+    "next_not_ok": "Zur nächsten Einheit gehen, die nicht OK, strittig oder nach einer Nicht-OK-Prüfung geändert ist (Umschalt+F7)"
+  }
+}

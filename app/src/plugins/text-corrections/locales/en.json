@@ -1,0 +1,43 @@
+{
+  "busy": "Text corrections are being written to the PDF. Please wait until this is finished.",
+  "read_only": "The document is open read-only (it is edited in another session, or you cannot edit it). Text corrections can only be written from a document you are editing.",
+  "cancelled": "Writing the text corrections was cancelled. The PDF and the document are unchanged.",
+  "unsaved": "The document has changes that could not be saved, for example because the XML is not well-formed. Fix and save the document before writing text corrections.",
+  "written_version": "Corrections written to the PDF. You are now editing a new version based on the corrected PDF.",
+  "version_open_failed": "The corrections were written to the PDF and a new version based on the corrected PDF was created, but it could not be opened ({{reason}}). Open the newest version of the document from the file selection.",
+  "written_pages_one": "{{count}} correction written to the PDF.",
+  "written_pages_other": "{{count}} corrections written to the PDF.",
+  "pdf_show_failed": "The corrections were written to the PDF, but the corrected PDF could not be shown ({{reason}}). Open the document again from the file selection.",
+  "error_lines": "lines: {{lines}}",
+  "menu": {
+    "label": "Write text corrections to PDF",
+    "tooltip": "Writes the corrections made in the TEI document, for example accepted suggestions of \"Find OCR errors\", into the text layer of the PDF."
+  },
+  "progress": {
+    "title": "Writing text corrections to PDF",
+    "loading_version": "Loading the new version and the corrected PDF…",
+    "loading_pdf": "Loading the corrected PDF…"
+  },
+  "dialog": {
+    "title": "Write text corrections to PDF",
+    "corrections": "Corrections",
+    "unwritable_heading": "Changes that cannot be written",
+    "skip": "Skip these changes",
+    "write": "Write",
+    "correction": "Page {{page}} · {{old}} → {{new}}",
+    "removed": "(removed)",
+    "unwritable": "Page {{page}} · {{text}} ({{reason}})",
+    "version_note": "The corrections are written into a copy of the PDF, which the new version is attached to. This version and its PDF are not changed.",
+    "pages_note": "The corrections are written into a copy of the PDF, which this version is then attached to. Other versions keep their PDF."
+  },
+  "summary": {
+    "unwritable_one": "{{count}} change cannot be written to the PDF.",
+    "unwritable_other": "{{count}} changes cannot be written to the PDF.",
+    "corrections_one": "{{count}} correction will be written to the PDF.",
+    "corrections_other": "{{count}} corrections will be written to the PDF.",
+    "update_only": "The corrections were written into the PDF page by page. The document will be updated for the corrected PDF in a new version.",
+    "update_too": "The document will also be updated for the corrections written page by page before.",
+    "skipped_one": "{{count}} change cannot be written and will be skipped.",
+    "skipped_other": "{{count}} changes cannot be written and will be skipped."
+  }
+}

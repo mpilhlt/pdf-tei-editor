@@ -1,6 +1,8 @@
 /**
  * Helpers for the XPath expressions of the node navigation (see the xpath-navigation plugin).
  */
+import { t } from './i18n.js'
+
 
 /** Local names of the TEI milestone elements, which mark a position in the text instead of enclosing it */
 export const MILESTONE_ELEMENTS = Object.freeze(['pb', 'cb', 'gb', 'lb', 'milestone'])
@@ -32,11 +34,11 @@ export const NAVIGATION_XPATH_NAMESPACES = Object.freeze({
  */
 export function checkNavigationXpath(xpath, doc = document) {
   const expression = xpath.trim()
-  if (!expression) return 'Enter an XPath expression'
-  if (!expression.startsWith('/')) return "The XPath expression must start with '/'"
+  if (!expression) return t('common:xpath.empty')
+  if (!expression.startsWith('/')) return t('common:xpath.not_absolute')
   const unknownPrefix = namespacePrefixes(expression).find(prefix => !(prefix in NAVIGATION_XPATH_NAMESPACES))
   if (unknownPrefix) {
-    return `Unknown namespace prefix "${unknownPrefix}". Use ${Object.keys(NAVIGATION_XPATH_NAMESPACES).map(p => `"${p}:"`).join(' or ')}`
+    return t('common:xpath.unknown_prefix', { prefix: unknownPrefix, prefixes: Object.keys(NAVIGATION_XPATH_NAMESPACES).map(p => `"${p}:"`).join(', ') })
   }
   const xmlDoc = doc.implementation.createDocument(NAVIGATION_XPATH_NAMESPACES.tei, 'TEI', null)
   /** @param {string|null} prefix */
@@ -46,11 +48,11 @@ export function checkNavigationXpath(xpath, doc = document) {
     result = xmlDoc.evaluate(expression, xmlDoc, resolver, 0 /* XPathResult.ANY_TYPE */, null)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    return message ? `Invalid XPath expression: ${message}` : 'Invalid XPath expression'
+    return message ? t('common:xpath.invalid_with_reason', { error: message }) : t('common:xpath.invalid')
   }
   // ANY_TYPE yields a node iterator for node-sets and a number, string or boolean result otherwise
   if (result.resultType !== 4 /* XPathResult.UNORDERED_NODE_ITERATOR_TYPE */) {
-    return 'The XPath expression must select elements'
+    return t('common:xpath.not_elements')
   }
   return null
 }

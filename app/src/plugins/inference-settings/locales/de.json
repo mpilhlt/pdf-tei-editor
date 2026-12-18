@@ -1,0 +1,23 @@
+{
+ "default_model": "Standardmodell",
+ "favorites": "Favoriten",
+ "save_favorites_failed": "Ihre Lieblingsmodelle konnten nicht gespeichert werden: {{error}}",
+ "add_key": "Eigenen API-Schlüssel hinzufügen…",
+ "unavailable_favorite": "Derzeit nicht verfügbar. Klicken Sie auf den Stern, um es zu entfernen.",
+ "remove_favorite": "Aus den Favoriten entfernen",
+ "add_favorite": "Zu den Favoriten hinzufügen",
+ "models_unavailable_key": "Modelle nicht verfügbar, prüfen Sie Ihren API-Schlüssel…",
+ "models_unavailable": "Modelle nicht verfügbar",
+ "status": "Dieses Modell ist derzeit {{availability}} und kann eine Zeitüberschreitung verursachen.",
+ "status_detail": "Dieses Modell ist derzeit {{availability}} ({{detail}}) und kann eine Zeitüberschreitung verursachen.",
+ "vision": "Dieses Modell verarbeitet Bilder, z. B. die Seitenbilder bei der Prüfung von OCR-Fehlern",
+ "copy_label": "Modell-ID {{id}} kopieren",
+ "copy_tooltip": "„{{id}}“ kopieren",
+ "copied": "Modell-ID kopiert: {{id}}",
+ "copy_failed": "Die Modell-ID konnte nicht kopiert werden: {{error}}",
+ "needs_key": "{{provider}} benötigt Ihren API-Schlüssel, um seine Modelle aufzulisten.",
+ "session_model": "Das Modell für diese Sitzung ist jetzt: {{name}}",
+ "confirm_default": "{{name}} als Standardmodell für alle Benutzer festlegen?",
+ "default_set": "Das Standardmodell ist jetzt: {{name}}",
+ "default_failed": "Das Standardmodell konnte nicht festgelegt werden: {{error}}"
+}

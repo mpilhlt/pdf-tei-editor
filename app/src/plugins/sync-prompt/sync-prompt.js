@@ -7,6 +7,7 @@
  */
 
 import { collectDiagnostics, diagnosticKey, syncSourceOptions } from '../../modules/lint-utils.js'
+import { t } from '../../modules/i18n.js'
 
 /**
  * A diagnostic of a sync source that can be synchronized, with its key
@@ -67,7 +68,16 @@ export function pagesOf(entries) {
  * @returns {string}
  */
 function joinList(items) {
-  return items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : (items[0] ?? '')
+  return items.length > 1 ? t('sync-prompt:list', { items: items.slice(0, -1).join(', '), last: items[items.length - 1] }) : (items[0] ?? '')
+}
+
+/**
+ * The name of a target for the user: the PDF text layer translated, other targets as their sources name them.
+ * @param {string} target
+ * @returns {string}
+ */
+function targetName(target) {
+  return target === TEXT_LAYER_TARGET ? t('sync-prompt:text_layer') : target
 }
 
 /**
@@ -77,12 +87,13 @@ function joinList(items) {
  * @returns {string}
  */
 export function promptText(entries, reason = 'edit') {
-  const targets = [...new Set([TEXT_LAYER_TARGET, ...entries.map(e => e.target)])].map(t => `the ${t}`)
-  const update = `${joinList(targets)} ${targets.length > 1 ? 'need' : 'needs'} to be updated to match.`
+  const targets = [...new Set([TEXT_LAYER_TARGET, ...entries.map(e => e.target)])]
+    .map(target => t('sync-prompt:target', { target: targetName(target) }))
+  const update = t('sync-prompt:update', { count: targets.length, targets: joinList(targets) })
   if (reason === 'load') {
     const pages = pagesOf(entries).map(p => String(p + 1))
-    const where = `${entries.length} ${entries.length === 1 ? 'place' : 'places'} (${pages.length === 1 ? 'page' : 'pages'} ${joinList(pages)})`
-    return `The text of this document differs from the PDF in ${where}. If these differences are intended, for example corrections that were not written into the PDF yet, ${update}`
+    const where = t('sync-prompt:where', { count: entries.length, pages: t('sync-prompt:pages', { count: pages.length, pages: joinList(pages) }) })
+    return t('sync-prompt:load', { where, update })
   }
-  return `You changed the text of this document. If the changes are intentional, ${update}`
+  return t('sync-prompt:edit', { update })
 }

@@ -4,17 +4,26 @@ The pages of the core user manual in ``docs/``, for the manual search (``app/src
 The manual consists of ``index.md``, ``about.md`` and the Markdown files below ``user-manual/``. The developer
 documentation (``development/``, ``code-assistant/``, ``api/``) is not part of it. Pages are listed in the order in
 which they are linked, starting from ``index.md``; pages that no manual page links to follow in alphabetical order.
+
+Translations of a page (#1227) have the same path below ``i18n/<locale>/``, e.g. ``i18n/de/user-manual/review-workflow.md``;
+each page lists the locales it is translated into, with the translated title. The manual viewer shows the translation of
+the locale of the user interface and falls back to the English page (``app/src/modules/manual-viewer.js``).
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
+
+from fastapi_app.lib.i18n.catalog import is_locale
 
 MANUAL_ROOT_PAGES: tuple[str, ...] = ("index.md", "about.md")
 """Pages directly in ``docs/`` that belong to the manual"""
 
 MANUAL_DIRECTORY = "user-manual"
 """Directory below ``docs/`` whose Markdown files belong to the manual"""
+
+TRANSLATIONS_DIRECTORY = "i18n"
+"""Directory below ``docs/`` with one directory of translated pages per locale"""
 
 _LINK = re.compile(r"\]\(\s*<?([^)\s>#]+\.md)(?:#[^)\s>]*)?>?(?:\s+\"[^\"]*\")?\s*\)")
 _TITLE = re.compile(r"^#\s+(.+?)\s*#*\s*$", re.MULTILINE)
@@ -29,6 +38,21 @@ class ManualPageInfo:
     """Path relative to ``docs/``, e.g. ``user-manual/review-workflow.md``"""
     title: str
     """Text of the first level-1 heading, or the file name without extension"""
+    translations: dict[str, str] = field(default_factory=dict)
+    """Locale -> title of the translated page, for the locales that have one"""
+
+
+def _translations(docs_root: Path, path: str) -> dict[str, str]:
+    """The locales that have a translation of a page, with its title."""
+    root = docs_root / TRANSLATIONS_DIRECTORY
+    if not root.is_dir():
+        return {}
+    translations: dict[str, str] = {}
+    for locale_dir in sorted(root.iterdir()):
+        translated = locale_dir / path
+        if locale_dir.is_dir() and is_locale(locale_dir.name) and translated.is_file():
+            translations[locale_dir.name] = _title(translated.read_text(encoding="utf-8"), path)
+    return translations
 
 
 def _manual_files(docs_root: Path) -> set[str]:
@@ -88,4 +112,4 @@ def list_manual_pages(docs_root: Path) -> list[ManualPageInfo]:
             if target in files and target not in seen:
                 queue.append(target)
     ordered.extend(sorted(files - seen))
-    return [ManualPageInfo(path=path, title=_title(texts[path], path)) for path in ordered]
+    return [ManualPageInfo(path=path, title=_title(texts[path], path), translations=_translations(docs_root, path)) for path in ordered]

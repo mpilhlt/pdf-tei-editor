@@ -15,7 +15,7 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
-from fastapi_app.lib.core.gc_registry import GcContext, GcResult, register_gc_task
+from fastapi_app.lib.core.gc_registry import GcContext, GcResult, core_gc_prefix, register_gc_task
 
 logger = logging.getLogger(__name__)
 
@@ -139,7 +139,7 @@ def collect_migration_backups(ctx: GcContext) -> GcResult:
 
 def register_migration_backup_gc_task() -> None:
     """Register the ``migration-backups`` GC task."""
-    register_gc_task("migration-backups", "Database backups from migrations", collect_migration_backups, order=800)
+    register_gc_task("migration-backups", "Database backups from migrations", collect_migration_backups, order=800, i18n_prefix=core_gc_prefix("migration-backups"))
 
 
 register_migration_backup_gc_task()

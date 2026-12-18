@@ -1,0 +1,161 @@
+{
+ "menu": "Plugins verwalten",
+ "title": "Plugins",
+ "confirm": "Bestätigen",
+ "tab": {
+  "installed": "Installiert",
+  "available": "Verfügbar"
+ },
+ "filter": {
+  "installed": "Nach Name, Beschreibung oder Kategorie filtern",
+  "available": "Nach Name, Beschreibung oder Repository filtern"
+ },
+ "status": {
+  "all": "Alle",
+  "active": "Aktiv",
+  "disabled": "Deaktiviert",
+  "inactive": "Inaktiv",
+  "unavailable": "Nicht verfügbar",
+  "incompatible": "Inkompatibel",
+  "failed": "Fehlgeschlagen"
+ },
+ "summary_one": "{{active}} von {{count}} Plugin aktiv",
+ "summary_other": "{{active}} von {{count}} Plugins aktiv",
+ "load_failed": "Die Plugins konnten nicht geladen werden",
+ "no_match": "Keine Plugins entsprechen diesem Filter.",
+ "banner": {
+  "reload": "Änderungen werden in geöffneten Seiten nach dem Neuladen wirksam.",
+  "reload_now": "Jetzt neu laden",
+  "propagating": "Die Änderung wird auf alle Serverprozesse übertragen ({{done}} von {{total}} erledigt)…",
+  "restart_default": "Plugin-Aktualisierungen und -Entfernungen werden nach dem Neustart der Serverprozesse wirksam.",
+  "restart_workers": "Plugin-Aktualisierungen und -Entfernungen werden nach dem Neustart der Serverprozesse wirksam ({{pending}} von {{total}} führen noch den bisherigen Code aus).",
+  "restart_server": "Plugin-Aktualisierungen und -Entfernungen werden nach dem Neustart des Servers wirksam."
+ },
+ "update_alert": {
+  "default": "Plugin-Aktualisierungen sind verfügbar.",
+  "open": "Plugin-Verwaltung öffnen",
+  "text_one": "Eine Plugin-Aktualisierung ist verfügbar: {{names}}.",
+  "text_other": "{{count}} Plugin-Aktualisierungen sind verfügbar: {{names}}."
+ },
+ "available": {
+  "reading": "Die Plugin-Repositorys werden gelesen…",
+  "read_failed": "Die Plugin-Repositorys konnten nicht gelesen werden: {{error}}",
+  "refresh": "Aktualisieren",
+  "no_owners": "keine",
+  "note": "Plugins laufen auf dem Server mit Zugriff auf alle Dokumente, Benutzer und gespeicherten Zugangsdaten. Vertrauenswürdige Eigentümer: {{owners}}.",
+  "others_hidden": "Plugins anderer Eigentümer werden ausgeblendet.",
+  "others_unverified": "Plugins anderer Eigentümer werden als ungeprüft gekennzeichnet.",
+  "empty": "Keine installierbaren Plugins gefunden.",
+  "install": "v{{version}} installieren",
+  "upgrade": "Auf v{{version}} aktualisieren",
+  "no_wheel": "Kein Release mit einem Wheel",
+  "unmet": "Benötigt Pakete, die auf dem Server nicht installiert sind ({{packages}}); installieren Sie es mit uv sync",
+  "packages": "Installiert die Pakete {{packages}} aus PyPI",
+  "requires": "benötigt {{plugins}}"
+ },
+ "badge": {
+  "trusted": "Vertrauenswürdig",
+  "unverified": "Ungeprüft",
+  "installed": "v{{version}} installiert",
+  "update": "Aktualisierung verfügbar",
+  "protected": "Geschützt",
+  "restart_pending": "Neustart ausstehend"
+ },
+ "row": {
+  "protected_tooltip": "Geschütztes Plugin, kann nicht deaktiviert werden",
+  "requires": "Benötigt",
+  "required_by": "Benötigt von",
+  "installed_from": "installiert aus {{source}}",
+  "external": "extern",
+  "builtin": "integriert",
+  "requires_pte": "benötigt PDF-TEI-Editor {{version}}",
+  "menu_items_one": "{{count}} Menüeintrag",
+  "menu_items_other": "{{count}} Menüeinträge",
+  "frontend_extension": "Frontend-Erweiterung"
+ },
+ "disable": {
+  "title": "{{name}} deaktivieren?",
+  "text_one": "Dieses Plugin hängt von {{name}} ab und wird ebenfalls deaktiviert:",
+  "text_other": "Diese Plugins hängen von {{name}} ab und werden ebenfalls deaktiviert:",
+  "ok": "Alle deaktivieren",
+  "done": "{{name}} deaktiviert",
+  "done_with_others_one": "{{name}} und {{count}} weiteres Plugin deaktiviert",
+  "done_with_others_other": "{{name}} und {{count}} weitere Plugins deaktiviert",
+  "failed": "{{name}} konnte nicht deaktiviert werden: {{error}}"
+ },
+ "enable": {
+  "title": "{{name}} aktivieren?",
+  "text_one": "{{name}} benötigt ein Plugin, das derzeit deaktiviert ist. Soll es ebenfalls aktiviert werden?",
+  "text_other": "{{name}} benötigt Plugins, die derzeit deaktiviert sind. Sollen sie ebenfalls aktiviert werden?",
+  "ok": "Alle aktivieren",
+  "done": "{{name}} aktiviert",
+  "done_with_others_one": "{{name}} und {{count}} weiteres Plugin aktiviert",
+  "done_with_others_other": "{{name}} und {{count}} weitere Plugins aktiviert",
+  "failed": "{{name}} konnte nicht aktiviert werden: {{error}}"
+ },
+ "install": {
+  "upgrade_title": "{{id}} aktualisieren?",
+  "install_title": "{{id}} installieren?",
+  "upgrade_ok": "Aktualisieren",
+  "install_ok": "Installieren",
+  "upgrade_text": "{{id}} von v{{from}} auf v{{to}} aktualisieren ({{repository}})? Wenn das Plugin verwendet wird, wird die neue Version nach dem Neustart der Serverprozesse wirksam.",
+  "install_text": "{{id}} v{{version}} aus {{repository}} installieren? Plugins laufen auf dem Server mit Zugriff auf alle Dokumente, Benutzer und gespeicherten Zugangsdaten. Das Plugin wird deaktiviert installiert; aktivieren Sie es im Reiter „Installiert“.",
+  "packages": "Die Pakete {{packages}} und ihre Abhängigkeiten werden dabei aus PyPI installiert.",
+  "untrusted": "{{repository}} gehört keinem vertrauenswürdigen Eigentümer. Geben Sie zur Bestätigung den Namen des Repositorys ein."
+ },
+ "result": {
+  "installed": "{{id}} v{{version}} installiert",
+  "upgraded": "{{id}} auf v{{version}} aktualisiert",
+  "installed_with_packages_one": "{{id}} v{{version}} mit {{count}} Paket installiert",
+  "installed_with_packages_other": "{{id}} v{{version}} mit {{count}} Paketen installiert",
+  "upgraded_with_packages_one": "{{id}} mit {{count}} Paket auf v{{version}} aktualisiert",
+  "upgraded_with_packages_other": "{{id}} mit {{count}} Paketen auf v{{version}} aktualisiert",
+  "apply_changes": "übernehmen Sie die Plugin-Änderungen, um die neue Version zu verwenden",
+  "enable_it": "aktivieren Sie es im Reiter „Installiert“",
+  "install_failed": "{{id}} konnte nicht installiert werden: {{error}}.",
+  "missing": "Fehlend: {{packages}}"
+ },
+ "upgrade_all": {
+  "button": "Installierte aktualisieren",
+  "tooltip_one": "{{count}} installiertes Plugin auf das neueste Release aktualisieren",
+  "tooltip_other": "{{count}} installierte Plugins auf das neueste Release aktualisieren",
+  "title_one": "{{count}} Plugin aktualisieren?",
+  "title_other": "{{count}} Plugins aktualisieren?",
+  "text_one": "Dieses Plugin auf das neueste Release aktualisieren ({{versions}})?",
+  "text_other": "Diese {{count}} Plugins auf das neueste Release aktualisieren ({{versions}})?",
+  "restart_workers": "Verwendete Plugins erhalten die neue Version beim Neustart der Serverprozesse, der einmal erfolgt, nachdem alle Aktualisierungen installiert sind.",
+  "restart_server": "Verwendete Plugins erhalten die neue Version nach dem Neustart des Servers.",
+  "packages": "Die Pakete {{packages}} und ihre Abhängigkeiten werden dabei aus PyPI installiert.",
+  "untrusted_one": "{{repositories}} gehört keinem vertrauenswürdigen Eigentümer. Geben Sie zur Bestätigung „{{word}}“ ein.",
+  "untrusted_other": "{{repositories}} gehören keinem vertrauenswürdigen Eigentümer. Geben Sie zur Bestätigung „{{word}}“ ein.",
+  "ok": "Alle aktualisieren",
+  "done": "Aktualisiert: {{plugins}}",
+  "restarting": "die Serverprozesse werden neu gestartet, um die neuen Versionen zu verwenden",
+  "restart_needed": "starten Sie den Server neu, um die neuen Versionen zu verwenden"
+ },
+ "remove": {
+  "button": "Entfernen",
+  "title": "{{name}} entfernen?",
+  "text": "{{name}} (installiert aus {{source}}) entfernen? Es ist jetzt deaktiviert, und seine Dateien werden beim Neustart der Serverprozesse gelöscht.",
+  "dependents_one": "Dieses Plugin hängt davon ab und wird ebenfalls deaktiviert:",
+  "dependents_other": "Diese Plugins hängen davon ab und werden ebenfalls deaktiviert:",
+  "done": "{{name}} entfernt",
+  "apply_changes": "übernehmen Sie die Plugin-Änderungen, um es zu entladen",
+  "failed": "{{name}} konnte nicht entfernt werden: {{error}}"
+ },
+ "restart": {
+  "button": "Plugin-Änderungen übernehmen",
+  "title": "Plugin-Änderungen übernehmen?",
+  "text": "Die Serverprozesse werden nacheinander neu gestartet. Anfragen werden während des Neustarts weiter beantwortet, und geöffnete Seiten verbinden sich neu.",
+  "ok": "Neu starten",
+  "done": "Plugin-Änderungen übernommen",
+  "failed": "Die Serverprozesse konnten nicht neu gestartet werden: {{error}}"
+ },
+ "jobs": {
+  "failing_one": "Dieser laufende Auftrag schlägt fehl und muss neu gestartet werden: {{jobs}}.",
+  "failing_other": "Diese {{count}} laufenden Aufträge schlagen fehl und müssen neu gestartet werden: {{jobs}}.",
+  "resuming_one": "Dieser laufende Auftrag wird nach dem Neustart fortgesetzt: {{jobs}}.",
+  "resuming_other": "Diese {{count}} laufenden Aufträge werden nach dem Neustart fortgesetzt: {{jobs}}.",
+  "unknown": "Laufende Aufträge, die nicht fortgesetzt werden können, schlagen fehl."
+ }
+}

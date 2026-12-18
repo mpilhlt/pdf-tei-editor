@@ -11,9 +11,11 @@ whose text does not match the page or sits in the wrong place.
 """
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Optional, Required, TypedDict
+
+from fastapi_app.lib.i18n.messages import ParamValue, UserMessage, user_message
 
 OcrOptionValue = str | bool | int
 
@@ -71,7 +73,10 @@ class OcrResult:
     """Result of OcrEngine.recognize()."""
 
     message: Optional[str] = None
-    """Message for the user, e.g. which method was used."""
+    """Message for the user, e.g. which method was used; in English if `message_parts` is given."""
+
+    message_parts: list[UserMessage] = field(default_factory=list)
+    """The message as sentences that the browser translates (`fastapi_app/lib/i18n/messages.py`)."""
 
     method: Optional[OcrMethod] = None
     """The method actually used, if the engine distinguishes methods."""
@@ -81,6 +86,32 @@ class OcrResult:
 
     models: Optional[list[str]] = None
     """The recognition models used, if the engine reports them (e.g. Tesseract's `deu`, `best/deu`)."""
+
+
+def ocr_result(
+    parts: list[UserMessage],
+    method: Optional[OcrMethod] = None,
+    fallback_reason: Optional[str] = None,
+    models: Optional[list[str]] = None,
+) -> OcrResult:
+    """An OcrResult whose message consists of the sentences `parts`."""
+    message = " ".join(part.message for part in parts) or None
+    return OcrResult(message=message, message_parts=parts, method=method, fallback_reason=fallback_reason, models=models)
+
+
+class OcrUserError(ValueError):
+    """
+    An error of the request (e.g. an option that does not fit the PDF), with a message code that
+    the browser translates. The OCR job fails with this code (status 400).
+    """
+
+    status_code = 400
+
+    def __init__(self, code: str, **params: ParamValue):
+        message = user_message(code, params)
+        super().__init__(message.message)
+        self.code = code
+        self.params = params
 
 
 class OcrEngine(ABC):
@@ -94,6 +125,14 @@ class OcrEngine(ABC):
 
     description: str = ""
     """Short description of the engine."""
+
+    i18n_prefix: str = ""
+    """
+    Prefix of the catalog keys that translate the engine's name, description and options, e.g.
+    ``plugin.ocrmypdf:engine``: ``<prefix>.name``, ``<prefix>.description``,
+    ``<prefix>.options.<option>.label``, ``.description`` and ``.values.<value>`` (the label of a
+    value of a choice). Empty: the texts are shown as they are.
+    """
 
     def get_options(self) -> dict[str, OcrOption]:
         """

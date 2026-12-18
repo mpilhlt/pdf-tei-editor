@@ -23,6 +23,8 @@ import { notify } from '../../modules/sl-utils.js'
 import { renderWithMentions } from '../../modules/mention-autocomplete.js'
 import { testLog } from '../../modules/test-log.js'
 import { relativeTime } from '../../modules/relative-time.js'
+import { t } from '../../modules/i18n.js'
+import { formatDateTime } from '../../modules/locale-format.js'
 
 await registerTemplate('messages-dialog', new URL('./messages-dialog.html', import.meta.url))
 await registerTemplate('messages-menu-item', new URL('./messages-menu-item.html', import.meta.url))
@@ -36,13 +38,20 @@ const MONTH_DAYS = 30
 /** Polling interval for the count when SSE is disabled */
 const POLL_INTERVAL_MS = 60000
 
-/** Notes on settled messages, by `settled_note` */
-const SETTLED_NOTES = {
-  resolved: 'resolved',
-  'unit-edited': 'unit edited',
-  'changed-to-ok': 'changed to OK',
-  superseded: 'superseded by a newer review',
-  'status-changed': 'status changed'
+/**
+ * The note on a settled message
+ * @param {string|null|undefined} note - `settled_note` of the message
+ * @returns {string}
+ */
+function settledNote(note) {
+  switch (note) {
+    case 'resolved': return t('messages:settled.resolved')
+    case 'unit-edited': return t('messages:settled.unit_edited')
+    case 'changed-to-ok': return t('messages:settled.changed_to_ok')
+    case 'superseded': return t('messages:settled.superseded')
+    case 'status-changed': return t('messages:settled.status_changed')
+    default: return t('messages:settled.other')
+  }
 }
 
 const CSS = `
@@ -238,7 +247,7 @@ class MessagesPlugin extends Plugin {
     let found = true
     if (item.key.startsWith('c:') && item.thread_id) {
       found = this.getDependency('unit-comments').openThread(item.thread_id)
-      if (!found) notify('The comment is no longer attached to an element. Detached comments are listed in the diagnostics drawer.', 'warning', 'exclamation-triangle')
+      if (!found) notify(t('messages:comment_detached'), 'warning', 'exclamation-triangle')
     } else if (item.key.startsWith('q:')) {
       // a review request opens the document in review mode
       const review = this.getDependency('unit-review')
@@ -247,7 +256,7 @@ class MessagesPlugin extends Plugin {
       const review = this.getDependency('unit-review')
       if (!review.isEnabled()) await review.setEnabled(true)
       found = await review.openReviewAtUnit(item.fingerprint)
-      if (!found) notify('The reviewed unit has been edited since the review.', 'warning', 'exclamation-triangle')
+      if (!found) notify(t('messages:unit_edited'), 'warning', 'exclamation-triangle')
     }
     testLog('MESSAGE_OPENED', { key: item.key, found })
   }
@@ -292,7 +301,7 @@ class MessagesPlugin extends Plugin {
       this.#selected.forEach(key => { if (!keys.has(key)) this.#selected.delete(key) })
     } catch (error) {
       if (request !== this.#listRequest) return
-      notify(`Cannot load the messages: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('messages:error.load', { error: String(error) }), 'danger', 'exclamation-octagon')
       this.#items = []
       this.#total = 0
     }
@@ -312,7 +321,7 @@ class MessagesPlugin extends Plugin {
     const list = this.#dialogUi.messageList
     list.replaceChildren(...this.#items.map(item => this.#row(item)))
     this.#dialogUi.emptyNote.style.display = this.#items.length ? 'none' : ''
-    this.#dialogUi.emptyNote.textContent = this.#filter().status === 'unread' ? 'No unread messages.' : 'No messages.'
+    this.#dialogUi.emptyNote.textContent = this.#filter().status === 'unread' ? t('messages:empty_unread') : t('messages:empty')
     this.#dialogUi.loadMoreBtn.style.display = this.#items.length < this.#total ? '' : 'none'
     this.#dialogUi.markAllBtn.disabled = this.#unread === 0
     this.#renderSelection()
@@ -327,7 +336,7 @@ class MessagesPlugin extends Plugin {
     selectAll.checked = count > 0 && count === this.#items.length
     selectAll.indeterminate = count > 0 && count < this.#items.length
     selectAll.disabled = this.#items.length === 0
-    this.#dialogUi.selectionCount.textContent = count ? `${count} selected` : ''
+    this.#dialogUi.selectionCount.textContent = count ? t('messages:selected', { count }) : ''
     const selectedItems = this.#items.filter(item => this.#selected.has(item.key))
     this.#dialogUi.markReadBtn.disabled = !selectedItems.some(item => !item.read)
     this.#dialogUi.markUnreadBtn.disabled = !selectedItems.some(item => item.read)
@@ -365,7 +374,7 @@ class MessagesPlugin extends Plugin {
     const kind = document.createElement('sl-icon')
     kind.className = `message-kind ${isDirect ? 'direct' : isRequest ? 'request' : isReview ? 'review' : 'comment'}`
     kind.setAttribute('name', isDirect ? 'chat-dots' : isRequest ? 'clipboard-check' : isReview ? 'x-circle-fill' : 'chat-left-text')
-    kind.setAttribute('label', isDirect ? 'Message' : isRequest ? 'Review request' : isReview ? 'Review' : 'Comment')
+    kind.setAttribute('label', isDirect ? t('messages:kind.direct') : isRequest ? t('messages:kind.request') : isReview ? t('messages:kind.review') : t('common:comment'))
 
     const main = document.createElement('div')
     main.className = 'message-main'
@@ -396,12 +405,12 @@ class MessagesPlugin extends Plugin {
     side.className = 'message-side'
     const when = document.createElement('span')
     when.textContent = relativeTime(item.created_at)
-    when.title = new Date(item.created_at).toLocaleString()
+    when.title = formatDateTime(item.created_at)
     side.appendChild(when)
     if (item.settled) {
       const note = document.createElement('span')
       note.className = 'message-note'
-      note.textContent = SETTLED_NOTES[/** @type {keyof typeof SETTLED_NOTES} */ (item.settled_note ?? '')] ?? 'settled'
+      note.textContent = settledNote(item.settled_note)
       side.appendChild(note)
     }
     const actions = document.createElement('div')
@@ -409,8 +418,9 @@ class MessagesPlugin extends Plugin {
     if (!item.settled) {
       const toggle = document.createElement('sl-icon-button')
       toggle.setAttribute('name', item.read ? 'envelope' : 'envelope-open')
-      toggle.setAttribute('label', item.read ? 'Mark as unread' : 'Mark as read')
-      toggle.title = item.read ? 'Mark as unread' : 'Mark as read'
+      const toggleLabel = item.read ? t('messages:mark_unread') : t('messages:mark_read')
+      toggle.setAttribute('label', toggleLabel)
+      toggle.title = toggleLabel
       toggle.dataset.testid = 'message-read-toggle'
       toggle.addEventListener('click', async event => {
         event.stopPropagation()
@@ -423,8 +433,8 @@ class MessagesPlugin extends Plugin {
     if (canReply) {
       const reply = document.createElement('sl-icon-button')
       reply.setAttribute('name', 'reply')
-      reply.setAttribute('label', 'Reply')
-      reply.title = isReview ? 'Reply with a comment on the unit' : 'Reply'
+      reply.setAttribute('label', t('messages:reply.label'))
+      reply.title = isReview ? t('messages:reply.on_unit') : t('messages:reply.label')
       reply.dataset.testid = 'message-reply'
       reply.addEventListener('click', event => {
         event.stopPropagation()
@@ -446,12 +456,12 @@ class MessagesPlugin extends Plugin {
    */
   #reasonText(item) {
     switch (item.reason) {
-      case 'owner': return 'marked a unit not OK'
-      case 'reviewer': return 'asks for a review of'
-      case 'thread-author': return 'replied to your comment'
-      case 'thread-mention': return 'replied in a thread you were mentioned in'
-      case 'direct': return 'sent you a message about'
-      default: return item.kind === 'mention' ? 'mentioned you in a review' : 'mentioned you'
+      case 'owner': return t('messages:reason.owner')
+      case 'reviewer': return t('messages:reason.reviewer')
+      case 'thread-author': return t('messages:reason.thread_author')
+      case 'thread-mention': return t('messages:reason.thread_mention')
+      case 'direct': return t('messages:reason.direct')
+      default: return item.kind === 'mention' ? t('messages:reason.mention_review') : t('messages:reason.mention')
     }
   }
 
@@ -478,13 +488,13 @@ class MessagesPlugin extends Plugin {
     field.addEventListener('click', event => event.stopPropagation())
     const input = document.createElement('sl-input')
     input.setAttribute('size', 'small')
-    input.setAttribute('placeholder', 'Reply')
+    input.setAttribute('placeholder', t('messages:reply.label'))
     if (isDirect) input.setAttribute('maxlength', '500')
     input.dataset.testid = 'message-reply-input'
     const send = document.createElement('sl-button')
     send.setAttribute('size', 'small')
     send.setAttribute('variant', 'primary')
-    send.textContent = 'Send'
+    send.textContent = t('messages:reply.send')
     const submit = async () => {
       const text = String(/** @type {any} */ (input).value ?? '').trim()
       if (!text || (!isDirect && !item.thread_id)) return
@@ -495,11 +505,11 @@ class MessagesPlugin extends Plugin {
           await this.#client.apiClient.filesCommentReply(item.stable_id, /** @type {string} */ (item.thread_id), { text })
         }
       } catch (error) {
-        notify(`The reply could not be saved: ${String(error)}`, 'danger', 'exclamation-octagon')
+        notify(t('messages:error.reply', { error: String(error) }), 'danger', 'exclamation-octagon')
         return
       }
       if (!item.read) await this.#setRead([item.key], true)
-      notify('Reply sent.', 'success', 'check-circle')
+      notify(t('messages:reply.sent'), 'success', 'check-circle')
       testLog('MESSAGE_REPLY_SENT', { key: item.key })
       await this.#reload()
     }
@@ -535,7 +545,7 @@ class MessagesPlugin extends Plugin {
       const { unread } = await this.#client.apiClient.messagesMarkRead({ keys, read })
       this.#setUnread(unread)
     } catch (error) {
-      notify(`Cannot change the message: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('messages:error.change', { error: String(error) }), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -557,17 +567,16 @@ class MessagesPlugin extends Plugin {
   async #deleteSelected() {
     const keys = [...this.#selected]
     if (!keys.length) return
-    const what = keys.length === 1 ? 'the selected message' : `the ${keys.length} selected messages`
     const confirmed = await this.getDependency('dialog').confirm(
-      `Delete ${what}? Reviews and comments stay in their documents, only the messages are removed.`,
-      'Delete messages', 'warning'
+      t('messages:delete.confirm', { count: keys.length }),
+      t('messages:delete.title'), 'warning'
     )
     if (!confirmed) return
     try {
       const { unread } = await this.#client.apiClient.messagesDelete({ keys })
       this.#setUnread(unread)
     } catch (error) {
-      notify(`Cannot delete the messages: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('messages:error.delete', { error: String(error) }), 'danger', 'exclamation-octagon')
       return
     }
     this.#selected.clear()

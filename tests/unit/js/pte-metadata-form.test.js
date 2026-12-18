@@ -145,3 +145,20 @@ describe('pte-metadata-form', () => {
     assert.deepStrictEqual(form.values, { 'x.kind': 'other: invitation' });
   });
 });
+
+describe('pte-metadata-form texts', () => {
+  it('uses the translator for the fixed texts, English without one', () => {
+    const form = /** @type {InstanceType<typeof PteMetadataForm>} */ (document.createElement('pte-metadata-form'));
+    form.fields = [...FIELDS, { id: 'x.note', label: 'Note', kind: 'text', order: 20 }];
+    const root = /** @type {ShadowRoot} */ (form.shadowRoot);
+    assert.strictEqual(root.querySelector('button.add')?.textContent, 'Add another');
+    assert.strictEqual(form.sections.at(-1)?.title, 'General');
+
+    form.translate = (key, params = {}) => key === 'general' ? 'Allgemein' : key === 'name_part' ? `${params.part} ${params.number} (${params.field})` : key === 'given_name' ? 'Vorname' : undefined;
+    assert.strictEqual(form.sections.at(-1)?.title, 'Allgemein');
+    assert.strictEqual(root.querySelector('button.add')?.textContent, 'Add another', 'a text the translator lacks stays English');
+    const given = /** @type {HTMLInputElement} */ (root.querySelector('[data-id="core.authors"] input'));
+    assert.strictEqual(given.placeholder, 'Vorname');
+    assert.strictEqual(given.getAttribute('aria-label'), 'Vorname 1 (Authors)');
+  });
+});

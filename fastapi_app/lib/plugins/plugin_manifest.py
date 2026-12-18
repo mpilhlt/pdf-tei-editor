@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 MANIFEST_FILE = "pte-plugin.json"
 
-PLUGIN_API_VERSION = "1.23.0"
+PLUGIN_API_VERSION = "1.26.0"
 """Version of the supported plugin API (``fastapi_app.plugin_api``); the major changes only for breaking changes."""
 
 
@@ -87,6 +87,10 @@ class PluginManifest:
     pte: str | None = None
     readme: str | None = None
     plugin_api: str | None = None
+    # URL of the plugin's package directory in its repository, e.g.
+    # https://github.com/mpilhlt/pte-plugins/tree/main/plugins/grobid/src/pte_plugin_grobid; tells the
+    # translation tools where its catalogs (``locales/``) live upstream
+    source: str | None = None
     manual: tuple[ManualPage, ...] = field(default_factory=tuple)
 
 
@@ -141,6 +145,13 @@ def parse_manifest(text: str) -> PluginManifest:
         if urlparse(readme).scheme not in ("http", "https") or not urlparse(readme).netloc:
             raise ManifestError("'readme' must be an http(s) URL")
 
+    source = data.get("source")
+    if source is not None:
+        if not isinstance(source, str):
+            raise ManifestError("'source' must be a string")
+        if urlparse(source).scheme not in ("http", "https") or not urlparse(source).netloc:
+            raise ManifestError("'source' must be an http(s) URL")
+
     pte = plugin_api = None
     engines = data.get("engines")
     if engines is not None:
@@ -149,7 +160,7 @@ def parse_manifest(text: str) -> PluginManifest:
         pte = _read_range(engines, "pte")
         plugin_api = _read_range(engines, "pte-plugin-api")
     manual = _read_manual(data.get("manual"))
-    return PluginManifest(version=version, pte=pte, readme=readme, plugin_api=plugin_api, manual=manual)
+    return PluginManifest(version=version, pte=pte, readme=readme, plugin_api=plugin_api, manual=manual, source=source)
 
 
 def _read_manual(value: object) -> tuple[ManualPage, ...]:
@@ -275,9 +286,31 @@ def get_pte_version() -> str | None:
     return _pte_version
 
 
+_INCOMPATIBILITY_TEXTS = {
+    "plugins.status.requires_plugin_api": "Requires plugin API {required}, but this is {current}",
+    "plugins.status.requires_pte": "Requires PDF-TEI-Editor {required}, but this is {current}",
+}
+"""The English texts of the codes of incompatibility_code() (the catalog has them for the browser)."""
+
+
 def incompatibility(manifest: PluginManifest | None, pte_version: str | None = None) -> str | None:
     """
     Why a plugin cannot run with this PDF-TEI-Editor, or None if it can.
+
+    Args:
+        manifest: The plugin's manifest, if it has one
+        pte_version: Editor version to check against (default: this installation's)
+    """
+    found = incompatibility_code(manifest, pte_version)
+    if found is None:
+        return None
+    code, params = found
+    return _INCOMPATIBILITY_TEXTS[code].format(**params)
+
+
+def incompatibility_code(manifest: PluginManifest | None, pte_version: str | None = None) -> tuple[str, dict[str, str]] | None:
+    """
+    The message code and parameters of incompatibility(), or None if the plugin can run.
 
     Args:
         manifest: The plugin's manifest, if it has one
@@ -288,7 +321,7 @@ def incompatibility(manifest: PluginManifest | None, pte_version: str | None = N
     if manifest.plugin_api is not None:
         try:
             if not satisfies(PLUGIN_API_VERSION, manifest.plugin_api):
-                return f"Requires plugin API {manifest.plugin_api}, but this is {PLUGIN_API_VERSION}"
+                return "plugins.status.requires_plugin_api", {"required": manifest.plugin_api, "current": PLUGIN_API_VERSION}
         except SemverError:
             pass
     if manifest.pte is None:
@@ -301,4 +334,4 @@ def incompatibility(manifest: PluginManifest | None, pte_version: str | None = N
             return None
     except SemverError:
         return None
-    return f"Requires PDF-TEI-Editor {manifest.pte}, but this is {current}"
+    return "plugins.status.requires_pte", {"required": manifest.pte, "current": current}

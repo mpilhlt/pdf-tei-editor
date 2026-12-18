@@ -5,6 +5,7 @@
 
 import { Plugin } from '../../modules/plugin-base.js'
 import { notify } from '../../modules/sl-utils.js'
+import { translateServerMessage } from '../../modules/i18n.js'
 
 const MAX_RECONNECT_ATTEMPTS = 10
 const RECONNECT_INTERVAL = 2000
@@ -163,8 +164,10 @@ class SsePlugin extends Plugin {
 
     this.#eventSource.addEventListener('notification', (evt) => {
       try {
-        const { message, variant, icon } = JSON.parse(evt.data)
-        notify(message, variant === 'error' ? 'danger' : variant, icon)
+        const { message, code, params, variant, icon } = JSON.parse(evt.data)
+        // a message with a code is shown in the user's language (fastapi_app/lib/sse/sse_utils.py)
+        const text = typeof code === 'string' ? translateServerMessage({ code, params, message }) : message
+        notify(text, variant === 'error' ? 'danger' : variant, icon)
       } catch (e) {
         this.getDependency('logger').warn(`Failed to parse notification event: ${e}`)
       }

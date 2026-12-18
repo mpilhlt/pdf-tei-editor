@@ -1,0 +1,22 @@
+{"keys": {
+ "group": {"state":"reviewed","source":"Tools"},
+ "menu.ai": {"state":"reviewed","source":"AI tools"},
+ "menu.tools": {"state":"reviewed","source":"Tools"},
+ "menu.reports": {"state":"reviewed","source":"Reports"},
+ "admin.group": {"state":"reviewed","source":"Admin"},
+ "admin.tooltip": {"state":"reviewed","source":"Administration"},
+ "section.inference": {"state":"reviewed","source":"Model"},
+ "section.annotation": {"state":"reviewed","source":"Annotation"},
+ "section.ocr": {"state":"reviewed","source":"OCR"},
+ "section.document_rules": {"state":"reviewed","source":"Document rules"},
+ "section.text_layer": {"state":"reviewed","source":"PDF text layer"},
+ "section.grobid": {"state":"reviewed","source":"GROBID"},
+ "section.schema": {"state":"reviewed","source":"Schema"},
+ "section.sync": {"state":"reviewed","source":"Sync"},
+ "section.files": {"state":"reviewed","source":"Files"},
+ "section.document": {"state":"reviewed","source":"This document"},
+ "section.collection": {"state":"reviewed","source":"Collections"},
+ "section.admin_access": {"state":"reviewed","source":"Users & access"},
+ "section.admin_system": {"state":"reviewed","source":"System"},
+ "section.admin_data": {"state":"reviewed","source":"Data"}
+}}

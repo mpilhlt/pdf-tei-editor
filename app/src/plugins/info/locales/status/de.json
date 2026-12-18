@@ -1,0 +1,11 @@
+{"keys": {
+ "manual": {"state":"reviewed","source":"User Manual"},
+ "about": {"state":"reviewed","source":"About"},
+ "search_shortcut": {"state":"reviewed","source":"Search the manual (Ctrl+K)"},
+ "open_window": {"state":"reviewed","source":"Open in new window"},
+ "contents": {"state":"reviewed","source":"Contents"},
+ "back": {"state":"reviewed","source":"Back"},
+ "home": {"state":"reviewed","source":"Home"},
+ "forward": {"state":"reviewed","source":"Forward"},
+ "load_failed": {"state":"reviewed","source":"Failed to load documentation: {{error}}"}
+}}

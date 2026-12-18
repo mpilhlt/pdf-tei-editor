@@ -1,0 +1,254 @@
+{
+ "errors": {
+  "unexpected": "Ein unerwarteter Fehler ist aufgetreten: {{error}}"
+ },
+ "jobqueue": {
+  "input_changed": "Die Eingabe des Auftrags hat sich geändert, deshalb wurde er nicht fortgesetzt.",
+  "not_resumed": "Der Auftrag wurde nicht rechtzeitig fortgesetzt.",
+  "no_worker": "Der Auftrag wurde unterbrochen, und kein Worker kann ihn ausführen.",
+  "interrupted_too_often": "Der Auftrag wurde zu oft unterbrochen.",
+  "worker_lost": "Der Auftrag wurde unterbrochen: Sein Worker wurde neu gestartet oder reagiert nicht mehr.",
+  "errors": {
+   "unknown_type": "Unbekannter Auftragstyp: {{type}}",
+   "invalid_params": "Ungültige Parameter: {{error}}",
+   "job_not_found": "Auftrag nicht gefunden: {{job_id}}",
+   "finished": "Der Auftrag ist im Status {{status}}",
+   "not_resumable": "Der Auftrag kann nicht mehr fortgesetzt werden",
+   "input_changed": "Die Eingabe des Auftrags hat sich seit dem Absenden geändert, deshalb kann er nicht fortgesetzt werden",
+   "lease_held": "Der Auftrag wird bereits von einer anderen Stelle ausgeführt",
+   "lease_not_held": "Der Auftrag wird nicht mehr von dieser Stelle ausgeführt",
+   "job_finished": "Der Auftrag ist beendet",
+   "owner_only": "Nur der Eigentümer kann den Auftrag ausführen",
+   "not_client_job": "Kein im Browser ausgeführter Auftrag",
+   "admin_only": "Nur Administratoren dürfen das",
+   "submit_not_allowed": "Aufträge dieses Typs können nicht abgesendet werden: {{type}}",
+   "cancel_not_allowed": "Nur der Eigentümer oder ein Administrator kann den Auftrag abbrechen",
+   "delete_not_allowed": "Nur der Eigentümer oder ein Administrator kann den Auftrag löschen",
+   "cancel_first": "Brechen Sie den Auftrag zuerst ab; nur Administratoren können laufende Aufträge löschen"
+  }
+ },
+ "plugin_page": {
+  "dialog": {
+   "ok": "OK",
+   "cancel": "Abbrechen",
+   "information": "Information",
+   "confirm": "Bestätigen",
+   "input": "Eingabe"
+  },
+  "datatable": {
+   "search": "Suchen:",
+   "lengthMenu": "_MENU_ Einträge anzeigen",
+   "info": "_START_ bis _END_ von _TOTAL_ Einträgen",
+   "infoEmpty": "Keine Einträge",
+   "infoFiltered": "(gefiltert aus _MAX_ Einträgen)",
+   "zeroRecords": "Keine passenden Einträge",
+   "emptyTable": "Keine Daten"
+  }
+ },
+ "locks": {
+  "own_session": "Sie haben dieses Dokument in einem anderen Fenster oder einer anderen Sitzung zur Bearbeitung geöffnet",
+  "other_user": "Dieses Dokument wird von {{username}} bearbeitet",
+  "unknown_user": "Dieses Dokument wird von einem anderen Benutzer bearbeitet",
+  "job": "Dieses Dokument ist gesperrt, während ein Hintergrundauftrag daran arbeitet."
+ },
+ "plugins": {
+  "status": {
+   "unavailable": "In dieser Umgebung nicht verfügbar",
+   "invalid_manifest": "Ungültiges Manifest: {{error}}",
+   "requires_plugin_api": "Benötigt Plugin-API {{required}}, vorhanden ist {{current}}",
+   "requires_pte": "Benötigt PDF-TEI-Editor {{required}}, vorhanden ist {{current}}",
+   "no_plugin_class": "Keine Unterklasse von Plugin gefunden",
+   "load_failed": "Konnte nicht geladen werden: {{error}}",
+   "dependency_unavailable": "Die Abhängigkeit {{dependency}} ist nicht verfügbar",
+   "missing_dependency": "Fehlende Abhängigkeit: {{dependency}}",
+   "dependency_failed": "Die Abhängigkeit {{dependency}} konnte nicht geladen werden",
+   "id_mismatch": "Die Plugin-ID {{id}} stimmt nicht mit der installierten ID {{installed_id}} überein",
+   "initialize_failed": "initialize() ist fehlgeschlagen: {{error}}"
+  }
+ },
+ "ocr": {
+  "engine_message": "{{message}}",
+  "llm": {
+   "corrected_one": "{{count}} OCR-Fehler mit {{model}} korrigiert.",
+   "corrected_other": "{{count}} OCR-Fehler mit {{model}} korrigiert.",
+   "corrected_with_images_one": "{{count}} OCR-Fehler mit {{model}} und den Seitenbildern korrigiert.",
+   "corrected_with_images_other": "{{count}} OCR-Fehler mit {{model}} und den Seitenbildern korrigiert.",
+   "failed": "Die LLM-Korrektur ist fehlgeschlagen: {{error}}",
+   "no_pages": "Keine Seite musste korrigiert werden.",
+   "not_patchable_one": "{{count}} Seite konnte nicht korrigiert werden (Textebene nicht anpassbar oder nicht zeilenweise aufgebaut).",
+   "not_patchable_other": "{{count}} Seiten konnten nicht korrigiert werden (Textebene nicht anpassbar oder nicht zeilenweise aufgebaut).",
+   "no_errors_one": "Auf {{count}} geprüften Seite wurden keine OCR-Fehler gefunden.",
+   "no_errors_other": "Auf {{count}} geprüften Seiten wurden keine OCR-Fehler gefunden.",
+   "dropped_one": "{{count}} Korrektur wurde verworfen oder konnte nicht angewendet werden.",
+   "dropped_other": "{{count}} Korrekturen wurden verworfen oder konnten nicht angewendet werden.",
+   "over_limit_one": "{{count}} Seite wurde nicht geprüft: Die Korrektur prüft höchstens {{max}} Seiten pro Durchgang.",
+   "over_limit_other": "{{count}} Seiten wurden nicht geprüft: Die Korrektur prüft höchstens {{max}} Seiten pro Durchgang.",
+   "cancelled": "Die Korrektur mit {{model}} wurde abgebrochen."
+  },
+  "phases": {
+   "waiting_for_engine": "Warten, bis eine andere Texterkennung beendet ist",
+   "checking_text_layer": "Die neue Textebene wird geprüft",
+   "correcting_errors": "OCR-Fehler werden korrigiert",
+   "reading_text_layer": "Die Textebene des PDFs wird gelesen",
+   "comparing": "Das Dokument wird mit der Textebene verglichen",
+   "reading_lines": "Die Zeilen des Dokuments werden gelesen",
+   "writing_corrections_one": "{{count}} Korrektur wird in das PDF geschrieben",
+   "writing_corrections_other": "{{count}} Korrekturen werden in das PDF geschrieben",
+   "saving_document": "Das Dokument wird gespeichert",
+   "updating_document": "Das Dokument wird an das korrigierte PDF angepasst. Das kann eine Minute dauern.",
+   "saving_new_version": "Die neue Version des Dokuments wird gespeichert"
+  },
+  "busy": "Für dieses PDF läuft bereits eine Texterkennung"
+ },
+ "jobs": {
+  "errors": {
+   "not_a_file": "{{resource}} ist keine Datei",
+   "file_not_found": "Datei nicht gefunden: {{stable_id}}",
+   "lock_not_allowed": "Keine Berechtigung, {{stable_id}} zu sperren",
+   "resource_busy": "{{stable_id}} wird von einem anderen Benutzer oder Auftrag bearbeitet"
+  }
+ },
+ "extraction": {
+  "busy": "Das PDF wird von einem anderen Auftrag verwendet, z. B. einer Texterkennung oder einer anderen Extraktion",
+  "phases": {
+   "extracting": "Extraktion mit {{extractor}}",
+   "saving": "Das Extraktionsergebnis wird gespeichert"
+  },
+  "errors": {
+   "unknown_extractor": "Unbekannter Extraktor: {{extractor}}",
+   "file_not_found": "Datei nicht gefunden: {{file_id}}",
+   "wrong_input": "Der Extraktor {{extractor}} erwartet {{expected}} als Eingabe, die Datei hat aber den Typ {{file_type}}",
+   "content_missing": "Der Inhalt der Datei {{file_id}} wurde nicht gefunden",
+   "failed": "Die Extraktion ist fehlgeschlagen: {{error}}",
+   "missing_resource": "Der Auftrag muss die Ressource {{resource}} halten",
+   "invalid_step": "Der gespeicherte Extraktionsschritt ist ungültig"
+  }
+ },
+ "pdf_from_images": {
+  "phases": {
+   "reading_images": "Die Bilder werden gelesen",
+   "building_pdf": "Das PDF wird erstellt"
+  }
+ },
+ "gc": {
+  "tasks": {
+   "tmp": {
+    "label": "Temporäre Dateien"
+   },
+   "deleted-files": {
+    "label": "Gelöschte Dateien"
+   },
+   "superseded-pdfs": {
+    "label": "Nicht referenzierte PDFs"
+   },
+   "orphaned-storage-files": {
+    "label": "Verwaiste Dateien im Speicher"
+   },
+   "duplicate-entries": {
+    "label": "Doppelte Dateieinträge"
+   },
+   "tei-collections": {
+    "label": "Mit dem PDF abgeglichene TEI-Sammlungen"
+   },
+   "inbox-assignment": {
+    "label": "In die Inbox verschobene Dateien"
+   },
+   "orphaned-xml": {
+    "label": "Verwaiste XML-Dateien"
+   },
+   "message-index": {
+    "label": "Nachrichtenindex"
+   },
+   "migration-backups": {
+    "label": "Datenbanksicherungen aus Migrationen"
+   },
+   "access-tokens": {
+    "label": "Widerrufene und abgelaufene Zugriffstoken"
+   },
+   "bookmarks": {
+    "label": "Lesezeichen"
+   },
+   "user-preferences": {
+    "label": "Benutzereinstellungen"
+   },
+   "annotation-rules-cache": {
+    "label": "Cache der Annotationsregeln"
+   },
+   "schema-cache": {
+    "label": "Schema-Cache"
+   }
+  }
+ },
+ "secrets": {
+  "required": "{{service}} benötigt Ihren API-Schlüssel",
+  "services": {
+   "github": {
+    "label": "GitHub",
+    "description": "Persönliches Zugriffstoken, mit dem Pull Requests mit Änderungen an Dokumentregeln erstellt werden. Verwenden Sie ein klassisches Token mit dem Bereich public_repo (repo, wenn das Repository des Leitfadens privat ist); damit kann der Editor das Repository auch forken, wenn Sie keine Schreibrechte haben. Ein feingranulares Token funktioniert nur mit Schreibrechten und benötigt Lese- und Schreibzugriff auf Contents und Pull requests im Repository des Leitfadens."
+   }
+  }
+ },
+ "metadata": {
+  "required_empty": "Das Pflichtfeld {{label}} ist leer.",
+  "fields": {
+   "title": {
+    "label": "Titel",
+    "section": "Bibliographische Daten",
+    "help": "Der Titel des Werks."
+   },
+   "authors": {
+    "label": "Autor(en)",
+    "section": "Bibliographische Daten",
+    "help": "Nachname und Vorname jedes Autors."
+   },
+   "docAuthors": {
+    "label": "Autor(en) des Dokuments",
+    "section": "Bibliographische Daten",
+    "help": "Autoren dieses TEI-Dokuments (titleStmt)."
+   },
+   "date": {
+    "label": "Erscheinungsdatum",
+    "section": "Bibliographische Daten"
+   },
+   "journal": {
+    "label": "Zeitschrift",
+    "section": "Bibliographische Daten"
+   },
+   "volume": {
+    "label": "Band",
+    "section": "Bibliographische Daten"
+   },
+   "issue": {
+    "label": "Heft",
+    "section": "Bibliographische Daten"
+   },
+   "pages": {
+    "label": "Seiten",
+    "section": "Bibliographische Daten"
+   },
+   "publisher": {
+    "label": "Verlag",
+    "section": "Bibliographische Daten"
+   },
+   "doi": {
+    "label": "DOI",
+    "section": "Kennungen"
+   },
+   "url": {
+    "label": "URL",
+    "section": "Kennungen"
+   },
+   "language": {
+    "label": "Sprache",
+    "section": "Bibliographische Daten",
+    "help": "Die Sprache des Dokuments als BCP-47-Code, z. B. „en“ oder „de“ („und“, wenn sie unbestimmt ist)."
+   }
+  },
+  "update": {
+   "progress": "PDF {{current}}/{{total}}: {{document}}…"
+  }
+ },
+ "i18n": {
+  "translator_required": "Nur Übersetzer und Administratoren können die Übersetzungswerkzeuge verwenden."
+ }
+}

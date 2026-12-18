@@ -1,17 +1,17 @@
-<sl-dialog name="textCorrectionsDialog" label="Write text corrections to PDF" class="dialog-stacked">
+<sl-dialog name="textCorrectionsDialog" label="Write text corrections to PDF" data-i18n-attr="label=text-corrections:dialog.title" class="dialog-stacked">
   <div class="dialog-column">
     <p name="summary"></p>
     <div name="correctionsSection" class="dialog-column">
-      <strong>Corrections</strong>
+      <strong data-i18n="text-corrections:dialog.corrections">Corrections</strong>
       <ul name="corrections"></ul>
     </div>
     <div name="unwritableSection" class="dialog-column">
-      <strong>Changes that cannot be written</strong>
+      <strong data-i18n="text-corrections:dialog.unwritable_heading">Changes that cannot be written</strong>
       <ul name="unwritable"></ul>
-      <sl-checkbox name="skipUnwritable" size="small">Skip these changes</sl-checkbox>
+      <sl-checkbox name="skipUnwritable" size="small" data-i18n="text-corrections:dialog.skip">Skip these changes</sl-checkbox>
     </div>
     <small name="versionNote"></small>
   </div>
-  <sl-button slot="footer" name="close" variant="neutral">Close</sl-button>
-  <sl-button slot="footer" name="write" variant="primary">Write</sl-button>
+  <sl-button slot="footer" name="close" variant="neutral" data-i18n="common:close">Close</sl-button>
+  <sl-button slot="footer" name="write" variant="primary" data-i18n="text-corrections:dialog.write">Write</sl-button>
 </sl-dialog>

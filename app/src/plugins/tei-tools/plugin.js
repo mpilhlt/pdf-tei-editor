@@ -19,6 +19,7 @@ import { userIsAnnotatorOnly } from '../../modules/acl-utils.js'
 import { foldEffect, unfoldEffect, syntaxTree, foldInside, foldedRanges } from '@codemirror/language'
 import ui from '../../ui.js'
 import { testLog } from '../../modules/test-log.js'
+import { t } from '../../modules/i18n.js'
 
 // Register templates
 await registerTemplate('tei-revision-history-drawer', new URL('./tei-revision-history-drawer.html', import.meta.url))
@@ -69,7 +70,7 @@ class TeiToolsPlugin extends Plugin {
 
     this.#revisionHistoryBtn = PanelUtils.createButton({
       icon: 'clock-history',
-      tooltip: 'Show revision history',
+      tooltip: t('tei-tools:show_history'),
       name: 'revisionHistoryBtn'
     })
     this.#revisionHistoryBtn.style.display = 'none'

@@ -220,9 +220,9 @@ class TestRouter(RegistryTestCase):
         self.app.dependency_overrides[manual_router.get_docs_root] = lambda: docs
         response = self.client.get("/api/v1/manual/pages")
         self.assertEqual(response.json()["pages"], [
-            {"path": "index.md", "title": "Home"},
-            {"path": "user-manual/b.md", "title": "B"},
-            {"path": "user-manual/a.md", "title": "A"},
+            {"path": "index.md", "title": "Home", "translations": {}},
+            {"path": "user-manual/b.md", "title": "B", "translations": {}},
+            {"path": "user-manual/a.md", "title": "A", "translations": {}},
         ])
 
     def test_contribution_anchors(self) -> None:
@@ -269,6 +269,25 @@ class TestManualPages(unittest.TestCase):
             ("user-manual/y.md", "Why"),
             ("user-manual/z.md", "Zed"),
         ])
+
+    def test_translations(self) -> None:
+        translated = {
+            "i18n/de/index.md": "# Dokumentation\n",
+            "i18n/de/user-manual/sub/deep.md": "# Tief\n",
+            "i18n/pt-BR/index.md": "# Documentação\n",
+            # not a locale, and a page that is not part of the manual
+            "i18n/German/index.md": "# Ignored\n",
+            "i18n/de/development/dev.md": "# Entwicklung\n",
+        }
+        for path, text in translated.items():
+            (self.docs / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.docs / path).write_text(text, encoding="utf-8")
+        pages = {p.path: p.translations for p in list_manual_pages(self.docs)}
+        self.assertEqual(pages["index.md"], {"de": "Dokumentation", "pt-BR": "Documentação"})
+        self.assertEqual(pages["user-manual/sub/deep.md"], {"de": "Tief"})
+        self.assertEqual(pages["user-manual/guide.md"], {})
+        # translated pages are not pages of their own
+        self.assertEqual(len(pages), 6)
 
 
 if __name__ == "__main__":

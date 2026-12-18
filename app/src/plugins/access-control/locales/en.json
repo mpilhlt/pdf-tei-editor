@@ -1,0 +1,33 @@
+{
+ "permissions": {
+  "label": "Document Permissions",
+  "tooltip": "Document permission settings",
+  "header": "Permissions"
+ },
+ "visible": "Visible",
+ "visible_tooltip": "Checked = visible to all users with collection access, Unchecked = visible only to document owner",
+ "editable": "Editable",
+ "editable_tooltip": "Checked = editable by all users with collection access, Unchecked = editable only by document owner",
+ "visibility_failed": "Failed to update visibility: {{error}}",
+ "editability_failed": "Failed to update editability: {{error}}",
+ "visible_all": "Visible to all",
+ "visible_owner": "Visible to owner",
+ "editable_all": "Editable by all",
+ "editable_owner": "Editable by owner",
+ "info": {
+  "owner_only_named": "Owner-only ({{owner}})",
+  "owner_only": "Owner-only",
+  "collection": "Collection",
+  "owner_edits": "{{info}} • Owner edits"
+ },
+ "owned_by": "This document is owned by {{owner}}. Use \"Save Revision → Save to a new personal copy\" to work on your own copy.",
+ "no_owner": "This document has no owner and is read-only. Use \"Save Revision → Save to a new personal copy\" to create an editable copy.",
+ "read_only": {
+  "default": "Read-only",
+  "superseded": "Read-only (superseded by a newer version) — save a new version to edit",
+  "gold": "Read-only (gold file - reviewer role required)",
+  "version": "Read-only (version file - annotator role required)",
+  "owned_copy": "Read-only (owned by {{owner}}) — save to a personal copy to edit",
+  "owned": "Read-only (owned by {{owner}})"
+ }
+}

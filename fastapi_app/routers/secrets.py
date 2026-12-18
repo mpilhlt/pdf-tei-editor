@@ -26,6 +26,8 @@ class SecretServiceResponse(BaseModel):
     description: str
     help_url: str
     is_set: bool
+    i18n_prefix: str = Field("", description="Prefix of the catalog keys that translate the label and the description: `<prefix>.label`, `<prefix>.description` (empty: none)")
+    i18n_params: dict[str, str | int | float | bool | None] = Field(default_factory=dict, description="Parameters of these messages")
 
 
 class SecretValueRequest(BaseModel):
@@ -53,7 +55,8 @@ def list_secret_services(
     stored = set(store.list_services(_username(user)))
     return [
         SecretServiceResponse(
-            id=s.id, label=s.label, description=s.description, help_url=s.help_url, is_set=s.id in stored
+            id=s.id, label=s.label, description=s.description, help_url=s.help_url, is_set=s.id in stored,
+            i18n_prefix=s.i18n_prefix, i18n_params=s.i18n_params,
         )
         for s in SecretServiceRegistry.list()
     ]
@@ -74,7 +77,7 @@ def set_secret(
         store.set(_username(user), service, request.value.strip())
     except (ValueError, SecretsError) as e:
         raise HTTPException(status_code=400, detail=str(e))
-    return SecretServiceResponse(id=info.id, label=info.label, description=info.description, help_url=info.help_url, is_set=True)
+    return SecretServiceResponse(id=info.id, label=info.label, description=info.description, help_url=info.help_url, is_set=True, i18n_prefix=info.i18n_prefix, i18n_params=info.i18n_params)
 
 
 @router.delete("/{service}", response_model=SecretServiceResponse)
@@ -86,7 +89,7 @@ def delete_secret(
     """Remove the current user's secret for a service."""
     info = SecretServiceRegistry.describe(service)
     store.delete(_username(user), service)
-    return SecretServiceResponse(id=info.id, label=info.label, description=info.description, help_url=info.help_url, is_set=False)
+    return SecretServiceResponse(id=info.id, label=info.label, description=info.description, help_url=info.help_url, is_set=False, i18n_prefix=info.i18n_prefix, i18n_params=info.i18n_params)
 
 
 @router.delete("", response_model=SecretsDeleteAllResponse)

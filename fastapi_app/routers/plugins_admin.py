@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from fastapi_app.lib.core.dependencies import require_admin_user
 from fastapi_app.lib.core.worker_recycle import can_recycle_workers
+from fastapi_app.lib.i18n.messages import UserMessage
 from fastapi_app.lib.jobs import RestartJobInfo, get_job_manager, jobs_interrupted_by_restart
 from fastapi_app.lib.plugins.plugin_info import build_plugin_info
 from fastapi_app.lib.plugins.plugin_install import InstallError
@@ -43,6 +44,7 @@ class PluginAdminInfo(BaseModel):
     required_roles: list[str]
     status: str
     status_reason: str | None
+    status_reason_detail: UserMessage | None = None  # status_reason as a message the client translates
     enabled: bool
     protected: bool
     dependencies: list[str]

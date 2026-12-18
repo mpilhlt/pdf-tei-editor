@@ -65,6 +65,8 @@ The first button of the Extraction group is a split button: the button uploads a
 }
 ```
 
+The `title` and `description` of `image_upload` are shown in the user's locale with the messages `endpoints.<endpoint>.image_upload.title` and `endpoints.<endpoint>.image_upload.description` of the plugin's catalog, like the endpoint's `label` (`endpoints.<endpoint>.label`, `localizePlugin()` in `app/src/plugins/backend-plugins/plugin.js`). The fields of the form are translated through their `i18n_prefix`, see [Document Metadata](document-metadata.md#fields).
+
 ### The "Document from images" dialog
 
 `app/src/plugins/image-upload/` (`getDependency('image-upload').open(config)`, `ImageUploadConfig`): collection, document ID (or the `doc_id_field`), `<pte-photographs>`, `<pte-metadata-form>` with the variant's fields (from `apiClient.metadataFields()`), "Load draft…"/"Save draft" (the `description.json` of `bin/upload-images.py`), "New document from this one" (keeps the values of `shared` fields), and a draft per upload method in `uiStorage` that is restored when the dialog opens again.
@@ -101,5 +103,7 @@ Upload pages of plugins load `<pte-photographs>` from `/components/pte-photograp
 - Widgets by `kind`: text inputs for `text`, `identifier`, `date` (free text) and `url`, `textarea`, a select for `choice`, rows of given and family name for `names`, comma-separated lists for `languages` and `keywords`; `repeatable` text fields have one input per value; single text inputs with `choices` offer them as suggestions (`<datalist>`), for fields that also accept other values.
 - `ready` (promise of the field list), `fields` (settable instead of loading), `values` (by field id, empty ones left out; settable), `validate()` (labels of empty required fields, which are marked), `appendTo(formData)` (`variant`, `metadata` as JSON).
 - Events: `change` (`{id}`), `load`, `error` (`{message}`).
+
+Both components have their fixed texts in English in `TEXTS` (exported by each module) and translate them with the function set as `translate` (`(key, params) => string | undefined`; `undefined` keeps the English text, `{{name}}` marks a parameter); setting it shows the texts again. The dialog of the image-upload plugin sets it to `componentTranslator()` (`app/src/plugins/image-upload/component-texts.js`), which reads `image-upload:components.photographs.*` and `image-upload:components.metadata_form.*`; the English catalog repeats `TEXTS`, which a unit test checks. `readZip()` gives each skipped entry a `code` and throws a `ZipError` with a `code`, both keys of `TEXTS`. A plugin page can pass `window.pteI18n` lookups of its own catalog the same way.
 
 Both components keep native controls (Shoelace inputs have no `list` for suggestions) and style them, their buttons and cards with the CSS custom properties of the Shoelace theme (`--sl-input-*`, `--sl-color-*`, `--sl-panel-*`), which reach into their shadow roots, so they look like the Shoelace controls of the editor; the fallbacks are the values of the light theme.

@@ -6,6 +6,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
 
+from fastapi_app.lib.i18n.messages import UserMessage
 from fastapi_app.lib.ocr.base import OcrOptionValue
 
 
@@ -28,6 +29,7 @@ class OcrEngineInfo(BaseModel):
     languages: list[str] = Field(default_factory=list, description="Supported languages as normalized BCP 47 codes")
     default_languages: list[str] = Field(default_factory=list, description="Languages used when none are given")
     options: dict[str, OcrOptionInfo] = Field(default_factory=dict, description="Parameters apart from the languages")
+    i18n_prefix: Optional[str] = Field(None, description="Prefix of the catalog keys that translate the texts of the engine (see OcrEngine.i18n_prefix)")
 
 
 class OcrLlmCorrectionRequest(BaseModel):
@@ -75,6 +77,7 @@ class OcrResponse(BaseModel):
     source_stable_id: str = Field(..., description="stable_id of the PDF the run started from; it is not changed")
     changed: bool = Field(..., description="Whether a new PDF was created")
     message: Optional[str] = Field(None, description="Message of the engine, if any")
+    message_parts: list[UserMessage] = Field(default_factory=list, description="The message as sentences that the client translates")
     method: Optional[str] = Field(None, description="How the text layer was created ('skip', 'redo', 'force', 'vectorize'), if the engine reports it")
     fallback_reason: Optional[str] = Field(None, description="Why the engine fell back from the preferred method, if it did")
     quality: "TextQualityReport" = Field(..., description="Text layer quality after OCR")

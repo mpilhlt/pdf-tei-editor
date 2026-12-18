@@ -11,7 +11,7 @@ import { JSDOM } from 'jsdom';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
 global.document = dom.window.document;
-const { reviewMessageElement, reviewMessageRenderer, NO_COMMENT } = await import('../review-message.js');
+const { reviewMessageElement, reviewMessageRenderer, noCommentText } = await import('../review-message.js');
 
 describe('reviewMessageElement', () => {
   it('shows each comment with the reviewer id, without a state label', () => {
@@ -26,7 +26,7 @@ describe('reviewMessageElement', () => {
     assert.strictEqual(by.textContent, 'maria');
     assert.strictEqual(by.title, 'Maria Muster');
     const none = /** @type {HTMLElement} */ (rows[1].querySelector('.review-message-comment'));
-    assert.strictEqual(none.textContent, NO_COMMENT);
+    assert.strictEqual(none.textContent, noCommentText());
     assert.ok(none.classList.contains('review-message-no-comment'));
     assert.strictEqual(/** @type {HTMLElement} */ (rows[1].querySelector('.review-message-reviewer')).title, '');
     assert.strictEqual(el.querySelector('.review-message-hint'), null);

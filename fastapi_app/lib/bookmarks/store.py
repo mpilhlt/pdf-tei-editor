@@ -24,7 +24,7 @@ from typing import Any
 
 from fastapi_app.config import get_settings
 from fastapi_app.lib.core.db_utils import get_connection, init_database, transaction
-from fastapi_app.lib.core.gc_registry import GcContext, GcResult, register_gc_task
+from fastapi_app.lib.core.gc_registry import GcContext, GcResult, core_gc_prefix, register_gc_task
 from fastapi_app.lib.permissions.user_utils import list_users
 
 logger = logging.getLogger(__name__)
@@ -238,7 +238,7 @@ def collect_bookmark_garbage(ctx: GcContext) -> GcResult:
 
 def register_bookmark_gc_task() -> None:
     """Registers the cleanup of the bookmarks; runs after the file purge."""
-    register_gc_task("bookmarks", "Bookmarks", collect_bookmark_garbage, order=610)
+    register_gc_task("bookmarks", "Bookmarks", collect_bookmark_garbage, order=610, i18n_prefix=core_gc_prefix("bookmarks"))
 
 
 def delete_file_bookmarks(stable_id: str, db_dir: Path | None = None) -> set[str]:

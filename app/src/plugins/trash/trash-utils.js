@@ -2,6 +2,9 @@
  * Formatting helpers of the trash dialog (trash plugin).
  */
 
+import { t } from '../../modules/i18n.js'
+import { formatDateTime } from '../../modules/locale-format.js'
+
 /**
  * @import { TrashGroupItem, TrashFileItem } from '../../modules/api-client-v1.js'
  */
@@ -12,9 +15,9 @@
  * @returns {string}
  */
 export function fileLabel(file) {
-  if (file.file_type === 'pdf') return 'PDF'
+  if (file.file_type === 'pdf') return t('trash:pdf')
   const label = file.label || file.variant || file.stable_id
-  return file.is_gold_standard ? `${label} (gold)` : label
+  return file.is_gold_standard ? t('trash:gold', { label }) : label
 }
 
 /**
@@ -36,6 +39,5 @@ export function matchesFilter(group, filter) {
  */
 export function formatTime(value) {
   if (!value) return ''
-  const date = new Date(value)
-  return isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatDateTime(value) || value
 }

@@ -23,7 +23,7 @@
  * @import { SlDrawer, SlMenuItem } from '../../ui.js'
  * @import { MarkdownHeading } from '../../modules/markdown-utils.js'
  * @import { infoDrawerPart } from './info-drawer.types.js'
- * @import { ManualContributionItem } from '../../modules/api-client-v1.js'
+ * @import { ManualContributionItem, ManualPageItem, ManualPagesResponse } from '../../modules/api-client-v1.js'
  * @import { ManualSearchTarget } from '../../modules/manual-search-box.js'
  */
 
@@ -35,6 +35,8 @@ import { manualWindowUrl, parseManualUrl, parseManualWindowUrl } from '../../mod
 import { notify } from '../../modules/sl-utils.js'
 import { ManualViewer, resolveManualPath } from '../../modules/manual-viewer.js'
 import { ManualSearchBox, attachDrawerSearch, loadManualIndex, markSectionMatches } from '../../modules/manual-search-box.js'
+import { t } from '../../modules/i18n.js'
+import { localizeManualContribution } from '../../modules/registered-texts.js'
 
 // Register templates
 await registerTemplate('info-dialog', new URL('./info-drawer.html', import.meta.url));
@@ -67,7 +69,7 @@ class InfoPlugin extends Plugin {
    * @returns {HelpTopicContribution[]}
    */
   getHelpTopics() {
-    return [{ label: 'User Manual', icon: 'book', order: 10, callback: () => this.open() }]
+    return [{ label: t('info:manual'), icon: 'book', order: 10, callback: () => this.open() }]
   }
 
   /** @type {SlDrawer & infoDrawerPart} */
@@ -87,6 +89,9 @@ class InfoPlugin extends Plugin {
    * @type {{username: string, contributions: ManualContributionItem[]} | null}
    */
   #contributions = null
+
+  /** The core manual pages, see #getPages() @type {Promise<ManualPageItem[]> | null} */
+  #pages = null
 
   #localDocsBasePath = "../../docs"
 
@@ -125,6 +130,7 @@ class InfoPlugin extends Plugin {
       container: this.#ui.content,
       getDocsBases: () => this.#getDocsBases(),
       getContributions: () => this.#getContributions(),
+      getPages: () => this.#getPages(),
       onNavigate: target => this.load(target),
       isCacheEnabled: () => this.#enableCache
     })
@@ -153,8 +159,7 @@ class InfoPlugin extends Plugin {
       panel: this.#ui.searchResults,
       loadIndex: async () => {
         const viewer = /** @type {ManualViewer} */ (this.#viewer)
-        const { pages } = await this.getDependency('client').apiClient.manualPages()
-        return loadManualIndex(viewer, pages, await this.#getContributions())
+        return loadManualIndex(viewer, await this.#getPages(), await this.#getContributions())
       },
       onOpen: target => this.#openSearchResult(target),
       onClose: () => this.#toggleSearch(false)
@@ -251,13 +256,29 @@ class InfoPlugin extends Plugin {
    * Loaded once per user.
    * @returns {Promise<ManualContributionItem[]>}
    */
+  /**
+   * The core manual pages with their translations, loaded once (the manual is served without login).
+   * @returns {Promise<ManualPageItem[]>}
+   */
+  #getPages() {
+    if (!this.#pages) {
+      this.#pages = this.getDependency('client').apiClient.manualPages()
+        .then(/** @param {ManualPagesResponse} response */ response => response.pages)
+        .catch(/** @param {unknown} error */ error => {
+          this.#pages = null
+          throw error
+        })
+    }
+    return this.#pages
+  }
+
   async #getContributions() {
     const username = this.state?.user?.username
     if (!username) return []
     if (this.#contributions?.username !== username) {
       try {
         const { contributions } = await this.getDependency('client').apiClient.manualContributions()
-        this.#contributions = { username, contributions }
+        this.#contributions = { username, contributions: contributions.map(localizeManualContribution) }
         this.#searchBox?.invalidate()
       } catch (error) {
         this.getDependency('logger').warn(`Could not load the manual pages of plugins: ${error instanceof Error ? error.message : String(error)}`)
@@ -312,7 +333,7 @@ class InfoPlugin extends Plugin {
     try {
       rendered = await viewer.render(path)
     } catch (error) {
-      this.getDependency('dialog').error(`Failed to load documentation: ${error instanceof Error ? error.message : String(error)}`)
+      this.getDependency('dialog').error(t('info:load_failed', { error: error instanceof Error ? error.message : String(error) }))
       return
     }
     this.#currentPage = rendered.path
@@ -363,10 +384,10 @@ class InfoPlugin extends Plugin {
     const url = this.linkTo(anchor)
     try {
       await navigator.clipboard.writeText(url)
-      notify('Link copied to the clipboard', 'success', 'check-circle')
+      notify(t('common:link_copied'), 'success', 'check-circle')
     } catch (error) {
       this.getDependency('logger').warn(`Could not copy ${url}: ${error instanceof Error ? error.message : String(error)}`)
-      notify(`Could not copy the link: ${url}`, 'warning', 'exclamation-triangle', 10000)
+      notify(t('common:copy_link_failed', { url }), 'warning', 'exclamation-triangle', 10000)
     }
   }
 

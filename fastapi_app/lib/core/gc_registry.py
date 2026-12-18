@@ -39,6 +39,11 @@ logger = logging.getLogger(__name__)
 DEFAULT_ORDER = 500
 
 
+def core_gc_prefix(task_id: str) -> str:
+    """The ``i18n_prefix`` of a core task: its label is the message ``server:gc.tasks.<task_id>.label``."""
+    return f"server:gc.tasks.{task_id}"
+
+
 @dataclass
 class GcContext:
     """Parameters and resources of one garbage-collection run."""
@@ -81,6 +86,8 @@ class GcTaskInfo:
     order: int
     supports_dry_run: bool
     seq: int
+    i18n_prefix: str = ""
+    """Prefix of the catalog key that translates the label (``<prefix>.label``), see :func:`register_gc_task`"""
 
 
 @dataclass
@@ -90,6 +97,7 @@ class GcTaskRun:
     id: str
     label: str
     result: GcResult
+    i18n_prefix: str = ""
 
 
 _tasks: dict[str, GcTaskInfo] = {}
@@ -104,6 +112,7 @@ def register_gc_task(
     *,
     order: int = DEFAULT_ORDER,
     supports_dry_run: bool = True,
+    i18n_prefix: str = "",
 ) -> None:
     """
     Register a garbage-collection task; registering an id again replaces the task but keeps its position.
@@ -115,6 +124,10 @@ def register_gc_task(
         order: Position in the run; lower runs first, equal orders run in registration order
         supports_dry_run: If False, the task is skipped in a dry run. A task that supports dry runs
             must not delete anything when ``context.dry_run`` is True.
+        i18n_prefix: Prefix of the catalog key that translates the label in the browser:
+            ``<prefix>.label``, e.g. ``"plugin.my-plugin:gc.cache"`` for the key
+            ``plugin.my-plugin:gc.cache.label`` (see docs/code-assistant/i18n.md); the English
+            ``label`` is shown where the catalogs have no message
     """
     global _seq
     with _tasks_lock:
@@ -124,7 +137,7 @@ def register_gc_task(
         else:
             _seq += 1
             seq = _seq
-        _tasks[task_id] = GcTaskInfo(task_id, label, task, order, supports_dry_run, seq)
+        _tasks[task_id] = GcTaskInfo(task_id, label, task, order, supports_dry_run, seq, i18n_prefix)
 
 
 def unregister_gc_task(task_id: str) -> None:
@@ -156,7 +169,7 @@ def run_gc(context: GcContext, task_ids: Collection[str] | None = None) -> list[
             continue
         if context.dry_run and not info.supports_dry_run:
             logger.info(f"GC task {info.id}: skipped (no dry run)")
-            runs.append(GcTaskRun(info.id, info.label, GcResult(skipped=True)))
+            runs.append(GcTaskRun(info.id, info.label, GcResult(skipped=True), info.i18n_prefix))
             continue
         try:
             result = info.task(context)
@@ -169,7 +182,7 @@ def run_gc(context: GcContext, task_ids: Collection[str] | None = None) -> list[
             f"{result.bytes_freed} bytes{', ' + details if details else ''}"
             f"{', ' + str(len(result.errors)) + ' errors' if result.errors else ''}"
         )
-        runs.append(GcTaskRun(info.id, info.label, result))
+        runs.append(GcTaskRun(info.id, info.label, result, info.i18n_prefix))
     return runs
 
 
@@ -235,6 +248,7 @@ def register_directory_gc_task(
     directory: Callable[[], Path],
     *,
     order: int = DEFAULT_ORDER,
+    i18n_prefix: str = "",
 ) -> None:
     """
     Register a task that empties a directory of reproducible data.
@@ -244,8 +258,11 @@ def register_directory_gc_task(
         label: Human-readable name
         directory: Returns the directory (resolved on every run)
         order: Position in the run
+        i18n_prefix: Prefix of the catalog key of the label, see :func:`register_gc_task`
     """
-    register_gc_task(task_id, label, lambda ctx: clear_directory_result(directory(), ctx.dry_run), order=order)
+    register_gc_task(
+        task_id, label, lambda ctx: clear_directory_result(directory(), ctx.dry_run), order=order, i18n_prefix=i18n_prefix
+    )
 
 
 def _tmp_dir() -> Path:
@@ -255,4 +272,4 @@ def _tmp_dir() -> Path:
 
 
 # The tmp dir belongs to no single component; the registry empties it last.
-register_directory_gc_task("tmp", "Temporary files", _tmp_dir, order=900)
+register_directory_gc_task("tmp", "Temporary files", _tmp_dir, order=900, i18n_prefix=core_gc_prefix("tmp"))

@@ -1,0 +1,86 @@
+{
+ "unavailable": {
+  "no_tesseract": "The 'tesseract' program is not installed."
+ },
+ "engine": {
+  "name": "OCRmyPDF (Tesseract)",
+  "description": "Open-source OCR with Tesseract, supports more than 100 languages.",
+  "options": {
+   "mode": {
+    "label": "Mode",
+    "description": "auto: chosen from the state of the text layer; skip: only pages without text; redo: replace an existing OCR layer, keep digital text; vectorize: replace a broken digital text layer and keep the pages as vector graphics (rasterizes if that is not possible); force: rasterize all pages and recognize them again",
+    "values": {
+     "auto": "auto",
+     "skip": "skip",
+     "redo": "redo",
+     "vectorize": "vectorize",
+     "force": "force"
+    }
+   },
+   "rasterize_fallback": {
+    "label": "Rasterize if needed",
+    "description": "If the text of a digital PDF cannot be converted to outlines, convert the pages to images instead. The stored PDF is replaced, so the pages then lose their vector graphics. If unchecked, the text recognition fails instead."
+   },
+   "deskew": {
+    "label": "Straighten skewed pages",
+    "description": "Rotates crooked scans by small angles before recognition. Not available in 'redo' mode, and not applied when the pages are kept as vector graphics."
+   },
+   "repair_footnote_markers": {
+    "label": "Repair footnote markers",
+    "description": "Reads superscript footnote markers that Tesseract misrecognized as punctuation again and corrects them where the number fits the footnote numbering of the document."
+   },
+   "optimize_images": {
+    "label": "Optimize images",
+    "description": "Recompresses the page images of the result losslessly, which makes the file smaller and the recognition take longer. Does not change the text."
+   },
+   "rotate_pages": {
+    "label": "Fix page orientation",
+    "description": "Turns pages that are upside down or sideways. Changes the page orientation, so coordinates of existing annotations may no longer match."
+   },
+   "model": {
+    "label": "Recognition model",
+    "description": "fast: the standard Tesseract models; best: the more accurate tessdata_best models, which take several times as long. Languages without a best model use the fast one.",
+    "values": {
+     "fast": "fast",
+     "best": "best"
+    }
+   }
+  }
+ },
+ "run": {
+  "finished": {
+   "skip": "Text recognition finished: pages without text were recognized (models: {{models}}).",
+   "redo": "Text recognition finished: the existing OCR layer was replaced (models: {{models}}).",
+   "force": "Text recognition finished: all pages were rasterized and recognized (models: {{models}}).",
+   "vectorize": "Text recognition finished: the text layer was replaced, the pages were kept as vector graphics (models: {{models}}).",
+   "other": "Text recognition finished: {{mode}} (models: {{models}})."
+  },
+  "repaired_markers_one": "{{count}} misrecognized footnote marker was corrected.",
+  "repaired_markers_other": "{{count}} misrecognized footnote markers were corrected.",
+  "skipped": {
+   "repair": "Skipped: footnote marker repair.",
+   "optimize": "Skipped: image optimization.",
+   "both": "Skipped: footnote marker repair, image optimization."
+  },
+  "not_deskewed": "Skewed pages were not straightened, since the pages were kept as vector graphics.",
+  "rasterized": "The pages were converted to images, since {{reason}}."
+ },
+ "errors": {
+  "language_not_installed": "Language '{{language}}' is not installed for Tesseract",
+  "deskew_in_redo_mode": "Straightening skewed pages is not possible in 'redo' mode",
+  "rasterizing_needed": "The text layer could not be replaced without rasterizing the pages: {{reason}}.",
+  "password_protected": "The PDF is protected by a password"
+ },
+ "phases": {
+  "analyzing_pages": "Analyzing the pages",
+  "recognizing": "Recognizing text",
+  "processing_images": "Processing the page images",
+  "processing": "Processing",
+  "text_layer": "Building the text layer",
+  "optimizing": "Optimizing images",
+  "repairing_markers": "Repairing footnote numbers",
+  "analyzing_text_layer": "Analyzing the text layer",
+  "outlining": "Converting the text to outlines",
+  "checking_outlines": "Checking the converted pages"
+ }
+}

@@ -1,0 +1,8 @@
+{"keys": {
+ "show_history": {"state":"reviewed","source":"Show revision history"},
+ "drawer.title": {"state":"reviewed","source":"Revision History"},
+ "drawer.date": {"state":"reviewed","source":"Date"},
+ "drawer.description": {"state":"reviewed","source":"Description"},
+ "drawer.status": {"state":"reviewed","source":"Status"},
+ "drawer.who": {"state":"reviewed","source":"Who"}
+}}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document Search</title>
+  <title data-i18n="plugin.document-search:metadata.name">Document Search</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -132,30 +132,32 @@
 </head>
 <body>
   <div class="search-bar">
-    <input id="search-input" type="text" placeholder="Search… e.g. brahms  |  status:published  |  is_gold_standard:true" autocomplete="off" />
-    <button id="clear-btn" title="Clear search">×</button>
+    <input id="search-input" type="text" placeholder="Search… e.g. brahms  |  status:published  |  is_gold_standard:true" data-i18n-attr="placeholder=plugin.document-search:placeholder" autocomplete="off" />
+    <button id="clear-btn" title="Clear search" data-i18n-attr="title=plugin.document-search:clear">×</button>
   </div>
 
   <div class="hint" style="margin-bottom:6px;font-size:11px;color:#aaa">
-    Filters: <code>is_gold_standard:true|false</code> &nbsp;
+    <span data-i18n="plugin.document-search:filters.label">Filters:</span> <code>is_gold_standard:true|false</code> &nbsp;
     <code>status:value</code> &nbsp;
     <code>variant:value</code> &nbsp;
     <code>created_by:value</code> &nbsp;
     <code>collection:id</code> &nbsp;
-    <code>status:not:v1|v2</code> &nbsp;—&nbsp; combined with AND; plain terms use full-text search.
+    <code>status:not:v1|v2</code> &nbsp;—&nbsp; <span data-i18n="plugin.document-search:filters.combined">combined with AND; plain terms use full-text search.</span>
   </div>
 
   <div class="meta-bar">
     <span id="result-count"></span>
-    <button id="refresh-link" title="Rebuild search index">Refresh index</button>
+    <button id="refresh-link" title="Rebuild search index" data-i18n="plugin.document-search:refresh.label" data-i18n-attr="title=plugin.document-search:refresh.title">Refresh index</button>
   </div>
 
   <div id="results">
-    <div id="status" class="hint">Type at least 4 characters to search.</div>
+    <div id="status" class="hint" data-i18n="plugin.document-search:status.min_length">Type at least 4 characters to search.</div>
   </div>
 
   <script type="module">
     /** @import { PluginSandbox } from '../../../../app/src/modules/backend-plugin-sandbox.js' */
+
+    const { t } = pteI18n;
 
     const STORAGE_KEY = 'document-search.lastQuery';
     const MIN_LENGTH = 1;
@@ -223,13 +225,13 @@
       resultsEl.appendChild(statusEl);
 
       if (items.length === 0) {
-        setStatus('No results found.');
+        setStatus(t('plugin.document-search:status.no_results'));
         resultCountEl.textContent = '';
         return;
       }
 
       clearStatus();
-      resultCountEl.textContent = `${items.length} result${items.length !== 1 ? 's' : ''}`;
+      resultCountEl.textContent = t('plugin.document-search:results', { count: items.length });
 
       items.forEach(({ xml_id, pdf_id, match, is_gold, status, variant, created_by, collections }) => {
         const div = document.createElement('div');
@@ -258,10 +260,10 @@
         if (tags.length) {
           const tagsDiv = document.createElement('div');
           tagsDiv.className = 'tags';
-          tags.forEach(t => {
+          tags.forEach(tag => {
             const span = document.createElement('span');
             span.className = 'tag';
-            span.textContent = t;
+            span.textContent = tag;
             tagsDiv.appendChild(span);
           });
           div.appendChild(tagsDiv);
@@ -276,19 +278,19 @@
         await fetch('/api/plugins/document-search/cache/clear', { method: 'POST' }).catch(() => {});
       }
 
-      setStatus('Searching…');
+      setStatus(t('plugin.document-search:status.searching'));
       resultCountEl.textContent = '';
 
       try {
         const resp = await fetch(`/api/plugins/document-search/results?q=${encodeURIComponent(q)}`);
         if (!resp.ok) {
-          setStatus('Search failed. Please try again.');
+          setStatus(t('plugin.document-search:status.failed'));
           return;
         }
         const items = await resp.json();
         renderResults(items);
       } catch {
-        setStatus('Search failed. Please try again.');
+        setStatus(t('plugin.document-search:status.failed'));
       }
     }
 
@@ -309,7 +311,7 @@
         resultsEl.innerHTML = '';
         resultsEl.appendChild(statusEl);
         const need = MIN_TEXT_LENGTH - textPart.length;
-        setStatus(q.length === 0 ? 'Type to search. Use field filters like status:published.' : `${need} more character${need !== 1 ? 's' : ''} needed (or add a filter like status:published).`);
+        setStatus(q.length === 0 ? t('plugin.document-search:status.empty') : t('plugin.document-search:status.more_characters', { count: need }));
         resultCountEl.textContent = '';
         return;
       }
@@ -337,6 +339,8 @@
     });
 
     // ── Restore last query on load ────────────────────────────────────────────
+
+    await pteI18n.ready;
 
     const lastQuery = localStorage.getItem(STORAGE_KEY) || '';
     if (lastQuery) {

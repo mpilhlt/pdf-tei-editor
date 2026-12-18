@@ -1,0 +1,14 @@
+{
+ "error": {
+  "timeout": "Der Server hat nicht rechtzeitig geantwortet ({{status}})",
+  "timeout_may_run": "Der Server hat nicht rechtzeitig geantwortet ({{status}}). Der Vorgang läuft auf dem Server möglicherweise noch.",
+  "unavailable": "Der Server ist nicht erreichbar ({{status}})",
+  "invalid_response": "Der Server hat eine ungültige Antwort gesendet ({{status}})",
+  "request_failed": "Anfrage fehlgeschlagen ({{status}})",
+  "server_error": "Serverfehler ({{status}})",
+  "validation": "Validierung fehlgeschlagen: {{errors}}",
+  "download_file": "Die Datei {{id}} kann nicht heruntergeladen werden: HTTP {{status}}",
+  "load_file": "Die Datei {{id}} kann nicht geladen werden: HTTP {{status}}",
+  "download": "Herunterladen fehlgeschlagen: {{status}}"
+ }
+}

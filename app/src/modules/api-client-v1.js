@@ -208,7 +208,9 @@
  * @property {'user'|'own_session'|'process'} holder - A session of another (or an unknown) user,
  *   another session of the requesting user, or a non-session holder such as a background job
  * @property {string=} username - The user holding the lock, if `holder` is 'user' or 'own_session'
- * @property {string} message - Notice to show to the user
+ * @property {string} message - Notice to show to the user, in English
+ * @property {string=} message_code - Message code of the notice, which the client translates
+ * @property {Object<string, string|number|boolean|null>=} params - Parameters of the message
  */
 
 /**
@@ -436,12 +438,21 @@
  */
 
 /**
+ * A message for the user that the client translates (`fastapi_app/lib/i18n/messages.py`), see `translateServerMessage()`
+ * @typedef {Object} UserMessage
+ * @property {string} code - Catalog key; without ':' a key of the 'server' namespace
+ * @property {Object<string, string|number|boolean|null>} params - Values of the placeholders
+ * @property {string} message - The message in English
+ */
+
+/**
  * @typedef {Object} OcrOptionInfo
  * @property {'string'|'boolean'|'integer'} type - Value type; a 'string' option with 'options' is a choice
  * @property {string|null=} label - Field label
  * @property {string|null=} description - Help text
  * @property {Array<string>|null=} options - Allowed values of a 'string' option
  * @property {OcrOptionValue|null=} default - Default value
+ * @property {Object<string, string>=} valueLabels - Labels of the values of a choice in the active locale (set by the `ocr` plugin, not sent by the server)
  */
 
 /**
@@ -452,6 +463,7 @@
  * @property {Array<string>} languages - Supported languages as normalized BCP 47 codes
  * @property {Array<string>} default_languages - Languages used when none are given
  * @property {Object<string, OcrOptionInfo>} options - Parameters apart from the languages
+ * @property {string|null=} i18n_prefix - Prefix of the catalog keys that translate the texts of the engine: `<prefix>.name`, `.description`, `.options.<option>.label`, `.description`, `.values.<value>`
  */
 
 /**
@@ -526,6 +538,7 @@
  * @property {string} source_stable_id - stable_id of the PDF the run started from; it is not changed
  * @property {boolean} changed - Whether a new PDF was created
  * @property {string|null=} message - Message of the engine, if any
+ * @property {Array<UserMessage>=} message_parts - The message as sentences that the client translates
  * @property {OcrMethod|null=} method - How the text layer was created, if the engine reports it
  * @property {string|null=} fallback_reason - Why the engine fell back from the preferred method
  * @property {TextQualityReport} quality - Text layer quality after OCR
@@ -641,6 +654,7 @@
  * @property {ExtractorInference|null=} inference - Set if the extractor runs on an LLM: the capabilities the model must have; the client offers the models that have them and sends the chosen one as the provider_id/model_id options
  * @property {boolean=} uses_inference_model - Alias of `inference`: true if `inference` is set
  * @property {Object<string, any>=} options - Configuration options supported by the extractor
+ * @property {string|null=} i18n_prefix - Prefix of the catalog keys that translate the texts of the extractor: `<prefix>.name`, `.description`, `.options.<option>.label`, `.options.<option>.description`, `.options.<option>.values.<value>`, `.variants.<variant_id>.label`, `.variants.<variant_id>.description`
  * @property {Array<string>=} variants - List of supported variant identifiers
  * @property {Object<string, VariantInfo>=} variantInfo - Display metadata of the variants, keyed by variant_id; variants without an entry are shown by their id
  * @property {Object<string, any>=} navigation_xpath - XPath expressions for navigation, keyed by variant_id
@@ -816,6 +830,7 @@
  * @property {Object<string, number>} details - Task-specific counts, e.g. `records_purged`, `rows_updated`
  * @property {Array<string>} errors
  * @property {boolean} skipped - True if the task did not run (no dry-run support)
+ * @property {string|null=} i18n_prefix - Prefix of the catalog key that translates the label: `<prefix>.label`
  */
 
 /**
@@ -1054,6 +1069,7 @@
  * @property {Array<string>} required_roles
  * @property {string} status
  * @property {string} status_reason
+ * @property {UserMessage|null} [status_reason_detail] - `status_reason` as a message the client translates
  * @property {boolean} enabled
  * @property {boolean} protected
  * @property {Array<string>} dependencies
@@ -1140,6 +1156,8 @@
  * @property {string} description
  * @property {string} help_url
  * @property {boolean} is_set - Whether the current user has stored a key for the service
+ * @property {string=} i18n_prefix - Prefix of the catalog keys that translate the label and the description: `<prefix>.label`, `<prefix>.description` (empty: none)
+ * @property {Object<string, string|number|boolean|null>=} i18n_params - Parameters of these messages
  */
 
 /**
@@ -1203,6 +1221,7 @@
  * @typedef {Object} ManualPageItem
  * @property {string} path - Path relative to docs/, e.g. "user-manual/review-workflow.md"
  * @property {string} title - First level-1 heading of the page
+ * @property {Record<string, string>} [translations] - Locale -> title of the translation in docs/i18n/<locale>/<path>
  */
 
 /**
@@ -1270,6 +1289,8 @@
  * @property {boolean} [derived] - Follows from other fields: not shown in forms, not edited
  * @property {boolean} [read_only] - Shown, but not edited
  * @property {boolean} [shared] - Kept by "New document from this one" of the upload form
+ * @property {string|null} [i18n_prefix] - Prefix of the catalog keys that translate the texts of the field: `<prefix>.label`, `.help`, `.section`, `.values.<choice>`
+ * @property {Object<string, string>} [valueLabels] - Labels of the choices in the active locale (set by `localizeMetadataField()`, not sent by the server)
  */
 
 /**
@@ -1277,6 +1298,7 @@
  * @property {string} field - Field id
  * @property {string} label
  * @property {string} message
+ * @property {UserMessage|null=} message_detail - The message with its code, which the client translates; its parameter `label` is the field's label
  */
 
 /**
@@ -1334,6 +1356,43 @@
  * @typedef {Object} UserPreferenceResponse
  * @property {string} key - Namespaced key, e.g. `inference-settings.favorites`
  * @property {any} value - The stored JSON value, or null if the preference is not set
+ */
+
+/**
+ * The locales the language chooser offers (`/api/v1/i18n/locales`).
+ * @typedef {Object} I18nLocalesResponse
+ * @property {Array<string>} locales - Locale codes, English first: shipped catalogs and this instance's catalogs
+ */
+
+/**
+ * How complete a locale of a catalog source is; plural forms of one message count once.
+ * @typedef {Object} I18nLocaleSummary
+ * @property {number} messages - English messages
+ * @property {number} translated
+ * @property {number} reviewed
+ * @property {number} draft - Translated, not reviewed
+ * @property {number} outdated - The English message changed since it was translated
+ * @property {number} missing - Shown in English
+ * @property {number} instance - Messages of this instance's catalog
+ */
+
+/**
+ * A translation catalog source: a namespace and the place of its files.
+ * @typedef {Object} I18nCatalogSource
+ * @property {string} namespace - `common`, a frontend plugin name, `server` or `plugin.<id>`
+ * @property {'frontend'|'server'|'plugin'} origin
+ * @property {string} label - English name: the plugin name, or the namespace
+ * @property {string|null} [plugin_id]
+ * @property {string|null} [repository] - `owner/repo` on GitHub, null if unknown
+ * @property {string|null} [path] - Path of the `locales` directory in the repository
+ * @property {Record<string, I18nLocaleSummary>} locales - Summary per locale
+ */
+
+/**
+ * The translation catalog sources (`/api/v1/i18n/sources`).
+ * @typedef {Object} I18nSourcesResponse
+ * @property {Array<string>} locales - Locales other than English, shipped or of this instance
+ * @property {Array<I18nCatalogSource>} sources
  */
 
 /**
@@ -1926,6 +1985,7 @@
  * @property {number|null} total - Units of the current phase
  * @property {string|null} unit - Name of the units, e.g. 'pages'
  * @property {string|null} phase - Name of the current phase
+ * @property {JobMessageDetail|null=} phase_detail - Code of `phase`, if it has one
  * @property {number|null} eta_seconds - Estimated seconds until the phase is done
  */
 
@@ -1933,7 +1993,16 @@
  * Error of a failed job
  * @typedef {Object} JobErrorInfo
  * @property {string} message
+ * @property {string|null=} code - Message code, for a message in the user's locale
+ * @property {Record<string, *>=} params - Parameters of the message code
  * @property {number} status - HTTP-like status: below 500 for errors caused by the request, 500 and above for failures
+ */
+
+/**
+ * Code and parameters of the message of a job, for a message in the user's locale
+ * @typedef {Object} JobMessageDetail
+ * @property {string} code - Message code, e.g. 'jobqueue.not_resumed' or 'plugin.<id>:<key>'
+ * @property {Record<string, *>} params
  */
 
 /**
@@ -1954,6 +2023,7 @@
  * @property {string} status - 'queued', 'active', 'interrupted', 'done', 'error', 'cancelled' or 'expired'
  * @property {JobProgress} progress
  * @property {string|null=} message
+ * @property {JobMessageDetail|null=} message_detail - Code of `message`, if it has one
  * @property {*=} data
  * @property {*=} params
  * @property {string|null=} input_hash
@@ -1982,6 +2052,7 @@
  * @property {string} status
  * @property {JobProgress} progress
  * @property {string|null=} message
+ * @property {JobMessageDetail|null=} message_detail - Code of `message`, if it has one
  * @property {*=} data
  * @property {*=} result - Only in the 'done' event
  * @property {JobErrorInfo|null=} error - Only in the 'error' event
@@ -3457,6 +3528,38 @@ export class ApiClientV1 {
   async bookmarksDelete(bookmarkId) {
     const endpoint = `/bookmarks/${encodeURIComponent(bookmarkId)}`
     return this.callApi(endpoint, 'DELETE');
+  }
+
+  /**
+   * The translation catalog of the server and the active backend plugins for a locale, with flat
+   * `<namespace>:<key>` keys (`server:...`, `plugin.<id>:...`). No login needed.
+   *
+   * @param {string} locale - Locale code, e.g. `de`
+   * @returns {Promise<Record<string, string>>}
+   */
+  async i18nCatalog(locale) {
+    const endpoint = `/i18n/catalogs/${encodeURIComponent(locale)}`
+    return this.callApi(endpoint, 'GET');
+  }
+
+  /**
+   * The locales that have a catalog: shipped with the application or a plugin, or of this instance
+   * (no login required).
+   *
+   * @returns {Promise<I18nLocalesResponse>}
+   */
+  async i18nLocales() {
+    return this.callApi('/i18n/locales', 'GET');
+  }
+
+  /**
+   * The translation catalog sources (frontend namespaces, server, backend plugins) with the place of
+   * their files upstream and a summary per locale. Requires the `translator` or `admin` role.
+   *
+   * @returns {Promise<I18nSourcesResponse>}
+   */
+  async i18nSources() {
+    return this.callApi('/i18n/sources', 'GET');
   }
 
   /**

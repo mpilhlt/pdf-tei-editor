@@ -1,0 +1,21 @@
+{
+ "computing": "Computing file differences, please wait...",
+ "window_title": "Diff: {{incoming}} ↔ {{current}}",
+ "popup_blocked": "The side-by-side diff window was blocked by the browser. Please allow popups for this site.",
+ "selector": "Compare with version",
+ "toolbar": {
+  "prev": "Previous diff",
+  "next": "Next diff",
+  "reject_all": "Reject all changes",
+  "accept_all": "Accept all changes",
+  "strict": "Strict diff (whitespace & linebreaks significant)",
+  "side_by_side": "Show side-by-side diff in a new window"
+ },
+ "side_by_side": {
+  "title": "Side-by-side diff",
+  "sync_tooltip": "Scroll this window and the XML editor together, by the line numbers of the current document",
+  "sync": "Scroll with editor",
+  "compared": "Compared version:",
+  "current": "Current document:"
+ }
+}

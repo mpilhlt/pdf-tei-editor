@@ -39,6 +39,7 @@ import { insertByOrder } from '../../modules/contributions.js'
 import { filterVariants, getVariantFilter } from '../../modules/variant-options.js'
 import Plugin from '../../modules/plugin-base.js'
 import { canDeleteCollection, isCollectionOwner, getActiveProjects, getArchivedCollectionIds } from '../../modules/collection-utils.js'
+import { t } from '../../modules/i18n.js'
 
 // Register templates
 await registerTemplate('file-selection-drawer', new URL('./file-selection-drawer.html', import.meta.url));
@@ -395,14 +396,14 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     const allOption = new SlOption();
     allOption.value = "";
-    allOption.textContent = "All";
+    allOption.textContent = t("file-selection-drawer:all");
     // @ts-ignore - size property not in SlOption type definition
     allOption.size = "small";
     variantSelect.appendChild(allOption);
 
     const noneOption = new SlOption();
     noneOption.value = "none";
-    noneOption.textContent = "None";
+    noneOption.textContent = t("file-selection-drawer:none");
     // @ts-ignore - size property not in SlOption type definition
     noneOption.size = "small";
     variantSelect.appendChild(noneOption);
@@ -509,7 +510,7 @@ class FileSelectionDrawerPlugin extends Plugin {
         goldSection.expanded = true;
         goldSection.className = 'gold-section';
         goldSection.dataset.type = 'section';
-        goldSection.innerHTML = `<sl-icon name="award"></sl-icon><span>Gold</span>`;
+        goldSection.innerHTML = `<sl-icon name="award"></sl-icon><span>${t('file-selection-drawer:gold')}</span>`;
         goldToShow.forEach(gold => {
           const variantSuffix = (!state.variant || state.variant === "") ? gold.variant ?? undefined : undefined;
           const goldItem = document.createElement('sl-tree-item');
@@ -529,7 +530,7 @@ class FileSelectionDrawerPlugin extends Plugin {
         versionsSection.expanded = false;
         versionsSection.className = 'versions-section';
         versionsSection.dataset.type = 'section';
-        versionsSection.innerHTML = `<sl-icon name="file-earmark-diff"></sl-icon><span>Versions</span>`;
+        versionsSection.innerHTML = `<sl-icon name="file-earmark-diff"></sl-icon><span>${t('file-selection-drawer:versions')}</span>`;
         versionsToShow.forEach(version => {
           const variantSuffix = (!state.variant || state.variant === "") ? version.variant ?? undefined : undefined;
           const versionItem = document.createElement('sl-tree-item');
@@ -552,7 +553,7 @@ class FileSelectionDrawerPlugin extends Plugin {
         pdfsSection.expanded = pdfs.some(pdf => !pdf.isMain && pdf.id === state.pdf);
         pdfsSection.className = 'pdfs-section';
         pdfsSection.dataset.type = 'section';
-        pdfsSection.innerHTML = `<sl-icon name="files"></sl-icon><span>PDFs</span>`;
+        pdfsSection.innerHTML = `<sl-icon name="files"></sl-icon><span>${t('file-selection-drawer:pdfs')}</span>`;
         for (const pdf of pdfs) {
           const pdfFileItem = document.createElement('sl-tree-item');
           pdfFileItem.className = 'pdf-file-item';
@@ -680,7 +681,7 @@ class FileSelectionDrawerPlugin extends Plugin {
       noProjectLabel.style.display = 'flex';
       noProjectLabel.style.alignItems = 'center';
       noProjectLabel.style.gap = '0.5rem';
-      noProjectLabel.innerHTML = `<sl-icon name="folder2-open"></sl-icon><strong>No project</strong>`;
+      noProjectLabel.innerHTML = `<sl-icon name="folder2-open"></sl-icon><strong>${t('file-selection-drawer:no_project')}</strong>`;
       noProjectItem.appendChild(noProjectLabel);
 
       for (const colId of orphanColIds) {
@@ -1057,7 +1058,7 @@ class FileSelectionDrawerPlugin extends Plugin {
       const stats = await this.#client.apiClient.export(params);
 
       if (!stats.files_exported || stats.files_exported <= 0) {
-        notify("No files to export. The selected collections may be empty or contain no matching files.", "warning", "exclamation-triangle");
+        notify(t("file-selection-drawer:export.none"), "warning", "exclamation-triangle");
         return;
       }
 
@@ -1071,11 +1072,11 @@ class FileSelectionDrawerPlugin extends Plugin {
       document.body.removeChild(link);
       URL.revokeObjectURL(blobUrl);
 
-      notify(`Exported ${stats.files_exported} files successfully`, "success", "check-circle");
+      notify(t("file-selection-drawer:export.done", { count: stats.files_exported }), "success", "check-circle");
       this.#logger.info(`Export completed: ${stats.files_exported} files exported`);
     } catch (error) {
       this.#logger.error("Export failed: " + String(error));
-      notify(/** @type {Error} */ (error).message || "Export failed", "danger", "exclamation-octagon");
+      notify(/** @type {Error} */ (error).message || t("file-selection-drawer:export.failed"), "danger", "exclamation-octagon");
     } finally {
       exportButton.disabled = this.#selectedCollections.size === 0;
       exportButton.loading = false;
@@ -1096,7 +1097,7 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     if (!state.sessionId) {
       this.#logger.error("Cannot import: no session ID available");
-      notify("Cannot import: not authenticated", "danger", "exclamation-triangle");
+      notify(t("file-selection-drawer:import_msg.not_authenticated"), "danger", "exclamation-triangle");
       return;
     }
 
@@ -1114,10 +1115,10 @@ class FileSelectionDrawerPlugin extends Plugin {
         `${stats.files_skipped} skipped, ${stats.errors?.length || 0} errors`
       );
 
-      let message = `Imported ${stats.files_imported} files`;
-      if (stats.files_skipped > 0) message += `, skipped ${stats.files_skipped}`;
+      const errorCount = stats.errors?.length || 0;
+      const messageKey = (stats.files_skipped > 0 ? '_skipped' : '') + (errorCount > 0 ? '_errors' : '');
+      const message = t(`file-selection-drawer:import_msg.done${messageKey}`, { count: stats.files_imported, skipped: stats.files_skipped, errors: errorCount });
       if (stats.errors && stats.errors.length > 0) {
-        message += `, ${stats.errors.length} errors`;
         notify(message, "warning", "exclamation-triangle");
         stats.errors.forEach(/** @param {{ doc_id: string, error: string }} err */ err => {
           this.#logger.error(`Import error for ${err.doc_id}: ${err.error}`);
@@ -1132,7 +1133,7 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     } catch (error) {
       this.#logger.error("Import failed: " + String(error));
-      notify(`Import failed: ${/** @type {Error} */ (error).message}`, "danger", "exclamation-octagon");
+      notify(t("file-selection-drawer:import_msg.failed", { error: /** @type {Error} */ (error).message }), "danger", "exclamation-octagon");
       fileInput.value = '';
     } finally {
       importButton.disabled = false;
@@ -1147,8 +1148,8 @@ class FileSelectionDrawerPlugin extends Plugin {
     this.#logger.debug("handleNewCollection called");
 
     const newCollectionId = await this.#dialog.prompt(
-      "Enter new collection ID (Only letters, numbers, '-' and '_'):",
-      "New Collection",
+      t("file-selection-drawer:new.id_prompt"),
+      t("file-selection-drawer:new.id_title"),
       "",
       "collection-id"
     );
@@ -1162,15 +1163,15 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     if (!/^[a-zA-Z0-9_-]+$/.test(newCollectionId)) {
       this.#logger.warn(`Invalid collection ID: ${newCollectionId}`);
-      notify("Invalid collection ID. Only letters, numbers, hyphens, and underscores are allowed.", "danger", "exclamation-triangle");
+      notify(t("file-selection-drawer:new.invalid_id"), "danger", "exclamation-triangle");
       return;
     }
 
     this.#logger.debug("Collection ID validated, showing name prompt");
 
     const newCollectionName = await this.#dialog.prompt(
-      "Enter collection display name (optional, leave blank to use ID):",
-      "Collection Name",
+      t("file-selection-drawer:new.name_prompt"),
+      t("file-selection-drawer:new.name_title"),
       newCollectionId
     );
 
@@ -1185,7 +1186,7 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     if (!state.sessionId) {
       this.#logger.error("Cannot create collection: no session ID available");
-      notify("Cannot create collection: not authenticated", "danger", "exclamation-triangle");
+      notify(t("file-selection-drawer:new.not_authenticated"), "danger", "exclamation-triangle");
       return;
     }
 
@@ -1200,12 +1201,12 @@ class FileSelectionDrawerPlugin extends Plugin {
 
       if (result) {
         this.#logger.info(`Collection '${newCollectionId}' created successfully`);
-        notify(`Collection '${newCollectionName || newCollectionId}' created successfully`, "success", "check-circle");
+        notify(t("file-selection-drawer:new.created", { name: newCollectionName || newCollectionId }), "success", "check-circle");
         await this.getDependency('filedata').reload({ refresh: true });
       }
     } catch (error) {
       this.#logger.error("Failed to create collection: " + String(error));
-      notify(`Failed to create collection: ${/** @type {Error} */ (error).message || String(error)}`, "danger", "exclamation-octagon");
+      notify(t("file-selection-drawer:new.failed", { error: /** @type {Error} */ (error).message || String(error) }), "danger", "exclamation-octagon");
     } finally {
       newCollectionButton.disabled = false;
       newCollectionButton.loading = false;
@@ -1230,7 +1231,7 @@ class FileSelectionDrawerPlugin extends Plugin {
     const { action, targetCollections } = result;
 
     if (targetCollections.length === 0) {
-      this.#dialog.error('No collection selected.');
+      this.#dialog.error(t('file-selection-drawer:move.no_collection'));
       return;
     }
 
@@ -1239,10 +1240,10 @@ class FileSelectionDrawerPlugin extends Plugin {
       .join(', ');
 
     const confirmMsg = action === 'move'
-      ? `Move ${pdfIds.length} document(s) to "${collectionNames}"?\n\nThis will remove them from their current collection(s).`
-      : `Copy ${pdfIds.length} document(s) to "${collectionNames}"?`;
+      ? t('file-selection-drawer:move.confirm_move', { count: pdfIds.length, collections: collectionNames })
+      : t('file-selection-drawer:move.confirm_copy', { count: pdfIds.length, collections: collectionNames });
 
-    if (!await this.#dialog.confirm(confirmMsg, action === 'move' ? 'Move documents' : 'Copy documents')) return;
+    if (!await this.#dialog.confirm(confirmMsg, action === 'move' ? t('file-selection-drawer:move.title_move') : t('file-selection-drawer:move.title_copy'))) return;
 
     const moveCopyButton = this.#drawerUi.footerActions.moveCopyButton;
     moveCopyButton.loading = true;
@@ -1268,13 +1269,13 @@ class FileSelectionDrawerPlugin extends Plugin {
         }
       }
 
-      const verb = action === 'move' ? 'moved' : 'copied';
       if (errors.length === 0) {
-        notify(`${successCount} document(s) ${verb} to "${collectionNames}"`, 'success', 'check-circle');
+        const params = { count: successCount, collections: collectionNames };
+        notify(action === 'move' ? t('file-selection-drawer:move.moved', params) : t('file-selection-drawer:move.copied', params), 'success', 'check-circle');
       } else if (successCount > 0) {
-        notify(`${successCount} succeeded, ${errors.length} failed`, 'warning', 'exclamation-triangle');
+        notify(t('file-selection-drawer:move.partial', { succeeded: successCount, failed: errors.length }), 'warning', 'exclamation-triangle');
       } else {
-        notify(`Failed to ${action} all documents`, 'danger', 'exclamation-octagon');
+        notify(action === 'move' ? t('file-selection-drawer:move.failed_move') : t('file-selection-drawer:move.failed_copy'), 'danger', 'exclamation-octagon');
       }
 
       this.#selectedDocuments.clear();
@@ -1299,17 +1300,13 @@ class FileSelectionDrawerPlugin extends Plugin {
     let confirmMessage;
     if (collectionIds.length === 1) {
       const collectionName = getCollectionName(collectionIds[0], state.collections || []);
-      confirmMessage =
-        `Do you really want to delete collection '${collectionName}' and its content?\n\n` +
-        `This will remove the collection and mark all files that are only in this collection as deleted.`;
+      confirmMessage = t('file-selection-drawer:delete.confirm_one', { name: collectionName });
     } else {
       const collectionNames = collectionIds.map(id => getCollectionName(id, state.collections || [])).join(', ');
-      confirmMessage =
-        `Do you really want to delete ${collectionIds.length} collections (${collectionNames}) and their content?\n\n` +
-        `This will remove the collections and mark all files that are only in these collections as deleted.`;
+      confirmMessage = t('file-selection-drawer:delete.confirm_many', { count: collectionIds.length, names: collectionNames });
     }
 
-    const confirmed = await this.#dialog.confirm(confirmMessage, 'Delete collection', 'warning');
+    const confirmed = await this.#dialog.confirm(confirmMessage, t('file-selection-drawer:delete.title'), 'warning');
 
     if (!confirmed) {
       this.#logger.debug(`Collection deletion cancelled by user: ${collectionIds.join(', ')}`);
@@ -1318,7 +1315,7 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     if (!state.sessionId) {
       this.#logger.error("Cannot delete collections: no session ID available");
-      notify("Cannot delete collections: not authenticated", "danger", "exclamation-triangle");
+      notify(t("file-selection-drawer:delete.not_authenticated"), "danger", "exclamation-triangle");
       return;
     }
 
@@ -1353,24 +1350,24 @@ class FileSelectionDrawerPlugin extends Plugin {
         let message;
         if (collectionIds.length === 1) {
           const collectionName = getCollectionName(collectionIds[0], state.collections || []);
-          message = `Collection '${collectionName}' deleted successfully.`;
+          message = t('file-selection-drawer:delete.done_one', { name: collectionName });
         } else {
-          message = `${collectionIds.length} collections deleted successfully.`;
+          message = t('file-selection-drawer:delete.done_many', { count: collectionIds.length });
         }
         if (totalFilesUpdated > 0 || totalFilesDeleted > 0) {
-          message += ` ${totalFilesUpdated} files updated, ${totalFilesDeleted} files deleted.`;
+          message = t('file-selection-drawer:delete.files', { message, updated: totalFilesUpdated, deleted: totalFilesDeleted });
         }
         notify(message, "success", "check-circle");
       } else if (errors.length < collectionIds.length) {
         const successCount = collectionIds.length - errors.length;
         const errorCollections = errors.map(e => getCollectionName(e.collectionId, state.collections || [])).join(', ');
         notify(
-          `${successCount} collections deleted, but ${errors.length} failed: ${errorCollections}`,
+          t('file-selection-drawer:delete.partial', { succeeded: successCount, failed: errors.length, names: errorCollections }),
           "warning",
           "exclamation-triangle"
         );
       } else {
-        notify(`Failed to delete all ${collectionIds.length} collections`, "danger", "exclamation-octagon");
+        notify(t('file-selection-drawer:delete.failed_all', { count: collectionIds.length }), "danger", "exclamation-octagon");
       }
 
       this.#selectedCollections.clear();
@@ -1380,7 +1377,7 @@ class FileSelectionDrawerPlugin extends Plugin {
 
     } catch (error) {
       this.#logger.error("Delete failed: " + String(error));
-      notify(`Delete failed: ${/** @type {Error} */ (error).message}`, "danger", "exclamation-octagon");
+      notify(t('file-selection-drawer:delete.failed', { error: /** @type {Error} */ (error).message }), "danger", "exclamation-octagon");
     } finally {
       deleteButton.disabled = this.#selectedCollections.size === 0;
       deleteButton.loading = false;

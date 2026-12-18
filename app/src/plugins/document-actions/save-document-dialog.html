@@ -1,10 +1,12 @@
-<sl-dialog name="saveDocumentDialog" label="Save Revision">
+<sl-dialog name="saveDocumentDialog" label="Save Revision" data-i18n-attr="label=document-actions:save.title">
   <div class="dialog-column">
-    <p>This records your changes in the document's revision history.</p>
+    <p data-i18n="document-actions:save.intro">This records your changes in the document's revision history.</p>
 
     <sl-input name="changeDesc" label="Change description" size="small"
+      data-i18n-attr="label=document-actions:save.change_desc; help-text=document-actions:save.change_desc_help"
       help-text="Briefly describe what you changed or what the state of the annotation is. This note is stored in the document's revision history."></sl-input>
     <sl-select name="status" label="Status" size="small" value="draft"
+      data-i18n-attr="label=document-actions:save.status; help-text=document-actions:save.status_help"
       help-text="The current annotation status of this document in the project's review lifecycle.">
     </sl-select>
 
@@ -12,36 +14,37 @@
 
     <div name="options" class="dialog-checkbox-section">
       <div name="saveToNewCopySection">
-        <sl-checkbox name="saveToNewCopy">
+        <sl-checkbox name="saveToNewCopy" data-i18n="document-actions:save.new_copy">
           Save to a new personal version
         </sl-checkbox>
-        <p class="help-text">Creates a personal version copy and records the revision there instead of in the original. Required when you do not own this document. Otherwise, select it only if you want to create a separate version.</p>
+        <p class="help-text" data-i18n="document-actions:save.new_copy_help">Creates a personal version copy and records the revision there instead of in the original. Required when you do not own this document. Otherwise, select it only if you want to create a separate version.</p>
         <sl-input name="copyLabel" label="Label" size="small" style="margin-top: 6px;"
+          data-i18n-attr="label=document-actions:save.label; help-text=document-actions:save.label_help"
           help-text="A short label that identifies this version in the document list (e.g. 'v1 janedoe')."></sl-input>
         <div name="clearReviewsSection" style="margin-top: 6px;">
-          <sl-checkbox name="clearReviews">
+          <sl-checkbox name="clearReviews" data-i18n="document-actions:save.clear_reviews">
             Clear reviews
           </sl-checkbox>
-          <p class="help-text">Removes all unit review marks from the new version, so that its review starts from scratch. The original keeps its marks.</p>
+          <p class="help-text" data-i18n="document-actions:save.clear_reviews_help">Removes all unit review marks from the new version, so that its review starts from scratch. The original keeps its marks.</p>
         </div>
         <div name="keepCommentsSection" style="margin-top: 6px;">
-          <sl-checkbox name="keepComments" checked>
+          <sl-checkbox name="keepComments" checked data-i18n="document-actions:save.keep_comments">
             Keep comments
           </sl-checkbox>
-          <p class="help-text">Copies the comments on elements into the new version. Uncheck to start the new version without comments. The original keeps its comments.</p>
+          <p class="help-text" data-i18n="document-actions:save.keep_comments_help">Copies the comments on elements into the new version. Uncheck to start the new version without comments. The original keeps its comments.</p>
         </div>
       </div>
 
       <sl-divider style="margin: 0;"></sl-divider>
 
       <div name="saveAsGoldSection">
-        <sl-checkbox name="saveAsGold">
+        <sl-checkbox name="saveAsGold" data-i18n="document-actions:save.as_gold">
           Save as gold version
         </sl-checkbox>
-        <p class="help-text">Marks this document as the Gold Standard: the reviewed, authoritative version. Only available to reviewers.</p>
+        <p class="help-text" data-i18n="document-actions:save.as_gold_help">Marks this document as the Gold Standard: the reviewed, authoritative version. Only available to reviewers.</p>
       </div>
     </div>
   </div>
-  <sl-button slot="footer" name="cancel" variant="neutral">Cancel</sl-button>
-  <sl-button slot="footer" name="submit" variant="primary">Save Revision</sl-button>
+  <sl-button slot="footer" name="cancel" variant="neutral" data-i18n="common:cancel">Cancel</sl-button>
+  <sl-button slot="footer" name="submit" variant="primary" data-i18n="document-actions:save.title">Save Revision</sl-button>
 </sl-dialog>

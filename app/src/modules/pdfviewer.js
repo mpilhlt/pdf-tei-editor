@@ -6,6 +6,7 @@
  */
 
 import { buildPageModel, findBestMatch } from './pdf-text-matcher.js';
+import { t } from './i18n.js';
 
 /** Maximum number of cached search results per document */
 const SEARCH_CACHE_SIZE = 500;
@@ -1237,7 +1238,7 @@ export class PDFJSViewer {
       // Add page number label
       const label = document.createElement('div');
       label.className = 'thumbnail-label';
-      label.textContent = `Page ${pageNum}`;
+      label.textContent = t('common:page_n', { number: pageNum });
 
       thumbnailContainer.appendChild(canvas);
       thumbnailContainer.appendChild(label);

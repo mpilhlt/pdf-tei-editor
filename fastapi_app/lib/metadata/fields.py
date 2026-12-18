@@ -13,6 +13,8 @@ from typing import Literal, Optional, Protocol, Union
 
 from lxml import etree
 
+from fastapi_app.lib.i18n.messages import UserMessage
+
 TEI_NS = "http://www.tei-c.org/ns/1.0"
 NS = {"tei": TEI_NS}
 
@@ -94,8 +96,19 @@ class MetadataField:
     """Shown in forms and the header editor, but not edited there"""
     shared: bool = False
     """Kept by "New document from this one" of the upload form, for values shared by a batch of documents"""
-    check: Optional[Callable[["FieldValue"], list[str]]] = field(default=None, compare=False)
-    """Warnings about a value (e.g. a date in an unexpected form); shown before a document is created"""
+    check: Optional[Callable[["FieldValue"], Sequence[Union[str, UserMessage]]]] = field(default=None, compare=False)
+    """
+    Warnings about a value (e.g. a date in an unexpected form); shown before a document is created. A
+    :class:`UserMessage` (``user_message()``) is shown in the user's locale; its parameter ``label``,
+    if any, is replaced by the translated label of the field.
+    """
+    i18n_prefix: str = ""
+    """
+    Prefix of the catalog keys that translate the texts of the field in the browser, e.g.
+    ``"plugin.my-plugin:fields.shelfmark"``: ``<prefix>.label``, ``<prefix>.help``,
+    ``<prefix>.section`` and ``<prefix>.values.<choice>`` (the label of a value of ``choices``; the
+    value itself is stored). The English texts are shown where the catalogs have no message.
+    """
 
 
 # --- Paths ---------------------------------------------------------------------------------------

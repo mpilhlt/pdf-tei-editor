@@ -45,6 +45,8 @@ const nodeArgs = [
   // (e.g. DOM-dependent modules) in lightweight unit tests.
   '--experimental-test-module-mocks',
   '--disable-warning=ExperimentalWarning',
+  // t() returns the English messages, not the keys (see the module)
+  '--import', './tests/lib/english-catalogs.js',
   ...(tapMode ? ['--test-reporter=tap'] : []),
   ...runnable
 ];

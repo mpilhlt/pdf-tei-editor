@@ -1,0 +1,17 @@
+{
+ "switch": {
+  "xml": "XML",
+  "visual": "Visual",
+  "no_tags": "No annotation tags defined for this variant"
+ },
+ "no_text_element": "Cannot enable annotation mode: no <text> element found",
+ "popup": {
+  "annotate_as": "Annotate as…",
+  "merge_prev": "« Merge prev",
+  "merge_next": "Merge next »",
+  "remove": "✕ Remove",
+  "attributes": "Attributes",
+  "remove_attribute": "Remove {{name}}",
+  "change_to": "Change to"
+ }
+}

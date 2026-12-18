@@ -5,6 +5,8 @@
  * document's headings (see `extractHeadings()` in markdown-utils.js).
  */
 
+import { t } from './i18n.js'
+
 /**
  * @import { SlDrawer, SlDropdown, SlMenu } from '../ui.js'
  * @import { MarkdownHeading } from './markdown-utils.js'
@@ -78,7 +80,7 @@ export function scrollToHeading(container, heading) {
  */
 export function addHeadingLinkButtons(container, onCopy) {
   container.querySelectorAll('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]').forEach(heading => {
-    heading.insertAdjacentHTML('beforeend', '<sl-icon-button class="heading-link" name="link-45deg" label="Copy link" title="Copy link"></sl-icon-button>')
+    heading.insertAdjacentHTML('beforeend', `<sl-icon-button class="heading-link" name="link-45deg" label="${t('common:copy_link')}" title="${t('common:copy_link')}"></sl-icon-button>`)
     const button = /** @type {HTMLElement} */ (heading.lastElementChild)
     button.addEventListener('click', event => {
       event.preventDefault()

@@ -1,0 +1,8 @@
+{"keys": {
+ "title.info": {"state":"reviewed","source":"Information"},
+ "title.error": {"state":"reviewed","source":"Error"},
+ "title.success": {"state":"reviewed","source":"Success"},
+ "title.confirm": {"state":"reviewed","source":"Confirm"},
+ "title.input": {"state":"reviewed","source":"Input"},
+ "confirm": {"state":"reviewed","source":"Confirm"}
+}}

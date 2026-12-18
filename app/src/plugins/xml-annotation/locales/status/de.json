@@ -1,0 +1,13 @@
+{"keys": {
+ "switch.xml": {"state":"reviewed","source":"XML"},
+ "switch.visual": {"state":"reviewed","source":"Visual"},
+ "switch.no_tags": {"state":"reviewed","source":"No annotation tags defined for this variant"},
+ "no_text_element": {"state":"reviewed","source":"Cannot enable annotation mode: no <text> element found"},
+ "popup.annotate_as": {"state":"reviewed","source":"Annotate as…"},
+ "popup.merge_prev": {"state":"reviewed","source":"« Merge prev"},
+ "popup.merge_next": {"state":"reviewed","source":"Merge next »"},
+ "popup.remove": {"state":"reviewed","source":"✕ Remove"},
+ "popup.attributes": {"state":"reviewed","source":"Attributes"},
+ "popup.remove_attribute": {"state":"reviewed","source":"Remove {{name}}"},
+ "popup.change_to": {"state":"reviewed","source":"Change to"}
+}}

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Active Sessions</title>
+    <title data-i18n="plugin.active-sessions:metadata.name">Active Sessions</title>
     <link rel="stylesheet" href="/third-party/datatables/jquery.dataTables.min.css">
     <style>
         body {
@@ -39,23 +39,31 @@
             font-size: 0.9em;
         }
         #end-all-btn:hover { background: #c9302c; }
+        .remove-btn { padding: 4px 10px; background: #d9534f; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        .remove-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #ccc; color: #333; }
+        #end-all-message-label { margin-left: 12px; font-size: 0.9em; }
+        #end-all-message { margin-left: 6px; width: 380px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 3px; font-size: 0.9em; }
     </style>
 </head>
 <body>
-    <h1>Active Sessions</h1>
+    <h1 data-i18n="plugin.active-sessions:metadata.name">Active Sessions</h1>
     <table id="sessionsTable" class="display stripe hover">
         <thead>
             <tr>
-                <th>Session ID</th>
-                <th>Age</th>
-                <th>Last Access</th>
-                <th>Owner</th>
-                <th>Action</th>
+                <th data-i18n="plugin.active-sessions:columns.session">Session ID</th>
+                <th data-i18n="plugin.active-sessions:columns.age">Age</th>
+                <th data-i18n="plugin.active-sessions:columns.last_access">Last Access</th>
+                <th data-i18n="plugin.active-sessions:columns.owner">Owner</th>
+                <th data-i18n="plugin.active-sessions:columns.action">Action</th>
             </tr>
         </thead>
         <tbody></tbody>
     </table>
-    <div id="footer-actions"></div>
+    <div id="footer-actions">
+        <button id="end-all-btn" data-i18n="plugin.active-sessions:end_all.button">End All Sessions</button>
+        <label id="end-all-message-label" for="end-all-message" data-i18n="plugin.active-sessions:message.label">Message to users:</label>
+        <input id="end-all-message" type="text" placeholder="Your session was ended by an administrator." data-i18n-attr="placeholder=plugin.active-sessions:force_logout">
+    </div>
 
     <script src="/third-party/jquery/jquery.min.js"></script>
     <script src="/third-party/datatables/jquery.dataTables.min.js"></script>

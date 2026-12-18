@@ -80,6 +80,7 @@ import {
   revealsDiagnostics,
   syncSourceOptions
 } from '../../modules/lint-utils.js'
+import { t } from '../../modules/i18n.js'
 
 /**
  * A diagnostic as listed in the drawer
@@ -123,20 +124,11 @@ import {
  * @property {ExportedDiagnostic[]} diagnostics
  */
 
-/** Label of the fix button of sync diagnostics, whose fix undoes a change of the text */
-export const REVERT_FIX_LABEL = 'Revert to PDF text'
-
 /** @type {Record<string, number>} Order of severities in the list, most severe first */
 const SEVERITY_ORDER = { error: 0, warning: 1, info: 2, hint: 3 }
 
 /** Delay before the list is refreshed after the diagnostics changed */
 const REFRESH_DELAY_MS = 100
-
-/** Help text of the "Differences from the PDF" section */
-const SYNC_HELP = 'The text differs from the PDF here, for example because it was corrected. If the changes are intended, write them into the PDF. "Revert to PDF text" undoes one change.'
-
-/** Help text of the "Differences from the PDF" section in read-only documents */
-const SYNC_HELP_READ_ONLY = 'The text differs from the PDF this version is attached to.'
 
 /**
  * Sets a checkbox that checks a group of entries: checked if all are checked, indeterminate if
@@ -290,7 +282,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
     const applied = this.#applyFixes(view, checked)
     const kept = checked.length - applied
     if (kept) {
-      notify(`${kept} selected diagnostic(s) have no applicable fix and were kept.`, 'warning', 'exclamation-triangle')
+      notify(t('diagnostics-drawer:no_fix_kept', { count: kept }), 'warning', 'exclamation-triangle')
     }
     this.#scheduleRefresh()
   }
@@ -354,7 +346,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
     }
     const rejected = applied.length - accepted.length
     if (rejected) {
-      notify(`${rejected} fix(es) could not be applied because they change protected text.`, 'warning', 'exclamation-triangle')
+      notify(t('diagnostics-drawer:fix_rejected', { count: rejected }), 'warning', 'exclamation-triangle')
     }
     return applied.length
   }
@@ -458,7 +450,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
    * @param {string} [label] - Name of the listed diagnostics, e.g. "Sync changes"
    * @returns {void}
    */
-  showSources(sources, label = 'Filtered') {
+  showSources(sources, label = t('diagnostics-drawer:filtered')) {
     this.#setSourceFilter(sources, label)
     this.#refresh()
     if (sources) this.#setExpanded(true)
@@ -701,7 +693,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
     syncGroup.syncAction.hidden = !action || readOnly
     syncGroup.syncAction.textContent = action?.label ?? ''
     syncGroup.syncAction.title = action?.title ?? ''
-    syncGroup.syncHelp.textContent = readOnly ? SYNC_HELP_READ_ONLY : SYNC_HELP
+    syncGroup.syncHelp.textContent = readOnly ? t('diagnostics-drawer:sync.help_read_only') : t('diagnostics-drawer:sync.help')
     this.#updateFooter()
   }
 
@@ -727,7 +719,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
     item.classList.toggle('selected', this.#cursorKeys.has(key))
     item.dataset.key = key
     item.setAttribute('role', 'listitem')
-    item.title = 'Show in the XML editor'
+    item.title = t('diagnostics-drawer:show_in_editor')
 
     const checkbox = /** @type {SlCheckbox} */ (document.createElement('sl-checkbox'))
     checkbox.size = 'small'
@@ -755,7 +747,7 @@ class DiagnosticsDrawerPlugin extends Plugin {
     meta.className = 'diagnostics-drawer-meta'
     const info = document.createElement('span')
     info.className = 'diagnostics-drawer-source'
-    info.textContent = [`Line ${entry.line}`, diagnostic.source].filter(Boolean).join(' · ')
+    info.textContent = [t('diagnostics-drawer:line', { line: entry.line }), diagnostic.source].filter(Boolean).join(' · ')
     meta.append(info)
 
     /** @type {HTMLButtonElement[]} */
@@ -788,8 +780,8 @@ class DiagnosticsDrawerPlugin extends Plugin {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'diagnostics-drawer-action diagnostics-drawer-apply-fix'
-      button.textContent = entry.sync ? REVERT_FIX_LABEL : 'Apply fix'
-      button.title = entry.sync ? 'Undo this change: restore the text the PDF has here' : 'Apply this fix without confirmation'
+      button.textContent = entry.sync ? t('diagnostics-drawer:revert.label') : t('diagnostics-drawer:apply_fix.label')
+      button.title = entry.sync ? t('diagnostics-drawer:revert.tooltip') : t('diagnostics-drawer:apply_fix.tooltip')
       button.addEventListener('click', event => {
         event.stopPropagation()
         this.applyFix(key)
@@ -801,8 +793,8 @@ class DiagnosticsDrawerPlugin extends Plugin {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'diagnostics-drawer-action diagnostics-drawer-icon-action diagnostics-drawer-dismiss'
-      button.title = 'Dismiss'
-      button.setAttribute('aria-label', 'Dismiss')
+      button.title = t('diagnostics-drawer:dismiss')
+      button.setAttribute('aria-label', t('diagnostics-drawer:dismiss'))
       const icon = document.createElement('sl-icon')
       icon.setAttribute('name', 'x-lg')
       button.append(icon)

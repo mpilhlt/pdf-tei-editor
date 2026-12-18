@@ -1,0 +1,9 @@
+{
+ "all": "Alle",
+ "none": "Keine",
+ "other": "Sonstige",
+ "collection": "Sammlung",
+ "variant": "Modellvariante",
+ "source": "Quelldatei",
+ "target": "Ziel-XML"
+}

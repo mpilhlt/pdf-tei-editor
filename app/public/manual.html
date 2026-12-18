@@ -16,21 +16,21 @@
     <header class="manual-window-header">
       <a class="manual-window-home" href="/manual/" data-name="homeLink">
         <img src="/favicon.svg" alt="" width="24" height="24">
-        <span>PDF-TEI Editor User Manual</span>
+        <span data-i18n="common:manual_window.heading">PDF-TEI Editor User Manual</span>
       </a>
       <div class="manual-window-search">
-        <sl-input data-name="searchInput" size="small" placeholder="Search the manual" clearable autocomplete="off">
+        <sl-input data-name="searchInput" size="small" placeholder="Search the manual" data-i18n-attr="placeholder=common:manual_window.search" clearable autocomplete="off">
           <sl-icon name="search" slot="prefix"></sl-icon>
         </sl-input>
         <div data-name="searchResults"></div>
       </div>
       <span class="manual-window-version" data-name="versionInfo"></span>
-      <sl-tooltip content="Edit on GitHub">
-        <sl-icon-button data-name="editGitHubBtn" name="github" label="Edit on GitHub"></sl-icon-button>
+      <sl-tooltip content="Edit on GitHub" data-i18n-attr="content=common:manual_window.edit_github">
+        <sl-icon-button data-name="editGitHubBtn" name="github" label="Edit on GitHub" data-i18n-attr="label=common:manual_window.edit_github"></sl-icon-button>
       </sl-tooltip>
     </header>
     <div class="manual-window-main">
-      <nav class="manual-window-toc" data-name="toc" aria-label="Contents of this page"></nav>
+      <nav class="manual-window-toc" data-name="toc" aria-label="Contents of this page" data-i18n-attr="aria-label=common:manual_window.toc"></nav>
       <main class="manual-window-page">
         <div data-name="content" class="markdown-body" data-theme="light"></div>
       </main>

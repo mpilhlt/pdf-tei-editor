@@ -19,6 +19,7 @@ import { ServerChangeMonitor } from '../../modules/server-change-monitor.js'
 import { testLog } from '../../modules/test-log.js'
 import { UrlHash } from '../../modules/browser-utils.js'
 import { parseNavigationXpath } from '../../modules/navigation-xpath-utils.js'
+import { t, translateServerMessage } from '../../modules/i18n.js'
 
 class ServicesPlugin extends Plugin {
   /** @type {import('../logger/plugin.js').default} */
@@ -73,7 +74,8 @@ class ServicesPlugin extends Plugin {
     this.getDependency('sse').addEventListener('maintenanceOn', async (event) => {
       const data = JSON.parse(event.data)
       await this.dispatchStateChange({ maintenanceMode: true })
-      ui.spinner.show(data.message || '')
+      // a message with a code is shown in the user's language (fastapi_app/lib/i18n/messages.py)
+      ui.spinner.show(typeof data.code === 'string' ? translateServerMessage(data) : data.message || '')
     })
 
     this.getDependency('sse').addEventListener('maintenanceOff', async (event) => {
@@ -145,7 +147,7 @@ class ServicesPlugin extends Plugin {
    */
   async #takeOverLock(xml, message) {
     ui.spinner.hide()
-    const confirmed = await this.#dialog.confirm(`${message}. Edit here instead?`, 'Document open for editing')
+    const confirmed = await this.#dialog.confirm(t('services:lock.take_over.message', { message }), t('services:lock.take_over.title'))
     testLog('LOCK_TAKE_OVER_ASKED', { stableId: xml, confirmed })
     if (!confirmed) return false
     try {
@@ -154,7 +156,7 @@ class ServicesPlugin extends Plugin {
       return true
     } catch (error) {
       if (!(error instanceof this.#client.LockedError)) throw error
-      notify(error.detail?.message ?? 'This document is being edited by another user', 'warning', 'lock')
+      notify(error.detail?.message ? error.message : t('services:lock.other_user'), 'warning', 'lock')
       return false
     }
   }
@@ -171,9 +173,9 @@ class ServicesPlugin extends Plugin {
     await this.dispatchStateChange({ editorReadOnly: true })
     testLog('LOCK_TAKEN_OVER', { stableId, unsaved })
     if (unsaved) {
-      this.#dialog.error('You continued editing this document in another window or session, so it is read-only here. Your last changes in this window could not be saved: to keep them, save them to a new version.')
+      this.#dialog.error(t('services:lock.taken_over_unsaved'))
     } else {
-      notify('You continued editing this document in another window or session, so it is read-only here', 'warning', 'lock')
+      notify(t('services:lock.taken_over'), 'warning', 'lock')
     }
   }
 
@@ -203,7 +205,7 @@ class ServicesPlugin extends Plugin {
     if (pdf) filesToLoad.pdf = pdf
     if (xml) filesToLoad.xml = xml
     if (xml && xpath) filesToLoad.xpath = xpath
-    ui.spinner.show('Loading documents, please wait...')
+    ui.spinner.show(t('services:loading_documents'))
     try {
       await this.load(filesToLoad)
     } catch (error) {
@@ -303,7 +305,7 @@ class ServicesPlugin extends Plugin {
         const isNewFile = currentState.xml !== xml;
 
         try {
-          ui.spinner.show('Loading file, please wait...')
+          ui.spinner.show(t('services:loading_file'))
 
           // Release previous lock if we're switching files
           if (isNewFile && currentState.xml && !currentState.editorReadOnly) {
@@ -322,12 +324,12 @@ class ServicesPlugin extends Plugin {
             } catch (error) {
               if (error instanceof this.#client.LockedError && error.detail?.holder === 'own_session') {
                 // the user's own other window or session: offer to continue editing here
-                file_is_locked = !(await this.#takeOverLock(xml, error.detail.message))
+                file_is_locked = !(await this.#takeOverLock(xml, error.message))
               } else if (error instanceof this.#client.LockedError) {
                 this.#logger.debug(`File ${xml} is locked (holder: ${error.detail?.holder ?? 'unknown'}), loading in read-only mode`)
                 file_is_locked = true
                 notify(
-                  error.detail?.message ?? 'This document is being edited by another user',
+                  error.detail?.message ? error.message : t('services:lock.other_user'),
                   'warning',
                   error.detail?.holder === 'user' ? 'exclamation-triangle' : 'lock'
                 )
@@ -338,7 +340,7 @@ class ServicesPlugin extends Plugin {
                 // In owner-based mode the access-control plugin shows a more specific notification
                 if (this.#accessControl.getMode() !== 'owner-based') {
                   notify(
-                    'You do not have permission to edit this document.',
+                    t('services:no_edit_permission'),
                     'warning',
                     'lock'
                   )
@@ -611,7 +613,7 @@ class ServicesPlugin extends Plugin {
     const { file_id, warnings } = await this.#client.apiClient.filesSave({ xml_string: xmlString, file_id: state.xml, new_version: true })
     await this.#fileSelection.reload()
     await this.load({ xml: file_id })
-    notify("Document was uploaded. You are now editing the new version.")
+    notify(t('services:xml_uploaded'))
     // Problems of the revision history of the new version (#207)
     for (const warning of warnings || []) {
       notify(warning, 'warning', 'exclamation-triangle', 10000)

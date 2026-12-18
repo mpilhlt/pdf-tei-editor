@@ -335,7 +335,9 @@ class TestJobsInfrastructure(JobsTestCase):
                 headers=headers("alice-session"),
             )
         self.assertEqual(response.status_code, 409, response.text)
-        self.assertIn("busy is being edited by another user or job", response.json()["detail"])
+        detail = response.json()["detail"]
+        self.assertEqual((detail["code"], detail["params"]), ("jobs.errors.resource_busy", {"stable_id": "busy"}))
+        self.assertIn("busy is being edited by another user or job", detail["message"])
         # the lock taken before the refusal was given back
         self.assertEqual(self.lock_of("free"), {"is_locked": False, "locked_by": None})
 
@@ -351,7 +353,7 @@ class TestJobsInfrastructure(JobsTestCase):
                 with self.subTest(resource=resource):
                     response = client.post("/api/v1/jobs", json={"type": "test.progress", "params": {"steps": 1000000}, "resources": ["file:free-before", resource]}, headers=headers("alice-session"))
                     self.assertEqual(response.status_code, status, response.text)
-                    self.assertIn(detail, response.json()["detail"])
+                    self.assertIn(detail, response.json()["detail"]["message"])
                     self.assertEqual(self.lock_of(resource[len("file:"):]), {"is_locked": False, "locked_by": None})
                     self.assertEqual(self.lock_of("free-before"), {"is_locked": False, "locked_by": None})
             self.assertEqual(client.get("/api/v1/jobs", headers=headers("alice-session")).json(), [])

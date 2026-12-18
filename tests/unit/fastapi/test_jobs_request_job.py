@@ -146,7 +146,7 @@ class TestRequestJob(JobsTestCase):
 
             client.portal.call(run)
             job = self.wait_for(client, job_id, ("error",))
-        self.assertEqual(job["error"], {"message": SHUTDOWN_DETAIL, "status": 503})
+        self.assertEqual(job["error"], {"message": SHUTDOWN_DETAIL, "status": 503, "code": None, "params": {}})
 
     async def drive(self, job_id: str) -> None:
         async with run_request_job(job_id, ALICE):

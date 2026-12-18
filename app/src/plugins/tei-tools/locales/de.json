@@ -1,0 +1,10 @@
+{
+ "show_history": "Revisionsverlauf anzeigen",
+ "drawer": {
+  "title": "Revisionsverlauf",
+  "date": "Datum",
+  "description": "Beschreibung",
+  "status": "Status",
+  "who": "Wer"
+ }
+}

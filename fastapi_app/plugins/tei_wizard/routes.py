@@ -5,8 +5,10 @@ Provides the /api/plugins/tei-wizard/enhancements.js endpoint that returns
 a bundled JavaScript file containing all registered enhancements.
 """
 
+import json
 import logging
 import re
+from pathlib import Path
 
 from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
@@ -37,6 +39,7 @@ def transform_to_registration(content: str, filename: str, plugin_id: str) -> st
             name: name,
             description: description,
             pluginId: "...",
+            id: "<file name without extension>",
             execute: execute,
             variants: typeof variants !== 'undefined' ? variants : undefined,
             appliesTo: typeof appliesTo !== 'undefined' ? appliesTo : undefined,
@@ -45,7 +48,8 @@ def transform_to_registration(content: str, filename: str, plugin_id: str) -> st
         })();
 
     The optional exports `variants`, `appliesTo` and `confirmation` (see the plugin README) are
-    passed on when the module declares them.
+    passed on when the module declares them. `pluginId` and `id` name the translations of the
+    texts in the plugin's catalog (`plugin.<pluginId>:enhancements.<id>.name` etc.).
 
     Args:
         content: Original JavaScript content
@@ -82,6 +86,7 @@ window.registerTeiEnhancement({{
   name: name,
   description: description,
   pluginId: "{plugin_id}",
+  id: {json.dumps(Path(filename).stem)},
   execute: execute,
   variants: typeof variants !== 'undefined' ? variants : undefined,
   appliesTo: typeof appliesTo !== 'undefined' ? appliesTo : undefined,

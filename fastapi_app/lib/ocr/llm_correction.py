@@ -26,6 +26,7 @@ import pikepdf
 import requests
 from pypdf.errors import PyPdfError
 
+from fastapi_app.lib.i18n.messages import user_message
 from fastapi_app.lib.llm.base import LLMImage, LLMProvider, LLMProviderError
 from fastapi_app.lib.llm.json_response import UnusableResponseError
 from fastapi_app.lib.ocr.line_review import (
@@ -75,7 +76,7 @@ MAX_MISREAD_MARKER = 4
 MISREAD_MARKER_CHARS = frozenset(MARKER_GARBAGE + ")].,;:")
 """The characters a misread footnote marker may consist of."""
 
-PROGRESS_PHASE = "Correcting OCR errors"
+PROGRESS_PHASE = "ocr.phases.correcting_errors"
 
 PROVIDER_ERRORS = (LLMProviderError, UnusableResponseError, requests.RequestException)
 """
@@ -469,7 +470,7 @@ async def correct_text_layer(
     review, lines = review_lines_for_pages(layer, reviewable, languages)
     total = len(review.windows)
     corrections: list[LineCorrection] = []
-    report_progress(PROGRESS_PHASE, 0, total, "window")
+    report_progress(user_message(PROGRESS_PHASE), 0, total, "window")
     run.page_images = await _accepts_images(provider, model_id)
     for index, window in enumerate(review.windows):
         pages = sorted({lines[i].page for i in window})
@@ -484,7 +485,7 @@ async def correct_text_layer(
         corrections.extend(found)
         run.found += len(found)
         run.pages_reviewed.extend(pages)
-        report_progress(PROGRESS_PHASE, index + 1, total, "window")
+        report_progress(user_message(PROGRESS_PHASE), index + 1, total, "window")
 
     if corrections:
         try:

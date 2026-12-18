@@ -93,7 +93,7 @@ RUN uv sync --frozen $(extras="$(echo "$PTE_PLUGIN_EXTRAS" | tr ',' ' ')"; \
 COPY . .
 
 # Run the build and cleanup in one layer
-RUN node scripts/build/build.js --steps=clean,plugins,boundaries,modules,highlight,css,icons,templates,version,vendor,bundle \
+RUN node scripts/build/build.js --steps=clean,plugins,boundaries,modules,locales,highlight,css,icons,templates,version,vendor,bundle \
     && uv run python scripts/build/generate-sandbox-client-script.py \
     # Remove dev dependencies immediately after build
     && npm prune --omit=dev \
@@ -129,6 +129,7 @@ COPY --from=builder /app/config /app/config
 COPY --from=builder /app/docs/index.md /app/docs/about.md /app/docs/
 COPY --from=builder /app/docs/user-manual /app/docs/user-manual
 COPY --from=builder /app/docs/images /app/docs/images
+COPY --from=builder /app/docs/i18n /app/docs/i18n
 COPY --from=builder /app/docs/development /app/docs/development
 COPY --from=builder /app/docs/code-assistant /app/docs/code-assistant
 # Note: data/db/ is created at runtime from config/ by db_init.py

@@ -179,7 +179,7 @@
     <div class="progress-card">
       <div name="header" class="progress-header">
         <div name="titleRow" class="title-row"></div>
-        <sl-icon-button data-name="toggleBtn" name="dash-lg" library="default" label="Minimize" title="Minimize"></sl-icon-button>
+        <sl-icon-button data-name="toggleBtn" name="dash-lg" library="default" label="Minimize" title="Minimize" data-i18n-attr="label=progress:minimize; title=progress:minimize"></sl-icon-button>
       </div>
       <div class="progress-body">
         <div class="status-row">
@@ -189,8 +189,8 @@
         <sl-progress-bar name="progressBar" value="0"></sl-progress-bar>
       </div>
       <div class="progress-footer">
-        <sl-button data-name="cancelBtn" size="small">Cancel</sl-button>
-        <sl-button data-name="backgroundBtn" size="small" variant="primary">Run in background</sl-button>
+        <sl-button data-name="cancelBtn" size="small" data-i18n="common:cancel">Cancel</sl-button>
+        <sl-button data-name="backgroundBtn" size="small" variant="primary" data-i18n="progress:run_in_background">Run in background</sl-button>
       </div>
     </div>
     <sl-tooltip class="progress-ring-tooltip" placement="top-start" hoist>

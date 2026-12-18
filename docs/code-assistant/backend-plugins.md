@@ -81,8 +81,8 @@ The plugin API also covers the frontend extension points of `app/src/extension-p
 
 Core must not import, call or name any plugin (enforced by `tests/unit/fastapi/test_core_plugin_independence.py` and the CI job that runs the core suites with `fastapi_app/plugins/` emptied). Plugins hook into core through:
 
-- `register_gc_task(task_id, label, task, order=500, supports_dry_run=True)` (`lib/core/gc_registry.py`, plugin API 1.1): a garbage-collection task run by `POST /api/v1/files/garbage_collect`. Register it in `initialize()` with an id `plugin:<plugin id>` and remove it with `unregister_gc_task()` in `cleanup()`. The task receives a `GcContext` (`deleted_before`, `sync_status`, `is_admin`, `dry_run`, `file_repo`, `file_storage`, `db_dir`) and returns a `GcResult` (`items_deleted`, `bytes_freed`, `details: dict[str, int]`, `errors`); the result is shown as one row of the GC result dialog. A task that supports dry runs must not delete anything when `context.dry_run` is set. Use order 800-899 for caches; `register_directory_gc_task(task_id, label, get_dir)` empties a cache directory and reports its size. Exceptions are caught and reported as the task's error. The older `register_gc_handler(plugin_id, handler)` (handler returns the number of deleted items) is deprecated; it registers a task `plugin:<plugin_id>` without dry-run support, whose count still appears in the response's `plugin_items_deleted`.
-- `register_lock_holder(prefix, notice)` (`lib/core/locking.py`, plugin API 1.4): a plugin that locks files under its own holder id instead of a user session (e.g. a background job calling `acquire_lock(stable_id, f"auto-annotation:{job_id}", ...)`) registers the prefix of that id with the notice that users see when they open such a file, e.g. "This document is locked while its annotations are corrected automatically". `POST /api/v1/files/acquire_lock` returns it in the `message` of its 423 detail (`holder: "process"`). Remove it with `unregister_lock_holder(prefix)` in `cleanup()`.
+- `register_gc_task(task_id, label, task, order=500, supports_dry_run=True, i18n_prefix="")` (`lib/core/gc_registry.py`, plugin API 1.1; `i18n_prefix` since 1.25): a garbage-collection task run by `POST /api/v1/files/garbage_collect`. Register it in `initialize()` with an id `plugin:<plugin id>` and remove it with `unregister_gc_task()` in `cleanup()`. The task receives a `GcContext` (`deleted_before`, `sync_status`, `is_admin`, `dry_run`, `file_repo`, `file_storage`, `db_dir`) and returns a `GcResult` (`items_deleted`, `bytes_freed`, `details: dict[str, int]`, `errors`); the result is shown as one row of the GC result dialog. A task that supports dry runs must not delete anything when `context.dry_run` is set. Use order 800-899 for caches; `register_directory_gc_task(task_id, label, get_dir, i18n_prefix="")` empties a cache directory and reports its size. With `i18n_prefix` (e.g. `"plugin.<id>:gc.<task>"`), the result dialog shows the message `<prefix>.label` of the plugin's catalog instead of the English `label` (see [i18n](i18n.md#backend-plugins)). Exceptions are caught and reported as the task's error. The older `register_gc_handler(plugin_id, handler)` (handler returns the number of deleted items) is deprecated; it registers a task `plugin:<plugin_id>` without dry-run support, whose count still appears in the response's `plugin_items_deleted`.
+- `register_lock_holder(prefix, notice=None, *, code=None)` (`lib/core/locking.py`, plugin API 1.4; `code` since 1.24): a plugin that locks files under its own holder id instead of a user session (e.g. a background job calling `acquire_lock(stable_id, f"auto-annotation:{job_id}", ...)`) registers the prefix of that id with the notice that users see when they open such a file, e.g. "This document is locked while its annotations are corrected automatically". Give the notice as a message code of the plugin's catalog (`code="plugin.<id>:locks.auto_annotation"`), which the browser shows in the user's language; plain text (`notice`) is shown as it is. `POST /api/v1/files/acquire_lock` returns it in its 423 detail (`holder: "process"`): the English `message`, and `message_code` and `params`. Remove it with `unregister_lock_holder(prefix)` in `cleanup()`.
 - Event bus events (`lib/sse/event_bus.py`): e.g. `file.lock_changed` (emitted after a lock is acquired or released, payload `stable_id`), `file.deleted` (moved to the trash, can be restored), `file.restored` and `file.purged` (permanently deleted: remove the plugin's data of the file here; plugin API 1.21), `document.saved`, and `user.renamed`, `project.renamed`, `collection.renamed` (payload `old_id`, `new_id`; emitted after an admin renamed the id and the core stores were updated, see `lib/utils/rename_utils.py`). A plugin that stores usernames, project or collection ids in its own data subscribes to the rename events and replaces the old id. In the frontend, the RBAC manager invokes the extension points `rbac.userRenamed`, `rbac.projectRenamed`, `rbac.collectionRenamed` (`oldId`, `newId`) and `rbac.userRelabeled`, `rbac.projectRelabeled`, `rbac.collectionRelabeled` (`id`, new full name or name) after the change was saved; frontend extensions implement them to refresh their UI (see `app/src/extension-points.js`).
 - `register_layout_provider(variant, plugin_id, provider)` (`lib/tei/layout.py`, plugin API 1.5): the line layout of the documents of a variant whose `<text>` children are zones partitioning one text stream (zone documents, such as `grobid.training.segmentation`). `provider(xml, doc_id)` returns a `LineLayout` (page index and layout hints of every `<lb/>`-delimited line of `<text>`) or None if the layout is missing; exceptions are logged and count as missing. `get_line_layout(xml, doc_id, variant)` calls it; `GET /api/v1/files/{stable_id}/layout` serves it to the frontend (`status` `ok`, `missing` or `unsupported`, `MISSING_LAYOUT_MESSAGE`). Remove it with `unregister_layout_provider(variant)` in `cleanup()`. An extractor that produces zone documents declares `reviewUnits[variant] = "pages"` (`PAGES_UNIT_PATH`) and the zone labels in `zoneLabels[variant]` (`[{code, element, attributes}]`, read with `get_zone_labels(variant)`). The pure module `zone_lines` (`lib/tei/zone_lines.py`, also exported) reads zone documents as lines and pieces, computes pages, page windows and fingerprints (mirrored in `app/src/modules/zone-lines.js`, shared fixtures in `tests/unit/fixtures/zone-lines/`), formats the numbered line listing sent to models, parses and checks their label changes, and rebuilds the zones with `apply_labels()`. Since plugin API 1.6, zones and `<text>` may contain `<pb/>` page breaks, which carry no text: `ZoneDocument.page_breaks` lists them with the first line of their page, `line_pages_from_page_breaks()` gives the page index of every line from them (None without `<pb/>`), and `insert_page_breaks(xml, labels, line_pages)` inserts `<pb n="…"/>` at the page starts of a layout, except where an existing `<pb/>` lies within `PAGE_BREAK_VICINITY` lines.
 - `register_schema_config(url, timeout, reason)` (`lib/core/schema_validator.py`): a shorter validation timeout for complex schemas.
@@ -94,6 +94,7 @@ Core must not import, call or name any plugin (enforced by `tests/unit/fastapi/t
 - `get_shared_data_dir(name)`, `download_shared_file(url, target, timeout=300)` (`lib/core/shared_data.py`, plugin API 1.10): the host-wide shared data directory (`SHARED_DATA_DIR`, default `<DATA_ROOT>/shared`, `settings.shared_data_dir`) for data that a plugin downloads itself or that all installations share (downloaded models, models shared by all instances), so that it is stored once per host. `get_shared_data_dir(name)` creates and returns a named subdirectory; `name` is slash-separated segments of letters, digits, `.`, `_`, `-`, starting with the owner and containing a version (`tesseract/tessdata_best-4.1.0`), since installations of different versions may share the directory. `download_shared_file()` downloads to a temporary file and renames it into place, under an exclusive `fcntl` lock on `<target>.lock`; it returns False without downloading if the file exists or another process holds the lock, and raises `OSError` on failures. Instance-specific data belongs in `settings.plugins_data_dir`, not here. Example: the OCRmyPDF plugin downloads the `tessdata_best` models (`fastapi_app/plugins/ocrmypdf/tessdata.py`).
 - `pending_text_correction_pages(file_metadata)` (`lib/ocr/provenance.py`, plugin API 1.11): the pages (0-based) whose text corrections were written page by page into a PDF since the document was last updated for it (`file_metadata` of the PDF). These writes do not call the corrected-PDF handler, so an extractor's data (such as GROBID's feature file) still belongs to the text before the corrections on these pages.
 - `derive_document_corrections(xml, doc_id, variant, pdf_path)` (`lib/ocr/text_corrections.py`, plugin API 1.12): the `CorrectionPlan` that "Write text corrections to PDF" would derive for a zone document and its PDF: `corrections` and `unwritable` (`UnwritableChange` with `page`, `line` (index in the zone document's lines), `layer_text`, `tei_text`, `reason`); None without a line layout. Blocking, it reads the whole text layer: call it in a worker thread. The GROBID plugin uses it to tell which feature-file mismatches no reload can resolve.
+- Translation tools (plugin API 1.26, see [i18n](i18n.md#catalog-sources)): `list_sources(registry, installed)`, `find_source()`, `shipped_catalog(source, locale)`, `shipped_status()`, `shipped_locales()`, `summarize()` (`lib/i18n/sources.py`); `read_instance_catalog()`, `write_instance_catalog(namespace, locale, messages)`, `delete_instance_catalog()`, `list_instance_locales()`, `list_instance_namespaces()` (`lib/i18n/instance_layer.py`, the catalogs of this instance); `StatusEntry`, `parse_status()`, `serialize_status()`, `key_state()` (`lib/i18n/status.py`); `check_message()`, `placeholders()`, `plural_category()`, `plural_keys()` (`lib/i18n/validation.py`); `require_translator_or_admin` (route dependency, roles `translator`, `admin`, `*`); `ensure_roles(db_dir, roles)` (`lib/permissions/role_utils.py`) adds a plugin's roles to `roles.json` of an existing instance, call it in `initialize()`.
 
 ### Plugin Manifest
 
@@ -112,6 +113,7 @@ Core must not import, call or name any plugin (enforced by `tests/unit/fastapi/t
 - `engines.pte-plugin-api`: semver range of plugin API versions (`PLUGIN_API_VERSION`, see [Plugin API](#plugin-api)); a plugin outside the range is not loaded.
 - `engines.pte`: npm-style semver range of PDF-TEI-Editor versions (as `engines.node` in `package.json`): comparators (`>=0.75.0`, `<1.0.0`), caret (`^0.75.0`), tilde (`~0.75.1`), x-ranges (`0.75.x`, `*`), hyphen ranges, space for AND and `||` for OR. The editor version is the `version` in `package.json`; pre-release suffixes are ignored (`0.76.0-devel.2` counts as `0.76.0`).
 - `manual`: pages the plugin contributes to the user manual, see [Manual Pages](#manual-pages).
+- `source`: http(s) URL of the plugin's package directory (the one with `plugin.py`) in its GitHub repository, e.g. `https://github.com/mpilhlt/pte-plugins/tree/main/plugins/grobid/src/pte_plugin_grobid`. Translation tools use it to find the plugin's catalogs (`locales/`) upstream, see [Catalog sources](i18n.md#catalog-sources). Without it, the repository is taken from the plugin's installation or from its `readme` URL.
 - All fields are optional. An empty manifest, a manifest without fields and plugins without manifest (all built-in plugins) declare no constraints and load as before.
 - The manifest is read before `plugin.py` is imported. A plugin outside the declared range is not imported and shows as "Incompatible" in the plugin manager, with the required and the actual version. A manifest that is not valid JSON, or has an invalid `version` or range, marks the plugin as "Failed".
 
@@ -140,6 +142,7 @@ A plugin can add Markdown pages, such as tutorials, to the user manual. It decla
 - `file`: path of the Markdown file relative to the plugin directory (for packages, the package directory), or an object with one file per language code (`{"en": "docs/en/a.md", "de": "docs/de/a.md"}`); the drawer picks the browser language and falls back to `en`. A path may end with `#<anchor>` (lowercase letters, digits, `_` and `-`, as the manual renderer creates heading ids): the page then opens at that heading, so one file can be listed in several slots and open at the section that belongs there. The contributions API returns the paths without the anchor in `files` and the anchors per language in `anchors`. Images and links in a page are relative to its file. Include the files as package data.
 - `requires`: further plugins that must be active for the page to be listed; the plugin itself must always be active. `roles`: the page is listed only for users with one of these roles (empty: everyone). `order`: sort key within the slot (default 500), then the title. `description`: one sentence after the link. `id`: lowercase letters, digits and hyphens, unique within the plugin.
 - Administrators also see the pages of plugins that are not active, marked as not enabled.
+- Titles and descriptions in the user's language: the drawer, the search and the manual window show the messages `manual.<page id>.title` and `manual.<page id>.description` of the plugin's catalog (namespace `plugin.<plugin id>`) where they exist, else the texts of the manifest, and the plugin's name from `metadata.name` (`localizeManualContribution()` in `app/src/modules/registered-texts.js`).
 - `GET /api/v1/manual/contributions` lists the pages the user can see (with `all_roles=true`: the pages of all active plugins whatever their roles, used by the manual window; roles only keep the drawer free of pages that do not concern the user, they do not protect pages); `GET /api/v1/manual/plugins/{plugin_id}/{path}` serves the files without authentication, like `docs/`. Only Markdown and PNG, JPEG, GIF and WebP images are served, and only from the directories that contain the declared Markdown files (and their subdirectories).
 - The drawer and the manual window show a page under the virtual path `plugins/<plugin id>/<file>` (`app/src/modules/manual-slots.js`). Plugin pages are rendered without raw HTML (`createMarkdownRenderer({ html: false })`), so `<sl-icon>` and other tags appear as text. They are part of the manual search and have manual window URLs (`/manual/plugins/<plugin id>/<file without .md>`, see [User Manual Window and Search](architecture-frontend.md#user-manual-window-and-search)). Link to core manual pages with manual links (GitHub blob URLs, see [Links to the User Manual](architecture-frontend.md#links-to-the-user-manual)).
 
@@ -189,13 +192,14 @@ A plugin that calls a service billed to the user (instead of using a key configu
 from fastapi_app.lib.secrets import register_secret_service, require_user_secret
 
 # in initialize(): tells the frontend how to ask for the key
-register_secret_service("anthropic", "Anthropic Claude", "Billed to your account.", "https://console.anthropic.com/settings/keys")
+register_secret_service("anthropic", "Anthropic Claude", "Billed to your account.", "https://console.anthropic.com/settings/keys",
+                        i18n_prefix="plugin.my-plugin:secrets.anthropic")  # catalog keys <prefix>.label, <prefix>.description
 
 # in extract(), on behalf of options["username"]; raises MissingSecretError if the user has no key yet
 api_key = require_user_secret(options.get("username"), "anthropic")
 ```
 
-- `POST /api/v1/extract` turns `MissingSecretError` into HTTP 428 with `detail = {code: "secret_required", service, label, description, help_url}`. The frontend (`api-keys` plugin, `withKeyPrompt()`) then asks for the key, stores it through `PUT /api/v1/secrets/{service}` and repeats the request. Other routes can use the same pattern: raise `MissingSecretError` and wrap the frontend call in `getDependency('api-keys').withKeyPrompt(...)`.
+- `POST /api/v1/extract` turns `MissingSecretError` into HTTP 428 with `detail = {code: "secret_required", message, message_code: "secrets.required", params: {service: <label>}, service, label, description, help_url, i18n_prefix}` (`secret_required_detail()`). With `i18n_prefix` (plugin API 1.25), the API Keys dialog and the prompt show the messages `<prefix>.label` and `<prefix>.description` of the plugin's catalog; the client shows the message `secrets.required` with the translated label. The frontend (`api-keys` plugin, `withKeyPrompt()`) then asks for the key, stores it through `PUT /api/v1/secrets/{service}` and repeats the request. Other routes can use the same pattern: raise `MissingSecretError` and wrap the frontend call in `getDependency('api-keys').withKeyPrompt(...)`.
 - The REST API (`GET /api/v1/secrets`, `PUT`/`DELETE /api/v1/secrets/{service}`) never returns values. Only registered services can be stored.
 - `unregister_secret_service(id)` removes a service that no longer exists (e.g. a deleted endpoint of the inference-endpoints plugin) from the API Keys dialog; stored keys are kept.
 - An extractor that calls its own provider with such a key declares no `inference` in `get_info()`, so the client sends no model in the options. An extractor that runs on a provider of the core registry declares `inference` instead (see [Models of Extractors](#models-of-extractors)); the registry then uses the user's key.
@@ -213,6 +217,16 @@ An extractor that runs on an LLM of the provider registry (`fastapi_app/lib/llm/
 - `POST /api/v1/extract/job` checks before submitting that the provider has a key for the user (428 `secret_required`) and that the model has the capabilities (400), `check_inference_key()` in `fastapi_app/lib/extraction/job_types.py`.
 - `uses_inference_model: True` is an alias of `inference: {capabilities: ["chat"]}`. `normalize_inference()` (`fastapi_app/lib/extraction/inference.py`) gives the extractor info of `GET /api/v1/extract/list` and of the extraction both keys, so older clients that read the flag keep working. Cores before 1.15 ignore `inference`; an extractor that supports them sets the flag as well.
 
+## Texts of Extractors
+
+An extractor gives the catalog keys of its texts in `get_info()` (plugin API 1.25):
+
+```python
+"i18n_prefix": "plugin.my-plugin:extractor",
+```
+
+The extraction dialog and the Model Variant menu then show the messages `<prefix>.name`, `<prefix>.description`, `<prefix>.options.<option>.label`, `.options.<option>.description`, `.options.<option>.values.<value>` (the label of a value of a choice; the value itself is sent) and `<prefix>.variants.<variant_id>.label` and `.description` (of `variantInfo`) where the catalogs have them, else the English texts (`localizeExtractor()` in `app/src/modules/registered-texts.js`). Errors of an extraction are coded: an `HTTPException` with a `user_error()` detail raised in `extract()` keeps its code in the error of the `extract` job, and so does an `ExtractJobError`, which takes a `UserMessage` (`ExtractJobError(user_message("plugin.<id>:<key>", params), 400)`); a plain exception is reported as the message `extraction.errors.failed` with its text as the parameter `error`.
+
 ## Long-Running Jobs
 
 Work that can take longer than a request may wait (imports, LLM passes, batch operations) runs as a job: register a handler with `@job_type(...)` from `fastapi_app.lib.jobs` at import time of the plugin's module, and submit it with `get_job_manager().submit(...)` or let the frontend submit it through `/api/v1/jobs`. See [Long-Running Jobs](./jobs.md).
@@ -228,6 +242,7 @@ class MyEngine(OcrEngine):
     id = "my-ocr"
     name = "My OCR"
     description = "..."
+    i18n_prefix = "plugin.my-ocr:engine"  # catalog keys of the texts above and of the options
 
     def get_options(self):  # parameters shown in the OCR dialog, apart from the languages
         return {"mode": {"type": "string", "label": "Mode", "options": ["fast", "best"], "default": "fast"}}
@@ -235,7 +250,8 @@ class MyEngine(OcrEngine):
     def is_available(self): ...
     def get_languages(self): ...  # normalized codes, e.g. ["de", "en", "zh-Hans"]
 
-    # runs in a worker thread; returns a message or an OcrResult(message, method, fallback_reason, models)
+    # runs in a worker thread; returns a message or an OcrResult(message, method, fallback_reason, models),
+    # with sentences the browser translates: ocr_result([user_message("plugin.my-ocr:run.done")], method=...)
     def recognize(self, input_path, output_path, languages, options, rebuild=False): ...
 
     # optional: words on a page image, used by the text layer check
@@ -247,7 +263,8 @@ OcrEngineRegistry.get_instance().register(MyEngine())
 ```
 
 - Languages are normalized BCP 47 tags as used in the teiHeader (`de`, `grc`, `zh-Hans`, `de-Latf`). Map engine codes with `normalize_ocr_language()` and `to_iso639_3()` from `fastapi_app/lib/ocr/languages.py`.
-- `recognize()` must write a PDF with the same page geometry, since annotation coordinates refer to it. Raise `ValueError` for invalid parameter combinations (HTTP 400); other exceptions become HTTP 500.
+- `recognize()` must write a PDF with the same page geometry, since annotation coordinates refer to it. Raise `ValueError` for invalid parameter combinations (HTTP 400), or `OcrUserError("plugin.<id>:<key>", **params)` to fail the job with a message code that the browser translates; other exceptions become HTTP 500.
+- Texts in the user's language (plugin API 1.24): with `i18n_prefix`, the `ocr` plugin translates the engine's texts from the plugin's catalog (`localizeEngine()` in `app/src/plugins/ocr/ocr-engine-texts.js`, `localizeRegisteredInfo()` in `app/src/modules/registered-texts.js`): `<prefix>.name`, `<prefix>.description`, `<prefix>.options.<option>.label` and `.description`, and `<prefix>.options.<option>.values.<value>`, the label of a value of a choice (the value itself is sent). The message of a run is a list of sentences (`message_parts` of `OcrResult` and of the response, each a `UserMessage`); build the result with `ocr_result(parts, method=..., ...)`, which also sets the English `message`. A plain `message` is shown as it is. See `fastapi_app/plugins/ocrmypdf/engine.py`.
 - `rebuild=True` means the user explicitly asked for text recognition. An engine that chooses its method automatically should then replace a digital text layer even if the check found no problem.
 - Returning an `OcrResult` with `method` (`skip`, `redo`, `force`, `vectorize`), `fallback_reason` and `models` (the recognition models used, e.g. `best/deu`) records them in `file_metadata.ocr`; the extraction dialog warns when pages were rasterized (`force` with a `fallback_reason`).
 - Option types are `string` (a select box with `options`), `boolean` and `integer`. The router validates the values against `get_options()` before calling `recognize()`.
@@ -305,6 +322,7 @@ fastapi_app/plugins/my_plugin/
 ├── templates/         # Optional: HTML templates and stylesheets of the frontend extensions
 │   ├── my-dialog.html
 │   └── my-plugin.css
+├── locales/           # Optional: translations, en.json, de.json, ... (namespace plugin.<id>, see i18n.md)
 ├── static/            # Optional: static assets served at /api/plugins/{plugin_id}/static/
 │   ├── view.html      # HTML templates (read by routes.py, also served statically)
 │   ├── view.js        # JavaScript for view.html
@@ -324,6 +342,8 @@ fastapi_app/plugins/my_plugin/
 ```
 
 This keeps templates lean, enables IDE type-checking and autocompletion in the JS file, and avoids JSDoc type resolution limitations in inline scripts.
+
+**Translations**: menu labels, frontend extensions and view pages are translated with the plugin's `locales/<locale>.json` catalogs; view pages use `window.pteI18n` from the sandbox client script. See [Backend plugins](i18n.md#backend-plugins) in the i18n guide.
 
 **Test Discovery**: The smart test runner automatically discovers tests in plugin `tests/` directories. Use `@testCovers` annotations to link tests to plugin files for dependency-based test execution.
 
@@ -467,7 +487,7 @@ class MyPlugin(Plugin):
 
 **Behavior:**
 
-- Unavailable plugins are not registered, but are listed in the plugin manager with the reason from `unavailable_reason()`
+- Unavailable plugins are not registered, but are listed in the plugin manager with the reason from `unavailable_reason()`. To show it in the user's language, also return its message code from the classmethod `unavailable_reason_code()` (`"plugin.<id>:<key>"`, plugin API 1.24)
 - Default implementation returns `True` (always available)
 - Checked once at startup during plugin discovery
 
@@ -626,6 +646,10 @@ def is_available(cls) -> bool:
 ```
 
 **Reference Implementation**: See [local_sync plugin](https://github.com/mpilhlt/pte-plugins/tree/main/plugins/local-sync/src/pte_plugin_local_sync) for complete example.
+
+## Translations
+
+A plugin translates its user-facing strings with catalogs in `<plugin dir>/locales/<locale>.json` (namespace `plugin.<id>`): server messages with `user_error(status_code, "plugin.<id>:<key>", **params)`, strings of frontend extensions with `this.getDependency('i18n').t('plugin.<id>:<key>')`. English is required, other locales are optional. See [i18n.md](i18n.md#server-messages).
 
 ## Role-Based Access
 

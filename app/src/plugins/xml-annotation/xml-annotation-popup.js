@@ -7,6 +7,8 @@
  * @import { XMLEditor } from '../xmleditor/plugin.js'
  */
 
+import { t } from '../../modules/i18n.js'
+
 /**
  * @typedef {{ attrs: Record<string,string>, description?: string|null }} AnnotationTagVariant
  * @typedef {{ tag: string, label: string, color: string,
@@ -286,7 +288,7 @@ export class XmlAnnotationPopup {
 
     const title = document.createElement('div');
     title.style.cssText = 'font-weight:bold; margin-bottom:10px; font-size:11px; letter-spacing:.05em;';
-    title.textContent = 'Annotate as…';
+    title.textContent = t('xml-annotation:popup.annotate_as');
     this.#overlay.appendChild(title);
 
     this.#renderPalette(this.#overlay, null, null, (def, attrs) => {
@@ -444,7 +446,7 @@ export class XmlAnnotationPopup {
     mergePrevBtn.className = 'ann-popup-action-btn ann-popup-action-btn--merge';
     mergePrevBtn.setAttribute('size', 'small');
     mergePrevBtn.setAttribute('variant', 'text');
-    mergePrevBtn.textContent = '« Merge prev';
+    mergePrevBtn.textContent = t('xml-annotation:popup.merge_prev');
     mergePrevBtn.disabled = this.#readOnly;
     mergePrevBtn.addEventListener('click', async () => {
       if (this.#readOnly) return;
@@ -460,7 +462,7 @@ export class XmlAnnotationPopup {
     mergeNextBtn.className = 'ann-popup-action-btn ann-popup-action-btn--merge';
     mergeNextBtn.setAttribute('size', 'small');
     mergeNextBtn.setAttribute('variant', 'text');
-    mergeNextBtn.textContent = 'Merge next »';
+    mergeNextBtn.textContent = t('xml-annotation:popup.merge_next');
     mergeNextBtn.disabled = this.#readOnly;
     mergeNextBtn.addEventListener('click', async () => {
       if (this.#readOnly) return;
@@ -476,7 +478,7 @@ export class XmlAnnotationPopup {
     removeBtn.className = 'ann-popup-action-btn ann-popup-action-btn--remove';
     removeBtn.setAttribute('size', 'small');
     removeBtn.setAttribute('variant', 'text');
-    removeBtn.textContent = '✕ Remove';
+    removeBtn.textContent = t('xml-annotation:popup.remove');
     removeBtn.disabled = this.#readOnly;
     removeBtn.addEventListener('click', async () => {
       if (this.#readOnly) return;
@@ -500,7 +502,7 @@ export class XmlAnnotationPopup {
     if ((def.attributes?.length ?? 0) > 0) {
       const attrLabel = document.createElement('div');
       attrLabel.style.cssText = 'font-size:10px; color:#6c7086; margin-bottom:6px; text-transform:uppercase;';
-      attrLabel.textContent = 'Attributes';
+      attrLabel.textContent = t('xml-annotation:popup.attributes');
       this.#overlay.appendChild(attrLabel);
     }
 
@@ -571,7 +573,7 @@ export class XmlAnnotationPopup {
       if (removable && !this.#readOnly) {
         const clearBtn = document.createElement('span');
         clearBtn.textContent = '✕';
-        clearBtn.title = `Remove ${attr.name}`;
+        clearBtn.title = t('xml-annotation:popup.remove_attribute', { name: attr.name });
         clearBtn.style.cssText = 'cursor:pointer; color:#f38ba8; font-size:11px;';
         clearBtn.addEventListener('click', async () => {
           if (this.#readOnly) return;
@@ -593,7 +595,7 @@ export class XmlAnnotationPopup {
 
     const changeLabel = document.createElement('div');
     changeLabel.style.cssText = 'font-size:10px; color:#6c7086; margin-bottom:6px; text-transform:uppercase;';
-    changeLabel.textContent = 'Change to';
+    changeLabel.textContent = t('xml-annotation:popup.change_to');
     this.#overlay.appendChild(changeLabel);
 
     this.#renderPalette(this.#overlay, def, element, async (newDef, attrs) => {

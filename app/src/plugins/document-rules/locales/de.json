@@ -1,0 +1,137 @@
+{
+  "menu": {
+    "edit": "Dokumentregeln bearbeiten",
+    "refresh": "Dokumentregeln aktualisieren"
+  },
+  "widget": {
+    "text": "Überschreibungen aktiv",
+    "tooltip": "Dokumentregeln bearbeiten"
+  },
+  "action": {
+    "new_override": "Neue Überschreibung",
+    "delete_override": "Überschreibung löschen",
+    "reset": "Auf Original zurücksetzen",
+    "update_to_upstream": "Auf Upstream aktualisieren",
+    "propose_change": "Änderung upstream vorschlagen",
+    "update_from_guide": "Aus Leitfaden aktualisieren",
+    "mark_in_sync": "Als synchron markieren"
+  },
+  "dialog": {
+    "human_tab": "Leitfaden (menschlich)",
+    "machine_tab": "Maschinenregeln",
+    "note": "Notiz",
+    "note_placeholder": "Notiz, die beschreibt, was diese Überschreibung ändert",
+    "edit_tab": "Bearbeiten",
+    "preview_tab": "Vorschau"
+  },
+  "drift": {
+    "title": "Dokumentregeln veraltet",
+    "message": "Die Dokumentregeln sind veraltet: Die Regeln upstream haben sich geändert, seit sie diesem Dokument hinzugefügt wurden. {{message}} Dokumentregeln jetzt aktualisieren?",
+    "update_message": "Die Dokumentregeln sind veraltet. {{change}} Auf Upstream aktualisieren? {{action}}"
+  },
+  "sync_status": {
+    "in_sync": "Synchron mit dem Leitfaden",
+    "machine_outdated": "Maschinenregeln veraltet: Der Leitfaden wurde seit der letzten Synchronisation geändert",
+    "machine_edited": "Maschinenregeln seit der letzten Synchronisation von Hand bearbeitet",
+    "both_changed": "Leitfaden und Maschinenregeln wurden beide geändert, seit sie zuletzt als synchron markiert wurden",
+    "no_marker": "Keine Synchronisationsmarkierung",
+    "both_changed_hint": "Wenn die Maschinenregeln den Leitfaden bereits widerspiegeln, können Sie sie als synchron markieren. Dies aktualisiert nur die Synchronisationsmarkierung im Repository, nicht die Texte",
+    "last_sync": "letzte Synchronisation: {{commit}}"
+  },
+  "upstream": {
+    "refs_behind": "Der Leitfaden upstream hat sich geändert, seit dieses Dokument annotiert wurde.",
+    "in_upstream_one": "{{count}} Überschreibung ist jetzt upstream enthalten.",
+    "in_upstream_other": "{{count}} Überschreibungen sind jetzt upstream enthalten.",
+    "use_link": "Verwenden Sie {{link}}, um dies zu übernehmen.",
+    "compare_failed_human": "Der Leitfaden konnte nicht mit upstream verglichen werden: {{error}}",
+    "compare_failed_machine": "Die Maschinenregeln konnten nicht mit upstream verglichen werden: {{error}}",
+    "compare_failed": "{{layer}} konnte nicht mit upstream verglichen werden: {{error}}"
+  },
+  "override": {
+    "original": "Original",
+    "label": "Überschreibung {{number}}",
+    "outdated_tooltip": "Beruht auf einer älteren Version des Originals",
+    "in_upstream_tooltip": "Upstream enthält diesen Text; er wird entfernt, wenn Sie auf Upstream aktualisieren.",
+    "selected": "{{override}} für {{resource}} ausgewählt.",
+    "saved": "Überschreibung gespeichert.",
+    "delete_confirm": "Diese Überschreibung löschen? Dies kann nicht rückgängig gemacht werden."
+  },
+  "reset": {
+    "confirm": "Die Ressource wird von ihrer Quelle neu geladen und alle Überschreibungen werden entfernt.",
+    "refreshed": "Auf Original zurückgesetzt: von upstream aktualisiert und alle Überschreibungen entfernt.",
+    "up_to_date": "Auf Original zurückgesetzt: Überschreibungen entfernt (bereits aktuell).",
+    "reloaded": "Auf Original zurückgesetzt: „{{resource}}“ und ihre Überschreibungen wurden neu geladen."
+  },
+  "update_to_upstream": {
+    "text": "Dies aktualisiert das Dokument auf die aktuellen Regeln upstream.",
+    "removes_one": "Dies aktualisiert das Dokument auf die aktuellen Regeln upstream und entfernt {{count}} Überschreibung, die upstream jetzt enthalten ist.",
+    "removes_other": "Dies aktualisiert das Dokument auf die aktuellen Regeln upstream und entfernt {{count}} Überschreibungen, die upstream jetzt enthalten sind.",
+    "kept_one": "{{count}} weitere Überschreibung bleibt erhalten.",
+    "kept_other": "{{count}} weitere Überschreibungen bleiben erhalten.",
+    "done_one": "Auf Upstream aktualisiert: {{count}} Überschreibung entfernt, {{kept}} behalten.",
+    "done_other": "Auf Upstream aktualisiert: {{count}} Überschreibungen entfernt, {{kept}} behalten."
+  },
+  "machine_outdated": {
+    "title": "Maschinenregeln veraltet",
+    "message": "Der Abschnitt des Leitfadens wurde geändert, seit die Maschinenregeln zuletzt daraus aktualisiert wurden. Maschinenregeln jetzt aus dem Leitfaden aktualisieren?"
+  },
+  "propose_change": {
+    "no_forge": "Diese Ressource liegt nicht auf einer bekannten Git-Plattform; es ist kein Upstream-Link verfügbar.",
+    "prefilled": "Dies öffnet einen neuen Tab mit dem Upstream-Editor, vorausgefüllt mit dem Text Ihrer Überschreibung.",
+    "clipboard": "Dies kopiert den Text Ihrer Überschreibung in die Zwischenablage und öffnet den Upstream-Editor in einem neuen Tab. Fügen Sie den kopierten Text in die Datei ein, sobald sie geöffnet ist."
+  },
+  "unsaved": {
+    "title": "Ungespeicherte Änderungen",
+    "message": "Die ausgewählte Überschreibung hat ungespeicherte Änderungen. Speichern? Andernfalls gehen sie verloren."
+  },
+  "propose": {
+    "title": "Upstream vorschlagen",
+    "include_human": "Abschnitt des Leitfadens (menschlich)",
+    "include_machine": "Maschinenregeln",
+    "pr_title": "Titel des Pull Requests",
+    "pr_body": "Beschreibung",
+    "hint": "Wenden Sie den Patch in einem Klon des Leitfaden-Repositorys mit „git apply <Datei>“ an, committen Sie und öffnen Sie dann einen Pull Request.",
+    "create_pr": "Pull Request erstellen",
+    "download": "Patch herunterladen",
+    "unsaved": "Ungespeicherte Änderungen im Editor sind nicht enthalten. Speichern Sie sie zuerst.",
+    "upstream_changed": "Der Abschnitt in {{path}} wurde seit Ihrer Version upstream geändert; der Patch ersetzt diese Änderungen.",
+    "guide_only": "Die Maschinenregeln werden als veraltet markiert, bis sie aus dem Leitfaden aktualisiert werden.",
+    "machine": "Die Synchronisationsmarkierung wird aktualisiert: Die Maschinenregeln werden als synchron mit dem Leitfaden markiert.",
+    "machine_outdated": "Die Maschinenregeln wurden aus einem Leitfadentext abgeleitet, der vom Leitfaden upstream abweicht; sie werden als veraltet markiert.",
+    "merge_instructions": "Sobald der Pull Request gemergt wurde, schließen Sie den Dialog „Upstream vorschlagen“ und verwenden Sie „Auf Upstream aktualisieren“, um die gemergten Regeln auf dieses Dokument anzuwenden.",
+    "pr_target": "Der Pull Request wird auf {{repository}} geöffnet.",
+    "pr_created": "Pull Request #{{number}} erstellt: {{url}}",
+    "pr_created_fork": "Pull Request #{{number}} aus Ihrem Fork {{fork}} erstellt: {{url}}"
+  },
+  "update": {
+    "title": "Maschinenregeln aus dem Leitfaden aktualisieren",
+    "guide_change": "Änderung im Leitfaden",
+    "generate": "Erzeugen",
+    "proposed": "Vorgeschlagene Maschinenregeln",
+    "accept": "Als neue Überschreibung übernehmen",
+    "align_mode": "Keine Synchronisationsbasis gefunden: Das Modell vergleicht den gesamten Abschnitt des Leitfadens mit den Maschinenregeln.",
+    "unchanged_guide": "Der Abschnitt des Leitfadens hat sich seit der letzten Synchronisation nicht geändert.",
+    "no_model": "Kein Sprachmodell verfügbar. Aktualisieren Sie die Maschinenregeln von Hand anhand der oben gezeigten Änderung.",
+    "repeated": "Die ausgewählten Maschinenregeln wurden bereits aus dem Leitfaden aktualisiert. Eine erneute Aktualisierung kann dieselbe Änderung zweimal anwenden."
+  },
+  "refresh": {
+    "no_document": "Es ist kein Dokument geöffnet.",
+    "confirm_title": "Dokumentregeln aktualisieren?"
+  },
+  "error": {
+    "load_resource": "Die Ressource konnte nicht geladen werden: {{error}}",
+    "change_selection": "Die Auswahl konnte nicht geändert werden: {{error}}",
+    "create_override": "Die Überschreibung konnte nicht angelegt werden: {{error}}",
+    "save_override": "Die Überschreibung konnte nicht gespeichert werden: {{error}}",
+    "delete_override": "Die Überschreibung konnte nicht gelöscht werden: {{error}}",
+    "refresh_resource": "Die Ressource konnte nicht aktualisiert werden: {{error}}",
+    "remove_overrides": "Die Überschreibungen konnten nicht entfernt werden: {{error}}",
+    "reload_resource": "Die Ressource konnte nicht neu geladen werden: {{error}}",
+    "upstream_link": "Der Upstream-Link konnte nicht erstellt werden: {{error}}",
+    "guide_change": "Die Änderung des Leitfadens konnte nicht geladen werden: {{error}}",
+    "update_machine": "Die Maschinenregeln konnten nicht aktualisiert werden: {{error}}",
+    "preview_refresh": "Die Vorschau der Aktualisierung ist fehlgeschlagen: {{error}}",
+    "refresh": "Die Dokumentregeln konnten nicht aktualisiert werden: {{error}}",
+    "reload_editor": "Die Aktualisierung war erfolgreich, aber das Neuladen des Editors ist fehlgeschlagen: {{error}}"
+  }
+}

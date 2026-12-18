@@ -14,13 +14,14 @@ import shutil
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from typing import Any
+from typing import Any, TypeVar
 
 from fastapi_jobqueue import Job, JobHooks, ResourceBusy
 from fastapi_jobqueue.errors import JobQueueError, PermissionDenied
 
 from fastapi_app.config import get_settings
 from fastapi_app.lib.core.dependencies import get_db
+from fastapi_app.lib.i18n.messages import ParamValue, user_message
 from fastapi_app.lib.core.locking import LOCAL_LOCK_PREFIX, acquire_lock, register_lock_holder, release_lock
 from fastapi_app.lib.permissions.access_control import check_file_access
 from fastapi_app.lib.repository.file_repository import FileRepository
@@ -39,7 +40,15 @@ LOCK_REFRESH_INTERVAL = 30.0
 UNCLAIMED_CLIENT_JOB_MAX_AGE = 300.0
 """Seconds after which a client job that no client has claimed (`queued`) is cancelled; such a job has no lease and would never end."""
 
-register_lock_holder(JOB_LOCK_HOLDER_PREFIX, "This document is locked while a background job runs on it.")
+register_lock_holder(JOB_LOCK_HOLDER_PREFIX, code="locks.job")
+
+_E = TypeVar("_E", bound=JobQueueError)
+
+
+def _error(error_class: type[_E], code: str, **params: ParamValue) -> _E:
+    """A job queue error with a message code, whose English text comes from the catalogs."""
+    message = user_message(code, params)
+    return error_class(message.message, code=code, params=dict(params))
 
 
 def _file_repository() -> FileRepository:
@@ -72,12 +81,12 @@ def check_file_resources(job: Job) -> None:
     repo = _file_repository()
     for stable_id in stable_ids:
         if stable_id.startswith(LOCAL_LOCK_PREFIX):
-            raise InvalidResource(f"file:{stable_id} is not a file")
+            raise _error(InvalidResource, "jobs.errors.not_a_file", resource=f"file:{stable_id}")
         file = repo.get_file_by_stable_id(stable_id)
         if file is None:
-            raise InvalidResource(f"File not found: {stable_id}")
+            raise _error(InvalidResource, "jobs.errors.file_not_found", stable_id=stable_id)
         if not check_file_access(file, user, "edit"):
-            raise PermissionDenied(f"Not allowed to lock {stable_id}")
+            raise _error(PermissionDenied, "jobs.errors.lock_not_allowed", stable_id=stable_id)
 
 
 def job_lock_holder(job: Job) -> str:
@@ -126,7 +135,7 @@ class EditorJobHooks(JobHooks):
         try:
             for stable_id in file_resource_ids(job.resources):
                 if not acquire_lock(stable_id, holder, db_dir, logger):
-                    raise ResourceBusy(f"{stable_id} is being edited by another user or job")
+                    raise _error(ResourceBusy, "jobs.errors.resource_busy", stable_id=stable_id)
                 taken.append(stable_id)
         except BaseException:
             for stable_id in taken:

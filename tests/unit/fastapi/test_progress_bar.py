@@ -8,6 +8,7 @@ import json
 import unittest
 from unittest.mock import Mock
 
+from fastapi_app.lib.i18n.messages import UserMessage
 from fastapi_app.lib.sse.sse_utils import ProgressBar
 
 
@@ -31,6 +32,24 @@ class TestProgressBar(unittest.TestCase):
         self.assertEqual(data["title"], "Extracting")
         self.assertEqual(data["label"], "Starting")
         self.assertEqual(data["progress_id"], "p1")
+
+    def test_messages_with_a_code_are_sent_with_their_detail(self) -> None:
+        title = UserMessage(code="plugin.demo:title", params={}, message="Importing")
+        label = UserMessage(code="plugin.demo:file", params={"name": "a.xml"}, message="Importing a.xml")
+        self.progress.show(title=title, label=label)
+        _, data = self._last_event()
+        self.assertEqual(data["title"], "Importing")
+        self.assertEqual(data["title_detail"], title.model_dump())
+        self.assertEqual(data["label_detail"]["params"], {"name": "a.xml"})
+        self.progress.set_label(label)
+        event_type, data = self._last_event()
+        self.assertEqual((event_type, data["label"], data["label_detail"]["code"]), ("progressLabel", "Importing a.xml", "plugin.demo:file"))
+        self.progress.set_title(title)
+        _, data = self._last_event()
+        self.assertEqual(data["title_detail"]["code"], "plugin.demo:title")
+        self.progress.set_label("Plain")
+        _, data = self._last_event()
+        self.assertNotIn("label_detail", data)
 
     def test_show_omits_missing_title(self) -> None:
         self.progress.show(label="Starting")

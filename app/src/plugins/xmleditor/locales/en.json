@@ -1,0 +1,77 @@
+{
+ "read_only": "Read-only",
+ "connection_lost": "Connection lost",
+ "copy_or_edit": "Click to copy, doubleclick to edit",
+ "label_copied": "Artifact label copied to clipboard",
+ "copy_failed": "Failed to copy to clipboard",
+ "sync_error": "An internal error occurred while synchronizing the editor view. Your document is still valid and is being saved normally, but some editor features (e.g. tag renaming, the context menu) may not work correctly. Please notify the administrator.",
+ "xml_not_valid": "XML not valid",
+ "title_prefix": {
+  "gold": "Gold:",
+  "version": "Version:"
+ },
+ "last_revision": "Last revision: {{date}}, {{time}} by {{user}}",
+ "updated_by_other": "The document was updated by another user.",
+ "stale": {
+  "reload_failed": "The document was changed by another user and cannot be reloaded.",
+  "reloaded": "The text of the document was changed by another user and has been reloaded. Review marks or comments that you made just before were not saved: please check them."
+ },
+ "save_failed": "Save failed: {{error}}",
+ "save_status": {
+  "unsaved": "Unsaved changes",
+  "tooltip": "Auto-save is blocked. Click for details.",
+  "details": "Auto-save is currently blocked, usually because the XML is not well-formed. Your edits are buffered locally (draft). Fix the XML errors or use File → Download to export a copy.",
+  "blocked": "Auto-save is blocked. Your recent edits are buffered locally but not saved to the server. Fix XML errors or use File → Download to export a copy.",
+  "fix_errors": "Unsaved – fix XML errors",
+  "server_error": "Unsaved – server error",
+  "save_failed": "Unsaved – save failed"
+ },
+ "draft": {
+  "well_formed": "well-formed",
+  "malformed": "MALFORMED",
+  "confirm": "A locally-buffered draft of this document was found from {{savedAt}} ({{wellFormed}}).\n\nThis draft was created because auto-save could not reach the server. Restore the draft into the editor?\n\nConfirm = restore draft (you can still save to the server once the XML is valid).\nCancel = discard draft and use the server version.",
+  "title": "Restore draft",
+  "restored": "Local draft restored. Fix any XML errors and the document will auto-save.",
+  "restore_failed": "Failed to restore draft: {{error}}"
+ },
+ "document_status": "Status: {{status}}",
+ "edit_label": {
+  "not_allowed": "You are not allowed to edit this artifact",
+  "not_well_formed": "Cannot rename the artifact right now because the XML in the editor is not well-formed. Please fix the XML errors and try again.",
+  "prompt": "Artifact label:",
+  "title": "Edit artifact label",
+  "updated": "Artifact label updated to '{{label}}'",
+  "failed": "Failed to update artifact label: {{error}}"
+ },
+ "cursor_position": "Ln {{line}}, Col {{column}}",
+ "indent": {
+  "tabs": "Indent: Tabs",
+  "spaces_one": "Indent: {{count}} space",
+  "spaces_other": "Indent: {{count}} spaces"
+ },
+ "undo": "Undo",
+ "redo": "Redo",
+ "toolbar": {
+  "upload": "Upload document",
+  "download": "Download XML document",
+  "validate": "Validate the document",
+  "theme": "Editor theme",
+  "wrap": "Line wrapping",
+  "header_fold": "Show/fold TEI header"
+ },
+ "context_menu": {
+  "history": "History",
+  "change": "Change",
+  "remove_tag": "Remove tag",
+  "split": "Split element",
+  "split_hint": "Hold Shift to split in a new line",
+  "split_line": "Split element in new line",
+  "split_line_hint": "Release Shift to split in the same line",
+  "split_tag": "Split <{{tag}}>",
+  "split_tag_line": "Split <{{tag}}> in new line",
+  "copy": "Copy",
+  "cut": "Cut",
+  "paste": "Paste",
+  "select_all": "Select All"
+ }
+}

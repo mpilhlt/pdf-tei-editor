@@ -96,6 +96,24 @@ export const appliesTo = "//tei:listBibl";
 export const confirmation = "Convert XML comments into document comments?";
 ```
 
+### Translations
+
+The wizard shows `name`, `description` and `confirmation` in the interface language if the catalogs of the plugin that provides the enhancement (`locales/<locale>.json`, namespace `plugin.<plugin id>`, see [docs/code-assistant/i18n.md](../../../docs/code-assistant/i18n.md)) have the messages `enhancements.<file name without .js>.name`, `.description` and `.confirmation`, e.g. for `convert-xml-comments.js`:
+
+```json
+{
+  "enhancements": {
+    "convert-xml-comments": {
+      "name": "Convert XML comments",
+      "description": "Turns the XML comments inside <text> into comments on elements ...",
+      "confirmation": "Convert XML comments into document comments?"
+    }
+  }
+}
+```
+
+Otherwise it shows the exported texts.
+
 ### Execution Environment
 
 `execute()` receives an `EnhancementEnv` object as fourth argument:
@@ -105,6 +123,10 @@ export const confirmation = "Convert XML comments into document comments?";
 | `variant` | `string \| null` | Variant id of the document (`variant-id` label of its extractor) |
 | `unitPath` | `string \| null` | Review unit path configured for the variant by its extractor (`reviewUnits`), `null` if none or `auto` |
 | `findUnits` | `(doc: Document) => Element[]` | The review unit elements of a document by `unitPath`; `[]` without a path, for `pages` and if nothing matches |
+| `t` | `(key: string, params?: object) => string` | Translates a catalog key (`plugin.<id>:<key>`) into the interface language |
+| `hasTranslation` | `(key: string) => boolean` | Whether a catalog has a message for the key |
+
+An error thrown by `execute()` is shown in a notification. To show it in the interface language, give it the catalog key and its parameters: `throw Object.assign(new Error('The document has no body'), { code: 'plugin.<id>:enhancements.<name>.errors.no_body', params: {} })`.
 
 ## Enhancement File Requirements
 

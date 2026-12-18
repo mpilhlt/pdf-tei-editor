@@ -11,7 +11,7 @@ import threading
 from datetime import datetime, timezone, timedelta
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Dict, Optional, List, TypedDict
+from typing import Dict, NamedTuple, Optional, List, TypedDict
 import logging
 
 LOCK_TIMEOUT_SECONDS = 90
@@ -28,9 +28,16 @@ class LockStatus(TypedDict):
     is_locked: bool
     locked_by: Optional[str]  # session id holding the lock, if it is locked by another session
 
+
+class LockHolderNotice(NamedTuple):
+    """The notice registered for a kind of lock holder with register_lock_holder()"""
+    text: Optional[str]  # plain text, shown as it is
+    code: Optional[str]  # message code, translated in the browser (see fastapi_app/lib/i18n/messages.py)
+
+
 # Notices for locks that are not held by a user session, by the prefix of their holder id
 # (see register_lock_holder)
-_lock_holder_notices: Dict[str, str] = {}
+_lock_holder_notices: Dict[str, LockHolderNotice] = {}
 
 # Track if locks database has been initialized (to avoid redundant init calls)
 _locks_db_initialized: set[str] = set()
@@ -624,7 +631,7 @@ def check_lock(file_id: str, session_id: str, db_dir: Path, logger: logging.Logg
     return {"is_locked": False, "locked_by": None}
 
 
-def register_lock_holder(prefix: str, notice: str) -> None:
+def register_lock_holder(prefix: str, notice: Optional[str] = None, *, code: Optional[str] = None) -> None:
     """
     Register a notice for locks that are held by a process instead of a user session.
 
@@ -633,13 +640,20 @@ def register_lock_holder(prefix: str, notice: str) -> None:
     that id with a notice, which `POST /api/v1/files/acquire_lock` returns when it refuses the lock,
     e.g. "This document is locked while its annotations are corrected automatically".
 
+    Give the notice as a message code (``code``), which the browser shows in the user's language:
+    a key of the ``server`` namespace, or ``plugin.<id>:<key>`` for a backend plugin. Plain text
+    (``notice``) is shown as it is.
+
     Args:
         prefix: Prefix of the holder ids, e.g. ``"auto-annotation:"``
-        notice: Message shown to users who open a file locked by such a holder
+        notice: Message shown to users who open a file locked by such a holder, as plain text
+        code: Message code of the notice; takes precedence over ``notice``
     """
     if not prefix:
         raise ValueError("The prefix of a lock holder must not be empty")
-    _lock_holder_notices[prefix] = notice
+    if not notice and not code:
+        raise ValueError("A lock holder needs a notice or a message code")
+    _lock_holder_notices[prefix] = LockHolderNotice(text=notice, code=code)
 
 
 def unregister_lock_holder(prefix: str) -> None:
@@ -652,7 +666,7 @@ def unregister_lock_holder(prefix: str) -> None:
     _lock_holder_notices.pop(prefix, None)
 
 
-def get_lock_holder_notice(holder_id: str) -> Optional[str]:
+def get_lock_holder_notice(holder_id: str) -> Optional[LockHolderNotice]:
     """
     Return the notice registered for a lock holder id with register_lock_holder().
 

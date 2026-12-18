@@ -36,6 +36,8 @@ import { elementAt, elementPath, resolveAnchor, FingerprintCache } from '../../m
 import { elementName } from '../../modules/unit-review.js'
 import { openCommentPrompt } from '../../modules/unit-review-popover.js'
 import { bookmarkGutter, buildBookmarkMarkers, setBookmarkMarkersEffect } from './bookmark-gutter.js'
+import { t } from '../../modules/i18n.js'
+import { formatDateTime } from '../../modules/locale-format.js'
 
 await registerTemplate('bookmarks-dialog', new URL('./bookmarks-dialog.html', import.meta.url))
 await registerTemplate('bookmarks-menu-item', new URL('./bookmarks-menu-item.html', import.meta.url))
@@ -216,8 +218,9 @@ class BookmarksPlugin extends Plugin {
     let pos = 0
     const item = document.createElement('sl-menu-item')
     item.dataset.testid = 'bookmark-menu-item'
-    item.innerHTML = '<sl-icon slot="prefix" name="bookmark-plus"></sl-icon>Bookmark…'
-    item.title = 'Bookmark the element you right-clicked. Your bookmarks are only visible to you and are listed under Bookmarks in the user menu.'
+    item.innerHTML = '<sl-icon slot="prefix" name="bookmark-plus"></sl-icon>'
+    item.append(t('bookmarks:context.label'))
+    item.title = t('bookmarks:context.tooltip')
     item.addEventListener('click', () => this.addBookmark(pos))
     /** @param {{readOnly: boolean, pos: number}} ctx */
     const onBeforeShow = ctx => {
@@ -240,7 +243,7 @@ class BookmarksPlugin extends Plugin {
     const at = pos ?? view.state.selection.main.head
     const target = this.#bookmarkableAt(at)
     if (!target) {
-      notify('Place the cursor in an element inside the text to bookmark it.', 'primary', 'info-circle')
+      notify(t('bookmarks:place_cursor'), 'primary', 'info-circle')
       return
     }
     const coords = view.coordsAtPos(target.from)
@@ -249,7 +252,7 @@ class BookmarksPlugin extends Plugin {
     const proposed = target.excerpt.length > PROPOSED_TITLE_LENGTH
       ? target.excerpt.slice(0, PROPOSED_TITLE_LENGTH - 1).trimEnd() + '…'
       : target.excerpt
-    openCommentPrompt({ left: coords.left, bottom: coords.bottom }, `Bookmark <${target.element}> · line ${line}`, proposed, async title => {
+    openCommentPrompt({ left: coords.left, bottom: coords.bottom }, t('bookmarks:prompt.title', { element: target.element, line }), proposed, async title => {
       view.focus()
       if (!title) return
       try {
@@ -261,14 +264,14 @@ class BookmarksPlugin extends Plugin {
           title,
           excerpt: target.excerpt || null
         })
-        notify(`Bookmark "${bookmark.title}" added.`, 'success', 'bookmark-check')
+        notify(t('bookmarks:added', { title: bookmark.title }), 'success', 'bookmark-check')
         this.#positions.set(bookmark.id, target.from)
         await this.#loadDocumentBookmarks()
         testLog('BOOKMARK_ADDED', { id: bookmark.id, path: bookmark.path, title: bookmark.title })
       } catch (error) {
-        notify(`The bookmark could not be saved: ${String(error)}`, 'danger', 'exclamation-octagon')
+        notify(t('bookmarks:save_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
       }
-    }, { placeholder: 'Bookmark title', hint: 'Enter: save · Esc: cancel', testid: 'bookmark-prompt', maxLength: TITLE_MAX_LENGTH, selectAll: true })
+    }, { placeholder: t('bookmarks:prompt.placeholder'), hint: t('bookmarks:prompt.hint'), testid: 'bookmark-prompt', maxLength: TITLE_MAX_LENGTH, selectAll: true })
   }
 
   /**
@@ -296,7 +299,7 @@ class BookmarksPlugin extends Plugin {
    */
   async open(item) {
     if (!item.available) {
-      notify('The document of this bookmark was deleted or you can no longer view it.', 'warning', 'exclamation-triangle')
+      notify(t('bookmarks:unavailable'), 'warning', 'exclamation-triangle')
       return false
     }
     this.#dialogUi.hide()
@@ -310,7 +313,7 @@ class BookmarksPlugin extends Plugin {
     if (element) {
       this.#select(element)
     } else {
-      notify('The bookmarked element was not found in the document. It may have been removed.', 'warning', 'exclamation-triangle')
+      notify(t('bookmarks:not_found'), 'warning', 'exclamation-triangle')
     }
     testLog('BOOKMARK_OPENED', { id: item.id, found, from: element?.from ?? null, to: element?.to ?? null, match: element?.match ?? null })
     return found
@@ -418,7 +421,7 @@ class BookmarksPlugin extends Plugin {
         lines.set(line, { line, count: 1, title: item.title })
       }
     }
-    for (const mark of lines.values()) mark.title = `Bookmark${mark.count > 1 ? 's' : ''}: ${mark.title}`
+    for (const mark of lines.values()) mark.title = t('bookmarks:marker', { count: mark.count, titles: mark.title })
     view.dispatch({ effects: setBookmarkMarkersEffect.of(buildBookmarkMarkers(doc, [...lines.values()])) })
   }
 
@@ -477,7 +480,7 @@ class BookmarksPlugin extends Plugin {
     try {
       this.#items = (await this.#client.apiClient.bookmarksList(params)).items
     } catch (error) {
-      notify(`Cannot load the bookmarks: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('bookmarks:load_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
       this.#items = []
     }
     this.#render()
@@ -491,8 +494,8 @@ class BookmarksPlugin extends Plugin {
     this.#dialogUi.bookmarkList.replaceChildren(...items.map(item => this.#row(item)))
     this.#dialogUi.emptyNote.style.display = items.length ? 'none' : ''
     this.#dialogUi.emptyNote.textContent = query
-      ? 'No matching bookmarks.'
-      : 'No bookmarks. Right-click an element in the text and choose "Bookmark…" to add one.'
+      ? t('bookmarks:no_match')
+      : t('bookmarks:empty')
   }
 
   /**
@@ -532,20 +535,20 @@ class BookmarksPlugin extends Plugin {
     side.className = 'bookmark-side'
     const when = document.createElement('span')
     when.textContent = relativeTime(item.created_at)
-    when.title = new Date(item.created_at).toLocaleString()
+    when.title = formatDateTime(item.created_at)
     side.appendChild(when)
     if (!item.available) {
       const note = document.createElement('span')
       note.className = 'bookmark-note'
-      note.textContent = 'document not available'
+      note.textContent = t('bookmarks:document_unavailable')
       side.appendChild(note)
     }
     const actions = document.createElement('div')
     actions.className = 'bookmark-actions'
     const rename = document.createElement('sl-icon-button')
     rename.setAttribute('name', 'pencil')
-    rename.setAttribute('label', 'Rename')
-    rename.title = 'Rename'
+    rename.setAttribute('label', t('bookmarks:rename'))
+    rename.title = t('bookmarks:rename')
     rename.dataset.testid = 'bookmark-rename'
     rename.addEventListener('click', event => {
       event.stopPropagation()
@@ -553,15 +556,15 @@ class BookmarksPlugin extends Plugin {
     })
     const remove = document.createElement('sl-icon-button')
     remove.setAttribute('name', 'trash')
-    remove.setAttribute('label', 'Delete')
-    remove.title = 'Delete'
+    remove.setAttribute('label', t('common:delete'))
+    remove.title = t('common:delete')
     remove.dataset.testid = 'bookmark-delete'
     remove.addEventListener('click', async event => {
       event.stopPropagation()
       try {
         await this.#client.apiClient.bookmarksDelete(item.id)
       } catch (error) {
-        notify(`The bookmark could not be deleted: ${String(error)}`, 'danger', 'exclamation-octagon')
+        notify(t('bookmarks:delete_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
         return
       }
       testLog('BOOKMARK_DELETED', { id: item.id })
@@ -598,7 +601,7 @@ class BookmarksPlugin extends Plugin {
     const save = document.createElement('sl-button')
     save.setAttribute('size', 'small')
     save.setAttribute('variant', 'primary')
-    save.textContent = 'Save'
+    save.textContent = t('common:save')
     const submit = async () => {
       const title = String(input.value ?? '').trim()
       if (!title || title === item.title) {
@@ -608,7 +611,7 @@ class BookmarksPlugin extends Plugin {
       try {
         await this.#client.apiClient.bookmarksUpdate(item.id, { title })
       } catch (error) {
-        notify(`The bookmark could not be renamed: ${String(error)}`, 'danger', 'exclamation-octagon')
+        notify(t('bookmarks:rename_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
         return
       }
       testLog('BOOKMARK_RENAMED', { id: item.id, title })

@@ -1,0 +1,25 @@
+{
+ "deleted_by_other": "Das angezeigte Dokument wurde von einem anderen Benutzer gelöscht",
+ "read_only": "Speichern nicht möglich: Das Dokument ist schreibgeschützt.",
+ "not_well_formed": "Speichern nicht möglich: Das XML im Editor ist nicht wohlgeformt. Beheben Sie die XML-Fehler und versuchen Sie es erneut.",
+ "gc": {
+  "menu": "Speicherbereinigung",
+  "tooltip": "Abgelaufene Dateien aus dem Papierkorb, verwaiste Dateien und Caches entfernen und Speicherplatz freigeben",
+  "confirm": "Alle Aufgaben der Speicherbereinigung werden ausgeführt. Dateien im Papierkorb werden endgültig gelöscht, sobald ihre Aufbewahrungsfrist abgelaufen ist; über den Papierkorb können Sie sie früher löschen. Fortfahren?",
+  "confirm_title": "Speicherbereinigung bestätigen",
+  "failed": "Speicherbereinigung fehlgeschlagen: {{error}}",
+  "result_title": "Ergebnis der Speicherbereinigung",
+  "column": {
+   "task": "Aufgabe",
+   "items": "Einträge",
+   "freed": "Freigegeben",
+   "details": "Details"
+  },
+  "would_delete": "Würde {{count}} Einträge löschen",
+  "deleted": "{{count}} Einträge gelöscht",
+  "freed": "{{summary}}, {{size}} freigegeben",
+  "errors_one": "{{summary}}; {{count}} Fehler",
+  "errors_other": "{{summary}}; {{count}} Fehler",
+  "skipped": "übersprungen (kein Probelauf)"
+ }
+}

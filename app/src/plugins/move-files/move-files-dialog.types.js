@@ -3,7 +3,7 @@
 
 /**
  * @typedef {object} moveFilesDialogPart
- * @property {HTMLSpanElement} docCount
+ * @property {HTMLElement} intro
  * @property {HTMLDivElement} collectionsList
  * @property {import('../../ui.js').SlButton} newCollectionBtn
  * @property {import('../../ui.js').SlButton} cancel

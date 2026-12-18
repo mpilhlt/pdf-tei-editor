@@ -30,6 +30,9 @@ import { FrontendExtensionPlugin } from './modules/frontend-extension-plugin.js'
 import { registerModules } from './generated/module-registry.js'
 import { seededShuffle } from './modules/seeded-shuffle.js'
 import { configureSplash, hideSplash } from './modules/splash.js'
+import { initI18n, getCachedLocale } from './modules/i18n.js'
+// Translations of the Shoelace components' own strings, selected by <html lang>
+import './generated/component-translations.js'
 
 //
 // Application bootstrapping
@@ -84,6 +87,15 @@ let serverState = await client.apiClient.configState()
 if (serverState.publicConfig) {
   config.preload(serverState.publicConfig)
 }
+
+// Choose the locale and load its catalogs before the plugins create their UI: the locale last chosen
+// by the user in this browser, the instance default, the browser languages, English (see i18n.js)
+const locale = await initI18n({
+  candidates: [getCachedLocale(), serverState.publicConfig?.['i18n.default_locale'], ...navigator.languages],
+  loadServerCatalog: locale => client.apiClient.i18nCatalog(locale),
+  loadServerLocales: () => client.apiClient.i18nLocales()
+})
+logger.info(`Locale: ${locale}`)
 
 let sessionState = stateManager.getStateFromSessionStorage();
 if (sessionState) {
