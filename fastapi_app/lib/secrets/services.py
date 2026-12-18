@@ -7,7 +7,7 @@ is missing. With ``i18n_prefix``, the browser shows the label and description in
 (messages ``<prefix>.label`` and ``<prefix>.description``, see docs/code-assistant/i18n.md).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from fastapi_app.lib.i18n.messages import ParamValue, user_message
 
@@ -25,6 +25,8 @@ class SecretService:
     help_url: str = ""
     i18n_prefix: str = ""
     """Prefix of the catalog keys that translate ``label`` and ``description``: ``<prefix>.label``, ``<prefix>.description``"""
+    i18n_params: dict[str, ParamValue] = field(default_factory=dict)
+    """Parameters of these messages, e.g. the URL of an endpoint for ``{{url}}``"""
 
 
 class MissingSecretError(Exception):
@@ -97,10 +99,11 @@ def secret_required_detail(error: MissingSecretError) -> SecretRequiredDetail:
         "description": service.description,
         "help_url": service.help_url,
         "i18n_prefix": service.i18n_prefix,
+        "i18n_params": service.i18n_params,
     }
 
 
-def register_secret_service(id: str, label: str, description: str = "", help_url: str = "", i18n_prefix: str = "") -> SecretService:
+def register_secret_service(id: str, label: str, description: str = "", help_url: str = "", i18n_prefix: str = "", i18n_params: dict[str, ParamValue] | None = None) -> SecretService:
     """
     Register a service whose secret users supply themselves, see :class:`SecretService`.
 
@@ -112,8 +115,10 @@ def register_secret_service(id: str, label: str, description: str = "", help_url
         i18n_prefix: Prefix of the catalog keys that translate the label and the description in the
             browser, e.g. ``"plugin.my-plugin:secrets.my-service"`` for ``plugin.my-plugin:secrets.my-service.label``
             and ``.description``; the English texts are shown where the catalogs have no message
+        i18n_params: Parameters of these messages, e.g. ``{"url": endpoint_url}`` for a description
+            ``"Inference endpoint {{url}}"``
     """
-    service = SecretService(id=id, label=label, description=description, help_url=help_url, i18n_prefix=i18n_prefix)
+    service = SecretService(id=id, label=label, description=description, help_url=help_url, i18n_prefix=i18n_prefix, i18n_params=dict(i18n_params or {}))
     SecretServiceRegistry.register(service)
     return service
 

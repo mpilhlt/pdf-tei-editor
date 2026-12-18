@@ -243,6 +243,9 @@
     "section": "Bibliographic data",
     "help": "The language of the document as a BCP 47 code, e.g. \"en\" or \"de\" (\"und\" if undetermined)."
    }
+  },
+  "update": {
+   "progress": "PDF {{current}}/{{total}}: {{document}}…"
   }
  }
 }

@@ -26,6 +26,7 @@ from fastapi_app.lib.core import gc_registry
 from fastapi_app.lib.core.dependencies import require_authenticated_user
 from fastapi_app.lib.core.gc_registry import GcContext, GcResult, list_gc_tasks, register_gc_task, run_gc
 from fastapi_app.lib.extraction.job_types import ExtractJobError, _job_errors
+from fastapi_app.lib.extraction.run import _coded_error
 from fastapi_app.lib.i18n.messages import UserMessage, detail_message, find_english, user_error, user_message
 from fastapi_app.lib.metadata import MetadataField, XPathMapping, check_field_values, register_metadata_fields, unregister_metadata_fields
 from fastapi_app.lib.metadata.core_fields import CORE_FIELDS
@@ -104,13 +105,19 @@ class TestSecretServices(unittest.TestCase):
         self.assertEqual(detail["params"], {"service": "Test service"})
         self.assertEqual(detail["message"], "Test service needs your API key")
         self.assertEqual(detail["i18n_prefix"], "plugin.x:secrets.svc")
+        self.assertEqual(detail["i18n_params"], {})
+
+    def test_message_parameters(self) -> None:
+        register_secret_service("test-svc", "Endpoint", "Endpoint https://e.example", i18n_prefix="plugin.x:secrets.endpoint", i18n_params={"url": "https://e.example"})
+        detail = secret_required_detail(MissingSecretError("test-svc"))
+        self.assertEqual(detail["i18n_params"], {"url": "https://e.example"})
 
     def test_unregistered_service(self) -> None:
         detail = secret_required_detail(MissingSecretError("unknown-svc"))
         self.assertEqual((detail["label"], detail["i18n_prefix"]), ("unknown-svc", ""))
 
     def test_router_lists_the_prefix(self) -> None:
-        register_secret_service("test-svc", "Test service", i18n_prefix="plugin.x:secrets.svc")
+        register_secret_service("test-svc", "Test service", i18n_prefix="plugin.x:secrets.svc", i18n_params={"url": "https://e.example"})
 
         class Store:
             def list_services(self, username: str) -> list[str]:
@@ -122,6 +129,7 @@ class TestSecretServices(unittest.TestCase):
         app.dependency_overrides[get_secret_store] = lambda: Store()
         services = {s["id"]: s for s in TestClient(app).get("/api/v1/secrets").json()}
         self.assertEqual(services["test-svc"]["i18n_prefix"], "plugin.x:secrets.svc")
+        self.assertEqual(services["test-svc"]["i18n_params"], {"url": "https://e.example"})
 
 
 class TestMetadataTexts(unittest.TestCase):
@@ -186,6 +194,30 @@ class TestExtractJobErrors(unittest.TestCase):
             with _job_errors():
                 raise HTTPException(status_code=409, detail="plain")
         self.assertEqual((str(raised.exception), raised.exception.status_code), ("plain", 409))
+
+
+class TestExtractorErrors(unittest.TestCase):
+    """Errors of extractors keep their message code instead of becoming ``extraction.errors.failed``."""
+
+    def test_user_error_is_kept(self) -> None:
+        error = user_error(422, "extraction.errors.file_not_found", file_id="f")
+        self.assertIs(_coded_error(error), error)
+
+    def test_error_with_user_message(self) -> None:
+        coded = _coded_error(ExtractJobError(user_message("extraction.errors.file_not_found", {"file_id": "f"}), 404))
+        assert coded is not None
+        self.assertEqual((coded.status_code, coded.detail["code"], coded.detail["params"]), (404, "extraction.errors.file_not_found", {"file_id": "f"}))
+
+    def test_plain_errors_are_not_coded(self) -> None:
+        self.assertIsNone(_coded_error(ValueError("boom")))
+        self.assertIsNone(_coded_error(HTTPException(status_code=500, detail="plain")))
+        self.assertIsNone(_coded_error(ExtractJobError("plain")))
+
+
+class TestMetadataUpdateProgress(unittest.TestCase):
+    def test_progress_label(self) -> None:
+        message = user_message("metadata.update.progress", {"current": 3, "total": 10, "document": "doc-1"})
+        self.assertEqual(message.message, "PDF 3/10: doc-1…")
 
 
 if __name__ == "__main__":

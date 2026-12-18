@@ -28,6 +28,7 @@ from fastapi_app.lib.services.language_detection import (
     extract_pdf_text,
 )
 from fastapi_app.lib.models.models import FileUpdate
+from fastapi_app.lib.i18n.messages import UserMessage, user_message
 from fastapi_app.lib.utils.doi_utils import decode_filename, validate_doi
 
 logger = logging.getLogger(__name__)
@@ -267,7 +268,7 @@ async def update_tei_metadata(
     limit: int | None = None,
     force: bool = False,
     extraction_fallback: bool = True,
-    progress_callback: Optional[Callable[[int, int, str], None]] = None,
+    progress_callback: Optional[Callable[[int, int, UserMessage], None]] = None,
     cancellation_check: Optional[Callable[[], bool]] = None
 ) -> dict:
     """
@@ -286,7 +287,8 @@ async def update_tei_metadata(
         force: If True, overwrite existing biblStruct elements
         extraction_fallback: If True, use LLM extraction when DOI lookup fails.
                              If False, skip documents without a DOI.
-        progress_callback: Optional callback(current, total, label) for progress updates
+        progress_callback: Optional callback(current, total, label) for progress updates; the label is a
+            :class:`UserMessage` (``metadata.update.progress``), for ``ProgressBar.set_label()``
         cancellation_check: Optional callback() -> bool to check if operation should be cancelled
 
     The registry language (e.g. from CrossRef) is not declared if a confident detection from the
@@ -336,7 +338,7 @@ async def update_tei_metadata(
             progress_callback(
                 pdfs_processed,
                 len(all_pdfs),
-                f"PDF {pdfs_processed}/{len(all_pdfs)}: {doc_id[:20] if doc_id else pdf_stable_id[:20]}..."
+                user_message("metadata.update.progress", {"current": pdfs_processed, "total": len(all_pdfs), "document": (doc_id or pdf_stable_id)[:20]}),
             )
             await asyncio.sleep(0)  # Yield to allow SSE event delivery
 

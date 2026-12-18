@@ -243,6 +243,9 @@
     "section": "Bibliographische Daten",
     "help": "Die Sprache des Dokuments als BCP-47-Code, z. B. „en“ oder „de“ („und“, wenn sie unbestimmt ist)."
    }
+  },
+  "update": {
+   "progress": "PDF {{current}}/{{total}}: {{document}}…"
   }
  }
 }

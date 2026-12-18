@@ -21,7 +21,7 @@ from fastapi_app.config import Settings
 from fastapi_app.lib.extraction.base import BaseExtractor
 from fastapi_app.lib.extraction.inference import normalize_inference
 from fastapi_app.lib.extraction.manager import create_extractor, should_use_mock_extractor
-from fastapi_app.lib.i18n.messages import user_error
+from fastapi_app.lib.i18n.messages import UserMessage, detail_message, user_error
 from fastapi_app.lib.llm.usage import inference_context
 from fastapi_app.lib.models import FileCreate, FileMetadata, FileUpdate
 from fastapi_app.lib.models.models_extraction import ExtractRequest, ExtractResponse, LanguageConflict
@@ -61,6 +61,23 @@ class _ValidatedExtraction:
     def reads_pdf(self) -> bool:
         """Whether the extractor extracts from the PDF (the source is a PDF)."""
         return self.file.file_type == "pdf"
+
+
+def _coded_error(error: Exception) -> HTTPException | None:
+    """
+    The error of an extractor as an HTTP error that keeps the extractor's message code, so that the
+    browser translates it: an ``HTTPException`` from ``user_error()``, or an error with a
+    ``user_message`` (e.g. ``ExtractJobError``). None for other errors, which become
+    ``extraction.errors.failed``.
+    """
+    if isinstance(error, HTTPException):
+        message = detail_message(error.detail)
+        return error if isinstance(message, UserMessage) else None
+    coded = getattr(error, "user_message", None)
+    if isinstance(coded, UserMessage):
+        status = getattr(error, "status_code", 500)
+        return HTTPException(status_code=status if isinstance(status, int) else 500, detail=coded.model_dump())
+    return None
 
 
 def _validate_extraction(request: ExtractRequest, repo: FileRepository, user: dict[str, Any]) -> _ValidatedExtraction:
@@ -195,6 +212,9 @@ async def _run_extraction(
         raise HTTPException(status_code=428, detail=secret_required_detail(e))
     except Exception as e:
         logger.error(f"Extraction failed with {request.extractor}: {e}")
+        coded = _coded_error(e)
+        if coded is not None:
+            raise coded from e
         raise user_error(500, "extraction.errors.failed", error=str(e))
 
     # Declare the document language in the TEI header, independent of the extractor, and
