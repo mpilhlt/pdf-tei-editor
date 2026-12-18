@@ -237,5 +237,34 @@
  "markdown": {
   "no_headings": "Keine Überschriften gefunden",
   "toc": "Inhaltsverzeichnis"
+ },
+ "codemirror": {
+  "fold_line": "Zeile einklappen",
+  "unfold_line": "Zeile ausklappen",
+  "folded_code": "eingeklappter Code",
+  "unfold": "ausklappen",
+  "to": "bis",
+  "find": "Suchen",
+  "replace_label": "Ersetzen",
+  "next": "weiter",
+  "previous": "zurück",
+  "all": "alle",
+  "match_case": "Groß-/Kleinschreibung",
+  "regexp": "regulärer Ausdruck",
+  "by_word": "ganzes Wort",
+  "replace": "ersetzen",
+  "replace_all": "alle ersetzen",
+  "close": "schließen",
+  "current_match": "aktueller Treffer",
+  "on_line": "in Zeile",
+  "go_to_line": "Gehe zu Zeile",
+  "go": "OK",
+  "replaced_matches": "$ Treffer ersetzt",
+  "replaced_match_on_line": "Treffer in Zeile $ ersetzt",
+  "diagnostics": "Diagnosen",
+  "no_diagnostics": "Keine Diagnosen",
+  "completions": "Vervollständigungen",
+  "control_character": "Steuerzeichen",
+  "selection_deleted": "Auswahl gelöscht"
  }
 }
