@@ -17,12 +17,14 @@ from typing import TypedDict
 from fastapi import HTTPException
 from fastapi_jobqueue import JobManager, Principal, Progress
 from fastapi_jobqueue.errors import JobQueueError
-from fastapi_jobqueue.models import JobError
+from fastapi_jobqueue.models import JobError, MessageDetail
 from pydantic import JsonValue
 
 from fastapi_app.lib.core.request_cancellation import SHUTDOWN_DETAIL
+from fastapi_app.lib.i18n.messages import UserMessage
 from fastapi_app.lib.utils.logging_utils import get_logger
 
+from .http_errors import job_http_error
 from .manager import get_job_manager
 
 logger = get_logger(__name__)
@@ -42,6 +44,7 @@ class ProgressFields(TypedDict, total=False):
     total: int
     unit: str
     phase: str
+    phase_detail: MessageDetail | None
 
 
 class RequestJob:
@@ -81,12 +84,13 @@ class RequestJob:
         done: int | None = None,
         total: int | None = None,
         unit: str | None = None,
-        phase: str | None = None,
+        phase: str | UserMessage | None = None,
         message: str | None = None,
     ) -> None:
         """
         Report progress; omitted fields keep their value. Writes are coalesced to one per
-        `report_interval` of the manager; a new phase or message is written at once.
+        `report_interval` of the manager; a new phase or message is written at once. A phase with
+        a message code (a `UserMessage`) is sent with its code, which the browser translates.
 
         Raises:
             RequestJobCancelled: if a cancel was requested
@@ -101,7 +105,7 @@ class RequestJob:
         done: int | None = None,
         total: int | None = None,
         unit: str | None = None,
-        phase: str | None = None,
+        phase: str | UserMessage | None = None,
         message: str | None = None,
     ) -> None:
         """
@@ -114,7 +118,7 @@ class RequestJob:
         self.check_cancelled()
         self._loop.call_soon_threadsafe(self._apply_and_schedule, done, total, unit, phase, message)
 
-    def _apply(self, done: int | None, total: int | None, unit: str | None, phase: str | None, message: str | None) -> None:
+    def _apply(self, done: int | None, total: int | None, unit: str | None, phase: str | UserMessage | None, message: str | None) -> None:
         if done is not None:
             self._progress["done"] = done
         if total is not None:
@@ -122,16 +126,18 @@ class RequestJob:
         if unit is not None:
             self._progress["unit"] = unit
         if phase is not None:
-            if phase != self._progress.get("phase"):
+            text = phase.message if isinstance(phase, UserMessage) else phase
+            if text != self._progress.get("phase"):
                 self._urgent = True
-            self._progress["phase"] = phase
+            self._progress["phase"] = text
+            self._progress["phase_detail"] = MessageDetail(code=phase.code, params=dict(phase.params)) if isinstance(phase, UserMessage) else None
         if message is not None:
             if message != self._message:
                 self._urgent = True
             self._message = message
         self._dirty = True
 
-    def _apply_and_schedule(self, done: int | None, total: int | None, unit: str | None, phase: str | None, message: str | None) -> None:
+    def _apply_and_schedule(self, done: int | None, total: int | None, unit: str | None, phase: str | UserMessage | None, message: str | None) -> None:
         self._apply(done, total, unit, phase, message)
         self._schedule_flush()
 
@@ -227,7 +233,7 @@ async def _claim(manager: JobManager, job_id: str, holder: str, principal: Princ
     try:
         await manager.claim(job_id, holder, principal)
     except JobQueueError as e:
-        raise HTTPException(status_code=e.status_code, detail=e.message) from e
+        raise job_http_error(e) from e
 
 
 @asynccontextmanager

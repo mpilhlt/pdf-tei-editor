@@ -70,5 +70,17 @@
   "deskew_in_redo_mode": "Straightening skewed pages is not possible in 'redo' mode",
   "rasterizing_needed": "The text layer could not be replaced without rasterizing the pages: {{reason}}.",
   "password_protected": "The PDF is protected by a password"
+ },
+ "phases": {
+  "analyzing_pages": "Analyzing the pages",
+  "recognizing": "Recognizing text",
+  "processing_images": "Processing the page images",
+  "processing": "Processing",
+  "text_layer": "Building the text layer",
+  "optimizing": "Optimizing images",
+  "repairing_markers": "Repairing footnote numbers",
+  "analyzing_text_layer": "Analyzing the text layer",
+  "outlining": "Converting the text to outlines",
+  "checking_outlines": "Checking the converted pages"
  }
 }

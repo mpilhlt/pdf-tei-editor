@@ -21,6 +21,7 @@ from pathlib import Path
 
 from fastapi_app.lib.core.data_restore import BACKUP_MANIFEST
 from fastapi_app.lib.core.migrations.backups import is_migration_backup
+from fastapi_app.lib.i18n.messages import UserMessage, user_message
 from fastapi_app.plugins.backup_restore.manifest import build_manifest
 
 logger = logging.getLogger(__name__)
@@ -40,8 +41,8 @@ SQLITE_SIDECAR_SUFFIXES = ("-wal", "-shm", "-journal")
 # ZIP, which a backup job writes there, is not archived into itself.
 EXCLUDED_FILES = ("db/jobs.db",)
 
-SNAPSHOT_PHASE = "Creating snapshot"
-PROGRESS_PHASE = "Adding files"
+SNAPSHOT_PHASE = "plugin.backup-restore:backup.phases.snapshot"
+PROGRESS_PHASE = "plugin.backup-restore:backup.phases.files"
 
 
 def snapshot_sqlite(source: Path, target: Path) -> None:
@@ -132,7 +133,7 @@ def _copy_db_file(source: Path, target: Path) -> bool:
 def create_snapshot(
     data_root: Path,
     snap_root: Path,
-    progress: Callable[[int, int, str], None] | None = None,
+    progress: Callable[[int, int, UserMessage], None] | None = None,
     check_cancelled: Callable[[], None] | None = None,
 ) -> None:
     """Snapshot the archived directories of ``data_root`` into ``snap_root``.
@@ -153,6 +154,7 @@ def create_snapshot(
     db_files = _list_files(data_root / "db", data_root)
     total = len(storage_files) + len(db_files)
     done = 0
+    phase = user_message(SNAPSHOT_PHASE)
 
     def add(source: Path, copy: Callable[[Path, Path], bool]) -> None:
         nonlocal done
@@ -162,7 +164,7 @@ def create_snapshot(
             logger.debug(f"Skipping {source}: deleted while the backup snapshot was taken")
         done += 1
         if progress is not None:
-            progress(min(done, total), total, SNAPSHOT_PHASE)
+            progress(min(done, total), total, phase)
 
     for source in storage_files:
         add(source, _link_or_copy)
@@ -181,7 +183,7 @@ def create_backup_zip(
     data_root: Path,
     tmp_dir: Path,
     pte_version: str | None,
-    progress: Callable[[int, int, str], None] | None = None,
+    progress: Callable[[int, int, UserMessage], None] | None = None,
     check_cancelled: Callable[[], None] | None = None,
 ) -> tuple[Path, str]:
     """Create the backup ZIP of ``db/`` and ``files/`` in ``tmp_dir``.
@@ -196,7 +198,8 @@ def create_backup_zip(
             same file system as ``data_root``.
         pte_version: Application version recorded in the backup manifest
         progress: Called with (files done, total files, phase) after each file, first in the
-            phase ``SNAPSHOT_PHASE``, then in ``PROGRESS_PHASE``
+            phase ``SNAPSHOT_PHASE``, then in ``PROGRESS_PHASE`` (message codes; the phase is
+            the message)
         check_cancelled: Called before each file; raises to abort. The partial ZIP is deleted.
 
     Returns:
@@ -215,12 +218,13 @@ def create_backup_zip(
             with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
                 zf.writestr(BACKUP_MANIFEST, json.dumps(build_manifest(pte_version), indent=2))
                 files = [p for name in BACKUP_DIRS for p in _list_files(snap_root / name, snap_root)]
+                adding_files = user_message(PROGRESS_PHASE)
                 for done, file_path in enumerate(files, 1):
                     if check_cancelled is not None:
                         check_cancelled()
                     zf.write(file_path, file_path.relative_to(snap_root).as_posix())
                     if progress is not None:
-                        progress(done, len(files), PROGRESS_PHASE)
+                        progress(done, len(files), adding_files)
 
         digest = hashlib.sha256()
         with open(zip_path, "rb") as f:

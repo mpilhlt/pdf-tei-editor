@@ -349,7 +349,7 @@ class TestStandaloneLlmCorrectionRoute(_RouteTestCase):
         self.assertTrue(acquire_lock("pdf2", "job:other", get_settings().db_dir, ocr_job_types.logger))
         response = self.client.post("/ocr/llm-correction", json={"stable_id": "pdf2", "provider_id": "fake", "model_id": "m"})
         self.assertEqual(response.status_code, 409, response.text)
-        self.assertEqual(response.json()["detail"], "Text recognition is already running for this PDF")
+        self.assertEqual(response.json()["detail"]["message"], "Text recognition is already running for this PDF")
 
     def test_unknown_provider_and_missing_model(self) -> None:
         self.assertEqual(self.client.post("/ocr/llm-correction", json={"stable_id": "pdf2", "provider_id": "nope", "model_id": "m"}).status_code, 404)

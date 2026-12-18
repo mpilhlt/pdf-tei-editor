@@ -7,7 +7,7 @@
  * @import { ApiClientV1, Job, JobErrorInfo, JobEvent, JobListFilter, JobProgress, JobSubmitRequest, JobTypeInfo } from './api-client-v1.js'
  */
 
-import { t, translateServerMessage } from './i18n.js'
+import { t, hasTranslation, translateServerMessage } from './i18n.js'
 
 const HOLDER_KEY = 'job-holder'
 const HEARTBEAT_INTERVAL = 10000
@@ -513,10 +513,10 @@ export function formatJobProgress(job, heading = '') {
   if (!progress || (!progress.phase && !progress.total)) {
     return t('common:job.may_take_a_while', { heading: heading || t('common:job.working') })
   }
-  let message = progress.phase ?? ''
+  let message = jobPhase(progress)
   if (progress.total) {
     const counts = t('common:job.counts', { done: progress.done ?? 0, total: progress.total })
-    if (progress.unit) message += `${message ? ', ' : ''}${progress.unit} ${counts}`
+    if (progress.unit) message += `${message ? ', ' : ''}${jobUnit(progress.unit)} ${counts}`
     else message += message ? ` (${counts})` : counts
   }
   const eta = progress.eta_seconds
@@ -529,6 +529,27 @@ export function formatJobProgress(job, heading = '') {
     }
   }
   return heading ? `${heading}: ${message}` : message
+}
+
+/**
+ * The phase of a job's progress in the active locale: the text of its code, else its plain `phase`.
+ * @param {JobProgress} progress
+ * @returns {string}
+ */
+export function jobPhase(progress) {
+  const detail = progress.phase_detail
+  if (detail?.code) return translateServerMessage({ code: detail.code, params: detail.params, message: progress.phase ?? '' })
+  return progress.phase ?? ''
+}
+
+/**
+ * The name of the units of a job's progress in the active locale (`common:job.units.<unit>`), else the unit as it is.
+ * @param {string} unit - E.g. 'pages'
+ * @returns {string}
+ */
+function jobUnit(unit) {
+  const key = `common:job.units.${unit}`
+  return hasTranslation(key) ? t(key) : unit
 }
 
 /**

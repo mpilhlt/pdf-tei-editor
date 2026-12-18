@@ -75,7 +75,14 @@
   "counts": "{{done}} of {{total}}",
   "eta_under_a_minute": "less than a minute left",
   "eta_minutes_one": "about {{count}} minute left",
-  "eta_minutes_other": "about {{count}} minutes left"
+  "eta_minutes_other": "about {{count}} minutes left",
+  "units": {
+   "page": "page",
+   "pages": "pages",
+   "image": "image",
+   "images": "images",
+   "window": "window"
+  }
  },
  "ocr": {
   "cancelled": "Text recognition was cancelled."

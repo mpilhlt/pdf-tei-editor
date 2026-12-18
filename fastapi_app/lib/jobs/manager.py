@@ -38,6 +38,8 @@ def create_job_manager(store: SqliteJobStore | None = None) -> JobManager:
         retention=3600,
         resume_window=900,
         messages=render_job_message,
+        # errors with a message code have the detail {code, params, message}, which the client translates
+        structured_errors=True,
     )
     register_all_on_manager(manager)
     return manager

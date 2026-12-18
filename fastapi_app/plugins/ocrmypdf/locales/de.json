@@ -70,5 +70,17 @@
   "deskew_in_redo_mode": "Schiefe Seiten können im Modus „OCR-Ebene ersetzen“ nicht begradigt werden",
   "rasterizing_needed": "Die Textebene konnte nicht ersetzt werden, ohne die Seiten zu rastern: {{reason}}.",
   "password_protected": "Das PDF ist durch ein Passwort geschützt"
+ },
+ "phases": {
+  "analyzing_pages": "Die Seiten werden analysiert",
+  "recognizing": "Text wird erkannt",
+  "processing_images": "Die Seitenbilder werden verarbeitet",
+  "processing": "Verarbeitung",
+  "text_layer": "Die Textebene wird erstellt",
+  "optimizing": "Bilder werden optimiert",
+  "repairing_markers": "Fußnotenzahlen werden repariert",
+  "analyzing_text_layer": "Die Textebene wird analysiert",
+  "outlining": "Der Text wird in Umrisse umgewandelt",
+  "checking_outlines": "Die umgewandelten Seiten werden geprüft"
  }
 }

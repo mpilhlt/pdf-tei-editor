@@ -22,6 +22,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Optional, Protocol, TypeVar
 
+from fastapi_app.lib.i18n.messages import UserMessage
+
 _T = TypeVar("_T")
 
 CANCEL_POLL_INTERVAL = 1.0
@@ -29,9 +31,16 @@ CANCEL_POLL_INTERVAL = 1.0
 
 
 class ProgressReport(Protocol):
-    """Receives a progress report; the signature of `JobContext.report_threadsafe`."""
+    """
+    Receives a progress report; the signature of `JobContext.report_threadsafe`. A phase with a
+    message code also gets `phase_code` and `phase_params`, which the browser translates.
+    """
 
-    def __call__(self, *, phase: str, done: Optional[int], total: Optional[int], unit: Optional[str], eta_seconds: Optional[int]) -> None: ...
+    def __call__(self, *, phase: str, done: Optional[int], total: Optional[int], unit: Optional[str], eta_seconds: Optional[int], **phase_detail: object) -> None: ...
+
+
+Phase = str | UserMessage
+"""A phase of a run: plain text, or a message with a code (a `UserMessage`), which the browser translates."""
 
 
 CancelCheck = Callable[[], None]
@@ -51,7 +60,7 @@ class ProgressTracker:
         self._phase = ""
         self._phase_started = 0.0
 
-    def report(self, phase: str, done: Optional[int] = None, total: Optional[int] = None, unit: Optional[str] = None) -> None:
+    def report(self, phase: Phase, done: Optional[int] = None, total: Optional[int] = None, unit: Optional[str] = None) -> None:
         """
         Report the current phase of the run and, if known, how much of it is done.
 
@@ -63,14 +72,18 @@ class ProgressTracker:
         """
         self.check_cancelled()
         now = self._clock()
-        if phase != self._phase:
-            self._phase, self._phase_started = phase, now
+        text = phase.message if isinstance(phase, UserMessage) else phase
+        if text != self._phase:
+            self._phase, self._phase_started = text, now
         eta: Optional[int] = None
         if done and total and total > done:
             eta = round((now - self._phase_started) / done * (total - done))
         elif done and total:
             eta = 0
-        self._report(phase=phase, done=done, total=total, unit=unit, eta_seconds=eta)
+        if isinstance(phase, UserMessage):
+            self._report(phase=text, done=done, total=total, unit=unit, eta_seconds=eta, phase_code=phase.code, phase_params=phase.params)
+        else:
+            self._report(phase=text, done=done, total=total, unit=unit, eta_seconds=eta)
 
     def check_cancelled(self) -> None:
         """
@@ -99,12 +112,13 @@ def progress_reporter(report: ProgressReport, check_cancelled: Optional[CancelCh
         _reporter.reset(token)
 
 
-def report_progress(phase: str, done: Optional[int] = None, total: Optional[int] = None, unit: Optional[str] = None) -> None:
+def report_progress(phase: Phase, done: Optional[int] = None, total: Optional[int] = None, unit: Optional[str] = None) -> None:
     """
     Report the progress of an OCR run, if the caller receives progress reports.
 
     Args:
-        phase: What the engine is doing, for the user (e.g. "Recognizing text")
+        phase: What the engine is doing, for the user: a message with a code (a `UserMessage`
+            of a key ``plugin.<id>:phases.<phase>``), or plain text
         done: Units of the phase done so far, if the phase is counted
         total: Units of the phase in total
         unit: The unit, e.g. "page"

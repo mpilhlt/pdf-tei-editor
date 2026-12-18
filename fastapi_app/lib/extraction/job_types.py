@@ -24,6 +24,8 @@ from pydantic import JsonValue
 
 from fastapi_app.config import Settings, get_settings
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
+from fastapi_app.lib.i18n.messages import user_error
+from fastapi_app.lib.jobs.http_errors import job_http_error
 from fastapi_app.lib.extraction.run import _run_extraction, _validate_extraction, _ValidatedExtraction
 from fastapi_app.lib.jobs import job_type, job_user
 from fastapi_app.lib.extraction.inference import CAPABILITY_LABELS, required_capabilities
@@ -49,7 +51,7 @@ logger = get_logger(__name__)
 
 EXTRACT_JOB_TYPE = "extract"
 
-EXTRACT_BUSY_MESSAGE = "The PDF is in use by another job, e.g. text recognition or another extraction"
+EXTRACT_BUSY_MESSAGE = "extraction.busy"
 """The response (409) to a job for a PDF whose lock another job or a user holds."""
 
 
@@ -178,10 +180,10 @@ async def submit_extract_job(manager: JobManager, params: ExtractJobParams, sour
         return await manager.submit(EXTRACT_JOB_TYPE, params, owner=user["username"], resources=resources)
     except ResourceBusy as e:
         logger.info(f"Refused extraction job for {source.file.stable_id}: {e}")
-        raise HTTPException(status_code=409, detail=EXTRACT_BUSY_MESSAGE) from e
+        raise user_error(409, EXTRACT_BUSY_MESSAGE) from e
     except JobQueueError as e:
         # e.g. the user may not edit the file (see EditorJobHooks)
-        raise HTTPException(status_code=e.status_code, detail=e.message) from e
+        raise job_http_error(e) from e
 
 
 # --- The run ---------------------------------------------------------------------------------

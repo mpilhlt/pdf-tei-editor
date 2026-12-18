@@ -7,7 +7,25 @@
   "not_resumed": "Der Auftrag wurde nicht rechtzeitig fortgesetzt.",
   "no_worker": "Der Auftrag wurde unterbrochen, und kein Worker kann ihn ausführen.",
   "interrupted_too_often": "Der Auftrag wurde zu oft unterbrochen.",
-  "worker_lost": "Der Auftrag wurde unterbrochen: Sein Worker wurde neu gestartet oder reagiert nicht mehr."
+  "worker_lost": "Der Auftrag wurde unterbrochen: Sein Worker wurde neu gestartet oder reagiert nicht mehr.",
+  "errors": {
+   "unknown_type": "Unbekannter Auftragstyp: {{type}}",
+   "invalid_params": "Ungültige Parameter: {{error}}",
+   "job_not_found": "Auftrag nicht gefunden: {{job_id}}",
+   "finished": "Der Auftrag ist im Status {{status}}",
+   "not_resumable": "Der Auftrag kann nicht mehr fortgesetzt werden",
+   "input_changed": "Die Eingabe des Auftrags hat sich seit dem Absenden geändert, deshalb kann er nicht fortgesetzt werden",
+   "lease_held": "Der Auftrag wird bereits von einer anderen Stelle ausgeführt",
+   "lease_not_held": "Der Auftrag wird nicht mehr von dieser Stelle ausgeführt",
+   "job_finished": "Der Auftrag ist beendet",
+   "owner_only": "Nur der Eigentümer kann den Auftrag ausführen",
+   "not_client_job": "Kein im Browser ausgeführter Auftrag",
+   "admin_only": "Nur Administratoren dürfen das",
+   "submit_not_allowed": "Aufträge dieses Typs können nicht abgesendet werden: {{type}}",
+   "cancel_not_allowed": "Nur der Eigentümer oder ein Administrator kann den Auftrag abbrechen",
+   "delete_not_allowed": "Nur der Eigentümer oder ein Administrator kann den Auftrag löschen",
+   "cancel_first": "Brechen Sie den Auftrag zuerst ab; nur Administratoren können laufende Aufträge löschen"
+  }
  },
  "plugin_page": {
   "dialog": {
@@ -57,6 +75,41 @@
    "over_limit_one": "{{count}} Seite wurde nicht geprüft: Die Korrektur prüft höchstens {{max}} Seiten pro Durchgang.",
    "over_limit_other": "{{count}} Seiten wurden nicht geprüft: Die Korrektur prüft höchstens {{max}} Seiten pro Durchgang.",
    "cancelled": "Die Korrektur mit {{model}} wurde abgebrochen."
+  },
+  "phases": {
+   "waiting_for_engine": "Warten, bis eine andere Texterkennung beendet ist",
+   "checking_text_layer": "Die neue Textebene wird geprüft",
+   "correcting_errors": "OCR-Fehler werden korrigiert",
+   "reading_text_layer": "Die Textebene des PDFs wird gelesen",
+   "comparing": "Das Dokument wird mit der Textebene verglichen",
+   "reading_lines": "Die Zeilen des Dokuments werden gelesen",
+   "writing_corrections_one": "{{count}} Korrektur wird in das PDF geschrieben",
+   "writing_corrections_other": "{{count}} Korrekturen werden in das PDF geschrieben",
+   "saving_document": "Das Dokument wird gespeichert",
+   "updating_document": "Das Dokument wird an das korrigierte PDF angepasst. Das kann eine Minute dauern.",
+   "saving_new_version": "Die neue Version des Dokuments wird gespeichert"
+  },
+  "busy": "Für dieses PDF läuft bereits eine Texterkennung"
+ },
+ "jobs": {
+  "errors": {
+   "not_a_file": "{{resource}} ist keine Datei",
+   "file_not_found": "Datei nicht gefunden: {{stable_id}}",
+   "lock_not_allowed": "Keine Berechtigung, {{stable_id}} zu sperren",
+   "resource_busy": "{{stable_id}} wird von einem anderen Benutzer oder Auftrag bearbeitet"
+  }
+ },
+ "extraction": {
+  "busy": "Das PDF wird von einem anderen Auftrag verwendet, z. B. einer Texterkennung oder einer anderen Extraktion",
+  "phases": {
+   "extracting": "Extraktion mit {{extractor}}",
+   "saving": "Das Extraktionsergebnis wird gespeichert"
+  }
+ },
+ "pdf_from_images": {
+  "phases": {
+   "reading_images": "Die Bilder werden gelesen",
+   "building_pdf": "Das PDF wird erstellt"
   }
  }
 }

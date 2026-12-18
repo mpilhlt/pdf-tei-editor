@@ -627,7 +627,7 @@ class TestExtractionJob(unittest.TestCase):
             })
             # the extract job waits for the engine
             deadline = time.monotonic() + 10
-            while self.get_job(extract_job["id"])["progress"]["phase"] != ocr_job_types.OCR_ENGINE_WAIT_PHASE:
+            while (self.get_job(extract_job["id"])["progress"].get("phase_detail") or {}).get("code") != ocr_job_types.OCR_ENGINE_WAIT_PHASE:
                 self.assertLess(time.monotonic(), deadline, self.get_job(extract_job["id"]))
                 time.sleep(0.02)
             self.assertEqual(events, ["start1"])
@@ -658,7 +658,7 @@ class TestExtractionJob(unittest.TestCase):
             "ocr": {"stable_id": self.pdf.stable_id, "engine": "fake"},
         })
         deadline = time.monotonic() + 10
-        while self.get_job(job["id"])["progress"]["phase"] != ocr_job_types.OCR_ENGINE_WAIT_PHASE:
+        while (self.get_job(job["id"])["progress"].get("phase_detail") or {}).get("code") != ocr_job_types.OCR_ENGINE_WAIT_PHASE:
             self.assertLess(time.monotonic(), deadline)
             time.sleep(0.02)
         self.client.portal.call(self.manager.cancel, job["id"])

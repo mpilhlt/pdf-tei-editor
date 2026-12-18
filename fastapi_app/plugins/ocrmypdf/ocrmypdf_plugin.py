@@ -37,7 +37,8 @@ from ocrmypdf.builtin_plugins.concurrency import StandardExecutor
 from ocrmypdf.builtin_plugins.tesseract_ocr import TesseractOcrEngine
 from PIL import Image
 
-from fastapi_app.lib.ocr.progress import report_progress
+from fastapi_app.lib.i18n.messages import user_message
+from fastapi_app.lib.ocr.progress import Phase, report_progress
 from fastapi_app.plugins.ocrmypdf.footnote_markers import (
     PageAnalysis,
     analyze_page,
@@ -56,25 +57,25 @@ REPAIR_OPTION = "pte_repair_footnote_markers"
 """Keyword argument of `ocrmypdf.ocr()` that turns the repair off if False. OCRmyPDF keeps
 unknown arguments in `OcrOptions.extra_attrs`, which reach the worker processes."""
 
-REPAIR_PHASE = "Repairing footnote numbers"
+REPAIR_PHASE = "plugin.ocrmypdf:phases.repairing_markers"
 """Description of the repair for the user."""
-TEXT_LAYER_PHASE = "Building the text layer"
+TEXT_LAYER_PHASE = "plugin.ocrmypdf:phases.text_layer"
 """Description for the user of OCRmyPDF building the text layer from the hOCR files, which it does not count."""
-OPTIMIZE_PHASE = "Optimizing images"
+OPTIMIZE_PHASE = "plugin.ocrmypdf:phases.optimizing"
 """Description for the user of OCRmyPDF's optimization, of which only some steps are counted."""
 
 PHASES: dict[str, str] = {
-    "Scanning contents": "Analyzing the pages",
-    "OCR": "Recognizing text",
-    "hOCR": "Recognizing text",
-    "Image processing": "Processing the page images",
+    "Scanning contents": "plugin.ocrmypdf:phases.analyzing_pages",
+    "OCR": "plugin.ocrmypdf:phases.recognizing",
+    "hOCR": "plugin.ocrmypdf:phases.recognizing",
+    "Image processing": "plugin.ocrmypdf:phases.processing_images",
     "Grafting hOCR to PDF": TEXT_LAYER_PHASE,
     "JBIG2": OPTIMIZE_PHASE,
     "PNGs": OPTIMIZE_PHASE,
     "Recompressing JPEGs": OPTIMIZE_PHASE,
     "Deflating JPEGs": OPTIMIZE_PHASE,
 }
-"""Descriptions of OCRmyPDF's steps for the user, by OCRmyPDF's description."""
+"""Message codes of the descriptions of OCRmyPDF's steps for the user, by OCRmyPDF's description."""
 
 # OCRmyPDF runs the executor in the thread that called `ocrmypdf.ocr()`, so the count of a
 # run is kept per thread; several OCR jobs may run concurrently in their own threads
@@ -138,12 +139,13 @@ def repair_document(hocr_files: dict[int, Path]) -> int:
     paths = [analysis_path(hocr_files[page]) for page in pages]
     if not any(path.exists() for path in paths):
         return 0
-    report_progress(REPAIR_PHASE)
+    report_progress(user_message(REPAIR_PHASE))
     analyses = [PageAnalysis.from_json(path.read_text(encoding="utf-8")) if path.exists() else PageAnalysis() for path in paths]
     to_repair = [(page, repairs) for page, repairs in zip(pages, plan_repairs(analyses)) if repairs]
     if not to_repair:
         return 0
-    report_progress(REPAIR_PHASE, 0, len(to_repair), "page")
+    phase = user_message(REPAIR_PHASE)
+    report_progress(phase, 0, len(to_repair), "page")
     count = 0
     for done, (page, repairs) in enumerate(to_repair, start=1):
         tree = parse_hocr(hocr_files[page])
@@ -151,7 +153,7 @@ def repair_document(hocr_files: dict[int, Path]) -> int:
         write_hocr(tree, hocr_files[page])
         count += len(repairs)
         logger.debug(f"Page {page + 1}: repaired footnote markers " + ", ".join(f"{repair.old!r} -> {repair.new!r}" for repair in repairs))
-        report_progress(REPAIR_PHASE, done, len(to_repair), "page")
+        report_progress(phase, done, len(to_repair), "page")
     return count
 
 
@@ -171,7 +173,7 @@ class FootnoteMarkerExecutor(StandardExecutor):
     ) -> None:
         hocr_files: dict[int, Path] = {}
         desc = str(progress_kwargs.get("desc") or "")
-        phase = PHASES.get(desc, desc or "Processing")
+        phase: Phase = user_message(PHASES[desc]) if desc in PHASES else desc or user_message("plugin.ocrmypdf:phases.processing")
         unit = progress_kwargs.get("unit")
         # Pipelines that count two tasks per page scale the count by 0.5
         scale = progress_kwargs.get("unit_scale")
@@ -232,7 +234,7 @@ class FootnoteMarkerExecutor(StandardExecutor):
             _state.count = repair_count() + count
             logger.debug(f"Repaired {count} footnote markers on {len(hocr_files)} pages")
         # OCRmyPDF builds the text layer from the hOCR files after the executor returns
-        report_progress(TEXT_LAYER_PHASE)
+        report_progress(user_message(TEXT_LAYER_PHASE))
 
 
 @hookimpl
@@ -247,7 +249,7 @@ def get_ocr_engine(options: OcrOptions | None) -> TesseractOcrEngine | None:
 def optimize_pdf(input_pdf: Path, output_pdf: Path, context: PdfContext, executor: Executor, linearize: bool) -> tuple[Path, Sequence[str]]:
     """Run OCRmyPDF's optimization, reporting its phase, which starts with uncounted work (finding the images)."""
     if context.options.optimize != 0:
-        report_progress(OPTIMIZE_PHASE)
+        report_progress(user_message(OPTIMIZE_PHASE))
     return builtin_optimize.optimize_pdf(input_pdf=input_pdf, output_pdf=output_pdf, context=context, executor=executor, linearize=linearize)
 
 

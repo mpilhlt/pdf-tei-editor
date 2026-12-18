@@ -329,7 +329,7 @@ async def run_from_images(ctx: JobContext, params: FromImagesParams) -> dict[str
             return (await _extract(ctx, params, stored_result)).model_dump(mode="json")
         user = job_user(ctx.job)
         repo, storage = _file_repository(), _file_storage()
-        await ctx.report(phase="Reading the images")
+        await ctx.report(phase_code="pdf_from_images.phases.reading_images")
         ordered = await asyncio.to_thread(collect_images, params, directory, limits())
         if params.rotations is not None and len(params.rotations) != len(ordered.images):
             raise FromImagesError(f"{len(params.rotations)} rotations were given for {len(ordered.images)} images", 400)
@@ -337,11 +337,11 @@ async def run_from_images(ctx: JobContext, params: FromImagesParams) -> dict[str
             ImagePage(image.path, image.name, params.rotations[i] if params.rotations else 0)
             for i, image in enumerate(ordered.images)
         ]
-        await ctx.report(done=0, total=len(pages), unit="images", phase="Building the PDF")
+        await ctx.report(done=0, total=len(pages), unit="images", phase_code="pdf_from_images.phases.building_pdf")
 
         def progress(done: int, total: int) -> None:
             ctx.check_cancelled()
-            ctx.report_threadsafe(done=done, total=total, unit="images", phase="Building the PDF")
+            ctx.report_threadsafe(done=done, total=total, unit="images", phase_code="pdf_from_images.phases.building_pdf")
 
         def build() -> tuple[BuildResult, dict[str, FieldValue]]:
             fields = check_values(params.metadata, params.variant)

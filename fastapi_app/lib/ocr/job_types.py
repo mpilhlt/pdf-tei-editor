@@ -35,8 +35,9 @@ from fastapi_app.config import get_settings
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
 from fastapi_app.lib.core.locking import LOCAL_LOCK_PREFIX, acquire_lock, release_lock
 from fastapi_app.lib.jobs import get_job_manager, job_type, job_user, register_client_type
-from fastapi_app.lib.i18n.messages import ParamValue, UserMessage, user_message
+from fastapi_app.lib.i18n.messages import ParamValue, UserMessage, user_error, user_message
 from fastapi_app.lib.jobs.hooks import job_lock_holder
+from fastapi_app.lib.jobs.http_errors import job_http_error
 from fastapi_app.lib.llm import LLMProvider, LLMProviderRegistry, inference_context
 from fastapi_app.lib.llm.http_errors import llm_http_error
 from fastapi_app.lib.llm.model_access import check_model_access
@@ -63,14 +64,14 @@ LLM_CORRECTION_JOB_TYPE = "ocr.llm-correction"
 TEXT_CORRECTIONS_JOB_TYPE = "ocr.text-corrections"
 LLM_REVIEW_JOB_TYPE = "ocr.llm-review"
 
-OCR_BUSY_MESSAGE = "Text recognition is already running for this PDF"
+OCR_BUSY_MESSAGE = "ocr.busy"
 """The response (409) to a job for a PDF whose lock another job or a user holds."""
 
 OCR_ENGINE_LOCK_ID = f"{LOCAL_LOCK_PREFIX}ocr-engine"
 """Id of the lock (in the file lock table) that the job running the OCR engine holds, as `job:<job id>`."""
 
-OCR_ENGINE_WAIT_PHASE = "Waiting for another text recognition to finish"
-"""The phase that a job reports while it waits for the OCR engine lock."""
+OCR_ENGINE_WAIT_PHASE = "ocr.phases.waiting_for_engine"
+"""Message code of the phase that a job reports while it waits for the OCR engine lock."""
 
 OCR_ENGINE_POLL_INTERVAL = 1.0
 """Seconds between the attempts to take the OCR engine lock."""
@@ -286,10 +287,10 @@ async def submit_ocr_job(manager: JobManager, job_type_name: str, params: OcrJob
         return await manager.submit(job_type_name, params, owner=user["username"], resources=[f"file:{params.stable_id}"])
     except ResourceBusy as e:
         logger.info(f"Refused {job_type_name} job for {params.stable_id}: {e}")
-        raise HTTPException(status_code=409, detail=OCR_BUSY_MESSAGE) from e
+        raise user_error(409, OCR_BUSY_MESSAGE) from e
     except JobQueueError as e:
         # e.g. the user may not edit the file (see EditorJobHooks)
-        raise HTTPException(status_code=e.status_code, detail=e.message) from e
+        raise job_http_error(e) from e
 
 
 # --- The run ---------------------------------------------------------------------------------
@@ -314,9 +315,9 @@ def _job_errors(failure: str) -> Iterator[None]:
 
 def _uncancellable(ctx: JobContext) -> ProgressReport:
     """A progress reporter for the steps after the result is stored, which a cancel no longer stops."""
-    def report(*, phase: str, done: int | None, total: int | None, unit: str | None, eta_seconds: int | None) -> None:
+    def report(*, phase: str, done: int | None, total: int | None, unit: str | None, eta_seconds: int | None, **phase_detail: object) -> None:
         try:
-            ctx.report_threadsafe(phase=phase, done=done, total=total, unit=unit, eta_seconds=eta_seconds)
+            ctx.report_threadsafe(phase=phase, done=done, total=total, unit=unit, eta_seconds=eta_seconds, **phase_detail)
         except JobCancelled:
             pass
     return report
@@ -532,7 +533,7 @@ async def ocr_engine_lock(ctx: JobContext) -> AsyncIterator[OcrEngineRun]:
             logger.info(f"Job {ctx.job_id} waits for another text recognition to finish")
             waiting = True
         # raises JobCancelled after a cancel
-        await ctx.report(phase=OCR_ENGINE_WAIT_PHASE, done=None, total=None, unit=None, eta_seconds=None)
+        await ctx.report(phase_code=OCR_ENGINE_WAIT_PHASE, done=None, total=None, unit=None, eta_seconds=None)
         await asyncio.sleep(OCR_ENGINE_POLL_INTERVAL)
 
     async def renew() -> None:
@@ -699,7 +700,7 @@ async def _recognize(ctx: JobContext, params: OcrJobParams, user: dict[str, Any]
 
         # the result is stored: cancelling no longer applies
         with progress_reporter(_uncancellable(ctx)) as progress:
-            progress.report("Checking the new text layer")
+            progress.report(user_message("ocr.phases.checking_text_layer"))
             quality = await asyncio.to_thread(analyze_text_layer, output_path)
 
     quality.ocr_applied = record
@@ -769,7 +770,7 @@ async def _correct_stored_pdf(ctx: JobContext, params: OcrLlmCorrectionJobParams
             await _save_stored_step(ctx, LLM_CORRECTION_STEP, LlmCorrectionStep(stable_id=result_pdf.stable_id, message=message, message_parts=message_parts, corrections=llm_corrections, error=llm_error, cancelled=False))
         # the result is stored: cancelling no longer applies
         with progress_reporter(_uncancellable(ctx)) as progress:
-            progress.report("Checking the new text layer")
+            progress.report(user_message("ocr.phases.checking_text_layer"))
             quality = await asyncio.to_thread(analyze_text_layer, work_path)
     if isinstance(ocr_record, dict):
         quality.ocr_applied = ocr_record
