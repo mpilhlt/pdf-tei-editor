@@ -317,7 +317,7 @@ class OcrmypdfEngine(OcrEngine):
         tesseract_languages = self._tesseract_languages(languages, str(options.get("model") or MODEL_FAST))
         mode = str(options.get("mode") or MODE_AUTO)
         if mode == MODE_AUTO:
-            report_progress("Analyzing the text layer")
+            report_progress(user_message("plugin.ocrmypdf:phases.analyzing_text_layer"))
             try:
                 report: Optional[TextQualityReport] = analyze_text_layer(input_path)
             except Exception as e:
@@ -403,14 +403,14 @@ class OcrmypdfEngine(OcrEngine):
             return "Ghostscript is not installed"
         if source != input_path:
             return "the PDF is encrypted"
-        report_progress("Converting the text to outlines")
+        report_progress(user_message("plugin.ocrmypdf:phases.outlining"))
         try:
             with pikepdf.open(source) as pdf:
                 page_count = len(pdf.pages)
             vectorize.outline_text(source, tmp_dir / "gs.pdf", page_count)
             shapes = vectorize.compact_glyph_paths(tmp_dir / "gs.pdf", tmp_dir / "outlined.pdf")
             logger.debug(f"Converted the text of {input_path.name} to outlines ({shapes} distinct shapes)")
-            report_progress("Checking the converted pages")
+            report_progress(user_message("plugin.ocrmypdf:phases.checking_outlines"))
             return vectorize.verify_outlined(source, tmp_dir / "outlined.pdf")
         except Exception as e:
             logger.warning(f"Could not convert the text of {input_path.name} to outlines: {e}")

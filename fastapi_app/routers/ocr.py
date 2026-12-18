@@ -48,6 +48,7 @@ from ..lib.core.dependencies import (
 )
 from ..lib.core.locking import check_lock
 from ..lib.core.sessions import SessionManager
+from ..lib.i18n.messages import UserMessage, user_message
 from ..lib.jobs import (
     RequestJob,
     RequestJobCancelled,
@@ -400,7 +401,7 @@ class _CorrectionProgress:
         if self._job is not None:
             self._job.check_cancelled()
 
-    async def step(self, label: str) -> None:
+    async def step(self, label: UserMessage) -> None:
         """
         Report a step whose duration is unknown.
 
@@ -410,7 +411,7 @@ class _CorrectionProgress:
         if self._job is not None:
             await self._job.report(phase=label, done=0, total=0)
 
-    def pages(self, label: str) -> PageCallback:
+    def pages(self, label: UserMessage) -> PageCallback:
         """
         Return a callback that reports the pages done of a step (called from a worker thread; the
         job coalesces the writes). The callback raises `RequestJobCancelled` if the user cancelled
@@ -427,8 +428,8 @@ def _derive_plan(xml: str, variant_id: str, layout: LineLayout, pdf_path: Path, 
     page_set = set(pages) if pages is not None else None
     words = tei_words(xml, variant_id, layout, page_set)
     with pikepdf.open(pdf_path) as pdf:
-        layer = read_text_layer(pdf, progress.pages("Reading the text layer of the PDF"), page_set)
-    return derive_corrections(words, layer, progress.pages("Comparing the document with the text layer"))
+        layer = read_text_layer(pdf, progress.pages(user_message("ocr.phases.reading_text_layer")), page_set)
+    return derive_corrections(words, layer, progress.pages(user_message("ocr.phases.comparing")))
 
 
 def _job_holds(stable_id: str, session_id: str) -> bool:
@@ -465,7 +466,7 @@ async def _correction_context(stable_id: str, repo: FileRepository, storage: Fil
     if content is None:
         raise HTTPException(status_code=404, detail=f"TEI content not found: {stable_id}")
     xml = content.decode("utf-8")
-    await progress.step("Reading the lines of the document")
+    await progress.step(user_message("ocr.phases.reading_lines"))
     layout = await asyncio.to_thread(get_line_layout, xml, tei.doc_id, tei.variant)
     if layout is None:
         raise HTTPException(status_code=409, detail=MISSING_LAYOUT_MESSAGE)
@@ -548,7 +549,7 @@ async def _apply_page_corrections(
 
     with tempfile.TemporaryDirectory(prefix="pte-text-corrections-") as tmp:
         output_path = Path(tmp) / "corrected.pdf"
-        await progress.step(f"Writing {len(plan.corrections)} correction{'' if len(plan.corrections) == 1 else 's'} into the PDF")
+        await progress.step(user_message("ocr.phases.writing_corrections", {"count": len(plan.corrections)}))
         try:
             await asyncio.to_thread(_patch_pdf, context.pdf_path, output_path, plan.corrections)
         except (ValueError, pikepdf.PdfError) as e:
@@ -556,7 +557,7 @@ async def _apply_page_corrections(
             raise HTTPException(status_code=422, detail=f"The text layer of the PDF cannot be changed: {e}")
         content = output_path.read_bytes()
     # the last point at which the request can be cancelled: nothing has been stored yet
-    await progress.step("Saving the document")
+    await progress.step(user_message("ocr.phases.saving_document"))
     new_hash, _ = storage.save_file(content, "pdf", increment_ref=False)
     if new_hash == pdf.id:
         raise HTTPException(status_code=409, detail=NO_PAGE_CORRECTIONS_MESSAGE)
@@ -841,7 +842,7 @@ async def _apply_text_corrections(
     else:
         with tempfile.TemporaryDirectory(prefix="pte-text-corrections-") as tmp:
             output_path = Path(tmp) / "corrected.pdf"
-            await progress.step(f"Writing {len(plan.corrections)} correction{'' if len(plan.corrections) == 1 else 's'} into the PDF")
+            await progress.step(user_message("ocr.phases.writing_corrections", {"count": len(plan.corrections)}))
             try:
                 await asyncio.to_thread(_patch_pdf, context.pdf_path, output_path, plan.corrections)
             except (ValueError, pikepdf.PdfError) as e:
@@ -860,10 +861,10 @@ async def _apply_text_corrections(
     # the lines corrected page by page since the document was last updated for its PDF
     corrected_lines = frozenset(c.line for c in plan.corrections) | _pending_lines(pdf)
     try:
-        await progress.step("Updating the document for the corrected PDF. This can take a minute.")
+        await progress.step(user_message("ocr.phases.updating_document"))
         xml = await asyncio.to_thread(context.handler, context.xml, tei.doc_id, new_path, new_hash, corrected_lines)
         # the plugin cannot be interrupted; the last point at which the write can be cancelled
-        await progress.step("Saving the new version of the document")
+        await progress.step(user_message("ocr.phases.saving_new_version"))
     except RequestJobCancelled:
         if new_file:
             storage.delete_file(new_hash, "pdf", decrement_ref=False)

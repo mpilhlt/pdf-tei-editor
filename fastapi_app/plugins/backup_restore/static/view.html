@@ -123,7 +123,6 @@
         const { t, translateServerMessage } = pteI18n;
 
         /** Keys of the phases of a backup job (archive.py) */
-        const PHASES = { 'Creating snapshot': 'plugin.backup-restore:backup.phases.snapshot', 'Adding files': 'plugin.backup-restore:backup.phases.files' };
 
         function setStatus(elementId, message, type) {
             const el = document.getElementById(elementId);
@@ -157,13 +156,13 @@
 
         /**
          * Text for the progress of a backup job.
-         * @param {{status: string, message?: string|null, progress?: {phase?: string|null, done?: number|null, total?: number|null}}} job
+         * @param {{status: string, message?: string|null, progress?: {phase?: string|null, phase_detail?: {code: string, params?: Object<string, any>}|null, done?: number|null, total?: number|null}}} job
          * @returns {string}
          */
         function progressText(job) {
             if (job.status === 'queued') return t('plugin.backup-restore:backup.queued');
             const p = job.progress || {};
-            const phase = p.phase ? (PHASES[p.phase] ? t(PHASES[p.phase]) : p.phase) : t('plugin.backup-restore:backup.creating');
+            const phase = p.phase_detail ? translateServerMessage({ ...p.phase_detail, message: p.phase || '' }) : (p.phase || t('plugin.backup-restore:backup.creating'));
             return p.total
                 ? t('plugin.backup-restore:backup.progress_files', { phase, done: p.done, total: p.total })
                 : t('plugin.backup-restore:backup.progress', { phase });

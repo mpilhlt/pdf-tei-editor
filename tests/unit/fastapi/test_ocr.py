@@ -639,7 +639,7 @@ class TestOcrRouter(OcrJobsHarness, unittest.TestCase):
             self.assertTrue(started.wait(10))
             response = self.client.post("/ocr", json={"stable_id": "pdf1", "engine": "fake"})
             self.assertEqual(response.status_code, 409, response.text)
-            self.assertEqual(response.json()["detail"], "Text recognition is already running for this PDF")
+            self.assertEqual(response.json()["detail"]["message"], "Text recognition is already running for this PDF")
             # another PDF is queued behind the first job (one text recognition at a time)
             other = self.start({"stable_id": "pdf2", "engine": "fake"})
             time.sleep(0.2)

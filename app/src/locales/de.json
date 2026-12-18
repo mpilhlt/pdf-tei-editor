@@ -75,7 +75,14 @@
   "counts": "{{done}} von {{total}}",
   "eta_under_a_minute": "weniger als eine Minute verbleibend",
   "eta_minutes_one": "etwa {{count}} Minute verbleibend",
-  "eta_minutes_other": "etwa {{count}} Minuten verbleibend"
+  "eta_minutes_other": "etwa {{count}} Minuten verbleibend",
+  "units": {
+   "page": "Seite",
+   "pages": "Seiten",
+   "image": "Bild",
+   "images": "Bilder",
+   "window": "Abschnitt"
+  }
  },
  "ocr": {
   "cancelled": "Die Texterkennung wurde abgebrochen."

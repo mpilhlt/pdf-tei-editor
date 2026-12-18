@@ -9,6 +9,7 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert'
 import { JobClient, JobFailedError, JobCancelledError, JobLeaseLostError, formatJobProgress } from '../../../app/src/modules/job-client.js'
+import { addCatalog, setLocale } from '../../../app/src/modules/i18n.js'
 
 const PROGRESS = { value: null, done: null, total: null, unit: null, phase: null, eta_seconds: null }
 
@@ -433,5 +434,23 @@ describe('formatJobProgress', () => {
     assert.match(formatJobProgress(makeJob()), /may take a while/)
     assert.match(formatJobProgress(makeJob({ progress: { ...PROGRESS, phase: 'X', eta_seconds: 20 } })), /less than a minute left/)
     assert.strictEqual(formatJobProgress(makeJob({ progress: { ...PROGRESS, phase: 'X', done: 1, total: 2 } }), 'Working'), 'Working: X (1 of 2)')
+  })
+
+  test('formatJobProgress translates a phase with a code and the unit', () => {
+    addCatalog('de', {
+      'server:test.phase': '{{what}} werden gelesen',
+      'common:job.units.pages': 'Seiten',
+      'common:job.counts': '{{done}} von {{total}}'
+    })
+    setLocale('de')
+    try {
+      const progress = { ...PROGRESS, phase: 'Reading pages', phase_detail: { code: 'test.phase', params: { what: 'Seiten' } }, done: 1, total: 2, unit: 'pages' }
+      assert.strictEqual(formatJobProgress(makeJob({ progress })), 'Seiten werden gelesen, Seiten 1 von 2')
+      // without a translation, the plain phase and the unit as it is
+      const plain = { ...PROGRESS, phase: 'Reading', phase_detail: { code: 'test.unknown', params: {} }, done: 1, total: 2, unit: 'lines' }
+      assert.strictEqual(formatJobProgress(makeJob({ progress: plain })), 'Reading, lines 1 von 2')
+    } finally {
+      setLocale('en')
+    }
   })
 })

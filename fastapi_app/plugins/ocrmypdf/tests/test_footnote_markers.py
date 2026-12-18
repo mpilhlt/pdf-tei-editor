@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import time
 import unittest
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import cast
 from unittest.mock import patch
@@ -86,6 +86,15 @@ HOCR = """<?xml version="1.0" encoding="UTF-8"?>
 </span>
 </div></body></html>"""
 
+
+
+def recorder(reports: list[dict[str, str | int | None]]) -> Callable[..., None]:
+    """A progress report receiver that records the reports, with the code of a phase that has one as its phase."""
+    def record(**fields: object) -> None:
+        entry = {key: cast(str | int | None, value) for key, value in fields.items() if key not in ("phase_code", "phase_params")}
+        entry["phase"] = cast(str | None, fields.get("phase_code") or fields.get("phase"))
+        reports.append(entry)
+    return record
 
 class TestSplitMarker(unittest.TestCase):
     def test_split(self):
@@ -385,7 +394,7 @@ class TestRepairDocument(unittest.TestCase):
                 path.write_text(HOCR, encoding="utf-8")
                 ocrmypdf_plugin.analysis_path(path).write_text(PageAnalysis().to_json(), encoding="utf-8")
             # Pages 0 and 2 have markers to repair, page 1 has none
-            with patch.object(ocrmypdf_plugin, "plan_repairs", return_value=[[repair], [], [repair]]), progress_reporter(lambda **fields: reports.append(fields)):
+            with patch.object(ocrmypdf_plugin, "plan_repairs", return_value=[[repair], [], [repair]]), progress_reporter(recorder(reports)):
                 count = ocrmypdf_plugin.repair_document(hocr_files)
             self.assertIn("tut312)", hocr_files[2].read_text(encoding="utf-8"))
         self.assertEqual(count, 2)
@@ -402,7 +411,7 @@ class TestRepairDocument(unittest.TestCase):
             path = Path(tmp) / "000000.hocr"
             path.write_text(HOCR, encoding="utf-8")
             ocrmypdf_plugin.analysis_path(path).write_text(PageAnalysis().to_json(), encoding="utf-8")
-            with patch.object(ocrmypdf_plugin, "plan_repairs", return_value=[[]]), progress_reporter(lambda **fields: reports.append(fields)):
+            with patch.object(ocrmypdf_plugin, "plan_repairs", return_value=[[]]), progress_reporter(recorder(reports)):
                 self.assertEqual(ocrmypdf_plugin.repair_document({0: path}), 0)
         self.assertEqual([(r["phase"], r["total"]) for r in reports], [(ocrmypdf_plugin.REPAIR_PHASE, None)])
 
@@ -412,7 +421,7 @@ class TestRepairDocument(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "000000.hocr"
             path.write_text(HOCR, encoding="utf-8")
-            with patch.object(ocrmypdf_plugin, "plan_repairs") as plan, progress_reporter(lambda **fields: reports.append(fields)):
+            with patch.object(ocrmypdf_plugin, "plan_repairs") as plan, progress_reporter(recorder(reports)):
                 self.assertEqual(ocrmypdf_plugin.repair_document({0: path}), 0)
             plan.assert_not_called()
         self.assertEqual(reports, [])
@@ -427,7 +436,7 @@ class TestRepairIntegration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "out.pdf"
             # Run as the OCR router does: in a worker thread that inherits the progress reporter
-            with progress_reporter(lambda **fields: reports.append(fields)):
+            with progress_reporter(recorder(reports)):
                 result = asyncio.run(asyncio.to_thread(OcrmypdfEngine().recognize, FIXTURES / "footnote-markers.pdf", output, ["de"], {"mode": "force"}))
             text = subprocess.run(["pdftotext", str(output), "-"], capture_output=True, text=True, check=True).stdout
         for word in ("Regel12)", "persönlich13)", "vorsieht14)"):
@@ -437,7 +446,7 @@ class TestRepairIntegration(unittest.TestCase):
         repair = [(r["done"], r["total"], r["unit"]) for r in reports if r["phase"] == ocrmypdf_plugin.REPAIR_PHASE]
         self.assertEqual(repair, [(None, None, None), (0, 1, "page"), (1, 1, "page")])
         phases = [r["phase"] for r in reports]
-        self.assertLess(phases.index("Recognizing text"), phases.index(ocrmypdf_plugin.REPAIR_PHASE))
+        self.assertLess(phases.index("plugin.ocrmypdf:phases.recognizing"), phases.index(ocrmypdf_plugin.REPAIR_PHASE))
         # The uncounted work after the repair and before the optimization is reported as its own phase
         text_layer = phases.index(ocrmypdf_plugin.TEXT_LAYER_PHASE)
         optimize = phases.index(ocrmypdf_plugin.OPTIMIZE_PHASE)
@@ -467,7 +476,7 @@ class TestRepairIntegration(unittest.TestCase):
         reports: list[dict[str, str | int | None]] = []
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "out.pdf"
-            with progress_reporter(lambda **fields: reports.append(fields)):
+            with progress_reporter(recorder(reports)):
                 result = OcrmypdfEngine().recognize(FIXTURES / "footnote-markers.pdf", output, ["de"], {"mode": "force", "repair_footnote_markers": False})
             text = subprocess.run(["pdftotext", str(output), "-"], capture_output=True, text=True, check=True).stdout
         self.assertNotIn("Regel12)", text)
@@ -479,7 +488,7 @@ class TestRepairIntegration(unittest.TestCase):
         reports: list[dict[str, str | int | None]] = []
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "out.pdf"
-            with progress_reporter(lambda **fields: reports.append(fields)):
+            with progress_reporter(recorder(reports)):
                 result = OcrmypdfEngine().recognize(FIXTURES / "footnote-markers.pdf", output, ["de"], {"mode": "force", "optimize_images": False})
         self.assertIn("Skipped: image optimization.", result.message or "")
         self.assertIn("3 misrecognized footnote markers were corrected", result.message or "")

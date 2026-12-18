@@ -151,7 +151,7 @@ async def _run_extraction(
     extractor = validated.extractor
     if report is not None:
         # a cancel before this point changes nothing
-        await report(phase=f"Extracting with {validated.name}")
+        await report(phase_code="extraction.phases.extracting", phase_params={"extractor": validated.name})
 
     # Move the PDF into the user-selected collection before attempting extraction,
     # so that a failed extraction (e.g. Grobid down) doesn't leave the file stuck in
@@ -212,7 +212,7 @@ async def _run_extraction(
 
     # the last point at which a cancel stops the extraction: nothing is saved yet
     if report is not None:
-        await report(phase="Saving the extraction result")
+        await report(phase_code="extraction.phases.saving")
 
     if pdf_path and file_metadata.file_type == 'pdf':
         # An extraction from a text layer made by text recognition says so in its label and change

@@ -1941,6 +1941,7 @@
  * @property {number|null} total - Units of the current phase
  * @property {string|null} unit - Name of the units, e.g. 'pages'
  * @property {string|null} phase - Name of the current phase
+ * @property {JobMessageDetail|null=} phase_detail - Code of `phase`, if it has one
  * @property {number|null} eta_seconds - Estimated seconds until the phase is done
  */
 

@@ -7,7 +7,25 @@
   "not_resumed": "The job was not resumed in time.",
   "no_worker": "The job was interrupted, and no worker can run it.",
   "interrupted_too_often": "The job was interrupted too often.",
-  "worker_lost": "The job was interrupted: its worker restarted or stopped responding."
+  "worker_lost": "The job was interrupted: its worker restarted or stopped responding.",
+  "errors": {
+   "unknown_type": "Unknown job type: {{type}}",
+   "invalid_params": "Invalid parameters: {{error}}",
+   "job_not_found": "Job not found: {{job_id}}",
+   "finished": "The job is {{status}}",
+   "not_resumable": "The job can no longer be resumed",
+   "input_changed": "The input of the job changed since it was submitted, so it cannot be resumed",
+   "lease_held": "Another driver holds the job's lease",
+   "lease_not_held": "The lease is not held by this holder",
+   "job_finished": "The job is finished",
+   "owner_only": "Only the owner can drive a job",
+   "not_client_job": "Not a client job",
+   "admin_only": "Only admins can do this",
+   "submit_not_allowed": "Job type cannot be submitted: {{type}}",
+   "cancel_not_allowed": "Only the owner or an admin can cancel the job",
+   "delete_not_allowed": "Only the owner or an admin can delete the job",
+   "cancel_first": "Cancel the job first; only admins can delete unfinished jobs"
+  }
  },
  "plugin_page": {
   "dialog": {
@@ -57,6 +75,41 @@
    "over_limit_one": "{{count}} page was not reviewed: the correction reviews at most {{max}} pages per run.",
    "over_limit_other": "{{count}} pages were not reviewed: the correction reviews at most {{max}} pages per run.",
    "cancelled": "The correction with {{model}} was cancelled."
+  },
+  "phases": {
+   "waiting_for_engine": "Waiting for another text recognition to finish",
+   "checking_text_layer": "Checking the new text layer",
+   "correcting_errors": "Correcting OCR errors",
+   "reading_text_layer": "Reading the text layer of the PDF",
+   "comparing": "Comparing the document with the text layer",
+   "reading_lines": "Reading the lines of the document",
+   "writing_corrections_one": "Writing {{count}} correction into the PDF",
+   "writing_corrections_other": "Writing {{count}} corrections into the PDF",
+   "saving_document": "Saving the document",
+   "updating_document": "Updating the document for the corrected PDF. This can take a minute.",
+   "saving_new_version": "Saving the new version of the document"
+  },
+  "busy": "Text recognition is already running for this PDF"
+ },
+ "jobs": {
+  "errors": {
+   "not_a_file": "{{resource}} is not a file",
+   "file_not_found": "File not found: {{stable_id}}",
+   "lock_not_allowed": "Not allowed to lock {{stable_id}}",
+   "resource_busy": "{{stable_id}} is being edited by another user or job"
+  }
+ },
+ "extraction": {
+  "busy": "The PDF is in use by another job, e.g. text recognition or another extraction",
+  "phases": {
+   "extracting": "Extracting with {{extractor}}",
+   "saving": "Saving the extraction result"
+  }
+ },
+ "pdf_from_images": {
+  "phases": {
+   "reading_images": "Reading the images",
+   "building_pdf": "Building the PDF"
   }
  }
 }

@@ -21,6 +21,8 @@ import zipfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from fastapi_app.lib.i18n.messages import UserMessage
+
 
 class TestBackupRestorePlugin(unittest.TestCase):
     """Test plugin metadata and endpoint."""
@@ -517,7 +519,7 @@ class TestBackupArchive(unittest.TestCase):
         from fastapi_app.plugins.backup_restore.archive import PROGRESS_PHASE, SNAPSHOT_PHASE
 
         calls: list[tuple[int, int, str]] = []
-        create_backup_zip(self.data, self.data / "tmp", "0.76.0", progress=lambda *a: calls.append(a))
+        create_backup_zip(self.data, self.data / "tmp", "0.76.0", progress=lambda done, total, phase: calls.append((done, total, phase.code)))
         self.assertEqual(
             calls,
             [(i, 4, SNAPSHOT_PHASE) for i in range(1, 5)] + [(i, 4, PROGRESS_PHASE) for i in range(1, 5)],
@@ -534,8 +536,8 @@ class TestBackupArchive(unittest.TestCase):
     def test_cancel_while_archiving_removes_snapshot(self):
         from fastapi_app.plugins.backup_restore.archive import PROGRESS_PHASE, create_backup_zip
 
-        def progress(done: int, total: int, phase: str) -> None:
-            if phase == PROGRESS_PHASE:
+        def progress(done: int, total: int, phase: UserMessage) -> None:
+            if phase.code == PROGRESS_PHASE:
                 raise RuntimeError("cancelled")
 
         out = self.data / "cancel"
@@ -549,8 +551,8 @@ class TestBackupArchive(unittest.TestCase):
 
         doc = self.data / "files" / "ab" / "doc.xml"
 
-        def progress(done: int, total: int, phase: str) -> None:
-            if phase == PROGRESS_PHASE:
+        def progress(done: int, total: int, phase: UserMessage) -> None:
+            if phase.code == PROGRESS_PHASE:
                 doc.unlink(missing_ok=True)
                 (self.data / "db" / "config.json").write_text('{"changed": true}')
 
