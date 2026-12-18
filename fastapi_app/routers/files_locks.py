@@ -10,13 +10,14 @@ Implements lock management endpoints:
 Files are identified by stable_id or full hash. Uses lib/core/locking.py.
 """
 
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
 import json
 
 from ..lib.core.locking import acquire_lock, release_lock, check_lock, get_locked_file_ids, get_lock_holder_notice, take_over_lock
+from ..lib.i18n.messages import ParamValue, user_message
 from ..lib.repository.file_repository import FileRepository
 from ..lib.models.models_files import (
     GetLocksResponse,
@@ -71,17 +72,22 @@ def describe_lock_holder(
     if holder_id:
         notice = get_lock_holder_notice(holder_id)
         if notice:
-            return LockedDetail(holder="process", message=notice)
+            if notice.code:
+                return _locked_detail("process", notice.code)
+            return LockedDetail(holder="process", message=notice.text or "")
         username = session_manager.get_username_by_session_id(holder_id)
         if username and username == current_username:
-            return LockedDetail(
-                holder="own_session",
-                username=username,
-                message="You have this document open for editing in another window or session"
-            )
+            return _locked_detail("own_session", "locks.own_session", username=username)
         if username:
-            return LockedDetail(holder="user", username=username, message=f"This document is being edited by {username}")
-    return LockedDetail(holder="user", message="This document is being edited by another user")
+            return _locked_detail("user", "locks.other_user", username=username)
+    return _locked_detail("user", "locks.unknown_user")
+
+
+def _locked_detail(holder: Literal["user", "own_session", "process"], code: str, username: Optional[str] = None) -> LockedDetail:
+    """A LockedDetail whose notice is the message `code` (parameter `username`, if given)."""
+    params: dict[str, ParamValue] = {"username": username} if username else {}
+    notice = user_message(code, params)
+    return LockedDetail(holder=holder, username=username, message=notice.message, message_code=notice.code, params=notice.params)
 
 
 @router.get("/locks", response_model=GetLocksResponse)

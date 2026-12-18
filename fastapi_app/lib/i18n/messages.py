@@ -21,7 +21,7 @@ import re
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-from fastapi_app.lib.i18n.catalog import FALLBACK_LOCALE, SERVER_NAMESPACE, FlatCatalog, catalog_sources, load_catalog
+from fastapi_app.lib.i18n.catalog import FALLBACK_LOCALE, SERVER_NAMESPACE, FlatCatalog, builtin_catalog_sources, catalog_sources, load_catalog
 
 ParamValue = str | int | float | bool | None
 """A value of a message parameter."""
@@ -59,8 +59,11 @@ def _english_catalog() -> FlatCatalog:
         from fastapi_app.lib.plugins.plugin_manager import PluginManager
 
         registry = PluginManager.get_instance().registry
-    except Exception:  # noqa: BLE001 - outside the server (CLI, tests): core catalogs only
+    except Exception:  # noqa: BLE001 - outside the server (CLI, tests): no registry
         registry = None
+    if registry is None or not registry.get_records():
+        # outside the server (CLI, tests), no plugins were discovered: the built-in ones
+        return load_catalog(FALLBACK_LOCALE, builtin_catalog_sources())
     return load_catalog(FALLBACK_LOCALE, catalog_sources(registry, active_only=False))
 
 

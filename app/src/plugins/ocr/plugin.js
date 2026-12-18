@@ -21,6 +21,7 @@ import { describeLlmCorrections } from './ocr-llm-corrections.js'
 import { JobCancelledError, JobFailedError } from '../../modules/job-client.js'
 import { OcrCancelledError } from '../../modules/ocr-errors.js'
 import { t } from '../../modules/i18n.js'
+import { localizeEngine, ocrResultMessage } from './ocr-engine-texts.js'
 
 export { OcrCancelledError }
 
@@ -101,7 +102,8 @@ class OcrPlugin extends Plugin {
     if (refresh || !this.#enginesPromise) {
       if (refresh) this.#engines = null
       this.#enginesPromise = this.#client.apiClient.ocrEngines()
-        .then(engines => {
+        .then(list => {
+          const engines = list.map(localizeEngine)
           this.#engines = engines
           return engines
         })
@@ -431,7 +433,7 @@ class OcrPlugin extends Plugin {
       notify(t('ocr:llm_correction_failed', { error }), 'warning', 'exclamation-triangle', 10000)
     } else if (requested && !corrections.length && result.message) {
       // Why nothing was corrected, e.g. "No OCR errors found on 3 reviewed pages."
-      notify(result.message, 'primary', 'info-circle', 10000)
+      notify(ocrResultMessage(result), 'primary', 'info-circle', 10000)
     }
   }
 }
@@ -468,7 +470,7 @@ function createOptionField(key, info, value) {
     const select = Object.assign(new SlSelectClass(), { name: key, label, size: 'small' })
     if (info.description) select.setAttribute('help-text', info.description)
     for (const option of info.options) {
-      select.append(Object.assign(new SlOption(), { value: option, textContent: option }))
+      select.append(Object.assign(new SlOption(), { value: option, textContent: info.valueLabels?.[option] ?? option }))
     }
     requestAnimationFrame(() => { select.value = String(value ?? info.options[0]) })
     return select

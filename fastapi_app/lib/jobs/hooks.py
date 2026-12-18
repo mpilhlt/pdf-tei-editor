@@ -39,7 +39,7 @@ LOCK_REFRESH_INTERVAL = 30.0
 UNCLAIMED_CLIENT_JOB_MAX_AGE = 300.0
 """Seconds after which a client job that no client has claimed (`queued`) is cancelled; such a job has no lease and would never end."""
 
-register_lock_holder(JOB_LOCK_HOLDER_PREFIX, "This document is locked while a background job runs on it.")
+register_lock_holder(JOB_LOCK_HOLDER_PREFIX, code="locks.job")
 
 
 def _file_repository() -> FileRepository:

@@ -17,5 +17,46 @@
    "confirm": "Confirm",
    "input": "Input"
   }
+ },
+ "locks": {
+  "own_session": "You have this document open for editing in another window or session",
+  "other_user": "This document is being edited by {{username}}",
+  "unknown_user": "This document is being edited by another user",
+  "job": "This document is locked while a background job runs on it."
+ },
+ "plugins": {
+  "status": {
+   "unavailable": "Not available in this environment",
+   "invalid_manifest": "Invalid manifest: {{error}}",
+   "requires_plugin_api": "Requires plugin API {{required}}, but this is {{current}}",
+   "requires_pte": "Requires PDF-TEI-Editor {{required}}, but this is {{current}}",
+   "no_plugin_class": "No Plugin subclass found",
+   "load_failed": "Could not be loaded: {{error}}",
+   "dependency_unavailable": "Dependency {{dependency}} is unavailable",
+   "missing_dependency": "Missing dependency: {{dependency}}",
+   "dependency_failed": "Dependency {{dependency}} could not be loaded",
+   "id_mismatch": "Plugin id {{id}} does not match the installed id {{installed_id}}",
+   "initialize_failed": "initialize() failed: {{error}}"
+  }
+ },
+ "ocr": {
+  "engine_message": "{{message}}",
+  "llm": {
+   "corrected_one": "Corrected {{count}} OCR error with {{model}}.",
+   "corrected_other": "Corrected {{count}} OCR errors with {{model}}.",
+   "corrected_with_images_one": "Corrected {{count}} OCR error with {{model}} and the page images.",
+   "corrected_with_images_other": "Corrected {{count}} OCR errors with {{model}} and the page images.",
+   "failed": "The LLM correction failed: {{error}}",
+   "no_pages": "No pages needed correction.",
+   "not_patchable_one": "{{count}} page could not be corrected (text layer not patchable or not line-structured).",
+   "not_patchable_other": "{{count}} pages could not be corrected (text layer not patchable or not line-structured).",
+   "no_errors_one": "No OCR errors found on {{count}} reviewed page.",
+   "no_errors_other": "No OCR errors found on {{count}} reviewed pages.",
+   "dropped_one": "{{count}} correction was dropped or could not be applied.",
+   "dropped_other": "{{count}} corrections were dropped or could not be applied.",
+   "over_limit_one": "{{count}} page was not reviewed: the correction reviews at most {{max}} pages per run.",
+   "over_limit_other": "{{count}} pages were not reviewed: the correction reviews at most {{max}} pages per run.",
+   "cancelled": "The correction with {{model}} was cancelled."
+  }
  }
 }

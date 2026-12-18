@@ -61,6 +61,10 @@ class OcrmypdfPlugin(Plugin):
     def unavailable_reason(cls) -> str | None:
         return "The 'tesseract' program is not installed."
 
+    @classmethod
+    def unavailable_reason_code(cls) -> str | None:
+        return "plugin.ocrmypdf:unavailable.no_tesseract"
+
     async def initialize(self, context: PluginContext) -> None:
         engine = OcrmypdfEngine()
         OcrEngineRegistry.get_instance().register(engine)

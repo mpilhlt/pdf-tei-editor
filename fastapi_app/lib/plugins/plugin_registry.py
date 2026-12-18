@@ -11,10 +11,13 @@ from pathlib import Path
 from typing import Any
 
 from fastapi_app.lib.plugins.plugin_base import Plugin, PluginContext
-from fastapi_app.lib.plugins.plugin_manifest import ManifestError, PluginManifest, incompatibility, read_manifest
+from fastapi_app.lib.plugins.plugin_manifest import ManifestError, PluginManifest, incompatibility, incompatibility_code, read_manifest
 from fastapi_app.lib.plugins.plugin_paths import find_external_plugins, import_plugin_module
 
 logger = logging.getLogger(__name__)
+
+UNAVAILABLE_TEXT = "Not available in this environment"
+"""The reason of an unavailable plugin that gives none (message code plugins.status.unavailable)."""
 
 
 @dataclass
@@ -29,6 +32,10 @@ class PluginRecord:
     load_status: str = "ok"  # "ok" | "unavailable" | "incompatible" | "failed"
     manifest: PluginManifest | None = None
     error: str | None = None
+    # Message code of the error and its parameters, translated in the browser (fastapi_app/locales,
+    # group plugins.status, or plugin.<id>:<key>); without a code, the error is shown as it is
+    error_code: str | None = None
+    error_params: dict[str, str] = field(default_factory=dict)
     initialized: bool = False
     # Installed at runtime and not imported yet: plugin is None until load_deferred()
     deferred: bool = False
@@ -78,13 +85,14 @@ class PluginRegistry:
         except ManifestError as e:
             logger.error(f"Invalid manifest of plugin in {plugin_path}: {e}")
             self._manifests[plugin_path] = None
-            return self._failed_record(plugin_path, str(e))
+            return self._failed_record(plugin_path, str(e), "plugins.status.invalid_manifest", {"error": str(e)})
         self._manifests[plugin_path] = manifest
         reason = incompatibility(manifest)
         if reason is None:
             return None
         logger.warning(f"Plugin in {plugin_path} is not loaded: {reason}")
-        record = self._failed_record(plugin_path, reason)
+        code, params = incompatibility_code(manifest) or (None, {})
+        record = self._failed_record(plugin_path, reason, code, params)
         record.load_status = "incompatible"
         return record
 
@@ -153,8 +161,8 @@ class PluginRegistry:
         self._register_with_dependencies(pending_plugins)
 
     @staticmethod
-    def _failed_record(plugin_path: Path, error: str) -> PluginRecord:
-        """Build a record for a plugin whose metadata could not be obtained."""
+    def _failed_record(plugin_path: Path, error: str, code: str | None = None, params: dict[str, str] | None = None) -> PluginRecord:
+        """Build a record for a plugin whose metadata could not be obtained; `code` and `params` are the message of `error`."""
         plugin_id = plugin_path.name.replace("_", "-")
         return PluginRecord(
             id=plugin_id,
@@ -166,6 +174,8 @@ class PluginRegistry:
             directory=plugin_path,
             load_status="failed",
             error=error,
+            error_code=code,
+            error_params=params or {},
         )
 
     def _load_plugin(self, plugin_path: Path, plugin_file: Path) -> PluginRecord:
@@ -198,7 +208,7 @@ class PluginRegistry:
 
             if plugin_class is None:
                 logger.warning(f"No Plugin subclass found in {plugin_file}")
-                return self._failed_record(plugin_path, "No Plugin subclass found")
+                return self._failed_record(plugin_path, "No Plugin subclass found", "plugins.status.no_plugin_class")
 
             # Instantiate first so __init__ can populate config (e.g. via get_plugin_config),
             # then check availability which may depend on that config being written.
@@ -208,10 +218,12 @@ class PluginRegistry:
 
             if not plugin_class.is_available():
                 logger.info(f"Plugin in {plugin_file} is not available, skipping")
+                reason = plugin_class.unavailable_reason()
                 return PluginRecord(
                     id=plugin_id, metadata=metadata, plugin=plugin_instance, directory=plugin_path,
                     load_status="unavailable",
-                    error=plugin_class.unavailable_reason() or "Not available in this environment",
+                    error=reason or UNAVAILABLE_TEXT,
+                    error_code=plugin_class.unavailable_reason_code() or (None if reason else "plugins.status.unavailable"),
                 )
 
             return PluginRecord(id=plugin_id, metadata=metadata, plugin=plugin_instance, directory=plugin_path)
@@ -219,7 +231,8 @@ class PluginRegistry:
         except (Exception, SystemExit) as e:
             # SystemExit too: a stray script calling sys.exit() must not stop the server
             logger.error(f"Error loading plugin from {plugin_file}: {e!r}")
-            return self._failed_record(plugin_path, f"{type(e).__name__}: {e}")
+            error = f"{type(e).__name__}: {e}"
+            return self._failed_record(plugin_path, error, "plugins.status.load_failed", {"error": error})
 
     def _register_plugin(self, plugin: Plugin) -> None:
         """
@@ -253,12 +266,14 @@ class PluginRegistry:
         self._order.append(plugin_id)
         logger.info(f"Registered plugin: {plugin_id} ({metadata['name']})")
 
-    def _fail(self, plugin_id: str, reason: str) -> None:
-        """Mark a plugin record as failed with a reason."""
+    def _fail(self, plugin_id: str, reason: str, code: str | None = None, params: dict[str, str] | None = None) -> None:
+        """Mark a plugin record as failed with a reason; `code` and `params` are its message."""
         record = self._records.get(plugin_id)
         if record is not None:
             record.load_status = "failed"
             record.error = reason
+            record.error_code = code
+            record.error_params = params or {}
 
     def _register_with_dependencies(self, plugins: list[Plugin]) -> None:
         """
@@ -316,14 +331,14 @@ class PluginRegistry:
                     )
                     dep_record = self._records.get(dep_id)
                     if dep_record is not None and dep_record.load_status == "unavailable":
-                        reason = f"Dependency {dep_id} is unavailable: {dep_record.error}"
+                        reason, code = f"Dependency {dep_id} is unavailable: {dep_record.error}", "plugins.status.dependency_unavailable"
                     elif dep_record is None:
-                        reason = f"Missing dependency: {dep_id}"
+                        reason, code = f"Missing dependency: {dep_id}", "plugins.status.missing_dependency"
                     else:
-                        reason = f"Dependency {dep_id} could not be loaded"
+                        reason, code = f"Dependency {dep_id} could not be loaded", "plugins.status.dependency_failed"
                     record = self._records.get(plugin_id)
                     if record is not None and record.load_status == "ok":
-                        self._fail(plugin_id, reason)
+                        self._fail(plugin_id, reason, code, {"dependency": dep_id})
                     return False
 
             # Now register this plugin
@@ -373,7 +388,10 @@ class PluginRegistry:
         record = self._load_plugin(old.directory, old.directory / "plugin.py")
         record.manifest, record.external, record.site = old.manifest, old.external, old.site
         if record.load_status == "ok" and record.id != plugin_id:
-            record = self._failed_record(old.directory, f"Plugin id {record.id} does not match the installed id {plugin_id}")
+            record = self._failed_record(
+                old.directory, f"Plugin id {record.id} does not match the installed id {plugin_id}",
+                "plugins.status.id_mismatch", {"id": record.id, "installed_id": plugin_id},
+            )
         if record.load_status != "ok":
             # A failed record is named after the package directory; keep the installed id and listing
             record.id, record.metadata, record.manifest, record.external, record.site = (
@@ -393,17 +411,18 @@ class PluginRegistry:
     # ---- status, graph and change planning -------------------------------------
 
     def add_unavailable(
-        self, plugin_id: str, plugin: Plugin, directory: Path | None, reason: str | None
+        self, plugin_id: str, plugin: Plugin, directory: Path | None, reason: str | None, code: str | None = None
     ) -> None:
-        """Record a plugin that is not available in this environment."""
+        """Record a plugin that is not available in this environment; `code` is the message code of `reason`."""
         self._records[plugin_id] = PluginRecord(
             id=plugin_id, metadata=plugin.metadata, plugin=plugin, directory=directory,
-            load_status="unavailable", error=reason or "Not available in this environment",
+            load_status="unavailable", error=reason or UNAVAILABLE_TEXT,
+            error_code=code or (None if reason else "plugins.status.unavailable"),
         )
 
-    def mark_failed(self, plugin_id: str, reason: str) -> None:
-        """Mark a plugin as failed (e.g. its initialize() raised)."""
-        self._fail(plugin_id, reason)
+    def mark_failed(self, plugin_id: str, reason: str, code: str | None = None, params: dict[str, str] | None = None) -> None:
+        """Mark a plugin as failed (e.g. its initialize() raised); `code` and `params` are the message of `reason`."""
+        self._fail(plugin_id, reason, code, params)
 
     def set_disabled(self, disabled: set[str]) -> None:
         """Replace the set of explicitly disabled plugin ids."""
@@ -622,7 +641,7 @@ class PluginRegistry:
                 logger.info(f"Initialized plugin: {plugin_id} ({metadata.get('name', 'unknown')})")
             except Exception as e:
                 logger.error(f"Error initializing plugin {plugin_id}: {e}")
-                self._fail(plugin_id, f"initialize() failed: {e}")
+                self._fail(plugin_id, f"initialize() failed: {e}", "plugins.status.initialize_failed", {"error": str(e)})
 
     async def cleanup_all(self) -> None:
         """

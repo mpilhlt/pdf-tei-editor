@@ -34,14 +34,18 @@ from typing import Optional
 
 import pikepdf
 
+from fastapi_app.lib.i18n.messages import UserMessage, user_message
 from fastapi_app.lib.models.models_ocr import TextQualityReport
-from fastapi_app.lib.ocr.base import OcrEngine, OcrMethod, OcrOption, OcrOptionValue, OcrResult, OcrWord
+from fastapi_app.lib.ocr.base import OcrEngine, OcrMethod, OcrOption, OcrOptionValue, OcrResult, OcrUserError, OcrWord, ocr_result
 from fastapi_app.lib.ocr.languages import ISO639_1_TO_3, normalize_ocr_language
 from fastapi_app.lib.ocr.progress import report_progress
 from fastapi_app.lib.ocr.text_quality import analyze_text_layer
 
 from . import vectorize
 from .run_log import ocr_run_log, run_log_path
+
+NAMESPACE = "plugin.ocrmypdf"
+"""Namespace of the plugin's catalogs (`locales/`)."""
 
 logger = logging.getLogger(__name__)
 
@@ -124,6 +128,7 @@ class OcrmypdfEngine(OcrEngine):
     id = "ocrmypdf"
     name = "OCRmyPDF (Tesseract)"
     description = "Open-source OCR with Tesseract, supports more than 100 languages."
+    i18n_prefix = "plugin.ocrmypdf:engine"
 
     def __init__(self) -> None:
         self._tesseract_codes: Optional[list[str]] = None
@@ -231,7 +236,7 @@ class OcrmypdfEngine(OcrEngine):
         for language in languages:
             code = language_to_tesseract(language, available)
             if code is None:
-                raise ValueError(f"Language '{language}' is not installed for Tesseract")
+                raise OcrUserError("plugin.ocrmypdf:errors.language_not_installed", language=language)
             if model == MODEL_BEST and BEST_MODEL_PREFIX + code in available:
                 code = BEST_MODEL_PREFIX + code
             codes.append(code)
@@ -321,47 +326,45 @@ class OcrmypdfEngine(OcrEngine):
             mode = self.choose_mode(report, rebuild)
         deskew = bool(options.get("deskew", False))
         if deskew and mode == MODE_REDO:
-            raise ValueError("Straightening skewed pages is not possible in 'redo' mode")
+            raise OcrUserError("plugin.ocrmypdf:errors.deskew_in_redo_mode")
 
         with tempfile.TemporaryDirectory(prefix="pte-ocrmypdf-") as tmp:
             tmp_dir = Path(tmp)
             source = self._decrypt(input_path, tmp_dir)
             if mode != MODE_VECTORIZE:
                 repaired = self._run_ocrmypdf(source, output_path, tesseract_languages, mode, deskew, options)
-                return OcrResult(message=self._message(mode, tesseract_languages, repaired, options), method=METHODS[mode], models=tesseract_languages)
+                return ocr_result(self._message(mode, tesseract_languages, repaired, options), method=METHODS[mode], models=tesseract_languages)
 
             reason = self._vectorize(input_path, source, tmp_dir)
             if reason is None:
                 repaired = self._run_ocrmypdf(tmp_dir / "outlined.pdf", output_path, tesseract_languages, MODE_SKIP, False, options)
-                message = self._message(MODE_VECTORIZE, tesseract_languages, repaired, options)
+                parts = self._message(MODE_VECTORIZE, tesseract_languages, repaired, options)
                 if deskew:
-                    message += " Skewed pages were not straightened, since the pages were kept as vector graphics."
-                return OcrResult(message=message, method="vectorize", models=tesseract_languages)
+                    parts.append(user_message("plugin.ocrmypdf:run.not_deskewed"))
+                return ocr_result(parts, method="vectorize", models=tesseract_languages)
 
             if not options.get("rasterize_fallback", True):
-                raise ValueError(f"The text layer could not be replaced without rasterizing the pages: {reason}.")
+                raise OcrUserError("plugin.ocrmypdf:errors.rasterizing_needed", reason=reason)
             logger.info(f"Rasterizing {input_path.name} instead of converting the text to outlines: {reason}")
             repaired = self._run_ocrmypdf(source, output_path, tesseract_languages, MODE_FORCE, deskew, options)
-            message = self._message(MODE_FORCE, tesseract_languages, repaired, options) + f" The pages were converted to images, since {reason}."
-            return OcrResult(message=message, method="force", fallback_reason=reason, models=tesseract_languages)
+            parts = [*self._message(MODE_FORCE, tesseract_languages, repaired, options), user_message("plugin.ocrmypdf:run.rasterized", {"reason": reason})]
+            return ocr_result(parts, method="force", fallback_reason=reason, models=tesseract_languages)
 
     @staticmethod
-    def _message(mode: str, tesseract_languages: list[str], repaired_markers: int = 0, options: Optional[dict[str, OcrOptionValue]] = None) -> str:
-        """Return the message reporting a finished run, naming the post-processing steps turned off in `options`."""
+    def _message(mode: str, tesseract_languages: list[str], repaired_markers: int = 0, options: Optional[dict[str, OcrOptionValue]] = None) -> list[UserMessage]:
+        """Return the sentences reporting a finished run, naming the post-processing steps turned off in `options`."""
         options = options or {}
-        descriptions: dict[str, str] = {
-            MODE_SKIP: "pages without text were recognized",
-            MODE_REDO: "the existing OCR layer was replaced",
-            MODE_FORCE: "all pages were rasterized and recognized",
-            MODE_VECTORIZE: "the text layer was replaced, the pages were kept as vector graphics",
-        }
-        message = f"Text recognition finished: {descriptions.get(mode, mode)} (models: {', '.join(tesseract_languages)})."
+        models = ", ".join(tesseract_languages)
+        if mode in (MODE_SKIP, MODE_REDO, MODE_FORCE, MODE_VECTORIZE):
+            parts = [user_message(f"{NAMESPACE}:run.finished.{mode}", {"models": models})]
+        else:
+            parts = [user_message("plugin.ocrmypdf:run.finished.other", {"mode": mode, "models": models})]
         if repaired_markers:
-            message += f" {repaired_markers} misrecognized footnote markers were corrected."
-        skipped = [step for step, key in (("footnote marker repair", "repair_footnote_markers"), ("image optimization", "optimize_images")) if options.get(key) is False]
+            parts.append(user_message("plugin.ocrmypdf:run.repaired_markers", {"count": repaired_markers}))
+        skipped = [step for step, key in (("repair", "repair_footnote_markers"), ("optimize", "optimize_images")) if options.get(key) is False]
         if skipped:
-            message += f" Skipped: {', '.join(skipped)}."
-        return message
+            parts.append(user_message(f"{NAMESPACE}:run.skipped.{'both' if len(skipped) == 2 else skipped[0]}"))
+        return parts
 
     @staticmethod
     def _decrypt(input_path: Path, tmp_dir: Path) -> Path:
@@ -381,7 +384,7 @@ class OcrmypdfEngine(OcrEngine):
                 pdf.save(decrypted)
                 return decrypted
         except pikepdf.PasswordError:
-            raise ValueError("The PDF is protected by a password")
+            raise OcrUserError("plugin.ocrmypdf:errors.password_protected")
 
     @staticmethod
     def _vectorize(input_path: Path, source: Path, tmp_dir: Path) -> Optional[str]:

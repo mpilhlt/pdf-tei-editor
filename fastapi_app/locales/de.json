@@ -17,5 +17,46 @@
    "confirm": "Bestätigen",
    "input": "Eingabe"
   }
+ },
+ "locks": {
+  "own_session": "Sie haben dieses Dokument in einem anderen Fenster oder einer anderen Sitzung zur Bearbeitung geöffnet",
+  "other_user": "Dieses Dokument wird von {{username}} bearbeitet",
+  "unknown_user": "Dieses Dokument wird von einem anderen Benutzer bearbeitet",
+  "job": "Dieses Dokument ist gesperrt, während ein Hintergrundauftrag daran arbeitet."
+ },
+ "plugins": {
+  "status": {
+   "unavailable": "In dieser Umgebung nicht verfügbar",
+   "invalid_manifest": "Ungültiges Manifest: {{error}}",
+   "requires_plugin_api": "Benötigt Plugin-API {{required}}, vorhanden ist {{current}}",
+   "requires_pte": "Benötigt PDF-TEI-Editor {{required}}, vorhanden ist {{current}}",
+   "no_plugin_class": "Keine Unterklasse von Plugin gefunden",
+   "load_failed": "Konnte nicht geladen werden: {{error}}",
+   "dependency_unavailable": "Die Abhängigkeit {{dependency}} ist nicht verfügbar",
+   "missing_dependency": "Fehlende Abhängigkeit: {{dependency}}",
+   "dependency_failed": "Die Abhängigkeit {{dependency}} konnte nicht geladen werden",
+   "id_mismatch": "Die Plugin-ID {{id}} stimmt nicht mit der installierten ID {{installed_id}} überein",
+   "initialize_failed": "initialize() ist fehlgeschlagen: {{error}}"
+  }
+ },
+ "ocr": {
+  "engine_message": "{{message}}",
+  "llm": {
+   "corrected_one": "{{count}} OCR-Fehler mit {{model}} korrigiert.",
+   "corrected_other": "{{count}} OCR-Fehler mit {{model}} korrigiert.",
+   "corrected_with_images_one": "{{count}} OCR-Fehler mit {{model}} und den Seitenbildern korrigiert.",
+   "corrected_with_images_other": "{{count}} OCR-Fehler mit {{model}} und den Seitenbildern korrigiert.",
+   "failed": "Die LLM-Korrektur ist fehlgeschlagen: {{error}}",
+   "no_pages": "Keine Seite musste korrigiert werden.",
+   "not_patchable_one": "{{count}} Seite konnte nicht korrigiert werden (Textebene nicht anpassbar oder nicht zeilenweise aufgebaut).",
+   "not_patchable_other": "{{count}} Seiten konnten nicht korrigiert werden (Textebene nicht anpassbar oder nicht zeilenweise aufgebaut).",
+   "no_errors_one": "Auf {{count}} geprüften Seite wurden keine OCR-Fehler gefunden.",
+   "no_errors_other": "Auf {{count}} geprüften Seiten wurden keine OCR-Fehler gefunden.",
+   "dropped_one": "{{count}} Korrektur wurde verworfen oder konnte nicht angewendet werden.",
+   "dropped_other": "{{count}} Korrekturen wurden verworfen oder konnten nicht angewendet werden.",
+   "over_limit_one": "{{count}} Seite wurde nicht geprüft: Die Korrektur prüft höchstens {{max}} Seiten pro Durchgang.",
+   "over_limit_other": "{{count}} Seiten wurden nicht geprüft: Die Korrektur prüft höchstens {{max}} Seiten pro Durchgang.",
+   "cancelled": "Die Korrektur mit {{model}} wurde abgebrochen."
+  }
  }
 }

@@ -3,6 +3,7 @@
 from typing import Any
 
 from fastapi_app.config import GITHUB_REPO_URL
+from fastapi_app.lib.i18n.messages import find_english, user_message
 from fastapi_app.lib.plugins.plugin_registry import PluginRecord, PluginRegistry
 from fastapi_app.lib.plugins.plugin_state import InstalledPlugin
 
@@ -32,6 +33,19 @@ def readme_url_for(record: PluginRecord) -> str | None:
     return f"{GITHUB_REPO_URL}/blob/main/fastapi_app/plugins/{record.directory.name}/README.md"
 
 
+def status_reason_detail(record: PluginRecord) -> dict[str, Any] | None:
+    """
+    The reason of the status of a plugin as a message the browser can translate (a UserMessage),
+    or None if the reason has no message code or the catalogs have no text for it.
+    """
+    if not record.error_code:
+        return None
+    params: dict[str, str | int | float | bool | None] = dict(record.error_params)
+    if find_english(record.error_code, params) is None:
+        return None
+    return user_message(record.error_code, params).model_dump()
+
+
 def build_plugin_info(
     registry: PluginRegistry,
     record: PluginRecord,
@@ -51,6 +65,7 @@ def build_plugin_info(
         Dict matching the PluginAdminInfo response model
     """
     status, reason = registry.status(record.id)
+    reason_detail = status_reason_detail(record) if reason else None
     meta = record.metadata
     directory = record.directory
     ext_dir = directory / "extensions" if directory else None
@@ -64,7 +79,8 @@ def build_plugin_info(
         "category": str(meta.get("category", "")),
         "required_roles": list(meta.get("required_roles", [])),
         "status": status,
-        "status_reason": reason,
+        "status_reason": reason_detail["message"] if reason_detail else reason,
+        "status_reason_detail": reason_detail,
         "enabled": record.id not in registry.disabled,
         "protected": bool(meta.get("protected", False)),
         "dependencies": record.dependencies,

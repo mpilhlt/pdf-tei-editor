@@ -35,6 +35,7 @@ from fastapi_app.config import get_settings
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
 from fastapi_app.lib.core.locking import LOCAL_LOCK_PREFIX, acquire_lock, release_lock
 from fastapi_app.lib.jobs import get_job_manager, job_type, job_user, register_client_type
+from fastapi_app.lib.i18n.messages import ParamValue, UserMessage, user_message
 from fastapi_app.lib.jobs.hooks import job_lock_holder
 from fastapi_app.lib.llm import LLMProvider, LLMProviderRegistry, inference_context
 from fastapi_app.lib.llm.http_errors import llm_http_error
@@ -42,7 +43,7 @@ from fastapi_app.lib.llm.model_access import check_model_access
 from fastapi_app.lib.models import FileMetadata, FileUpdate
 from fastapi_app.lib.models.models_ocr import OcrLlmCorrection, OcrLlmCorrectionRequest, OcrRequest, OcrResponse
 from fastapi_app.lib.ocr import llm_correction
-from fastapi_app.lib.ocr.base import OcrEngine, OcrOptionValue, OcrResult
+from fastapi_app.lib.ocr.base import OcrEngine, OcrOptionValue, OcrResult, OcrUserError
 from fastapi_app.lib.ocr.languages import normalize_ocr_language
 from fastapi_app.lib.ocr.progress import ProgressReport, progress_reporter
 from fastapi_app.lib.ocr.provenance import OCR_METADATA_KEY, TEXT_CORRECTIONS_METADATA_KEY
@@ -102,11 +103,17 @@ class OcrLlmCorrectionJobParams(OcrLlmCorrectionRequest):
 
 
 class OcrJobError(Exception):
-    """A failure of an OCR job, with the HTTP-like status that the job's error reports."""
+    """
+    A failure of an OCR job, with the HTTP-like status that the job's error reports and, if the
+    browser can translate it, its message code and parameters (see docs/code-assistant/jobs.md).
+    """
 
-    def __init__(self, message: str, status_code: int = 500):
+    def __init__(self, message: str, status_code: int = 500, code: str | None = None, params: dict[str, ParamValue] | None = None):
         super().__init__(message)
         self.status_code = status_code
+        if code is not None:
+            self.code = code
+            self.params = params or {}
 
 
 @dataclass
@@ -293,10 +300,14 @@ def _job_errors(failure: str) -> Iterator[None]:
     """Turn the HTTP errors of the checks into job errors with their status, and other exceptions into failures."""
     try:
         yield
-    except OcrJobError:
+    except (OcrJobError, OcrUserError):
         raise
     except HTTPException as e:
-        raise OcrJobError(str(e.detail), e.status_code) from e
+        detail = e.detail
+        if isinstance(detail, dict) and isinstance(detail.get("code"), str):
+            # a UserMessage (user_error()): keep its code for the browser
+            raise OcrJobError(str(detail.get("message") or detail["code"]), e.status_code, detail["code"], detail.get("params") or {}) from e
+        raise OcrJobError(str(detail), e.status_code) from e
     except Exception as e:
         raise OcrJobError(f"{failure}: {e}", 500) from e
 
@@ -317,6 +328,7 @@ class OcrStoredStep(BaseModel):
     stable_id: str
     record: dict[str, str | list[str]]
     message: str | None = None
+    message_parts: list[UserMessage] = Field(default_factory=list)
     method: str | None = None
     fallback_reason: str | None = None
 
@@ -326,6 +338,7 @@ class LlmCorrectionStep(BaseModel):
 
     stable_id: str
     message: str | None = None
+    message_parts: list[UserMessage] = Field(default_factory=list)
     corrections: list[OcrLlmCorrection] = Field(default_factory=list)
     error: str | None = None
     cancelled: bool = False
@@ -384,35 +397,40 @@ async def correct_with_llm(output_path: Path, llm: LlmCorrection, languages: lis
         return llm_correction.CorrectionRun(corrections=[], pages_reviewed=[], skipped=0, error=str(e))
 
 
-def _pages(count: int) -> str:
-    return f"{count} {'page' if count == 1 else 'pages'}"
-
-
-def llm_correction_message(run: llm_correction.CorrectionRun, model_id: str) -> str:
+def llm_correction_message(run: llm_correction.CorrectionRun, model_id: str) -> list[UserMessage]:
     """The sentences about the LLM correction pass appended to the message of the OCR run."""
     count = len(run.corrections)
-    with_images = " and the page images" if run.page_images else ""
-    corrected = f"Corrected {count} OCR {'error' if count == 1 else 'errors'} with {model_id}{with_images}."
+    corrected = user_message("ocr.llm.corrected_with_images" if run.page_images else "ocr.llm.corrected", {"count": count, "model": model_id})
+    parts: list[UserMessage] = []
     if run.error:
-        message = (corrected + " " if count else "") + f"The LLM correction failed: {run.error}"
+        parts = ([corrected] if count else []) + [user_message("ocr.llm.failed", {"error": run.error})]
     elif count:
-        message = corrected
+        parts = [corrected]
     elif not run.pages_selected:
-        message = "No pages needed correction."
+        parts = [user_message("ocr.llm.no_pages")]
     elif not run.pages_reviewed:
         # every selected page was skipped, beyond the limit or not in the text layer
         skipped = len(run.pages_selected) - len(run.pages_over_limit)
-        message = f"{_pages(skipped)} could not be corrected (text layer not patchable or not line-structured)." if skipped else ""
+        parts = [user_message("ocr.llm.not_patchable", {"count": skipped})] if skipped else []
     elif not run.found:
-        reviewed = len(run.pages_reviewed)
-        message = f"No OCR errors found on {reviewed} reviewed {'page' if reviewed == 1 else 'pages'}."
+        parts = [user_message("ocr.llm.no_errors", {"count": len(run.pages_reviewed)})]
     else:
-        message = f"{run.found} {'correction' if run.found == 1 else 'corrections'} {'was' if run.found == 1 else 'were'} dropped or could not be applied."
+        parts = [user_message("ocr.llm.dropped", {"count": run.found})]
     if run.pages_over_limit:
-        over = len(run.pages_over_limit)
-        note = f"{_pages(over)} {'was' if over == 1 else 'were'} not reviewed: the correction reviews at most {run.max_pages} pages per run."
-        message = f"{message} {note}" if message else note
-    return message
+        parts.append(user_message("ocr.llm.over_limit", {"count": len(run.pages_over_limit), "max": run.max_pages}))
+    return parts
+
+
+def join_message(parts: list[UserMessage]) -> str | None:
+    """The English text of a message that consists of the sentences `parts`."""
+    return " ".join(part.message for part in parts) or None
+
+
+def result_message_parts(result: OcrResult) -> list[UserMessage]:
+    """The sentences of the message of an engine; a message without them is one sentence that is not translated."""
+    if result.message_parts:
+        return list(result.message_parts)
+    return [user_message("ocr.engine_message", {"message": result.message})] if result.message else []
 
 
 def _correction_record(run: llm_correction.CorrectionRun, llm: LlmCorrection, applied_at: str, applied_by: str, source: str) -> dict[str, str | list[dict[str, str | int]]]:
@@ -597,6 +615,7 @@ async def _recognize(ctx: JobContext, params: OcrJobParams, user: dict[str, Any]
             output_path.write_bytes(pdf_path(storage, result_pdf).read_bytes())
             record = stored.record
             message, method, fallback_reason = stored.message, stored.method, stored.fallback_reason
+            message_parts = stored.message_parts or ([user_message("ocr.engine_message", {"message": message})] if message else [])
             file_metadata = dict(result_pdf.file_metadata)
             applied_at, applied_by = str(record.get("applied_at") or ""), str(record.get("applied_by") or "")
             logger.info(f"Job {ctx.job_id} resumed after its OCR result {result_pdf.stable_id} was stored; the engine is not run again")
@@ -607,6 +626,10 @@ async def _recognize(ctx: JobContext, params: OcrJobParams, user: dict[str, Any]
                     try:
                         # the run passes the progress reporter on to the worker thread (like to_thread)
                         outcome = await run_engine(engine.recognize, input_path, output_path, languages, options, params.rebuild)
+                    except OcrUserError:
+                        # the job fails with the error's message code (status 400)
+                        progress.check_cancelled()
+                        raise
                     except ValueError as e:
                         # an engine may turn the cancellation raised in its progress report into its own error
                         progress.check_cancelled()
@@ -638,7 +661,8 @@ async def _recognize(ctx: JobContext, params: OcrJobParams, user: dict[str, Any]
             result_pdf = _store_pdf(repo, storage, file, output_path.read_bytes(), file_metadata, user)
             logger.info(f"Applied OCR ({engine.id}, {result.method or 'default method'}, {languages}) to {file.stable_id}: {file.id[:8]} -> {result_pdf.stable_id} ({result_pdf.id[:8]})")
             message, method, fallback_reason = result.message, result.method, result.fallback_reason
-            await _save_stored_step(ctx, OCR_STORED_STEP, OcrStoredStep(stable_id=result_pdf.stable_id, record=record, message=message, method=method, fallback_reason=fallback_reason))
+            message_parts = result_message_parts(result)
+            await _save_stored_step(ctx, OCR_STORED_STEP, OcrStoredStep(stable_id=result_pdf.stable_id, record=record, message=message, message_parts=message_parts, method=method, fallback_reason=fallback_reason))
 
         llm_corrections: list[OcrLlmCorrection] = []
         llm_error: str | None = None
@@ -650,6 +674,7 @@ async def _recognize(ctx: JobContext, params: OcrJobParams, user: dict[str, Any]
                 result_pdf = get_pdf(repo, corrected.stable_id, user, "edit")
                 output_path.write_bytes(pdf_path(storage, result_pdf).read_bytes())
             message, llm_corrections, llm_error, correction_cancelled = corrected.message, corrected.corrections, corrected.error, corrected.cancelled
+            message_parts = corrected.message_parts
         elif llm is not None:
             run: llm_correction.CorrectionRun | None = None
             try:
@@ -658,7 +683,7 @@ async def _recognize(ctx: JobContext, params: OcrJobParams, user: dict[str, Any]
             except JobCancelled:
                 logger.info(f"LLM correction of {file.stable_id} was cancelled; the OCR result is kept")
                 correction_cancelled = True
-                note = f"The correction with {llm.model_id} was cancelled."
+                note = [user_message("ocr.llm.cancelled", {"model": llm.model_id})]
             else:
                 if run.corrections:
                     correction_record = _correction_record(run, llm, applied_at, applied_by, "llm-after-ocr")
@@ -668,8 +693,9 @@ async def _recognize(ctx: JobContext, params: OcrJobParams, user: dict[str, Any]
                 note = llm_correction_message(run, llm.model_id)
                 llm_corrections = _llm_corrections(run)
                 llm_error = run.error
-            message = f"{message} {note}" if message else note
-            await _save_stored_step(ctx, OCR_LLM_STEP, LlmCorrectionStep(stable_id=result_pdf.stable_id, message=message, corrections=llm_corrections, error=llm_error, cancelled=correction_cancelled))
+            message_parts = [*message_parts, *note]
+            message = join_message(message_parts)
+            await _save_stored_step(ctx, OCR_LLM_STEP, LlmCorrectionStep(stable_id=result_pdf.stable_id, message=message, message_parts=message_parts, corrections=llm_corrections, error=llm_error, cancelled=correction_cancelled))
 
         # the result is stored: cancelling no longer applies
         with progress_reporter(_uncancellable(ctx)) as progress:
@@ -682,6 +708,7 @@ async def _recognize(ctx: JobContext, params: OcrJobParams, user: dict[str, Any]
         source_stable_id=file.stable_id,
         changed=result_pdf.stable_id != file.stable_id,
         message=message,
+        message_parts=message_parts,
         method=method,
         fallback_reason=fallback_reason,
         quality=quality,
@@ -723,7 +750,7 @@ async def _correct_stored_pdf(ctx: JobContext, params: OcrLlmCorrectionJobParams
             # resumed after a restart: the pass ended and its result was stored before, do not run it again
             result_pdf = get_pdf(repo, corrected.stable_id, user, "edit") if corrected.stable_id != file.stable_id else file
             work_path.write_bytes(pdf_path(storage, result_pdf).read_bytes())
-            message, llm_corrections, llm_error = corrected.message, corrected.corrections, corrected.error
+            message, message_parts, llm_corrections, llm_error = corrected.message, corrected.message_parts, corrected.corrections, corrected.error
         else:
             work_path.write_bytes(pdf_path(storage, file).read_bytes())
             with progress_reporter(ctx.report_threadsafe, ctx.check_cancelled) as progress:
@@ -737,8 +764,9 @@ async def _correct_stored_pdf(ctx: JobContext, params: OcrLlmCorrectionJobParams
                 file_metadata = {**file.file_metadata, TEXT_CORRECTIONS_METADATA_KEY: [*previous, record]}
                 result_pdf = _store_pdf(repo, storage, file, work_path.read_bytes(), file_metadata, user)
                 logger.info(f"Corrected {len(run.corrections)} OCR error(s) of {file.stable_id} with {llm.provider_id}/{llm.model_id}: {file.id[:8]} -> {result_pdf.stable_id} ({result_pdf.id[:8]})")
-            message, llm_corrections, llm_error = llm_correction_message(run, llm.model_id), _llm_corrections(run), run.error
-            await _save_stored_step(ctx, LLM_CORRECTION_STEP, LlmCorrectionStep(stable_id=result_pdf.stable_id, message=message, corrections=llm_corrections, error=llm_error, cancelled=False))
+            message_parts, llm_corrections, llm_error = llm_correction_message(run, llm.model_id), _llm_corrections(run), run.error
+            message = join_message(message_parts)
+            await _save_stored_step(ctx, LLM_CORRECTION_STEP, LlmCorrectionStep(stable_id=result_pdf.stable_id, message=message, message_parts=message_parts, corrections=llm_corrections, error=llm_error, cancelled=False))
         # the result is stored: cancelling no longer applies
         with progress_reporter(_uncancellable(ctx)) as progress:
             progress.report("Checking the new text layer")
@@ -750,6 +778,7 @@ async def _correct_stored_pdf(ctx: JobContext, params: OcrLlmCorrectionJobParams
         source_stable_id=file.stable_id,
         changed=result_pdf.stable_id != file.stable_id,
         message=message,
+        message_parts=message_parts,
         method=None,
         fallback_reason=None,
         quality=quality,

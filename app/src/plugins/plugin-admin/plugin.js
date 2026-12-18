@@ -26,7 +26,7 @@ import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { userIsAdmin } from '../../modules/acl-utils.js'
 import { notify } from '../../modules/sl-utils.js'
-import { t } from '../../modules/i18n.js'
+import { t, translateServerMessage } from '../../modules/i18n.js'
 
 // Register templates
 await registerTemplate('plugin-admin-dialog', new URL('./plugin-admin-dialog.html', import.meta.url))
@@ -517,7 +517,7 @@ class PluginAdminPlugin extends Plugin {
           ${p.restart_pending ? `<sl-badge variant="primary" pill>${esc(t('plugin-admin:badge.restart_pending'))}</sl-badge>` : ''}
         </div>
         <div style="color: var(--sl-color-neutral-600); margin-top: 0.15rem;">${esc(p.description)}</div>
-        ${p.status_reason ? `<div style="font-size: 0.85em; margin-top: 0.3rem; color: var(--sl-color-${reasonColor}-700);">${esc(p.status_reason)}</div>` : ''}
+        ${p.status_reason ? `<div style="font-size: 0.85em; margin-top: 0.3rem; color: var(--sl-color-${reasonColor}-700);">${esc(p.status_reason_detail ? translateServerMessage(p.status_reason_detail) : p.status_reason)}</div>` : ''}
         ${p.dependencies.length || directDependents.length ? `<div style="margin-top: 0.4rem; display: flex; gap: 0.25rem 1rem; flex-wrap: wrap; font-size: 0.85em; color: var(--sl-color-neutral-600); align-items: center;">
           ${p.dependencies.length ? `<span>${esc(t('plugin-admin:row.requires'))} ${chips(p.dependencies)}</span>` : ''}
           ${directDependents.length ? `<span>${esc(t('plugin-admin:row.required_by'))} ${chips(directDependents)}</span>` : ''}</div>` : ''}

@@ -172,6 +172,17 @@ class Plugin(ABC):
         """
         return None
 
+    @classmethod
+    def unavailable_reason_code(cls) -> str | None:
+        """
+        Message code of unavailable_reason(), which the plugin manager shows in the user's language:
+        ``plugin.<id>:<key>``, a key of the plugin's catalog (``<plugin dir>/locales/<locale>.json``).
+
+        Returns:
+            str | None: Message code, or None to show unavailable_reason() as it is
+        """
+        return None
+
     async def initialize(self, context: PluginContext) -> None:
         """
         Optional initialization hook called when plugin is loaded.

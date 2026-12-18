@@ -775,7 +775,7 @@ class PluginManager:
                 record.initialized = True
             except Exception as e:
                 logger.error(f"Error initializing plugin {pid}: {e}", exc_info=True)
-                self.registry.mark_failed(pid, f"initialize() failed: {e}")
+                self.registry.mark_failed(pid, f"initialize() failed: {e}", "plugins.status.initialize_failed", {"error": str(e)})
                 errors[pid] = str(e)
         return errors
 
