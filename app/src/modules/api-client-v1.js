@@ -654,7 +654,7 @@
  * @property {ExtractorInference|null=} inference - Set if the extractor runs on an LLM: the capabilities the model must have; the client offers the models that have them and sends the chosen one as the provider_id/model_id options
  * @property {boolean=} uses_inference_model - Alias of `inference`: true if `inference` is set
  * @property {Object<string, any>=} options - Configuration options supported by the extractor
- * @property {string|null=} i18n_prefix - Prefix of the catalog keys that translate the texts of the extractor: `<prefix>.name`, `.description`, `.options.<option>.label`, `.options.<option>.description`, `.options.<option>.values.<value>`
+ * @property {string|null=} i18n_prefix - Prefix of the catalog keys that translate the texts of the extractor: `<prefix>.name`, `.description`, `.options.<option>.label`, `.options.<option>.description`, `.options.<option>.values.<value>`, `.variants.<variant_id>.label`, `.variants.<variant_id>.description`
  * @property {Array<string>=} variants - List of supported variant identifiers
  * @property {Object<string, VariantInfo>=} variantInfo - Display metadata of the variants, keyed by variant_id; variants without an entry are shown by their id
  * @property {Object<string, any>=} navigation_xpath - XPath expressions for navigation, keyed by variant_id

@@ -19,6 +19,7 @@ import { getActiveProjects, getArchivedCollectionIds, compareCollectionNames } f
 import { filterFileData, getFileIdentifier, getSelectedFileVersions, appendVersionOptions } from '../../modules/version-options.js'
 import { groupVariants, appendVariantOptions, filterVariants, getVariantFilter } from '../../modules/variant-options.js'
 import { t } from '../../modules/i18n.js'
+import { localizeExtractor } from '../../modules/registered-texts.js'
 
 // Register templates
 await registerTemplate('file-selection', new URL('./file-selection.html', import.meta.url));
@@ -364,7 +365,7 @@ class FileSelectionPlugin extends Plugin {
    * @returns {Promise<ExtractorInfo[]>}
    */
   async #getExtractors() {
-    this.#extractorList ??= this.#client.apiClient.extractList()
+    this.#extractorList ??= this.#client.apiClient.extractList().then(list => list.map(localizeExtractor))
     try {
       return await this.#extractorList
     } catch (error) {

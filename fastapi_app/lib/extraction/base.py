@@ -26,7 +26,8 @@ class BaseExtractor(ABC):
             - i18n_prefix (optional): prefix of the catalog keys that translate the name,
               description and options in the browser, e.g. ``"plugin.my-plugin:extractor"``:
               ``<prefix>.name``, ``.description``, ``.options.<option>.label``,
-              ``.options.<option>.description``, ``.options.<option>.values.<value>`` (as
+              ``.options.<option>.description``, ``.options.<option>.values.<value>``,
+              ``.variants.<variant_id>.label`` and ``.description`` (as
               ``OcrEngine.i18n_prefix``, see docs/code-assistant/i18n.md); the English texts are
               shown where the catalogs have no message
         """

@@ -7,7 +7,7 @@
  * catalogs under `<prefix>.<key>` (`<prefix>.name`, `<prefix>.label`, ...); a text without a
  * message stays English. See docs/code-assistant/i18n.md, "Backend plugins".
  *
- * @import { MetadataFieldInfo, MetadataWarning } from './api-client-v1.js'
+ * @import { ExtractorInfo, MetadataFieldInfo, MetadataWarning, VariantInfo } from './api-client-v1.js'
  */
 
 import { hasTranslation, t, translateServerMessage } from './i18n.js'
@@ -99,6 +99,28 @@ export function localizeRegisteredInfo(info) {
     description: registeredText(prefix, 'description', info.description),
     ...(info.options ? { options: localizeOptions(prefix, info.options) } : {})
   }
+}
+
+/**
+ * An extractor with its texts in the active locale: those of {@link localizeRegisteredInfo} and the
+ * labels and descriptions of its variants (`variantInfo`, shown in the Model Variant menu):
+ * `<prefix>.variants.<variant id>.label` and `.description`.
+ * @param {ExtractorInfo} extractor
+ * @returns {ExtractorInfo}
+ */
+export function localizeExtractor(extractor) {
+  const prefix = extractor.i18n_prefix
+  if (!prefix) return extractor
+  /** @type {Object<string, VariantInfo>} */
+  const variantInfo = {}
+  for (const [id, info] of Object.entries(extractor.variantInfo ?? {})) {
+    variantInfo[id] = {
+      ...info,
+      label: registeredText(prefix, `variants.${id}.label`, info.label),
+      description: registeredText(prefix, `variants.${id}.description`, info.description)
+    }
+  }
+  return { ...localizeRegisteredInfo(extractor), ...(extractor.variantInfo ? { variantInfo } : {}) }
 }
 
 /**

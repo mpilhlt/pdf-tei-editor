@@ -10,6 +10,7 @@ import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import * as i18n from '../../../app/src/modules/i18n.js'
 import {
+  localizeExtractor,
   localizeLabeled,
   localizeManualContribution,
   localizeMetadataField,
@@ -37,6 +38,7 @@ beforeEach(() => {
     'plugin.x:extractor.name': 'Beispielextraktor',
     'plugin.x:extractor.options.mode.label': 'Modus',
     'plugin.x:extractor.options.mode.values.fast': 'Schnell',
+    'plugin.x:extractor.variants.v1.label': 'Variante 1',
     'plugin.x:gc.cache.label': 'Zwischenspeicher',
     'plugin.x:fields.kind.label': 'Art',
     'plugin.x:fields.kind.values.letter': 'Brief',
@@ -87,6 +89,16 @@ describe('localizeOptions / localizeRegisteredInfo', () => {
     assert.equal(localizeRegisteredInfo(plain), plain)
     const options = { mode: { label: 'Mode' } }
     assert.deepEqual(localizeOptions(undefined, options), options)
+  })
+})
+
+describe('localizeExtractor', () => {
+  it('also translates the labels of the variants', () => {
+    const extractor = { id: 'x', name: 'Example extractor', description: '', input: ['pdf'], output: ['xml'], available: true, i18n_prefix: 'plugin.x:extractor', variantInfo: { v1: { label: 'Variant 1', description: 'First' } } }
+    const localized = localizeExtractor(extractor)
+    assert.equal(localized.name, 'Beispielextraktor')
+    assert.deepEqual(localized.variantInfo, { v1: { label: 'Variante 1', description: 'First' } })
+    assert.equal(localizeExtractor({ ...extractor, i18n_prefix: null }).variantInfo?.v1.label, 'Variant 1')
   })
 })
 
