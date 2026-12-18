@@ -1,0 +1,14 @@
+{"keys": {
+ "logout": {"state":"reviewed","source":"Logout"},
+ "profile.title": {"state":"reviewed","source":"User Profile"},
+ "profile.fullname_placeholder": {"state":"reviewed","source":"Enter your full name"},
+ "profile.email_placeholder": {"state":"reviewed","source":"Enter your email address"},
+ "profile.new_password": {"state":"reviewed","source":"New Password"},
+ "profile.repeat_password": {"state":"reviewed","source":"Repeat New Password"},
+ "profile.repeat_password_placeholder": {"state":"reviewed","source":"Repeat the new password"},
+ "profile.password_mismatch": {"state":"reviewed","source":"Passwords do not match"},
+ "profile.password_too_short_one": {"state":"reviewed","source":"Password must be at least {{count}} character"},
+ "profile.password_too_short_other": {"state":"reviewed","source":"Password must be at least {{count}} characters"},
+ "profile.updated": {"state":"reviewed","source":"Profile updated successfully"},
+ "profile.update_failed": {"state":"reviewed","source":"Failed to update profile: {{error}}"}
+}}

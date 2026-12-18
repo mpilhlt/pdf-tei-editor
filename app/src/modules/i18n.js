@@ -324,7 +324,10 @@ async function fetchJson(url) {
  *   precedence (cached locale, instance default, browser languages)
  * @property {(url: string) => Promise<any>} [fetchJson] - Loads a JSON file, null if missing (for tests)
  * @property {(locale: string) => Promise<FlatCatalog | null>} [loadServerCatalog] - Loads the catalog of the
- *   server and the backend plugins for a locale (`apiClient.i18nCatalog()`)
+ *   server, the backend plugins and the instance catalogs for a locale (`apiClient.i18nCatalog()`)
+ * @property {() => Promise<{locales: string[]} | null>} [loadServerLocales] - Loads the locales known to the
+ *   server (`apiClient.i18nLocales()`), which adds those of the backend plugins and of the instance
+ *   catalogs to the generated list
  */
 
 /**
@@ -334,12 +337,20 @@ async function fetchJson(url) {
  * @param {InitOptions} options
  * @returns {Promise<string>} The active locale
  */
-export async function initI18n({ candidates, fetchJson: load = fetchJson, loadServerCatalog }) {
+export async function initI18n({ candidates, fetchJson: load = fetchJson, loadServerCatalog, loadServerLocales }) {
   try {
     const index = await load(localesUrl('index.json'))
     setAvailableLocales(Array.isArray(index?.locales) ? index.locales : [])
   } catch (error) {
     console.error('i18n: could not load the list of locales', error)
+  }
+  if (loadServerLocales) {
+    try {
+      const server = await loadServerLocales()
+      if (Array.isArray(server?.locales)) setAvailableLocales([...availableLocales, ...server.locales])
+    } catch (error) {
+      console.error('i18n: could not load the list of locales of the server', error)
+    }
   }
   const locale = resolveLocale(candidates, availableLocales)
   for (const candidate of lookupChain(locale).filter(l => availableLocales.includes(l))) {

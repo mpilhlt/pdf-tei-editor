@@ -1359,6 +1359,43 @@
  */
 
 /**
+ * The locales the language chooser offers (`/api/v1/i18n/locales`).
+ * @typedef {Object} I18nLocalesResponse
+ * @property {Array<string>} locales - Locale codes, English first: shipped catalogs and this instance's catalogs
+ */
+
+/**
+ * How complete a locale of a catalog source is; plural forms of one message count once.
+ * @typedef {Object} I18nLocaleSummary
+ * @property {number} messages - English messages
+ * @property {number} translated
+ * @property {number} reviewed
+ * @property {number} draft - Translated, not reviewed
+ * @property {number} outdated - The English message changed since it was translated
+ * @property {number} missing - Shown in English
+ * @property {number} instance - Messages of this instance's catalog
+ */
+
+/**
+ * A translation catalog source: a namespace and the place of its files.
+ * @typedef {Object} I18nCatalogSource
+ * @property {string} namespace - `common`, a frontend plugin name, `server` or `plugin.<id>`
+ * @property {'frontend'|'server'|'plugin'} origin
+ * @property {string} label - English name: the plugin name, or the namespace
+ * @property {string|null} [plugin_id]
+ * @property {string|null} [repository] - `owner/repo` on GitHub, null if unknown
+ * @property {string|null} [path] - Path of the `locales` directory in the repository
+ * @property {Record<string, I18nLocaleSummary>} locales - Summary per locale
+ */
+
+/**
+ * The translation catalog sources (`/api/v1/i18n/sources`).
+ * @typedef {Object} I18nSourcesResponse
+ * @property {Array<string>} locales - Locales other than English, shipped or of this instance
+ * @property {Array<I18nCatalogSource>} sources
+ */
+
+/**
  * @typedef {Object} BookmarkListResponse
  * @property {Array<BookmarkItem>} items - Newest first
  */
@@ -3503,6 +3540,26 @@ export class ApiClientV1 {
   async i18nCatalog(locale) {
     const endpoint = `/i18n/catalogs/${encodeURIComponent(locale)}`
     return this.callApi(endpoint, 'GET');
+  }
+
+  /**
+   * The locales that have a catalog: shipped with the application or a plugin, or of this instance
+   * (no login required).
+   *
+   * @returns {Promise<I18nLocalesResponse>}
+   */
+  async i18nLocales() {
+    return this.callApi('/i18n/locales', 'GET');
+  }
+
+  /**
+   * The translation catalog sources (frontend namespaces, server, backend plugins) with the place of
+   * their files upstream and a summary per locale. Requires the `translator` or `admin` role.
+   *
+   * @returns {Promise<I18nSourcesResponse>}
+   */
+  async i18nSources() {
+    return this.callApi('/i18n/sources', 'GET');
   }
 
   /**

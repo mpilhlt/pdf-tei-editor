@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 MANIFEST_FILE = "pte-plugin.json"
 
-PLUGIN_API_VERSION = "1.25.0"
+PLUGIN_API_VERSION = "1.26.0"
 """Version of the supported plugin API (``fastapi_app.plugin_api``); the major changes only for breaking changes."""
 
 
@@ -87,6 +87,10 @@ class PluginManifest:
     pte: str | None = None
     readme: str | None = None
     plugin_api: str | None = None
+    # URL of the plugin's package directory in its repository, e.g.
+    # https://github.com/mpilhlt/pte-plugins/tree/main/plugins/grobid/src/pte_plugin_grobid; tells the
+    # translation tools where its catalogs (``locales/``) live upstream
+    source: str | None = None
     manual: tuple[ManualPage, ...] = field(default_factory=tuple)
 
 
@@ -141,6 +145,13 @@ def parse_manifest(text: str) -> PluginManifest:
         if urlparse(readme).scheme not in ("http", "https") or not urlparse(readme).netloc:
             raise ManifestError("'readme' must be an http(s) URL")
 
+    source = data.get("source")
+    if source is not None:
+        if not isinstance(source, str):
+            raise ManifestError("'source' must be a string")
+        if urlparse(source).scheme not in ("http", "https") or not urlparse(source).netloc:
+            raise ManifestError("'source' must be an http(s) URL")
+
     pte = plugin_api = None
     engines = data.get("engines")
     if engines is not None:
@@ -149,7 +160,7 @@ def parse_manifest(text: str) -> PluginManifest:
         pte = _read_range(engines, "pte")
         plugin_api = _read_range(engines, "pte-plugin-api")
     manual = _read_manual(data.get("manual"))
-    return PluginManifest(version=version, pte=pte, readme=readme, plugin_api=plugin_api, manual=manual)
+    return PluginManifest(version=version, pte=pte, readme=readme, plugin_api=plugin_api, manual=manual, source=source)
 
 
 def _read_manual(value: object) -> tuple[ManualPage, ...]:

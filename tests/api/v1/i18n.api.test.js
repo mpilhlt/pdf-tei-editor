@@ -3,6 +3,7 @@
  *
  * @testCovers fastapi_app/routers/i18n.py
  * @testCovers fastapi_app/lib/i18n/catalog.py
+ * @testCovers fastapi_app/lib/i18n/sources.py
  */
 
 import { test } from 'node:test';
@@ -26,4 +27,17 @@ test('GET /api/v1/i18n/catalogs/{locale} is empty for a locale without catalogs 
   assert.deepStrictEqual(await empty.json(), {});
   const invalid = await fetch(`${API_BASE}/api/v1/i18n/catalogs/EN_us`);
   assert.strictEqual(invalid.status, 400);
+});
+
+test('GET /api/v1/i18n/locales lists the locales without login', async () => {
+  const response = await fetch(`${API_BASE}/api/v1/i18n/locales`);
+  assert.strictEqual(response.status, 200);
+  const { locales } = await response.json();
+  assert.strictEqual(locales[0], 'en');
+  assert.ok(locales.includes('de'));
+});
+
+test('GET /api/v1/i18n/sources requires a login', async () => {
+  const response = await fetch(`${API_BASE}/api/v1/i18n/sources`);
+  assert.strictEqual(response.status, 401);
 });

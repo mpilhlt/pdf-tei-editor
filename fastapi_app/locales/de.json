@@ -247,5 +247,8 @@
   "update": {
    "progress": "PDF {{current}}/{{total}}: {{document}}…"
   }
+ },
+ "i18n": {
+  "translator_required": "Nur Übersetzer und Administratoren können die Übersetzungswerkzeuge verwenden."
  }
 }

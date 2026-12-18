@@ -1,0 +1,9 @@
+{"keys": {
+ "all": {"state":"reviewed","source":"All"},
+ "none": {"state":"reviewed","source":"None"},
+ "other": {"state":"reviewed","source":"Other"},
+ "collection": {"state":"reviewed","source":"Collection"},
+ "variant": {"state":"reviewed","source":"Model Variant"},
+ "source": {"state":"reviewed","source":"Source File"},
+ "target": {"state":"reviewed","source":"Target XML"}
+}}

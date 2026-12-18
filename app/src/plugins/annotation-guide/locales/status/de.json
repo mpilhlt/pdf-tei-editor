@@ -1,0 +1,19 @@
+{"keys": {
+ "title": {"state":"reviewed","source":"Annotation Guide"},
+ "no_guide_shown": {"state":"reviewed","source":"No guide is shown"},
+ "no_document.title": {"state":"reviewed","source":"No document loaded."},
+ "no_document.hint": {"state":"reviewed","source":"Load a document to view its annotation guide."},
+ "none.title": {"state":"reviewed","source":"No annotation guide is available"},
+ "none.for_variant": {"state":"reviewed","source":"No annotation guide is available for variant: {{variant}}"},
+ "none.hint": {"state":"reviewed","source":"Check back later or contact your administrator for documentation."},
+ "external.text": {"state":"reviewed","source":"The annotation guide for this variant is available as an external page."},
+ "external.open": {"state":"reviewed","source":"Open Annotation Guide"},
+ "load_failed": {"state":"reviewed","source":"Failed to load annotation guide: {{error}}"},
+ "load_error_title": {"state":"reviewed","source":"Error loading annotation guide"},
+ "drawer.search_placeholder": {"state":"reviewed","source":"Search the guide"},
+ "drawer.search": {"state":"reviewed","source":"Search the guide"},
+ "drawer.search_tooltip": {"state":"reviewed","source":"Search the guide (Ctrl+K)"},
+ "drawer.open_window": {"state":"reviewed","source":"Open in new window"},
+ "drawer.personal_version": {"state":"reviewed","source":"Personal version"},
+ "drawer.contents": {"state":"reviewed","source":"Contents"}
+}}

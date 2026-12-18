@@ -1,0 +1,23 @@
+{"keys": {
+ "default_model": {"state":"reviewed","source":"Default Model"},
+ "favorites": {"state":"reviewed","source":"Favorites"},
+ "save_favorites_failed": {"state":"reviewed","source":"Could not save your favorite models: {{error}}"},
+ "add_key": {"state":"reviewed","source":"Add your API key…"},
+ "unavailable_favorite": {"state":"reviewed","source":"Not available at the moment. Click the star to remove it."},
+ "remove_favorite": {"state":"reviewed","source":"Remove from favorites"},
+ "add_favorite": {"state":"reviewed","source":"Add to favorites"},
+ "models_unavailable_key": {"state":"reviewed","source":"Models unavailable, check your API key…"},
+ "models_unavailable": {"state":"reviewed","source":"Models unavailable"},
+ "status": {"state":"reviewed","source":"This model is currently {{availability}} and may time out."},
+ "status_detail": {"state":"reviewed","source":"This model is currently {{availability}} ({{detail}}) and may time out."},
+ "vision": {"state":"reviewed","source":"This model accepts images, e.g. the page images in the OCR error review"},
+ "copy_label": {"state":"reviewed","source":"Copy model id {{id}}"},
+ "copy_tooltip": {"state":"reviewed","source":"Copy \"{{id}}\""},
+ "copied": {"state":"reviewed","source":"Copied model id: {{id}}"},
+ "copy_failed": {"state":"reviewed","source":"Could not copy the model id: {{error}}"},
+ "needs_key": {"state":"reviewed","source":"{{provider}} needs your API key to list its models."},
+ "session_model": {"state":"reviewed","source":"Inference model for this session is now: {{name}}"},
+ "confirm_default": {"state":"reviewed","source":"Set {{name}} as default model for all users?"},
+ "default_set": {"state":"reviewed","source":"Default inference model is now: {{name}}"},
+ "default_failed": {"state":"reviewed","source":"Could not set the default model: {{error}}"}
+}}

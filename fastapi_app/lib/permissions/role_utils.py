@@ -1,8 +1,11 @@
 """Role management utilities for PDF-TEI-Editor."""
 
+import logging
 from pathlib import Path
 from typing import List, Optional, Dict, Any
-from fastapi_app.lib.utils.data_utils import get_data_file_path, load_json_file, load_entity_data
+from fastapi_app.lib.utils.data_utils import get_data_file_path, load_json_file, load_entity_data, save_json_file
+
+logger = logging.getLogger(__name__)
 
 
 def get_available_roles(db_dir: Path) -> Optional[List[str]]:
@@ -133,3 +136,31 @@ def create_role(role_id: str, role_name: str, description: str = "") -> Dict[str
         "roleName": role_name,
         "description": description
     }
+
+
+def ensure_roles(db_dir: Path, roles: List[Dict[str, str]]) -> List[str]:
+    """Append roles to ``roles.json`` if they are missing (idempotent).
+
+    Plugins that define a role call this in ``initialize()``, since the default ``config/roles.json``
+    only reaches new instances.
+
+    Args:
+        db_dir: Path to the db directory
+        roles: Role dictionaries (``id``, ``roleName``, ``description``)
+
+    Returns:
+        IDs of the roles that were added; empty if all existed or there is no readable roles file
+    """
+    roles_file = get_data_file_path(db_dir, "roles")
+    if not roles_file.exists():
+        return []
+    existing_roles = load_json_file(roles_file, create_if_missing=False)
+    if not isinstance(existing_roles, list):
+        logger.warning(f"Unexpected format in {roles_file}, not adding roles {[r['id'] for r in roles]}")
+        return []
+    existing = {r.get("id") for r in existing_roles if isinstance(r, dict)}
+    missing = [r for r in roles if r["id"] not in existing]
+    if missing:
+        save_json_file(roles_file, existing_roles + missing)
+        logger.info(f"Added roles to {roles_file}: {[r['id'] for r in missing]}")
+    return [r["id"] for r in missing]

@@ -92,7 +92,8 @@ if (serverState.publicConfig) {
 // by the user in this browser, the instance default, the browser languages, English (see i18n.js)
 const locale = await initI18n({
   candidates: [getCachedLocale(), serverState.publicConfig?.['i18n.default_locale'], ...navigator.languages],
-  loadServerCatalog: locale => client.apiClient.i18nCatalog(locale)
+  loadServerCatalog: locale => client.apiClient.i18nCatalog(locale),
+  loadServerLocales: () => client.apiClient.i18nLocales()
 })
 logger.info(`Locale: ${locale}`)
 
