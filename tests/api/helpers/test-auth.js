@@ -131,7 +131,11 @@ async function authenticatedApiCall(sessionId, endpoint, method = 'GET', body = 
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({ detail: 'Unknown error' }));
-    throw new Error(`API call failed: ${method} ${endpoint} - ${response.status} ${response.statusText} - ${errorData.detail || errorData.error || 'Unknown error'}`);
+    // a structured detail ({code, message, ...}) is reported by its English message
+    const detail = errorData.detail && typeof errorData.detail === 'object' && !Array.isArray(errorData.detail)
+      ? (errorData.detail.message || JSON.stringify(errorData.detail))
+      : errorData.detail;
+    throw new Error(`API call failed: ${method} ${endpoint} - ${response.status} ${response.statusText} - ${detail || errorData.error || 'Unknown error'}`);
   }
 
   // Check content type to determine how to parse response
