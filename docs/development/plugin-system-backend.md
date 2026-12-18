@@ -166,7 +166,7 @@ class MyPlugin(Plugin):
 
 **Behavior:**
 
-- Unavailable plugins are not registered, but are listed in the plugin manager with the reason from `unavailable_reason()`
+- Unavailable plugins are not registered, but are listed in the plugin manager with the reason from `unavailable_reason()` (in the user's language if `unavailable_reason_code()` names its message code)
 - Default implementation returns `True` (always available)
 - Checked once at startup during plugin discovery
 

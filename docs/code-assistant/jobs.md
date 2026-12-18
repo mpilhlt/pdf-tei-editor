@@ -86,7 +86,7 @@ A job lists the files it works on as resources `file:<stable_id>`. `EditorJobHoo
 - Then it locks each file; if one is locked by a user or another job, it gives back the locks already taken and the submit fails with 409 (`ResourceBusy`).
 - The locks of an active job are refreshed with its lease (every few seconds). Jobs that wait (`queued`, e.g. behind `max_concurrent`, or `interrupted`) have no lease; the lock refresher (`job_lock_refresher`, started with the manager in the app lifespan) refreshes their locks every 30 s. So the locks do not become stale before the job finishes, expires or is deleted, when they are released.
 - If another holder took a file's lock anyway (e.g. after a server pause made it stale), the next renewal of an active job finds it and cancels the job, so that the handler does not write a document someone else edits.
-- A user who opens a locked file sees "This document is locked while a background job runs on it." (registered with `register_lock_holder("job:", ...)`).
+- A user who opens a locked file sees "This document is locked while a background job runs on it." (registered with `register_lock_holder("job:", code="locks.job")`).
 - The user's own editing lock also blocks the job; release it before submitting a job on the open document, or let the job work on a new version.
 - Input check: a job submitted with `input_hash=files_input_hash(resources)` (sha256 over the current content hashes of its files) is not resumed if a file changed in the meantime. Jobs without `file:` resources are never refused this way; a client job checks for changes on the client.
 
