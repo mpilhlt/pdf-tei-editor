@@ -8,6 +8,7 @@
  * message stays English. See docs/code-assistant/i18n.md, "Backend plugins".
  *
  * @import { ExtractorInfo, MetadataFieldInfo, MetadataWarning, VariantInfo } from './api-client-v1.js'
+ * @import { MessageParams } from './i18n.js'
  */
 
 import { hasTranslation, t, translateServerMessage } from './i18n.js'
@@ -28,12 +29,13 @@ import { hasTranslation, t, translateServerMessage } from './i18n.js'
  * @param {string|null|undefined} prefix - The `i18n_prefix` of the registration; none: `fallback`
  * @param {string} key - Key below the prefix, e.g. `label` or `options.mode.description`
  * @param {T} fallback - The English text sent by the server
+ * @param {MessageParams} [params] - Parameters of the message (the `i18n_params` of the registration)
  * @returns {string|T}
  */
-export function registeredText(prefix, key, fallback) {
+export function registeredText(prefix, key, fallback, params = {}) {
   if (!prefix) return fallback
   const fullKey = `${prefix}.${key}`
-  return hasTranslation(fullKey) ? t(fullKey) : fallback
+  return hasTranslation(fullKey) ? t(fullKey, params) : fallback
 }
 
 /**
@@ -125,18 +127,20 @@ export function localizeExtractor(extractor) {
 
 /**
  * A registration with a label and a description (a garbage-collection task, a secret service) with
- * these texts in the active locale: `<prefix>.label`, `<prefix>.description`.
- * @template {{label: string, description?: string, i18n_prefix?: string|null}} L
+ * these texts in the active locale: `<prefix>.label`, `<prefix>.description`, with the parameters
+ * `i18n_params` (secret services).
+ * @template {{label: string, description?: string, i18n_prefix?: string|null, i18n_params?: MessageParams}} L
  * @param {L} item
  * @returns {L}
  */
 export function localizeLabeled(item) {
   const prefix = item.i18n_prefix
   if (!prefix) return item
+  const params = item.i18n_params ?? {}
   return {
     ...item,
-    label: registeredText(prefix, 'label', item.label),
-    ...(typeof item.description === 'string' ? { description: registeredText(prefix, 'description', item.description) } : {})
+    label: registeredText(prefix, 'label', item.label, params),
+    ...(typeof item.description === 'string' ? { description: registeredText(prefix, 'description', item.description, params) } : {})
   }
 }
 

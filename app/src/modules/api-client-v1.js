@@ -1157,6 +1157,7 @@
  * @property {string} help_url
  * @property {boolean} is_set - Whether the current user has stored a key for the service
  * @property {string=} i18n_prefix - Prefix of the catalog keys that translate the label and the description: `<prefix>.label`, `<prefix>.description` (empty: none)
+ * @property {Object<string, string|number|boolean|null>=} i18n_params - Parameters of these messages
  */
 
 /**

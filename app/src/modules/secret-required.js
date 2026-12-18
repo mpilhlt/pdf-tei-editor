@@ -17,6 +17,7 @@ import { localizeLabeled } from './registered-texts.js'
  * @property {string=} message_code - Code of the message (`secrets.required`)
  * @property {MessageParams=} params - Parameters of the message (`service`: the label)
  * @property {string=} i18n_prefix - Prefix of the catalog keys of the label and the description
+ * @property {MessageParams=} i18n_params - Parameters of these messages
  */
 
 /**

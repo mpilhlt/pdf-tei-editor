@@ -40,6 +40,7 @@ beforeEach(() => {
     'plugin.x:extractor.options.mode.values.fast': 'Schnell',
     'plugin.x:extractor.variants.v1.label': 'Variante 1',
     'plugin.x:gc.cache.label': 'Zwischenspeicher',
+    'plugin.x:secrets.endpoint.description': 'Inferenz-Endpunkt {{url}}',
     'plugin.x:fields.kind.label': 'Art',
     'plugin.x:fields.kind.values.letter': 'Brief',
     'plugin.x:manual.tutorial.title': 'Anleitung',
@@ -110,6 +111,11 @@ describe('localizeLabeled', () => {
     assert.deepEqual(localizeLabeled(service), { ...service, label: 'Zwischenspeicher' })
     const plain = { id: 'tmp', label: 'Temporary files', i18n_prefix: null }
     assert.equal(localizeLabeled(plain), plain)
+  })
+
+  it('fills in the parameters of the registration', () => {
+    const service = { id: 'e', label: 'Endpoint', description: 'Inference endpoint https://e.example', i18n_prefix: 'plugin.x:secrets.endpoint', i18n_params: { url: 'https://e.example' } }
+    assert.equal(localizeLabeled(service).description, 'Inferenz-Endpunkt https://e.example')
   })
 })
 
