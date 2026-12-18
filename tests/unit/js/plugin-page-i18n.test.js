@@ -51,6 +51,7 @@ async function loadPage(openerLang) {
     <h1 data-i18n="plugin.demo:title">Title</h1>
     <label><span data-i18n="plugin.demo:missing">Kept</span><input data-i18n-attr="placeholder=plugin.demo:placeholder" placeholder="Type here"></label>
     <button data-i18n="plugin.demo:title"><i class="icon"></i>Title</button>
+    <p id="count" data-i18n="plugin.demo:items" data-i18n-params='{"count": 3}'>3 items</p>
   </body></html>`, { runScripts: 'outside-only', url: 'http://localhost/api/plugins/demo/view' });
   const { window } = dom;
   /** @type {string[]} */
@@ -80,6 +81,7 @@ describe('pteI18n of plugin pages', () => {
     const button = document.querySelector('button');
     assert.strictEqual(button.textContent, 'Titel');
     assert.ok(button.querySelector('i.icon'), 'child elements stay');
+    assert.strictEqual(document.getElementById('count').textContent, '3 Einträge', 'plural key with data-i18n-params');
   });
 
   it('translates with plural forms, placeholders and the English fallback', async () => {

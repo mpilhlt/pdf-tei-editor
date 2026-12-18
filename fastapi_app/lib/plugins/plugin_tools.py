@@ -239,7 +239,7 @@ _I18N_SCRIPT = r"""
      * @returns {boolean} whether a message exists for the key
      */
     function hasTranslation(key) {
-      return lookup(key) !== undefined;
+      return lookup(key) !== undefined || lookup(key + '_other') !== undefined;
     }
 
     /**
@@ -300,7 +300,8 @@ _I18N_SCRIPT = r"""
     }
 
     /**
-     * Translate the elements marked with the data-i18n and data-i18n-attr marks
+     * Translate the elements marked with the data-i18n and data-i18n-attr marks (with the
+     * placeholder values of a data-i18n-params JSON object)
      * in an element and its descendants; marked text without a message stays as it is.
      * @param {Element|Document|DocumentFragment} root
      */
@@ -308,14 +309,16 @@ _I18N_SCRIPT = r"""
       const elements = Array.from(root.querySelectorAll('[data-i18n], [data-i18n-attr]'));
       if (root instanceof Element && (root.hasAttribute('data-i18n') || root.hasAttribute('data-i18n-attr'))) elements.unshift(root);
       for (const element of elements) {
+        let params = {};
+        try { params = JSON.parse(element.getAttribute('data-i18n-params') || '{}') || {}; } catch (error) { params = {}; }
         const textKey = element.getAttribute('data-i18n');
-        if (textKey && hasTranslation(textKey)) setOwnText(element, t(textKey));
+        if (textKey && hasTranslation(textKey)) setOwnText(element, t(textKey, params));
         for (const part of (element.getAttribute('data-i18n-attr') || '').split(';')) {
           const index = part.indexOf('=');
           if (index < 1) continue;
           const name = part.slice(0, index).trim();
           const key = part.slice(index + 1).trim();
-          if (name && key && hasTranslation(key)) element.setAttribute(name, t(key));
+          if (name && key && hasTranslation(key)) element.setAttribute(name, t(key, params));
         }
       }
     }
