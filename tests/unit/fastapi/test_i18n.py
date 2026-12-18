@@ -111,6 +111,21 @@ class TestCatalogs(unittest.TestCase):
         with self.assertLogs(catalog_module.logger, level="ERROR"):
             self.assertEqual(read_catalog_file(bad, "x"), {})
 
+    def test_builtin_sources_include_installed_plugins(self) -> None:
+        plugin_dir = Path(self.tmp.name) / "pte_plugin_example"
+        (plugin_dir / "locales").mkdir(parents=True)
+        without_locales = Path(self.tmp.name) / "pte_plugin_plain"
+        without_locales.mkdir()
+        catalog_module.builtin_catalog_sources.cache_clear()
+        try:
+            with patch.object(catalog_module, "get_installed_plugin_ids", return_value=[("example", plugin_dir), ("plain", without_locales)]):
+                sources = catalog_module.builtin_catalog_sources()
+        finally:
+            catalog_module.builtin_catalog_sources.cache_clear()
+        self.assertEqual(sources[0][0], "server")
+        self.assertIn(("plugin.example", plugin_dir / "locales"), sources)
+        self.assertNotIn("plugin.plain", [namespace for namespace, _ in sources])
+
     def test_a_changed_file_is_read_again(self) -> None:
         path = self.core / "en.json"
         self.assertIn("server:files.not_found", read_catalog_file(path, "server"))

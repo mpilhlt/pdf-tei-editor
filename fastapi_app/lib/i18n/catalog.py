@@ -13,12 +13,14 @@ The server renders only English (the fallback text of a :class:`~fastapi_app.lib
 the browser gets the catalogs of its locale from ``GET /api/v1/i18n/catalogs/{locale}`` and translates there.
 """
 
+import functools
 import json
 import logging
 import re
 import threading
 from pathlib import Path
 
+from fastapi_app.lib.plugins.plugin_paths import get_installed_plugin_ids
 from fastapi_app.lib.plugins.plugin_registry import PluginRegistry
 
 logger = logging.getLogger(__name__)
@@ -129,16 +131,22 @@ def catalog_sources(registry: PluginRegistry | None, active_only: bool = True) -
     return sources
 
 
+@functools.cache
 def builtin_catalog_sources() -> list[tuple[str, Path]]:
     """
-    The ``locales`` directories of the core and of the built-in plugins, without a plugin registry
-    (CLI, tests); a plugin's id is taken to be its directory name with ``-`` for ``_``.
+    The ``locales`` directories of the core, of the built-in plugins and of the installed plugins
+    (entry point group ``pte.plugins``, e.g. those of the pte-plugins repository), without a plugin
+    registry (CLI, tests). A built-in plugin's id is taken to be its directory name with ``-`` for
+    ``_``, an installed plugin's id is its entry point name. Computed once per process.
     """
     plugins_dir = Path(__file__).resolve().parents[2] / "plugins"
     sources: list[tuple[str, Path]] = [(SERVER_NAMESPACE, CORE_LOCALES_DIR)]
     for directory in sorted(plugins_dir.iterdir()) if plugins_dir.is_dir() else []:
         if (directory / "locales").is_dir():
             sources.append((plugin_namespace(directory.name.replace("_", "-")), directory / "locales"))
+    for plugin_id, directory in get_installed_plugin_ids():
+        if (directory / "locales").is_dir():
+            sources.append((plugin_namespace(plugin_id), directory / "locales"))
     return sources
 
 

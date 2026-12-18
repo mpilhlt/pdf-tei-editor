@@ -10,7 +10,10 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { findKeyUses, checkCatalogs, placeholders, baseKey, checkProject } from '../../../scripts/build/check-i18n.js';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { findKeyUses, checkCatalogs, placeholders, baseKey, checkProject, checkPlugins, findPluginDirs } from '../../../scripts/build/check-i18n.js';
 
 describe('check-i18n', () => {
   describe('findKeyUses', () => {
@@ -66,5 +69,33 @@ describe('check-i18n', () => {
 
   it('finds no errors in this repository', () => {
     assert.deepStrictEqual(checkProject().errors, []);
+  });
+
+  it('checks backend plugins outside the repository against the core catalogs', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'check-i18n-'));
+    try {
+      const pkg = path.join(root, 'plugins', 'example', 'src', 'pte_plugin_example');
+      mkdirSync(path.join(pkg, 'locales'), { recursive: true });
+      mkdirSync(path.join(pkg, 'extensions'));
+      mkdirSync(path.join(pkg, 'tests'));
+      mkdirSync(path.join(root, 'archived', 'old'), { recursive: true });
+      writeFileSync(path.join(root, 'archived', 'old', 'plugin.py'), '');
+      writeFileSync(path.join(pkg, 'plugin.py'), 'def metadata(self):\n    return {"id": "example"}\n    raise user_error(400, "plugin.example:bad_input")\n');
+      writeFileSync(path.join(pkg, 'extensions', 'example.js'), "t('plugin.example:title'); t('common:cancel'); t('plugin.example:missing')");
+      writeFileSync(path.join(pkg, 'tests', 'example.test.js'), "t('plugin.example:only_in_tests')");
+      writeFileSync(path.join(pkg, 'locales', 'en.json'), JSON.stringify({ title: 'Example', bad_input: 'Bad input', spare: 'Spare' }));
+      writeFileSync(path.join(pkg, 'locales', 'de.json'), JSON.stringify({ title: 'Beispiel', bad_input: 'Falsch {{x}}' }));
+
+      assert.deepStrictEqual(findPluginDirs(root), [pkg]);
+      const result = checkPlugins(root);
+      assert.deepStrictEqual(result.errors, [
+        'plugins/example/src/pte_plugin_example/extensions/example.js: "plugin.example:missing" has no English message',
+        'de: "plugin.example:bad_input" has the placeholders {x}, English {}'
+      ]);
+      assert.deepStrictEqual(result.unused, ['plugin.example:spare']);
+      assert.deepStrictEqual(result.untranslated, { de: ['plugin.example:spare'] });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
