@@ -255,8 +255,8 @@ wheels = [
 
 [[package]]
 name = "fastapi-jobqueue"
-version = "0.4.0"
-source = { git = "https://github.com/cboulanger/fastapi-jobqueue?rev=v0.4.0#ea909395d1a14ab9ab1a41fd69b1b0e6a17bf5b4" }
+version = "0.4.1"
+source = { git = "https://github.com/cboulanger/fastapi-jobqueue?rev=v0.4.1#38b679d92b987c378a3613e14f8c24aabef9af7c" }
 dependencies = [
     { name = "fastapi" },
     { name = "pydantic" },
@@ -926,7 +926,7 @@ dev = [
 requires-dist = [
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", specifier = ">=0.119.0" },
-    { name = "fastapi-jobqueue", git = "https://github.com/cboulanger/fastapi-jobqueue?rev=v0.4.0" },
+    { name = "fastapi-jobqueue", git = "https://github.com/cboulanger/fastapi-jobqueue?rev=v0.4.1" },
     { name = "lxml", specifier = ">=6.1.0" },
     { name = "ocrmypdf", specifier = ">=17.14.2" },
     { name = "packaging", specifier = ">=25.0" },
