@@ -52,7 +52,9 @@ PRs into `devel` run the same suites as `devel -> main` PRs, so that the release
 
 **Trigger:**
 
-- `push` to `main` (i.e. a merged `devel -> main` PR), or manual `workflow_dispatch`.
+- `push` to `main` (i.e. a merged `devel -> main` PR), `push` to `beta` (prerelease
+  channel, see [Prereleases (beta channel)](#prereleases-beta-channel)), or manual
+  `workflow_dispatch`.
 
 **Behavior:**
 
@@ -77,10 +79,14 @@ PRs into `devel` run the same suites as `devel -> main` PRs, so that the release
 **Downstream jobs (only when a release was published):**
 
 1. `docker` - reusable call to `docker-image.yml`, building the release commit
-   (`release_sha`) and pushing `X.Y.Z` + `latest`.
+   (`release_sha`) and pushing `X.Y.Z` + `latest` (a prerelease pushes only
+   `X.Y.Z-beta.N`). The `release` job's `prerelease` output (version contains a
+   hyphen) controls this.
 2. `release-notes-footer` - appends `docker pull` instructions and the Docker Hub
-   link to the GitHub Release notes (runs only if `docker` succeeded; idempotent).
-3. `back-merge` - opens a PR `main -> devel` so `devel` picks up the
+   link to the GitHub Release notes (runs only if `docker` succeeded; idempotent;
+   no `latest` line for prereleases).
+3. `back-merge` - opens a PR from the released branch (`main` or `beta`) into
+   `devel` so `devel` picks up the
    `package.json` / `CHANGELOG.md` release commit. It attempts an immediate merge,
    falling back to auto-merge and then to leaving the PR open. Depends only on the
    `release` job, so a Docker build failure never blocks branch reconciliation.
@@ -114,15 +120,17 @@ validated the identical tree.
 | --- | --- |
 | `version` | Image tag without leading `v` (e.g. `1.2.3`), from the `semantic-release` output. |
 | `ref` | The release commit SHA to build (contains the bumped `package.json`). |
+| `prerelease` | `true` for a prerelease: push only the version tags, not `latest` / `demo`. Default `false`. |
 
 **Steps:**
 
 1. Free disk space on the runner.
 2. Checkout `inputs.ref`.
 3. Build the `production` target and push `cboulanger/pdf-tei-editor:<version>`
-   and `:latest` to Docker Hub.
+   and `:latest` to Docker Hub (`:latest` not for prereleases).
 4. Build the `demo` target (always with all plugins) and push
-   `cboulanger/pdf-tei-editor:<version>-demo` and `:demo`.
+   `cboulanger/pdf-tei-editor:<version>-demo` and `:demo` (`:demo` not for
+   prereleases).
 
 ### Plugin Pin Bump Workflow ([.github/workflows/merge-plugin-bumps.yml](../../.github/workflows/merge-plugin-bumps.yml))
 
@@ -185,6 +193,38 @@ graph TD
    footer.
 6. Merge the automated `main -> devel` back-merge PR.
 
+### Prereleases (beta channel)
+
+[.releaserc.json](../../.releaserc.json) declares `beta` as a prerelease branch. A
+release from `beta` is versioned `X.Y.Z-beta.N` (SemVer; semantic-release cannot
+produce other formats such as `1.0.0beta1`), tagged `vX.Y.Z-beta.N` and published as
+a GitHub prerelease. Use it to test a breaking release before it reaches `main`.
+
+1. Create `beta` from `main`: `git push origin origin/main:refs/heads/beta`.
+2. Open a `devel -> beta` PR (or push to `beta`) that contains a breaking commit
+   (`feat!:` or a `BREAKING CHANGE:` footer); merge it as a merge commit.
+   `pr-tests.yml` runs on PRs into `beta`, but the `release-preview` comment is only
+   made for PRs into `main` (its `--branches` override would treat `beta` as a
+   regular release branch and show the wrong version). With no breaking commit,
+   semantic-release computes the next minor/patch version with a `-beta.N` suffix.
+3. `release.yml` publishes `vX.Y.Z-beta.1`, pushes the Docker images
+   `X.Y.Z-beta.1` and `X.Y.Z-beta.1-demo` (not `latest` / `demo`) and back-merges
+   `beta` into `devel`. Further merges into `beta` publish `-beta.2`, `-beta.3`, ...
+4. To release the final version, open a `beta -> main` PR and merge it as a merge
+   commit: `main` publishes `vX.Y.Z`. The `beta` branch can then be deleted or kept
+   for the next breaking release (reset it to `main` before reuse).
+
+While a beta is open, do not merge `devel -> main` once `devel` contains the
+breaking commits: `main` would publish `X.Y.Z` early. Non-breaking hotfixes to
+`main` are fine.
+
+If `beta` is protected by a ruleset, the `release-bot` deploy key must be on its
+bypass list, as for `main`.
+
+To preview a beta version locally, check out `beta` and run
+`GH_TOKEN=$(gh auth token) npx semantic-release --dry-run --no-ci` (no
+`--branches` override, so the prerelease config applies).
+
 ### For Pull Requests
 
 ```mermaid
@@ -207,9 +247,9 @@ graph TD
 2. The unit/API jobs, the 8 E2E shard jobs and the isolation job run in parallel
 3. `test` fails if any of them failed and comments on the PR with the result
 
-### For Branch Pushes (to `main`)
+### For Branch Pushes (to `main` or `beta`)
 
-Every push to `main` triggers `release.yml`, which runs `semantic-release`.
+Every push to `main` or `beta` triggers `release.yml`, which runs `semantic-release`.
 If no commit since the last tag bumps the version, the run is a no-op.
 `main` is only ever updated by:
 

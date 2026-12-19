@@ -4,7 +4,8 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:  # allow re-running semantic-release for current main HEAD
+      - beta  # prerelease channel: publishes X.Y.Z-beta.N (see .releaserc.json)
+  workflow_dispatch:  # allow re-running semantic-release for the HEAD of main or beta
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
@@ -24,6 +25,7 @@ jobs:
     outputs:
       published: ${{ steps.result.outputs.published }}
       version: ${{ steps.result.outputs.version }}
+      prerelease: ${{ steps.result.outputs.prerelease }}
       release_sha: ${{ steps.result.outputs.release_sha }}
     steps:
       - name: Checkout
@@ -67,6 +69,9 @@ jobs:
             VERSION="$(node -p "require('./package.json').version")"
             echo "published=true" >> "$GITHUB_OUTPUT"
             echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            # SemVer prerelease versions (1.0.0-beta.1) carry a hyphen.
+            case "$VERSION" in *-*) PRERELEASE=true ;; *) PRERELEASE=false ;; esac
+            echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
             echo "release_sha=${AFTER}" >> "$GITHUB_OUTPUT"
             echo "Released v${VERSION} (${AFTER})"
           else
@@ -81,6 +86,7 @@ jobs:
     with:
       version: ${{ needs.release.outputs.version }}
       ref: ${{ needs.release.outputs.release_sha }}
+      prerelease: ${{ needs.release.outputs.prerelease == 'true' }}
     secrets: inherit
 
   release-notes-footer:
@@ -106,7 +112,9 @@ jobs:
             echo ""
             echo '```bash'
             echo "docker pull cboulanger/pdf-tei-editor:${VERSION}"
-            echo "docker pull cboulanger/pdf-tei-editor:latest"
+            if [ "${{ needs.release.outputs.prerelease }}" != "true" ]; then
+              echo "docker pull cboulanger/pdf-tei-editor:latest"
+            fi
             echo '```'
             echo ""
             echo "[View on Docker Hub](https://hub.docker.com/r/cboulanger/pdf-tei-editor/tags?name=${VERSION})"
@@ -123,27 +131,31 @@ jobs:
         with:
           ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
           fetch-depth: 0
-          ref: main
+          ref: ${{ github.ref_name }}
           persist-credentials: true
 
       - name: Open auto-merge back-merge PR into devel
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The branch that was released: main, or beta for a prerelease. Back-merging
+          # beta keeps devel's package.json/CHANGELOG.md in step, so later devel -> beta
+          # PRs do not conflict on the version line.
+          SOURCE: ${{ github.ref_name }}
         run: |
           VERSION="${{ needs.release.outputs.version }}"
           BRANCH="chore/back-merge-v${VERSION}"
-          git fetch origin +refs/heads/main:refs/remotes/origin/main +refs/heads/devel:refs/remotes/origin/devel
-          if git diff --quiet origin/main origin/devel; then
-            echo "devel already contains main; nothing to back-merge."
+          git fetch origin "+refs/heads/${SOURCE}:refs/remotes/origin/${SOURCE}" +refs/heads/devel:refs/remotes/origin/devel
+          if git diff --quiet "origin/${SOURCE}" origin/devel; then
+            echo "devel already contains ${SOURCE}; nothing to back-merge."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH" origin/main
+          git checkout -b "$BRANCH" "origin/${SOURCE}"
           git push origin "$BRANCH"
           gh pr create --base devel --head "$BRANCH" \
             --title "chore: back-merge v${VERSION} into devel" \
-            --body "Automated back-merge of the \`v${VERSION}\` release commit (\`package.json\` + \`CHANGELOG.md\`) from \`main\` into \`devel\`. Merge with a merge commit." \
+            --body "Automated back-merge of the \`v${VERSION}\` release commit (\`package.json\` + \`CHANGELOG.md\`) from \`${SOURCE}\` into \`devel\`. Merge with a merge commit." \
           || { echo "PR already exists"; }
           # PR is created with GITHUB_TOKEN, so pr-tests.yml does not run on it.
           # Try an immediate merge first (works while devel has no required

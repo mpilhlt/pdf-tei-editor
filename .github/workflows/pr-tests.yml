@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - beta
       - devel
   push:
     # Only builds the CI images, so that their layer cache is stored for the branch and PRs
@@ -11,6 +12,7 @@ on:
     # that PR only). No tests run on pushes.
     branches:
       - main
+      - beta
       - devel
   workflow_call:
 
