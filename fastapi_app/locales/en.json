@@ -184,7 +184,7 @@
   "services": {
    "github": {
     "label": "GitHub",
-    "description": "Personal access token used to open pull requests with document rule changes. Use a classic token with the public_repo scope (repo if the guide repository is private); it also lets the editor fork the repository when you have no push access. A fine-grained token only works with push access, and needs read and write access to Contents and Pull requests on the guide repository."
+    "description": "Personal access token used to open pull requests with document rule changes and translations. Use a classic token with the public_repo scope (repo if the repository is private); it also lets the editor fork the repository when you have no push access. A fine-grained token only works with push access, and needs read and write access to Contents and Pull requests on the repository."
    }
   }
  },

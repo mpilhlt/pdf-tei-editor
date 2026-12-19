@@ -245,4 +245,9 @@ Phase 1 (core, branch of the `i18n` integration PR #1229):
 - C6 without the PR helper: plugin API 1.26.
 - C7: role `translator`, `require_translator_or_admin`, `ensure_roles()`.
 
-C5 (generic pull request helper) follows with phase 4.
+Phases 2 and 3 (plugin): mpilhlt/pte-plugins#140.
+
+Phase 4, core:
+
+- C5: `fastapi_app/lib/core/github_pull_request.py`, moved out of `doc_rules/github_pull_request.py` (which keeps the branch name, the default text and the check that the guide did not change since the preview). Adds `update_existing` (a merge commit of the earlier branch head and the base head, so a later proposal updates the same branch and pull request without a force push), `read_file()`, `default_branch()`, `branch_head()` and `pull_request_state()`. The description of the `github` secret service now names translations too.
+- C6: these in `plugin_api`, version 1.27.
