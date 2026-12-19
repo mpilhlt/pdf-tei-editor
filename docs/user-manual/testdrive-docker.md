@@ -24,6 +24,8 @@ The container includes all first-party plugins and demo data and is ready to use
 
 The demo user can annotate these documents, mark their parts as reviewed and make a version the gold standard. New extractions need an extraction backend (such as a GROBID server) or an API key of an LLM provider.
 
+The demo image is meant to run on your own machine. Administrators can install further plugins from GitHub releases in the plugin manager (**Available** tab, see [Installing plugins](plugin-manager.md#installing-plugins)); start the container with `-e PTE_PLUGIN_INSTALL=0` to turn this off.
+
 ## Custom Passwords
 
 For production use or public instances, set custom passwords:
