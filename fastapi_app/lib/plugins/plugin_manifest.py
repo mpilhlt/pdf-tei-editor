@@ -271,18 +271,20 @@ def _read_range(engines: dict[str, object], key: str) -> str | None:
 
 
 _pte_version: str | None = None
+# True once package.json has been read, whether or not that gave a version: a failure is logged once per process
+_pte_version_read = False
 
 
 def get_pte_version() -> str | None:
     """The version of this PDF-TEI-Editor (``version`` in package.json), or None if it cannot be determined."""
-    global _pte_version
-    if _pte_version is None:
+    global _pte_version, _pte_version_read
+    if not _pte_version_read:
+        _pte_version_read = True
         try:
             package = json.loads((get_settings().project_root_dir / "package.json").read_text(encoding="utf-8"))
             _pte_version = str(package["version"])
         except (OSError, ValueError, KeyError):
             logger.warning("Cannot determine the PDF-TEI-Editor version; plugin version requirements are not checked")
-            return None
     return _pte_version
 
 

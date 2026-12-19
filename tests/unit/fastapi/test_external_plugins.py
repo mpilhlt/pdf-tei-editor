@@ -434,15 +434,34 @@ class TestPluginManifest(unittest.TestCase):
             self.assertEqual(record.load_status, "ok", record.error)
             self.assertEqual(build_plugin_info(manager.registry, record)["version"], "1.0.0")
 
+    def _reset_pte_version(self):
+        plugin_manifest._pte_version = None
+        plugin_manifest._pte_version_read = False
+
     def test_pte_version_comes_from_package_json(self):
         import json
         self.pte.stop()
         try:
-            plugin_manifest._pte_version = None
+            self._reset_pte_version()
             expected = json.loads((get_settings().project_root_dir / "package.json").read_text())["version"]
             self.assertEqual(plugin_manifest.get_pte_version(), expected)
         finally:
-            plugin_manifest._pte_version = None
+            self._reset_pte_version()
+            self.pte.start()
+
+    def test_missing_package_json_is_reported_once(self):
+        """Without package.json (as in a container without it, #1275) the warning is logged once per process"""
+        self.pte.stop()
+        settings = MagicMock(project_root_dir=self.tmp / "no-such-dir")
+        try:
+            self._reset_pte_version()
+            with patch.object(plugin_manifest, "get_settings", return_value=settings), \
+                    self.assertLogs(plugin_manifest.logger, level="WARNING") as logs:
+                self.assertIsNone(plugin_manifest.get_pte_version())
+                self.assertIsNone(plugin_manifest.get_pte_version())
+            self.assertEqual(len(logs.records), 1)
+        finally:
+            self._reset_pte_version()
             self.pte.start()
 
 

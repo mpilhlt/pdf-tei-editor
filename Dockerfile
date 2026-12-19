@@ -140,6 +140,9 @@ RUN sed -i 's/"application.mode": "development"/"application.mode": "production"
 COPY --from=builder /app/bin /app/bin
 COPY --from=builder /app/schema /app/schema
 COPY --from=builder /app/pyproject.toml /app/pyproject.toml
+# The real package.json (not the version-neutralized one of deps-manifest): the backend reads the application
+# version from it to check plugin requirements (engines.pte) and to stamp backups
+COPY --from=builder /app/package.json /app/package.json
 COPY --from=builder /app/run_fastapi.py /app/run_fastapi.py
 
 # Import script, used when IMPORT_DATA_PATH is set
