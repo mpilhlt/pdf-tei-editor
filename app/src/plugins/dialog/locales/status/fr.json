@@ -1,0 +1,8 @@
+{"keys": {
+ "title.info": {"state":"draft","source":"Information"},
+ "title.error": {"state":"draft","source":"Error"},
+ "title.success": {"state":"draft","source":"Success"},
+ "title.confirm": {"state":"draft","source":"Confirm"},
+ "title.input": {"state":"draft","source":"Input"},
+ "confirm": {"state":"draft","source":"Confirm"}
+}}

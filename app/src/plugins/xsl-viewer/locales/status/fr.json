@@ -1,0 +1,12 @@
+{"keys": {
+ "button": {"state":"draft","source":"Show the document in other views and formats"},
+ "none": {"state":"draft","source":"No transformations for this document"},
+ "copied": {"state":"draft","source":"Copied to clipboard"},
+ "copied_plain": {"state":"draft","source":"Copied as plain text"},
+ "copy_failed": {"state":"draft","source":"Failed to copy to clipboard"},
+ "not_found": {"state":"draft","source":"Stylesheet not found"},
+ "no_document": {"state":"draft","source":"No XML document loaded"},
+ "failed": {"state":"draft","source":"Transformation failed: {{error}}"},
+ "overlay.title": {"state":"draft","source":"Document view"},
+ "overlay.copy": {"state":"draft","source":"Copy to clipboard"}
+}}

@@ -1,0 +1,15 @@
+{"keys": {
+ "title": {"state":"draft","source":"Move/Copy to Collection"},
+ "intro": {"state":"draft","source":"Select target collection(s) for the {{count}} selected document(s)."},
+ "new": {"state":"draft","source":"New"},
+ "move": {"state":"draft","source":"Move"},
+ "copy": {"state":"draft","source":"Copy"},
+ "no_project": {"state":"draft","source":"No project"},
+ "no_collections": {"state":"draft","source":"No collections available. Click \"New\" to create one."},
+ "id_prompt": {"state":"draft","source":"Enter new collection ID (Only letters, numbers, '-' and '_'):"},
+ "new_title": {"state":"draft","source":"New collection"},
+ "invalid_id": {"state":"draft","source":"Invalid collection ID. Only letters, numbers, hyphens, and underscores are allowed."},
+ "name_prompt": {"state":"draft","source":"Enter collection display name (optional, leave blank to use ID):"},
+ "created": {"state":"draft","source":"Collection '{{name}}' created"},
+ "create_failed": {"state":"draft","source":"Error creating collection: {{error}}"}
+}}

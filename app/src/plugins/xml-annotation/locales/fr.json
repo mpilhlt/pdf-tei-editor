@@ -1,0 +1,17 @@
+{
+ "switch": {
+  "xml": "XML",
+  "visual": "Visuel",
+  "no_tags": "Aucune balise d'annotation définie pour cette variante"
+ },
+ "no_text_element": "Impossible d'activer le mode annotation : aucun élément <text> trouvé",
+ "popup": {
+  "annotate_as": "Annoter comme…",
+  "merge_prev": "« Fusionner préc.",
+  "merge_next": "Fusionner suiv. »",
+  "remove": "✕ Supprimer",
+  "attributes": "Attributs",
+  "remove_attribute": "Supprimer {{name}}",
+  "change_to": "Changer en"
+ }
+}

@@ -1,0 +1,272 @@
+{
+ "ok": "OK",
+ "cancel": "Annuler",
+ "close": "Fermer",
+ "save": "Enregistrer",
+ "delete": "Supprimer",
+ "comment": "Commenter",
+ "menu": "Menu",
+ "more_menus": "Plus de menus",
+ "more_tools": "Plus d'outils",
+ "page_n": "Page {{number}}",
+ "unknown_error": "Erreur inconnue",
+ "background_result": {
+  "load_now": "{{message}} Charger le résultat maintenant ?"
+ },
+ "config": {
+  "unknown_format": "Format de valeur inconnu « {{format}} »",
+  "not_a_string": "Une valeur {{format}} doit être une chaîne",
+  "invalid_regex": "Expression régulière « {{pattern}} » invalide : {{error}}",
+  "not_a_key": "« {{key}} » n'est pas une clé de configuration",
+  "unknown_key": "Clé de configuration inconnue « {{key}} »",
+  "secret_key": "« {{key}} » est une valeur secrète et ne peut pas être surchargée pour un projet",
+  "not_allowed": "La valeur {{value}} pour « {{key}} » ne figure pas parmi {{allowed}}",
+  "wrong_type": "La valeur de « {{key}} » doit être de type {{required}}, type reçu : {{actual}}",
+  "invalid_value": "Valeur invalide pour « {{key}} » : {{error}}",
+  "set_but_hidden": "(défini mais masqué)",
+  "not_set": "(non défini)"
+ },
+ "pattern_list": {
+  "unbalanced_quote": "Guillemet double non fermé",
+  "empty_pattern": "Motif vide : supprimez la virgule en trop",
+  "partial_quotes": "Les guillemets doubles doivent encadrer un motif entier : {{pattern}}"
+ },
+ "editor_theme": {
+  "default": "Par défaut (clair)",
+  "dark": "Sombre",
+  "color_blind": "Adapté aux daltoniens",
+  "high_contrast": "Contraste élevé"
+ },
+ "xml": {
+  "parse_error": "Erreur d'analyse XML",
+  "error_at": "Ligne {{line}}, colonne {{column}} : {{message}}",
+  "merge_current": "Actuel",
+  "merge_incoming": "Entrant",
+  "merge_accept": "Accepter « {{label}} »"
+ },
+ "xpath": {
+  "empty": "Saisissez une expression XPath",
+  "not_absolute": "L'expression XPath doit commencer par '/'",
+  "unknown_prefix": "Préfixe d'espace de noms inconnu « {{prefix}} ». Utilisez {{prefixes}}",
+  "invalid_with_reason": "Expression XPath invalide : {{error}}",
+  "invalid": "Expression XPath invalide",
+  "not_elements": "L'expression XPath doit sélectionner des éléments"
+ },
+ "document": {
+  "main": "principal",
+  "no_version": "aucune version",
+  "versions_many": "{{count}} de versions",
+  "versions_one": "{{count}} version",
+  "versions_other": "{{count}} versions",
+  "unfiled": "Non classé",
+  "variant_other": "Autre",
+  "gold_version": "Version de référence"
+ },
+ "version_warning": {
+  "broken_link": "Cette version ne poursuit pas l'historique de révision de la version dont elle a été copiée",
+  "altered": "Le texte de cette version a été modifié après son remplacement, en dehors de l'éditeur"
+ },
+ "job": {
+  "cancelled": "La tâche a été annulée",
+  "lease_lost": "La tâche a été interrompue et n'a pas pu être poursuivie : {{reason}}",
+  "wait_aborted": "L'attente de la tâche a été abandonnée",
+  "queued": "En attente de la fin d'autres tâches",
+  "working": "En cours",
+  "may_take_a_while": "{{heading}}, cela peut prendre un moment",
+  "counts": "{{done}} sur {{total}}",
+  "eta_under_a_minute": "moins d'une minute restante",
+  "eta_minutes_many": "environ {{count}} de minutes restantes",
+  "eta_minutes_one": "environ {{count}} minute restante",
+  "eta_minutes_other": "environ {{count}} minutes restantes",
+  "units": {
+   "page": "page",
+   "pages": "pages",
+   "image": "image",
+   "images": "images",
+   "window": "fenêtre"
+  }
+ },
+ "ocr": {
+  "cancelled": "La reconnaissance de texte a été annulée."
+ },
+ "language": {
+  "grc": "Grec ancien",
+  "enm": "Moyen anglais",
+  "frm": "Moyen français",
+  "de-Latf": "Allemand (Fraktur)",
+  "chr": "Cherokee",
+  "syr": "Syriaque",
+  "kmr": "Kurde du Nord",
+  "ceb": "Cebuano",
+  "fil": "Filipino"
+ },
+ "llm": {
+  "propose_fix": "Proposer une correction"
+ },
+ "manual_search": {
+  "manual": {
+   "loading": "Chargement du manuel…",
+   "failed": "Le manuel n’a pas pu être chargé : {{error}}",
+   "no_match": "Aucun résultat dans le manuel."
+  },
+  "guide": {
+   "loading": "Chargement du guide…",
+   "failed": "Le guide n’a pas pu être chargé : {{error}}",
+   "no_match": "Aucun résultat dans le guide."
+  },
+  "plugin": "Plugin {{plugin}}",
+  "introduction": "Introduction",
+  "keys": "↑↓ pour sélectionner · Enter pour ouvrir · Esc pour fermer"
+ },
+ "manual": {
+  "plugin_inactive": "(le plugin {{plugin}} ou un plugin dont il dépend n’est pas activé)",
+  "provided_by_version": "Fourni par le plugin {{plugin}}, version {{version}}.",
+  "provided_by": "Fourni par le plugin {{plugin}}."
+ },
+ "server_change": {
+  "restored": "Les données de l’application ont été restaurées à partir d’une sauvegarde. Si vous avez été déconnecté, connectez-vous avec un compte existant dans la sauvegarde.",
+  "plugins": "Les plugins ont été modifiés par un administrateur, la page a donc été rechargée."
+ },
+ "unit_review": {
+  "unreviewed": "Non révisé",
+  "ok": "✓ OK",
+  "not_ok": "✕ Pas OK",
+  "your_review": "Votre révision",
+  "comment_placeholder": "Court commentaire facultatif",
+  "final": "Révision finale (remplace toutes les autres)",
+  "reviews": "Révisions",
+  "other_reviews": "Autres révisions",
+  "before_last_edit": "avant la dernière modification :",
+  "final_marker": "finale",
+  "prompt_hint": "Enter : enregistrer et passer à l’unité suivante · Esc : aucun commentaire"
+ },
+ "rbac": {
+  "unknown_type": "Type d’entité inconnu : {{type}}",
+  "required": "{{field}} est obligatoire",
+  "invalid_email": "{{field}} doit être une adresse e-mail valide",
+  "id": "ID",
+  "name": "Nom",
+  "description": "Description",
+  "user": {
+   "label": "Utilisateurs",
+   "singular": "Utilisateur",
+   "rename_hint": "Le nom d’utilisateur est remplacé dans les projets, les propriétaires de collections, les propriétaires de documents, les sessions, les jetons d’accès, les clés API, les signets et les messages. L’utilisateur reste connecté. Les documents TEI conservent l’ancien nom d’utilisateur.",
+   "username": "Nom d’utilisateur",
+   "username_placeholder": "Saisissez le nom d’utilisateur",
+   "username_help": "Nom d’utilisateur unique pour la connexion",
+   "fullname": "Nom complet",
+   "fullname_placeholder": "Saisissez le nom complet",
+   "email": "E-mail",
+   "password": "Mot de passe",
+   "password_placeholder": "Laissez vide pour conserver le mot de passe actuel",
+   "password_help": "Le mot de passe sera haché côté serveur",
+   "roles": "Rôles",
+   "roles_help": "Les rôles de l’utilisateur déterminent les autorisations",
+   "groups": "Groupes",
+   "groups_help": "Groupes auxquels appartient cet utilisateur (libellé organisationnel uniquement)",
+   "session_id": "ID de session"
+  },
+  "project": {
+   "label": "Projets",
+   "singular": "Projet",
+   "rename_hint": "Le projet conserve ses membres, ses collections et ses surcharges de configuration. Le paramètre « rbac.default-project » est mis à jour s’il désigne ce projet.",
+   "id_help": "Identifiant unique du projet",
+   "name_placeholder": "Nom du projet",
+   "description_placeholder": "Décrivez l’objectif du projet",
+   "archived": "Archivé",
+   "archived_help": "Masquer ce projet et ses collections de la liste déroulante Collections et du tiroir de fichiers",
+   "members": "Membres",
+   "members_help": "Utilisateurs ayant accès à ce projet",
+   "collections": "Collections",
+   "collections_help": "Collections incluses dans ce projet"
+  },
+  "group": {
+   "label": "Groupes",
+   "singular": "Groupe",
+   "id_help": "Identifiant unique du groupe",
+   "name_placeholder": "Nom du groupe",
+   "description_placeholder": "Décrivez l’objectif du groupe"
+  },
+  "role": {
+   "label": "Rôles",
+   "singular": "Rôle",
+   "id_help": "Identifiant unique du rôle",
+   "name": "Nom du rôle",
+   "name_placeholder": "Nom d’affichage du rôle",
+   "description_placeholder": "Décrivez les autorisations du rôle"
+  },
+  "collection": {
+   "label": "Collections",
+   "singular": "Collection",
+   "rename_hint": "L’identifiant de la collection est remplacé dans les projets, les groupes et tous les documents de la collection.",
+   "id_help": "Identifiant unique de la collection",
+   "name_placeholder": "Nom de la collection",
+   "description_placeholder": "Décrivez le contenu de la collection"
+  }
+ },
+ "link_copied": "Lien copié dans le presse-papiers",
+ "copy_link_failed": "Impossible de copier le lien : {{url}}",
+ "manual_window": {
+  "title": "Manuel d’utilisation - PDF-TEI Editor",
+  "heading": "Manuel d’utilisation de PDF-TEI Editor",
+  "search": "Rechercher dans le manuel",
+  "edit_github": "Modifier sur GitHub",
+  "toc": "Contenu de cette page",
+  "page_title": "{{title}} - Manuel d’utilisation de PDF-TEI Editor",
+  "not_found_title": "Page introuvable - Manuel d’utilisation de PDF-TEI Editor",
+  "not_found": "Page introuvable",
+  "no_page": "Le manuel ne contient pas de page « {{path}} ». Recherchez dans le manuel ci-dessus ou rendez-vous sur la {{link}}.",
+  "start_page": "page de démarrage"
+ },
+ "guide_window": {
+  "title": "Guide d’annotation - PDF-TEI Editor",
+  "heading": "Guide d’annotation",
+  "search": "Rechercher dans le guide",
+  "source": "Afficher la source du guide",
+  "toc": "Contenu du guide",
+  "personal_note": "Les relecteurs qui ont modifié une section pour leur propre usage voient leur version personnelle dans le guide d’annotation de l’éditeur.",
+  "list_failed": "Les guides d’annotation n’ont pas pu être chargés",
+  "not_found": "Guide introuvable",
+  "no_guide": "Il n’existe pas de guide d’annotation « {{id}} ».",
+  "load_failed": "Le guide n’a pas pu être chargé",
+  "version": "Version {{ref}}",
+  "version_tooltip": "Le guide au commit {{ref}}, auquel le document fait référence",
+  "guides": "Guides d’annotation",
+  "none": "Aucun extracteur ne fournit de guide d’annotation.",
+  "list_intro": "Les guides d’annotation :"
+ },
+ "copy_link": "Copier le lien",
+ "markdown": {
+  "no_headings": "Aucun titre trouvé",
+  "toc": "Table des matières"
+ },
+ "codemirror": {
+  "fold_line": "Plier la ligne",
+  "unfold_line": "Déplier la ligne",
+  "folded_code": "code plié",
+  "unfold": "déplier",
+  "to": "à",
+  "find": "Rechercher",
+  "replace_label": "Remplacer",
+  "next": "suivant",
+  "previous": "précédent",
+  "all": "tout",
+  "match_case": "respecter la casse",
+  "regexp": "expression régulière",
+  "by_word": "mot entier",
+  "replace": "remplacer",
+  "replace_all": "tout remplacer",
+  "close": "fermer",
+  "current_match": "correspondance actuelle",
+  "on_line": "à la ligne",
+  "go_to_line": "Aller à la ligne",
+  "go": "aller",
+  "replaced_matches": "$ correspondances remplacées",
+  "replaced_match_on_line": "correspondance remplacée à la ligne $",
+  "diagnostics": "Diagnostics",
+  "no_diagnostics": "Aucun diagnostic",
+  "completions": "Complétions",
+  "control_character": "Caractère de contrôle",
+  "selection_deleted": "Sélection supprimée"
+ }
+}

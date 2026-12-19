@@ -1,0 +1,28 @@
+{
+ "result": "Résultat du plugin",
+ "result_title": "Résultat de {{plugin}}",
+ "error_title": "Erreur du plugin",
+ "back": "Retour",
+ "open_window": "Ouvrir dans une nouvelle fenêtre",
+ "execute": "Exécuter",
+ "not_openable": "« {{value}} » ne peut pas être ouvert depuis un lien",
+ "no_image_upload": "Le téléversement d'images n'est pas disponible",
+ "not_found": "Plugin introuvable",
+ "wait": "Veuillez patienter…",
+ "wait_for": "{{label}}, veuillez patienter…",
+ "execution_failed": "L'exécution du plugin a échoué : {{error}}",
+ "execute_failed": "Impossible d'exécuter le point de terminaison « {{endpoint}} » du plugin « {{plugin}} » : {{error}}",
+ "open_window_failed": "Impossible d'ouvrir la fenêtre : {{error}}",
+ "export": {
+  "button": "Exporter",
+  "done": "Exportation réussie",
+  "failed": "Échec de l'exportation : {{error}}"
+ },
+ "executing": "Exécution…",
+ "execute_error": "Échec de l'exécution : {{error}}",
+ "download": {
+  "started": "Téléchargement démarré",
+  "failed": "Échec du téléchargement : {{error}}"
+ },
+ "display_failed": "Impossible d'afficher le résultat : {{error}}"
+}

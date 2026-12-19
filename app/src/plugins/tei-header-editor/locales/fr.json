@@ -1,0 +1,16 @@
+{
+ "edit": "Modifier les métadonnées d'en-tête",
+ "view": "Afficher les métadonnées d'en-tête",
+ "dialog_read_only": "Métadonnées d'en-tête (lecture seule)",
+ "read_failed": "Impossible de lire les métadonnées d'en-tête : {{error}}",
+ "save_failed": "Impossible d'enregistrer les métadonnées d'en-tête : {{error}}",
+ "skipped": "Non modifiés car ils contiennent du balisage : {{fields}}",
+ "section_other": "Autres",
+ "structured_hint": "Contient du balisage structuré - modifiez directement le XML pour le changer.",
+ "add": "Ajouter",
+ "family_name": "Nom de famille",
+ "given_name": "Prénom",
+ "show_source": "Afficher la source",
+ "pdf_value": "Dans le PDF : {{value}}",
+ "use_pdf_value": "Utiliser la valeur du PDF"
+}

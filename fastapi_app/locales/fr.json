@@ -1,0 +1,261 @@
+{
+ "errors": {
+  "unexpected": "Une erreur inattendue s'est produite : {{error}}"
+ },
+ "jobqueue": {
+  "input_changed": "L'entrée de la tâche a changé ; elle n'a donc pas été reprise.",
+  "not_resumed": "La tâche n'a pas été reprise à temps.",
+  "no_worker": "La tâche a été interrompue et aucun agent ne peut l'exécuter.",
+  "interrupted_too_often": "La tâche a été interrompue trop souvent.",
+  "worker_lost": "La tâche a été interrompue : son agent a redémarré ou ne répond plus.",
+  "errors": {
+   "unknown_type": "Type de tâche inconnu : {{type}}",
+   "invalid_params": "Paramètres invalides : {{error}}",
+   "job_not_found": "Tâche introuvable : {{job_id}}",
+   "finished": "La tâche est {{status}}",
+   "not_resumable": "La tâche ne peut plus être reprise",
+   "input_changed": "L'entrée de la tâche a changé depuis sa soumission ; elle ne peut donc pas être reprise",
+   "lease_held": "Un autre pilote détient le bail de la tâche",
+   "lease_not_held": "Le bail n'est pas détenu par ce titulaire",
+   "job_finished": "La tâche est terminée",
+   "owner_only": "Seul le propriétaire peut piloter une tâche",
+   "not_client_job": "Ce n'est pas une tâche client",
+   "admin_only": "Seuls les administrateurs peuvent effectuer cette action",
+   "submit_not_allowed": "Le type de tâche ne peut pas être soumis : {{type}}",
+   "cancel_not_allowed": "Seul le propriétaire ou un administrateur peut annuler la tâche",
+   "delete_not_allowed": "Seul le propriétaire ou un administrateur peut supprimer la tâche",
+   "cancel_first": "Annulez d'abord la tâche ; seuls les administrateurs peuvent supprimer les tâches inachevées"
+  }
+ },
+ "plugin_page": {
+  "dialog": {
+   "ok": "OK",
+   "cancel": "Annuler",
+   "information": "Information",
+   "confirm": "Confirmer",
+   "input": "Saisie"
+  },
+  "datatable": {
+   "search": "Rechercher :",
+   "lengthMenu": "Afficher _MENU_ entrées",
+   "info": "Affichage de _START_ à _END_ sur _TOTAL_ entrées",
+   "infoEmpty": "Aucune entrée",
+   "infoFiltered": "(filtré à partir de _MAX_ entrées totales)",
+   "zeroRecords": "Aucune entrée correspondante",
+   "emptyTable": "Aucune donnée"
+  }
+ },
+ "locks": {
+  "own_session": "Vous avez ce document ouvert pour édition dans une autre fenêtre ou session",
+  "other_user": "Ce document est en cours d'édition par {{username}}",
+  "unknown_user": "Ce document est en cours d'édition par un autre utilisateur",
+  "job": "Ce document est verrouillé pendant l'exécution d'une tâche en arrière-plan."
+ },
+ "plugins": {
+  "status": {
+   "unavailable": "Non disponible dans cet environnement",
+   "invalid_manifest": "Manifeste invalide : {{error}}",
+   "requires_plugin_api": "Nécessite l'API de plugin {{required}}, mais la version actuelle est {{current}}",
+   "requires_pte": "Nécessite PDF-TEI-Editor {{required}}, mais la version actuelle est {{current}}",
+   "no_plugin_class": "Aucune sous-classe Plugin trouvée",
+   "load_failed": "Impossible de charger : {{error}}",
+   "dependency_unavailable": "La dépendance {{dependency}} est indisponible",
+   "missing_dependency": "Dépendance manquante : {{dependency}}",
+   "dependency_failed": "La dépendance {{dependency}} n'a pas pu être chargée",
+   "id_mismatch": "L'id du plugin {{id}} ne correspond pas à l'id installé {{installed_id}}",
+   "initialize_failed": "initialize() a échoué : {{error}}"
+  }
+ },
+ "ocr": {
+  "engine_message": "{{message}}",
+  "llm": {
+   "corrected_many": "{{count}} erreurs OCR corrigées avec {{model}}.",
+   "corrected_one": "{{count}} erreur OCR corrigée avec {{model}}.",
+   "corrected_other": "{{count}} erreurs OCR corrigées avec {{model}}.",
+   "corrected_with_images_many": "{{count}} erreurs OCR corrigées avec {{model}} et les images des pages.",
+   "corrected_with_images_one": "{{count}} erreur OCR corrigée avec {{model}} et les images des pages.",
+   "corrected_with_images_other": "{{count}} erreurs OCR corrigées avec {{model}} et les images des pages.",
+   "failed": "La correction LLM a échoué : {{error}}",
+   "no_pages": "Aucune page n'a nécessité de correction.",
+   "not_patchable_many": "{{count}} pages n'ont pas pu être corrigées (couche texte non modifiable ou non structurée en lignes).",
+   "not_patchable_one": "{{count}} page n'a pas pu être corrigée (couche texte non modifiable ou non structurée en lignes).",
+   "not_patchable_other": "{{count}} pages n'ont pas pu être corrigées (couche texte non modifiable ou non structurée en lignes).",
+   "no_errors_many": "Aucune erreur OCR trouvée sur {{count}} pages examinées.",
+   "no_errors_one": "Aucune erreur OCR trouvée sur {{count}} page examinée.",
+   "no_errors_other": "Aucune erreur OCR trouvée sur {{count}} pages examinées.",
+   "dropped_many": "{{count}} corrections ont été abandonnées ou n'ont pas pu être appliquées.",
+   "dropped_one": "{{count}} correction a été abandonnée ou n'a pas pu être appliquée.",
+   "dropped_other": "{{count}} corrections ont été abandonnées ou n'ont pas pu être appliquées.",
+   "over_limit_many": "{{count}} pages n'ont pas été examinées : la correction examine au plus {{max}} pages par exécution.",
+   "over_limit_one": "{{count}} page n'a pas été examinée : la correction examine au plus {{max}} pages par exécution.",
+   "over_limit_other": "{{count}} pages n'ont pas été examinées : la correction examine au plus {{max}} pages par exécution.",
+   "cancelled": "La correction avec {{model}} a été annulée."
+  },
+  "phases": {
+   "waiting_for_engine": "En attente de la fin d'une autre reconnaissance de texte",
+   "checking_text_layer": "Vérification de la nouvelle couche de texte",
+   "correcting_errors": "Correction des erreurs OCR",
+   "reading_text_layer": "Lecture de la couche de texte du PDF",
+   "comparing": "Comparaison du document avec la couche de texte",
+   "reading_lines": "Lecture des lignes du document",
+   "writing_corrections_many": "Écriture de {{count}} corrections dans le PDF",
+   "writing_corrections_one": "Écriture de {{count}} correction dans le PDF",
+   "writing_corrections_other": "Écriture de {{count}} corrections dans le PDF",
+   "saving_document": "Enregistrement du document",
+   "updating_document": "Mise à jour du document pour le PDF corrigé. Cela peut prendre une minute.",
+   "saving_new_version": "Enregistrement de la nouvelle version du document"
+  },
+  "busy": "La reconnaissance de texte est déjà en cours pour ce PDF"
+ },
+ "jobs": {
+  "errors": {
+   "not_a_file": "{{resource}} n'est pas un fichier",
+   "file_not_found": "Fichier introuvable : {{stable_id}}",
+   "lock_not_allowed": "Verrouillage de {{stable_id}} non autorisé",
+   "resource_busy": "{{stable_id}} est en cours de modification par un autre utilisateur ou une autre tâche"
+  }
+ },
+ "extraction": {
+  "busy": "Le PDF est utilisé par une autre tâche, par exemple la reconnaissance de texte ou une autre extraction",
+  "phases": {
+   "extracting": "Extraction avec {{extractor}}",
+   "saving": "Enregistrement du résultat de l'extraction"
+  },
+  "errors": {
+   "unknown_extractor": "Extracteur inconnu : {{extractor}}",
+   "file_not_found": "Fichier introuvable : {{file_id}}",
+   "wrong_input": "L'extracteur {{extractor}} attend une entrée {{expected}}, mais le fichier a le type : {{file_type}}",
+   "content_missing": "Fichier physique introuvable pour : {{file_id}}",
+   "failed": "Échec de l'extraction : {{error}}",
+   "missing_resource": "La tâche doit détenir la ressource {{resource}}",
+   "invalid_step": "L'étape d'extraction enregistrée est invalide"
+  }
+ },
+ "pdf_from_images": {
+  "phases": {
+   "reading_images": "Lecture des images",
+   "building_pdf": "Construction du PDF"
+  }
+ },
+ "gc": {
+  "tasks": {
+   "tmp": {
+    "label": "Fichiers temporaires"
+   },
+   "deleted-files": {
+    "label": "Fichiers supprimés"
+   },
+   "superseded-pdfs": {
+    "label": "PDF non référencés"
+   },
+   "orphaned-storage-files": {
+    "label": "Fichiers de stockage orphelins"
+   },
+   "duplicate-entries": {
+    "label": "Enregistrements de fichiers en double"
+   },
+   "tei-collections": {
+    "label": "Collections TEI synchronisées avec le PDF"
+   },
+   "inbox-assignment": {
+    "label": "Fichiers déplacés vers la boîte de réception"
+   },
+   "orphaned-xml": {
+    "label": "Fichiers XML orphelins"
+   },
+   "message-index": {
+    "label": "Index des messages"
+   },
+   "migration-backups": {
+    "label": "Sauvegardes de base de données issues des migrations"
+   },
+   "access-tokens": {
+    "label": "Jetons d'accès révoqués et expirés"
+   },
+   "bookmarks": {
+    "label": "Signets"
+   },
+   "user-preferences": {
+    "label": "Préférences utilisateur"
+   },
+   "annotation-rules-cache": {
+    "label": "Cache des règles d'annotation"
+   },
+   "schema-cache": {
+    "label": "Cache des schémas"
+   }
+  }
+ },
+ "secrets": {
+  "required": "{{service}} nécessite votre clé API",
+  "services": {
+   "github": {
+    "label": "GitHub",
+    "description": "Jeton d'accès personnel utilisé pour ouvrir des pull requests contenant les modifications des règles de document. Utilisez un jeton classique avec la portée public_repo (repo si le dépôt du guide est privé) ; il permet aussi à l'éditeur de créer un fork du dépôt lorsque vous n'avez pas le droit de push. Un jeton à granularité fine ne fonctionne qu'avec le droit de push et nécessite un accès en lecture et en écriture à Contents et Pull requests sur le dépôt du guide."
+   }
+  }
+ },
+ "metadata": {
+  "required_empty": "Le champ obligatoire {{label}} est vide.",
+  "fields": {
+   "title": {
+    "label": "Titre",
+    "section": "Données bibliographiques",
+    "help": "Le titre de l'œuvre."
+   },
+   "authors": {
+    "label": "Auteur(s)",
+    "section": "Données bibliographiques",
+    "help": "Nom de famille et prénom de chaque auteur."
+   },
+   "docAuthors": {
+    "label": "Auteur(s) du document",
+    "section": "Données bibliographiques",
+    "help": "Auteurs de ce document TEI (titleStmt)."
+   },
+   "date": {
+    "label": "Date de publication",
+    "section": "Données bibliographiques"
+   },
+   "journal": {
+    "label": "Revue",
+    "section": "Données bibliographiques"
+   },
+   "volume": {
+    "label": "Volume",
+    "section": "Données bibliographiques"
+   },
+   "issue": {
+    "label": "Numéro",
+    "section": "Données bibliographiques"
+   },
+   "pages": {
+    "label": "Pages",
+    "section": "Données bibliographiques"
+   },
+   "publisher": {
+    "label": "Éditeur",
+    "section": "Données bibliographiques"
+   },
+   "doi": {
+    "label": "DOI",
+    "section": "Identifiants"
+   },
+   "url": {
+    "label": "URL",
+    "section": "Identifiants"
+   },
+   "language": {
+    "label": "Langue",
+    "section": "Données bibliographiques",
+    "help": "La langue du document sous forme de code BCP 47, par ex. « en » ou « de » (« und » si indéterminée)."
+   }
+  },
+  "update": {
+   "progress": "PDF {{current}}/{{total}} : {{document}}…"
+  }
+ },
+ "i18n": {
+  "translator_required": "Seuls les traducteurs et les administrateurs peuvent utiliser les outils de traduction."
+ }
+}

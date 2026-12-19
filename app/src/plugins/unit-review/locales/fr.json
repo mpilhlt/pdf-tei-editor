@@ -1,0 +1,77 @@
+{
+  "toggle_tooltip": "Révision : marquez les unités comme OK ou non OK. Faites un clic droit sur un élément pour le réviser, ou utilisez les raccourcis : {{ok}} OK · {{notOk}} non OK avec commentaire · {{finalOk}} / {{finalNotOk}} OK final / non OK final · {{remove}} supprimer ma révision · F7 / Shift+F7 unité suivante non révisée / non OK",
+  "no_comment": "Aucun commentaire",
+  "no_unit_here": "Il n'y a aucune unité de révision ici.",
+  "final_mode_only": "Les révisions finales ne sont disponibles qu'en mode de révision « final ».",
+  "comment_prompt_title": "✕ Non OK · ligne {{line}}",
+  "all_reviewed": "Toutes les unités sont révisées.",
+  "none_not_ok": "Aucune unité n'est marquée comme non OK.",
+  "error": {
+    "others_need_edit_access": "Les révisions d'autres réviseurs (par ex. le LLM Reviewer) nécessitent un droit d'édition sur le document. Créez d'abord votre propre version.",
+    "not_well_formed": "Le XML n'est pas bien formé : corrigez-le avant de réviser.",
+    "superseded": "Cette version est remplacée par une version plus récente et ne peut pas être révisée.",
+    "read_only": "Le document est en lecture seule.",
+    "merge_view": "Fermez la vue de comparaison avant de réviser.",
+    "parsing": "Le document est encore en cours d'analyse, réessayez dans un instant.",
+    "only_reviewers": "Seuls les réviseurs peuvent marquer des unités."
+  },
+  "layout": {
+    "loading": "Chargement de la mise en page…",
+    "missing": "Les informations de mise en page de ce document sont manquantes.",
+    "failed": "La mise en page n'a pas pu être chargée : {{error}}",
+    "cannot_review_by_page": "Ce document ne peut pas être révisé page par page : {{message}}"
+  },
+  "state": {
+    "ok_final": "OK (révision finale)",
+    "ok": "OK ({{ok}} : {{notOk}})",
+    "not_ok_final": "Non OK (révision finale)",
+    "not_ok": "Non OK ({{notOk}} : {{ok}})",
+    "disputed": "Contesté ({{ok}} OK · {{notOk}} non OK), nécessite une autre révision",
+    "stale": "Modifié depuis sa révision, nécessite une nouvelle révision"
+  },
+  "title": {
+    "before_edit_ok": "avant la dernière modification : OK ({{reviewer}})",
+    "before_edit_not_ok": "avant la dernière modification : non OK ({{reviewer}})"
+  },
+  "strip": {
+    "uncertain": "Plusieurs unités avec des révisions différentes sur cette ligne. Mettez le document en forme pour placer chaque unité sur sa propre ligne.",
+    "click_to_open": "Cliquez pour ouvrir la révision."
+  },
+  "popover": {
+    "line": "Ligne {{line}}",
+    "combined": "Combiné : {{state}}",
+    "shared_line": "{{count}} unités partagent cette ligne ; votre révision s'applique à toutes."
+  },
+  "meter": {
+    "hint_drawer": "Cliquez pour afficher les unités non OK dans le panneau de diagnostics. F7 : unité suivante que vous n'avez pas révisée.",
+    "hint_next": "Cliquez pour aller à l'unité suivante non encore révisée. F7 : unité suivante que vous n'avez pas révisée.",
+    "no_pages": "Aucune page à réviser : {{message}}",
+    "ok": "{{count}} OK",
+    "not_ok": "{{count}} non OK",
+    "disputed": "{{count}} contestées",
+    "open": "{{count}} non révisées"
+  },
+  "diagnostic": {
+    "changed": "Modifié après une révision non OK",
+    "disputed": "Révision contestée",
+    "not_ok": "Marqué non OK",
+    "message": "{{what}} ({{comments}})",
+    "message_recheck": "{{what}} ({{comments}}), veuillez vérifier à nouveau",
+    "recheck_hint": "↻ Modifié depuis cette révision, veuillez vérifier à nouveau"
+  },
+  "action": {
+    "view": "Voir",
+    "delete_mine": "Supprimer ma révision"
+  },
+  "menu": {
+    "label": "Révision",
+    "ok": "Marquer comme OK et passer à l'unité suivante ({{shortcut}})",
+    "not_ok": "Marquer comme non OK, avec un court commentaire ({{shortcut}})",
+    "final_ok": "Révision finale : OK, remplace toutes les autres marques ({{shortcut}})",
+    "final_not_ok": "Révision finale : non OK, remplace toutes les autres marques ({{shortcut}})",
+    "remove": "Supprimer ma révision ({{shortcut}})",
+    "mark_above": "Marquer tout ce qui précède comme OK (uniquement les unités que vous n'avez pas encore marquées)",
+    "next_open": "Aller à l'unité suivante que vous n'avez pas révisée (F7)",
+    "next_not_ok": "Aller à l'unité suivante non OK, contestée ou modifiée après une révision non OK (Shift+F7)"
+  }
+}

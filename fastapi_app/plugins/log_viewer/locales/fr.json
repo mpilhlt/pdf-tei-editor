@@ -1,0 +1,43 @@
+{
+ "metadata": {
+  "name": "Visionneuse de journaux",
+  "description": "Afficher les journaux de l'application en temps réel"
+ },
+ "endpoints": {
+  "show_logs": {
+   "label": "Afficher les journaux",
+   "description": "Ouvrir la visionneuse de journaux en temps réel"
+  }
+ },
+ "clear": "Effacer",
+ "level": "Niveau :",
+ "filter": {
+  "placeholder": "Filtrer (* = joker)",
+  "title": "Insensible à la casse ; * correspond à n'importe quels caractères"
+ },
+ "auto_scroll": "Défilement automatique",
+ "pause": "Pause",
+ "bottom": {
+  "label": "Aller en bas",
+  "title": "Aller à l'entrée la plus récente"
+ },
+ "save": {
+  "label": "Enregistrer",
+  "title": "Enregistrer les entrées affichées dans un fichier texte"
+ },
+ "status": {
+  "connecting": "Connexion...",
+  "connected": "Connecté",
+  "reconnecting": "Reconnexion...",
+  "failed": "Échec de la connexion",
+  "reopen": "Échec de la connexion. Rouvrez la visionneuse de journaux depuis le menu du plugin."
+ },
+ "count": {
+  "all_many": "{{count}} entrées",
+  "all_one": "{{count}} entrée",
+  "all_other": "{{count}} entrées",
+  "filtered_many": "{{shown}} sur {{count}} entrées",
+  "filtered_one": "{{shown}} sur {{count}} entrée",
+  "filtered_other": "{{shown}} sur {{count}} entrées"
+ }
+}

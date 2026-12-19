@@ -1,0 +1,19 @@
+{
+ "button": "Enrichir le TEI",
+ "none": "Aucun enrichissement pour ce document",
+ "not_applicable": "« {{name}} » ne s'applique pas à ce document.",
+ "applying": "Application : {{name}}",
+ "failed": "L'enrichissement « {{name}} » a échoué : {{error}}",
+ "applied": "« {{name}} » appliqué. Consultez les modifications dans la vue de fusion.",
+ "enhancements": {
+  "convert-xml-comments": {
+   "name": "Convertir les commentaires XML",
+   "description": "Transforme les commentaires XML à l'intérieur de <text> en commentaires sur les éléments (stockés dans le standOff), afin qu'ils apparaissent dans la gouttière de commentaires de l'éditeur et le tiroir de diagnostics.",
+   "confirmation": "Convertir les commentaires XML en commentaires de document ?"
+  },
+  "pretty-print-xml": {
+   "name": "Mettre en forme le XML",
+   "description": "Met en forme le DOM XML en insérant des nœuds de texte d'espacement pour les éléments structurels, tout en préservant le flux de texte à l'intérieur des nœuds de contenu mixte/en ligne."
+  }
+ }
+}

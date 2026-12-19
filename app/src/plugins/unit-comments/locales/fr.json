@@ -1,0 +1,51 @@
+{
+  "place_cursor": "Placez le curseur dans un élément du document pour le commenter.",
+  "reply_failed": "La réponse n’a pas pu être enregistrée : {{error}}",
+  "replied": "{{name}} a répondu à un commentaire.",
+  "commented": "{{name}} a commenté le document.",
+  "resolved_marker": "résolu",
+  "edited_marker": "modifié",
+  "prompt": {
+    "title": "Commenter <{{name}}> · ligne {{line}}",
+    "hint": "Enter : enregistrer · Esc : annuler · @ : mention"
+  },
+  "popover": {
+    "title": "Commentaire · ligne {{line}}",
+    "not_found": "L’élément ({{path}}) est introuvable. Supprimez le commentaire ou demandez à un administrateur de corriger sa cible dans le standOff."
+  },
+  "status": {
+    "open": "Ouvert",
+    "resolved": "Résolu"
+  },
+  "error": {
+    "log_in": "Connectez-vous pour commenter.",
+    "not_well_formed": "Le XML n’est pas bien formé : corrigez-le avant de commenter.",
+    "superseded": "Cette version est remplacée par une version plus récente et ne peut pas être commentée.",
+    "read_only": "Le document est en lecture seule. Créez votre propre version pour commenter.",
+    "merge_view": "Fermez la vue de comparaison avant de commenter.",
+    "element_changed": "L’élément a été modifié entre-temps ; le commentaire n’a pas été ajouté."
+  },
+  "meter": {
+    "hint": "Cliquez pour afficher les commentaires ouverts dans le panneau de diagnostics.",
+    "open_many": "{{count}} commentaires ouverts. Cliquez pour passer au commentaire ouvert suivant et afficher tous les commentaires ouverts dans le panneau de diagnostics.",
+    "open_one": "{{count}} commentaire ouvert. Cliquez pour passer au commentaire ouvert suivant et afficher tous les commentaires ouverts dans le panneau de diagnostics.",
+    "open_other": "{{count}} commentaires ouverts. Cliquez pour passer au commentaire ouvert suivant et afficher tous les commentaires ouverts dans le panneau de diagnostics."
+  },
+  "diagnostic": {
+    "element_not_found": "Élément introuvable :",
+    "replies_many": "+{{count}} réponses",
+    "replies_one": "+{{count}} réponse",
+    "replies_other": "+{{count}} réponses"
+  },
+  "action": {
+    "reply": "Répondre",
+    "resolve": "Résoudre",
+    "reopen": "Rouvrir",
+    "edit": "Modifier",
+    "delete_mine": "Supprimer mon commentaire"
+  },
+  "menu": {
+    "label": "Commenter…",
+    "tooltip": "Ajoutez un commentaire à l’élément sur lequel vous avez fait un clic droit. Les commentaires sont stockés dans le document et listés dans le panneau de diagnostics."
+  }
+}

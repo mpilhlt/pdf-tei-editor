@@ -1,0 +1,24 @@
+{
+ "menu": "Clés API",
+ "title": "Clés API",
+ "intro": "Certaines fonctionnalités utilisent des services qui vous sont facturés. Vos clés sont stockées chiffrées sur le serveur et ne sont utilisées que pour vos propres requêtes.",
+ "needs_key": "{{service}} nécessite votre clé API.",
+ "remove_all": {
+  "button": "Supprimer toutes les clés",
+  "title": "Supprimer toutes les clés API",
+  "confirm": "Cela supprime toutes les clés API que vous avez stockées. Les fonctionnalités qui nécessitent une clé vous la demanderont à nouveau. Continuer ?"
+ },
+ "removed_many": "{{count}} de clés supprimées",
+ "removed_one": "{{count}} clé supprimée",
+ "removed_other": "{{count}} clés supprimées",
+ "none_stored": "Aucune clé n'a été stockée",
+ "no_services": "Aucune fonctionnalité installée ne nécessite de clé API.",
+ "placeholder": {
+  "stored": "Stockée ; saisissez une nouvelle clé pour la remplacer",
+  "enter": "Saisissez votre clé API"
+ },
+ "get_key": "Obtenir une clé",
+ "remove": "Supprimer",
+ "removed_service": "Clé {{service}} supprimée",
+ "saved": "Clé {{service}} enregistrée"
+}

@@ -1,0 +1,63 @@
+{
+  "menu_item": "Rechercher les erreurs OCR",
+  "menu_tooltip": "Le modèle de langage propose des corrections dans le document TEI, que vous examinez une par une. Le PDF n'est pas modifié : utilisez « Écrire les corrections de texte dans le PDF » ensuite.",
+  "requires_document": "Nécessite un document TEI ouvert avec une disposition en lignes.",
+  "page_list_many": "Pages {{pages}}",
+  "page_list_one": "Page {{pages}}",
+  "page_list_other": "Pages {{pages}}",
+  "window_list_many": "Fenêtres de page {{windows}}",
+  "window_list_one": "Fenêtre de page {{windows}}",
+  "window_list_other": "Fenêtres de page {{windows}}",
+  "list_and": " et ",
+  "focus_action": {
+    "label": "Autocorrections OCR",
+    "title": "Rechercher les erreurs OCR dans les pages de ce nœud",
+    "busy": "Une révision OCR est en cours"
+  },
+  "write_action": {
+    "label": "Écrire les corrections de texte dans le PDF",
+    "title": "Écrire les corrections des pages de ce nœud dans la couche texte du PDF",
+    "busy": "Les corrections sont en cours d'écriture dans le PDF"
+  },
+  "layout_missing": "Les informations de mise en page de ce document sont manquantes.",
+  "layout_failed": "La mise en page n'a pas pu être chargée : {{error}}",
+  "error_lines": "lignes : {{lines}}",
+  "write_failed": "L'écriture des corrections de texte a échoué : {{message}}",
+  "finding_outdated": "Le document a changé ; ce résultat ne s'applique plus.",
+  "show_fix_failed": "Impossible d'afficher la correction proposée : {{error}}",
+  "record_failed": "La correction OCR n'a pas pu être enregistrée dans l'historique du document : {{error}}",
+  "already_running": "Une révision OCR est déjà en cours.",
+  "no_model": "Aucun modèle par défaut configuré. Choisissez-en un sous Outils IA > Modèle.",
+  "confirm": {
+    "message": "Rechercher les erreurs OCR dans le document avec {{model}} ? Le texte des pages est envoyé au modèle."
+  },
+  "node_failed": "Impossible de réviser le nœud sélectionné : {{error}}",
+  "discarded": "Le document a changé ; la révision a été abandonnée",
+  "failed_in_a_row": "le modèle a échoué sur {{count}} fenêtres de page consécutives ({{error}})",
+  "cancelled": "Révision annulée après {{done}} fenêtres de page sur {{total}} ; {{findings}} erreur(s) OCR possible(s) pour l'instant.",
+  "skipped": "La révision de {{what}} n'a pas pu être effectuée.",
+  "window_failed": "La recherche d'erreurs OCR a échoué dans la fenêtre de page {{window}} sur {{total}} : {{error}}. {{findings}} erreur(s) possible(s) trouvée(s) auparavant.",
+  "found": {
+    "node_many": "{{count}} erreurs OCR possibles trouvées. Acceptez celles avec lesquelles vous êtes d'accord, puis cliquez sur « Écrire les corrections de texte dans le PDF ».",
+    "node_one": "{{count}} erreur OCR possible trouvée. Acceptez celles avec lesquelles vous êtes d'accord, puis cliquez sur « Écrire les corrections de texte dans le PDF ».",
+    "node_other": "{{count}} erreurs OCR possibles trouvées. Acceptez celles avec lesquelles vous êtes d'accord, puis cliquez sur « Écrire les corrections de texte dans le PDF ».",
+    "document_many": "{{count}} erreurs OCR possibles trouvées. Acceptez celles avec lesquelles vous êtes d'accord, puis utilisez Outils > Écrire les corrections de texte dans le PDF.",
+    "document_one": "{{count}} erreur OCR possible trouvée. Acceptez celles avec lesquelles vous êtes d'accord, puis utilisez Outils > Écrire les corrections de texte dans le PDF.",
+    "document_other": "{{count}} erreurs OCR possibles trouvées. Acceptez celles avec lesquelles vous êtes d'accord, puis utilisez Outils > Écrire les corrections de texte dans le PDF."
+  },
+  "none_found_reviewed": "Aucune erreur OCR trouvée sur les pages révisées.",
+  "none_found": "Aucune erreur OCR trouvée.",
+  "skipped_retry": {
+    "node": "La révision de {{what}} n'a pas pu être effectuée : {{error}}. Pour réessayer, relancez la révision.",
+    "document": "La révision de {{what}} n'a pas pu être effectuée : {{error}}. Pour réessayer, révisez un nœud sur ces pages en mode focus."
+  },
+  "progress": {
+    "using": "Utilisation de {{model}}",
+    "unit": "fenêtres de page",
+    "window": "fenêtre de page {{index}} sur {{total}}",
+    "page": "page {{page}} ({{where}})",
+    "retry_in": "{{heading}} : {{where}} a échoué, nouvelle tentative dans {{seconds}} s",
+    "retrying": "{{heading}} : nouvelle tentative pour {{where}}"
+  },
+  "failed": "La recherche d'erreurs OCR a échoué : {{message}}"
+}

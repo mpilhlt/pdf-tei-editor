@@ -1,0 +1,33 @@
+{
+ "permissions": {
+  "label": "Autorisations du document",
+  "tooltip": "Paramètres d'autorisation du document",
+  "header": "Autorisations"
+ },
+ "visible": "Visible",
+ "visible_tooltip": "Coché = visible par tous les utilisateurs ayant accès à la collection, décoché = visible uniquement par le propriétaire du document",
+ "editable": "Modifiable",
+ "editable_tooltip": "Coché = modifiable par tous les utilisateurs ayant accès à la collection, décoché = modifiable uniquement par le propriétaire du document",
+ "visibility_failed": "Échec de la mise à jour de la visibilité : {{error}}",
+ "editability_failed": "Échec de la mise à jour de la possibilité de modification : {{error}}",
+ "visible_all": "Visible par tous",
+ "visible_owner": "Visible par le propriétaire",
+ "editable_all": "Modifiable par tous",
+ "editable_owner": "Modifiable par le propriétaire",
+ "info": {
+  "owner_only_named": "Propriétaire uniquement ({{owner}})",
+  "owner_only": "Propriétaire uniquement",
+  "collection": "Collection",
+  "owner_edits": "{{info}} • Modifications du propriétaire"
+ },
+ "owned_by": "Ce document appartient à {{owner}}. Utilisez « Enregistrer une révision → Enregistrer dans une nouvelle copie personnelle » pour travailler sur votre propre copie.",
+ "no_owner": "Ce document n'a pas de propriétaire et est en lecture seule. Utilisez « Enregistrer une révision → Enregistrer dans une nouvelle copie personnelle » pour créer une copie modifiable.",
+ "read_only": {
+  "default": "Lecture seule",
+  "superseded": "Lecture seule (remplacé par une version plus récente) — enregistrez une nouvelle version pour modifier",
+  "gold": "Lecture seule (fichier gold - rôle de relecteur requis)",
+  "version": "Lecture seule (fichier de version - rôle d'annotateur requis)",
+  "owned_copy": "Lecture seule (appartient à {{owner}}) — enregistrez dans une copie personnelle pour modifier",
+  "owned": "Lecture seule (appartient à {{owner}})"
+ }
+}

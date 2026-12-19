@@ -1,0 +1,177 @@
+{
+ "menu": "Gérer les plugins",
+ "title": "Plugins",
+ "confirm": "Confirmer",
+ "tab": {
+  "installed": "Installés",
+  "available": "Disponibles"
+ },
+ "filter": {
+  "installed": "Filtrer par nom, description ou catégorie",
+  "available": "Filtrer par nom, description ou dépôt"
+ },
+ "status": {
+  "all": "Tous",
+  "active": "Actif",
+  "disabled": "Désactivé",
+  "inactive": "Inactif",
+  "unavailable": "Indisponible",
+  "incompatible": "Incompatible",
+  "failed": "Échec"
+ },
+ "summary_many": "{{active}} sur {{count}} plugins actifs",
+ "summary_one": "{{active}} sur {{count}} plugin actif",
+ "summary_other": "{{active}} sur {{count}} plugins actifs",
+ "load_failed": "Impossible de charger les plugins",
+ "no_match": "Aucun plugin ne correspond à ce filtre.",
+ "banner": {
+  "reload": "Les modifications s'appliquent aux pages ouvertes après un rechargement.",
+  "reload_now": "Recharger maintenant",
+  "propagating": "Application de la modification à tous les processus du serveur ({{done}} sur {{total}} terminés)…",
+  "restart_default": "Les mises à niveau et suppressions de plugins prennent effet après le redémarrage des processus serveur.",
+  "restart_workers": "Les mises à niveau et suppressions de plugins prennent effet après le redémarrage des processus serveur ({{pending}} sur {{total}} exécutent encore l'ancien code).",
+  "restart_server": "Les mises à niveau et suppressions de plugins prennent effet après le redémarrage du serveur."
+ },
+ "update_alert": {
+  "default": "Des mises à jour de plugins sont disponibles.",
+  "open": "Ouvrir le gestionnaire de plugins",
+  "text_many": "{{count}} mises à jour de plugins sont disponibles : {{names}}.",
+  "text_one": "Une mise à jour de plugin est disponible : {{names}}.",
+  "text_other": "{{count}} mises à jour de plugins sont disponibles : {{names}}."
+ },
+ "available": {
+  "reading": "Lecture des dépôts de plugins…",
+  "read_failed": "Impossible de lire les dépôts de plugins : {{error}}",
+  "refresh": "Actualiser",
+  "no_owners": "aucun",
+  "note": "Les plugins s'exécutent sur le serveur avec accès à tous les documents, utilisateurs et identifiants stockés. Propriétaires de confiance : {{owners}}.",
+  "others_hidden": "Les plugins d'autres propriétaires sont masqués.",
+  "others_unverified": "Les plugins d'autres propriétaires sont marqués comme non vérifiés.",
+  "empty": "Aucun plugin installable trouvé.",
+  "install": "Installer v{{version}}",
+  "upgrade": "Mettre à niveau vers v{{version}}",
+  "no_wheel": "Aucune version avec wheel",
+  "unmet": "Nécessite des paquets non installés sur le serveur ({{packages}}) ; installez-le avec uv sync",
+  "packages": "Installe les paquets {{packages}} depuis PyPI",
+  "requires": "nécessite {{plugins}}"
+ },
+ "badge": {
+  "trusted": "De confiance",
+  "unverified": "Non vérifié",
+  "installed": "Installé v{{version}}",
+  "update": "Mise à jour disponible",
+  "protected": "Protégé",
+  "restart_pending": "Redémarrage en attente"
+ },
+ "row": {
+  "protected_tooltip": "Plugin protégé, impossible de le désactiver",
+  "requires": "Nécessite",
+  "required_by": "Requis par",
+  "installed_from": "installé depuis {{source}}",
+  "external": "externe",
+  "builtin": "intégré",
+  "requires_pte": "nécessite PDF-TEI-Editor {{version}}",
+  "menu_items_many": "{{count}} éléments de menu",
+  "menu_items_one": "{{count}} élément de menu",
+  "menu_items_other": "{{count}} éléments de menu",
+  "frontend_extension": "extension frontend"
+ },
+ "disable": {
+  "title": "Désactiver {{name}} ?",
+  "text_many": "Ces plugins dépendent de {{name}} et seront également désactivés :",
+  "text_one": "Ce plugin dépend de {{name}} et sera également désactivé :",
+  "text_other": "Ces plugins dépendent de {{name}} et seront également désactivés :",
+  "ok": "Tout désactiver",
+  "done": "{{name}} désactivé",
+  "done_with_others_many": "{{name}} et {{count}} autres plugins désactivés",
+  "done_with_others_one": "{{name}} et {{count}} autre plugin désactivés",
+  "done_with_others_other": "{{name}} et {{count}} autres plugins désactivés",
+  "failed": "Impossible de désactiver {{name}} : {{error}}"
+ },
+ "enable": {
+  "title": "Activer {{name}} ?",
+  "text_many": "{{name}} nécessite des plugins actuellement désactivés. Les activer également ?",
+  "text_one": "{{name}} nécessite un plugin actuellement désactivé. L'activer également ?",
+  "text_other": "{{name}} nécessite des plugins actuellement désactivés. Les activer également ?",
+  "ok": "Tout activer",
+  "done": "{{name}} activé",
+  "done_with_others_many": "{{name}} et {{count}} autres plugins activés",
+  "done_with_others_one": "{{name}} et {{count}} autre plugin activés",
+  "done_with_others_other": "{{name}} et {{count}} autres plugins activés",
+  "failed": "Impossible d'activer {{name}} : {{error}}"
+ },
+ "install": {
+  "upgrade_title": "Mettre à niveau {{id}} ?",
+  "install_title": "Installer {{id}} ?",
+  "upgrade_ok": "Mettre à niveau",
+  "install_ok": "Installer",
+  "upgrade_text": "Mettre à niveau {{id}} de v{{from}} vers v{{to}} ({{repository}}) ? Si le plugin est en cours d'utilisation, la nouvelle version prend effet après le redémarrage des processus du serveur.",
+  "install_text": "Installer {{id}} v{{version}} depuis {{repository}} ? Les plugins s'exécutent sur le serveur avec accès à tous les documents, utilisateurs et identifiants stockés. Le plugin est installé désactivé ; activez-le dans l'onglet « Installés ».",
+  "packages": "Les paquets {{packages}} et leurs dépendances sont installés depuis PyPI avec celui-ci.",
+  "untrusted": "{{repository}} n'appartient pas à un propriétaire de confiance. Saisissez le nom du dépôt pour confirmer."
+ },
+ "result": {
+  "installed": "{{id}} v{{version}} installé",
+  "upgraded": "{{id}} v{{version}} mis à niveau",
+  "installed_with_packages_many": "{{id}} v{{version}} installé avec {{count}} paquets",
+  "installed_with_packages_one": "{{id}} v{{version}} installé avec {{count}} paquet",
+  "installed_with_packages_other": "{{id}} v{{version}} installé avec {{count}} paquets",
+  "upgraded_with_packages_many": "{{id}} v{{version}} mis à niveau avec {{count}} paquets",
+  "upgraded_with_packages_one": "{{id}} v{{version}} mis à niveau avec {{count}} paquet",
+  "upgraded_with_packages_other": "{{id}} v{{version}} mis à niveau avec {{count}} paquets",
+  "apply_changes": "appliquez les modifications de plugin pour utiliser la nouvelle version",
+  "enable_it": "activez-le dans l'onglet « Installés »",
+  "install_failed": "Impossible d'installer {{id}} : {{error}}.",
+  "missing": "Manquants : {{packages}}"
+ },
+ "upgrade_all": {
+  "button": "Mettre à niveau les installés",
+  "tooltip_many": "Mettre à niveau {{count}} plugins installés vers la dernière version",
+  "tooltip_one": "Mettre à niveau {{count}} plugin installé vers la dernière version",
+  "tooltip_other": "Mettre à niveau {{count}} plugins installés vers la dernière version",
+  "title_many": "Mettre à niveau {{count}} plugins ?",
+  "title_one": "Mettre à niveau {{count}} plugin ?",
+  "title_other": "Mettre à niveau {{count}} plugins ?",
+  "text_many": "Mettre à niveau ces {{count}} plugins vers la dernière version ({{versions}}) ?",
+  "text_one": "Mettre à niveau ce plugin vers la dernière version ({{versions}}) ?",
+  "text_other": "Mettre à niveau ces {{count}} plugins vers la dernière version ({{versions}}) ?",
+  "restart_workers": "Les plugins en cours d'utilisation prennent la nouvelle version au redémarrage des processus du serveur, qui a lieu une fois toutes les mises à niveau installées.",
+  "restart_server": "Les plugins en cours d'utilisation prennent la nouvelle version après le redémarrage du serveur.",
+  "packages": "Les paquets {{packages}} et leurs dépendances sont installés depuis PyPI avec eux.",
+  "untrusted_many": "{{repositories}} n'appartiennent pas à un propriétaire de confiance. Saisissez « {{word}} » pour confirmer.",
+  "untrusted_one": "{{repositories}} n'appartient pas à un propriétaire de confiance. Saisissez « {{word}} » pour confirmer.",
+  "untrusted_other": "{{repositories}} n'appartiennent pas à un propriétaire de confiance. Saisissez « {{word}} » pour confirmer.",
+  "ok": "Tout mettre à niveau",
+  "done": "{{plugins}} mis à niveau",
+  "restarting": "redémarrage des processus du serveur pour utiliser les nouvelles versions",
+  "restart_needed": "redémarrez le serveur pour utiliser les nouvelles versions"
+ },
+ "remove": {
+  "button": "Supprimer",
+  "title": "Supprimer {{name}} ?",
+  "text": "Supprimer {{name}} (installé depuis {{source}}) ? Il est désormais désactivé et ses fichiers seront supprimés au redémarrage des processus du serveur.",
+  "dependents_many": "Ces plugins en dépendent et seront également désactivés :",
+  "dependents_one": "Ce plugin en dépend et sera également désactivé :",
+  "dependents_other": "Ces plugins en dépendent et seront également désactivés :",
+  "done": "{{name}} supprimé",
+  "apply_changes": "appliquez les modifications de plugin pour le décharger",
+  "failed": "Impossible de supprimer {{name}} : {{error}}"
+ },
+ "restart": {
+  "button": "Appliquer les modifications de plugin",
+  "title": "Appliquer les modifications de plugin ?",
+  "text": "Les processus du serveur redémarrent l'un après l'autre. Les requêtes sont toujours traitées pendant le redémarrage et les pages ouvertes se reconnectent.",
+  "ok": "Redémarrer",
+  "done": "Modifications de plugin appliquées",
+  "failed": "Impossible de redémarrer les processus du serveur : {{error}}"
+ },
+ "jobs": {
+  "failing_many": "Ces {{count}} tâches en cours échouent et doivent être relancées : {{jobs}}.",
+  "failing_one": "Cette tâche en cours échoue et doit être relancée : {{jobs}}.",
+  "failing_other": "Ces {{count}} tâches en cours échouent et doivent être relancées : {{jobs}}.",
+  "resuming_many": "Ces {{count}} tâches en cours sont reprises après le redémarrage : {{jobs}}.",
+  "resuming_one": "Cette tâche en cours est reprise après le redémarrage : {{jobs}}.",
+  "resuming_other": "Ces {{count}} tâches en cours sont reprises après le redémarrage : {{jobs}}.",
+  "unknown": "Les tâches en cours qui ne peuvent pas être reprises échouent."
+ }
+}

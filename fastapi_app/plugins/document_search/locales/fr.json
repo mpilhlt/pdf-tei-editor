@@ -1,0 +1,30 @@
+{
+ "metadata": {
+  "name": "Recherche de documents",
+  "description": "Rechercher dans tous les documents accessibles"
+ },
+ "search_button": "Rechercher des documents",
+ "placeholder": "Rechercher… ex. brahms  |  status:published  |  is_gold_standard:true",
+ "clear": "Effacer la recherche",
+ "filters": {
+  "label": "Filtres :",
+  "combined": "combinés avec AND ; les termes simples utilisent la recherche plein texte."
+ },
+ "refresh": {
+  "label": "Actualiser l’index",
+  "title": "Reconstruire l’index de recherche"
+ },
+ "status": {
+  "min_length": "Saisissez au moins 4 caractères pour lancer la recherche.",
+  "empty": "Saisissez pour rechercher. Utilisez des filtres de champ comme status:published.",
+  "more_characters_many": "{{count}} caractères supplémentaires nécessaires (ou ajoutez un filtre comme status:published).",
+  "more_characters_one": "{{count}} caractère supplémentaire nécessaire (ou ajoutez un filtre comme status:published).",
+  "more_characters_other": "{{count}} caractères supplémentaires nécessaires (ou ajoutez un filtre comme status:published).",
+  "searching": "Recherche en cours…",
+  "no_results": "Aucun résultat trouvé.",
+  "failed": "La recherche a échoué. Veuillez réessayer."
+ },
+ "results_many": "{{count}} résultats",
+ "results_one": "{{count}} résultat",
+ "results_other": "{{count}} résultats"
+}

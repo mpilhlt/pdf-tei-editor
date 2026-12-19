@@ -1,0 +1,16 @@
+{"keys": {
+ "edit": {"state":"draft","source":"Edit header metadata"},
+ "view": {"state":"draft","source":"View header metadata"},
+ "dialog_read_only": {"state":"draft","source":"Header metadata (read-only)"},
+ "read_failed": {"state":"draft","source":"Cannot read the header metadata: {{error}}"},
+ "save_failed": {"state":"draft","source":"Cannot save the header metadata: {{error}}"},
+ "skipped": {"state":"draft","source":"Not changed because they contain markup: {{fields}}"},
+ "section_other": {"state":"draft","source":"Other"},
+ "structured_hint": {"state":"draft","source":"Contains structured markup - edit the XML directly to change this."},
+ "add": {"state":"draft","source":"Add"},
+ "family_name": {"state":"draft","source":"Family name"},
+ "given_name": {"state":"draft","source":"Given name"},
+ "show_source": {"state":"draft","source":"Show source"},
+ "pdf_value": {"state":"draft","source":"In the PDF: {{value}}"},
+ "use_pdf_value": {"state":"draft","source":"Use PDF value"}
+}}

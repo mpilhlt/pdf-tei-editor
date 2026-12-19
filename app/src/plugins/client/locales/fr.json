@@ -1,0 +1,14 @@
+{
+ "error": {
+  "timeout": "Le serveur n'a pas répondu à temps ({{status}})",
+  "timeout_may_run": "Le serveur n'a pas répondu à temps ({{status}}). L'opération est peut-être toujours en cours sur le serveur.",
+  "unavailable": "Le serveur n'est pas disponible ({{status}})",
+  "invalid_response": "Le serveur a envoyé une réponse invalide ({{status}})",
+  "request_failed": "Échec de la requête ({{status}})",
+  "server_error": "Erreur du serveur ({{status}})",
+  "validation": "Échec de la validation : {{errors}}",
+  "download_file": "Impossible de télécharger le fichier {{id}} : HTTP {{status}}",
+  "load_file": "Impossible de charger le fichier {{id}} : HTTP {{status}}",
+  "download": "Échec du téléchargement : {{status}}"
+ }
+}

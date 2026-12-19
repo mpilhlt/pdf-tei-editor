@@ -1,0 +1,35 @@
+{
+ "prev_node": "Nœud précédent",
+ "next_node": "Nœud suivant",
+ "focus": "Mettre le focus sur le nœud atteint (Esc pour quitter)",
+ "clear": "Désactiver la navigation entre nœuds",
+ "dropdown": {
+  "placeholder": "Unité de révision",
+  "tooltip": "Choisissez le type d’élément à parcourir un par un avec ‹ et ›, par ex. les références ou les pages",
+  "no_variant": "Aucune variante sélectionnée",
+  "load_error": "Erreur lors du chargement des chemins de navigation",
+  "no_paths": "Aucun chemin de navigation pour la variante : {{variant}}",
+  "edit": "Modifier…"
+ },
+ "go_to": {
+  "prompt": "Saisir l’indice du nœud",
+  "title": "Aller au nœud"
+ },
+ "dialog": {
+  "title": "XPaths de navigation",
+  "intro": "Expressions XPath de la variante « {{variant}} » dans la liste déroulante de navigation. Les expressions fournies par l’extracteur ne peuvent pas être modifiées ni supprimées.",
+  "empty": "Aucune expression XPath de navigation pour cette variante.",
+  "xpath": "XPath",
+  "label": "Libellé",
+  "label_placeholder": "par défaut : l’XPath",
+  "edit": "Modifier",
+  "default": "Par défaut",
+  "default_tooltip": "Fourni par l’extracteur, ne peut pas être modifié",
+  "edit_title": "Modifier l’XPath",
+  "add_title": "Ajouter un XPath",
+  "add": "Ajouter",
+  "duplicate_default": "Cette expression XPath est fournie par l’extracteur",
+  "duplicate": "Cette expression XPath figure déjà dans la liste"
+ },
+ "save_failed": "Impossible d’enregistrer les XPaths de navigation : {{error}}"
+}

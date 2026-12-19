@@ -1,0 +1,7 @@
+{"keys": {
+ "login": {"state":"draft","source":"Login"},
+ "username": {"state":"draft","source":"Username"},
+ "password": {"state":"draft","source":"Password"},
+ "session_ended": {"state":"draft","source":"Your session has been ended."},
+ "wrong_credentials": {"state":"draft","source":"Wrong username or password"}
+}}

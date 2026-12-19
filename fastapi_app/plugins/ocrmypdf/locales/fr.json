@@ -1,0 +1,87 @@
+{
+ "unavailable": {
+  "no_tesseract": "Le programme « tesseract » n'est pas installé."
+ },
+ "engine": {
+  "name": "OCRmyPDF (Tesseract)",
+  "description": "OCR open source avec Tesseract, prend en charge plus de 100 langues.",
+  "options": {
+   "mode": {
+    "label": "Mode",
+    "description": "auto : choisi d'après l'état de la couche texte ; ignorer : uniquement les pages sans texte ; refaire : remplacer une couche OCR existante, conserver le texte numérique ; vectoriser : remplacer une couche de texte numérique défectueuse et conserver les pages en graphiques vectoriels (les rasterise si ce n'est pas possible) ; forcer : rasteriser toutes les pages et les reconnaître à nouveau",
+    "values": {
+     "auto": "auto",
+     "skip": "ignorer",
+     "redo": "refaire",
+     "vectorize": "vectoriser",
+     "force": "forcer"
+    }
+   },
+   "rasterize_fallback": {
+    "label": "Rasteriser si nécessaire",
+    "description": "Si le texte d'un PDF numérique ne peut pas être converti en contours, convertir plutôt les pages en images. Le PDF enregistré est remplacé, les pages perdent alors leurs graphiques vectoriels. Si cette option est décochée, la reconnaissance de texte échoue à la place."
+   },
+   "deskew": {
+    "label": "Redresser les pages inclinées",
+    "description": "Fait pivoter légèrement les numérisations de travers avant la reconnaissance. Non disponible en mode « refaire », et non appliqué lorsque les pages sont conservées en graphiques vectoriels."
+   },
+   "repair_footnote_markers": {
+    "label": "Réparer les marqueurs de note",
+    "description": "Relit les marqueurs de note en exposant que Tesseract a mal reconnus comme de la ponctuation et les corrige lorsque le numéro correspond à la numérotation des notes du document."
+   },
+   "optimize_images": {
+    "label": "Optimiser les images",
+    "description": "Recompresse sans perte les images des pages du résultat, ce qui réduit la taille du fichier et allonge la reconnaissance. Ne modifie pas le texte."
+   },
+   "rotate_pages": {
+    "label": "Corriger l'orientation des pages",
+    "description": "Fait pivoter les pages à l'envers ou de travers. Modifie l'orientation des pages, de sorte que les coordonnées des annotations existantes peuvent ne plus correspondre."
+   },
+   "model": {
+    "label": "Modèle de reconnaissance",
+    "description": "rapide : les modèles Tesseract standard ; meilleur : les modèles tessdata_best plus précis, qui prennent plusieurs fois plus de temps. Les langues sans modèle meilleur utilisent le modèle rapide.",
+    "values": {
+     "fast": "rapide",
+     "best": "meilleur"
+    }
+   }
+  }
+ },
+ "run": {
+  "finished": {
+   "skip": "Reconnaissance de texte terminée : les pages sans texte ont été reconnues (modèles : {{models}}).",
+   "redo": "Reconnaissance de texte terminée : la couche OCR existante a été remplacée (modèles : {{models}}).",
+   "force": "Reconnaissance de texte terminée : toutes les pages ont été rasterisées et reconnues (modèles : {{models}}).",
+   "vectorize": "Reconnaissance de texte terminée : la couche texte a été remplacée, les pages ont été conservées en graphiques vectoriels (modèles : {{models}}).",
+   "other": "Reconnaissance de texte terminée : {{mode}} (modèles : {{models}})."
+  },
+  "repaired_markers_many": "{{count}} marqueurs de note mal reconnus ont été corrigés.",
+  "repaired_markers_one": "{{count}} marqueur de note mal reconnu a été corrigé.",
+  "repaired_markers_other": "{{count}} marqueurs de note mal reconnus ont été corrigés.",
+  "skipped": {
+   "repair": "Ignoré : réparation des marqueurs de note.",
+   "optimize": "Ignoré : optimisation des images.",
+   "both": "Ignoré : réparation des marqueurs de note, optimisation des images."
+  },
+  "not_deskewed": "Les pages inclinées n'ont pas été redressées, car les pages ont été conservées en graphiques vectoriels.",
+  "rasterized": "Les pages ont été converties en images, car {{reason}}."
+ },
+ "errors": {
+  "language_not_installed": "La langue « {{language}} » n'est pas installée pour Tesseract",
+  "deskew_in_redo_mode": "Le redressement des pages inclinées n'est pas possible en mode « refaire »",
+  "rasterizing_needed": "La couche texte n'a pas pu être remplacée sans rasteriser les pages : {{reason}}.",
+  "password_protected": "Le PDF est protégé par un mot de passe"
+ },
+ "phases": {
+  "analyzing_pages": "Analyse des pages",
+  "recognizing": "Reconnaissance du texte",
+  "processing_images": "Traitement des images des pages",
+  "processing": "Traitement",
+  "text_layer": "Construction de la couche texte",
+  "optimizing": "Optimisation des images",
+  "repairing_markers": "Réparation des numéros de note",
+  "analyzing_text_layer": "Analyse de la couche texte",
+  "outlining": "Conversion du texte en contours",
+  "checking_outlines": "Vérification des pages converties"
+ }
+}

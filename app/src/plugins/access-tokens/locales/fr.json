@@ -1,0 +1,50 @@
+{
+ "menu": "Jetons d'accès",
+ "title": "Jetons d'accès",
+ "intro": {
+  "text": "Les scripts peuvent utiliser un jeton d'accès au lieu d'un nom d'utilisateur et d'un mot de passe pour appeler l'API ({{link}}). Un jeton agit avec les rôles actuels de son utilisateur. Révoquez un jeton dès qu'il n'est plus nécessaire.",
+  "link": "voir les exemples"
+ },
+ "new": {
+  "copy_now": "Copiez le jeton maintenant. Il ne sera plus affiché.",
+  "token": "Jeton",
+  "copy_token": "Copier le jeton",
+  "env_line": "Ligne pour un fichier .env",
+  "copy_line": "Copier la ligne"
+ },
+ "form": {
+  "title": "Nouveau jeton",
+  "label_placeholder": "p. ex. extraction par lots sur le serveur du laboratoire",
+  "attribution": "Les modifications effectuées avec ce jeton sont enregistrées comme des modifications de l'utilisateur sélectionné, et non comme les vôtres.",
+  "create": "Créer le jeton"
+ },
+ "column": {
+  "label": "Libellé",
+  "user": "Utilisateur",
+  "created_by": "Créé par",
+  "created": "Créé",
+  "expires": "Expire",
+  "last_used": "Dernière utilisation"
+ },
+ "expiry": {
+  "days_many": "{{count}} de jours",
+  "days_one": "{{count}} jour",
+  "days_other": "{{count}} jours",
+  "years_many": "{{count}} d'années",
+  "years_one": "{{count}} an",
+  "years_other": "{{count}} ans",
+  "never": "Sans expiration"
+ },
+ "empty": "Il n'y a aucun jeton d'accès.",
+ "expired": "Expiré",
+ "never": "Jamais",
+ "created": "Jeton d'accès « {{label}} » créé pour {{username}}",
+ "revoke": {
+  "button": "Révoquer",
+  "title": "Révoquer le jeton d'accès",
+  "confirm": "Révoquer le jeton d'accès « {{label}} » de {{username}} ? Les scripts qui l'utilisent ne pourront plus se connecter et leurs sessions prendront fin.",
+  "done": "Jeton d'accès « {{label}} » révoqué"
+ },
+ "copied": "Copié dans le presse-papiers",
+ "copy_failed": "Impossible de copier ; sélectionnez le texte et copiez-le manuellement"
+}

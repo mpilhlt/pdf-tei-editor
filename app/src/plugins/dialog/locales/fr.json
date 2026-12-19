@@ -1,0 +1,10 @@
+{
+ "title": {
+  "info": "Information",
+  "error": "Erreur",
+  "success": "Succès",
+  "confirm": "Confirmation",
+  "input": "Saisie"
+ },
+ "confirm": "Confirmer"
+}

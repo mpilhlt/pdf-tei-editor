@@ -1,0 +1,67 @@
+{
+ "metadata": {
+  "name": "Sauvegarde et restauration",
+  "description": "Téléchargez ou restaurez le répertoire complet des données de l'application"
+ },
+ "endpoints": {
+  "manage": {
+   "label": "Sauvegarde et restauration",
+   "description": "Télécharger une sauvegarde ou restaurer à partir d'un fichier ZIP"
+  }
+ },
+ "backup": {
+  "heading": "Télécharger une sauvegarde",
+  "description": "Téléchargez le répertoire complet des données de l'application sous forme de fichier ZIP. Cela inclut tous les documents, bases de données et configurations.",
+  "button": "Télécharger la sauvegarde",
+  "cancel": "Annuler",
+  "queued": "En attente de la fin d'une autre sauvegarde...",
+  "creating": "Création de la sauvegarde",
+  "phases": {
+   "snapshot": "Création de l'instantané",
+   "files": "Ajout des fichiers"
+  },
+  "progress": "{{phase}}...",
+  "progress_files": "{{phase}}, {{done}} fichiers sur {{total}}...",
+  "read_failed": "Impossible de lire la tâche de sauvegarde ({{status}})",
+  "failed_status": "Échec de la sauvegarde ({{status}})",
+  "downloading": "Téléchargement...",
+  "started": "Téléchargement démarré : {{filename}}",
+  "cancelled": "Sauvegarde annulée.",
+  "failed": "Échec de la sauvegarde : {{error}}",
+  "cancelling": "Annulation..."
+ },
+ "restore": {
+  "heading": "Restaurer à partir d'une sauvegarde",
+  "description": "Téléversez un fichier ZIP de sauvegarde précédemment téléchargé pour restaurer les données de l'application. Le serveur devra redémarrer après la restauration.",
+  "button": "Téléverser et restaurer",
+  "select_zip": "Veuillez sélectionner un fichier .zip.",
+  "uploading": "Téléversement...",
+  "uploading_file": "Téléversement de {{filename}}...",
+  "initiated": "Restauration lancée.",
+  "failed": "Échec de la restauration.",
+  "upload_failed": "Échec du téléversement : {{error}}",
+  "missing_recommended": "Le fichier ZIP ne contient pas les fichiers recommandés : {{files}}",
+  "extracted": "Données de restauration extraites. Préparation du redémarrage du serveur...",
+  "restarting": "L'application redémarre pour la restauration des données, veuillez patienter...",
+  "restart_scheduled": "Données de restauration téléversées. Le serveur redémarrera dans {{seconds}} secondes.",
+  "restart_manually": "Données de restauration enregistrées. Veuillez redémarrer le serveur manuellement pour appliquer.",
+  "saved_restart_manually": "Données de restauration enregistrées. Veuillez redémarrer le serveur manuellement pour appliquer la restauration."
+ },
+ "errors": {
+  "role_required": "Le rôle « {{role}} » est requis",
+  "not_found": "Sauvegarde introuvable",
+  "not_yours": "Cette sauvegarde ne vous appartient pas",
+  "not_finished": "La sauvegarde n'est pas terminée",
+  "file_missing": "Le fichier de sauvegarde n'existe plus",
+  "no_data_directory": "Répertoire de données introuvable",
+  "in_progress": "Une autre sauvegarde est déjà en cours",
+  "empty_file": "Fichier téléversé vide",
+  "invalid_zip": "Fichier ZIP invalide",
+  "missing_required": "Le fichier ZIP ne contient pas les fichiers requis : {{files}}"
+ },
+ "gc": {
+  "restore-snapshots": {
+   "label": "Données remplacées par des restaurations"
+  }
+ }
+}

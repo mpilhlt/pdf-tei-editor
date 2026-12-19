@@ -1,0 +1,22 @@
+{"keys": {
+ "group": {"state":"draft","source":"Tools"},
+ "menu.ai": {"state":"draft","source":"AI tools"},
+ "menu.tools": {"state":"draft","source":"Tools"},
+ "menu.reports": {"state":"draft","source":"Reports"},
+ "admin.group": {"state":"draft","source":"Admin"},
+ "admin.tooltip": {"state":"draft","source":"Administration"},
+ "section.inference": {"state":"draft","source":"Model"},
+ "section.annotation": {"state":"draft","source":"Annotation"},
+ "section.ocr": {"state":"draft","source":"OCR"},
+ "section.document_rules": {"state":"draft","source":"Document rules"},
+ "section.text_layer": {"state":"draft","source":"PDF text layer"},
+ "section.grobid": {"state":"draft","source":"GROBID"},
+ "section.schema": {"state":"draft","source":"Schema"},
+ "section.sync": {"state":"draft","source":"Sync"},
+ "section.files": {"state":"draft","source":"Files"},
+ "section.document": {"state":"draft","source":"This document"},
+ "section.collection": {"state":"draft","source":"Collections"},
+ "section.admin_access": {"state":"draft","source":"Users & access"},
+ "section.admin_system": {"state":"draft","source":"System"},
+ "section.admin_data": {"state":"draft","source":"Data"}
+}}

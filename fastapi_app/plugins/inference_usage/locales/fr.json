@@ -1,0 +1,52 @@
+{
+ "metadata": {
+  "name": "Utilisation de l'inférence",
+  "description": "Requêtes, jetons et limites de débit de l'inférence LLM, par utilisateur"
+ },
+ "menu_item": "Utilisation de l'inférence",
+ "title": "Utilisation de l'inférence",
+ "period": {
+  "label": "Période",
+  "month": "Ce mois-ci",
+  "year": "Cette année",
+  "total": "Total"
+ },
+ "user": "Utilisateur",
+ "since": "depuis {{date}}",
+ "all_users": "Tous les utilisateurs",
+ "load_failed": "Impossible de charger l'utilisation : {{error}}",
+ "modes": {
+  "text": "Texte",
+  "image": "Images",
+  "pdf": "PDF"
+ },
+ "columns": {
+  "provider": "Fournisseur",
+  "model": "Modèle",
+  "mode": "Mode",
+  "requests": "Requêtes",
+  "failed": "Échecs",
+  "images": "Images",
+  "prompt_tokens": "Jetons de prompt",
+  "completion_tokens": "Jetons de complétion",
+  "total_tokens": "Jetons totaux",
+  "api_key": "Clé API",
+  "headers": "En-têtes",
+  "received": "Reçu"
+ },
+ "usage": {
+  "heading": "Requêtes et jetons",
+  "empty": "Aucune requête sur cette période.",
+  "total": "Total",
+  "without_tokens_many": "{{number}} requêtes sans décompte de jetons : le service n'en a envoyé aucun, ou la requête a échoué.",
+  "without_tokens_one": "{{number}} requête sans décompte de jetons : le service n'en a envoyé aucun, ou la requête a échoué.",
+  "without_tokens_other": "{{number}} requêtes sans décompte de jetons : le service n'en a envoyé aucun, ou la requête a échoué."
+ },
+ "rate_limits": {
+  "heading": "Dernières informations sur les limites de débit",
+  "note": "Les limites de débit des clés partagées sont les mêmes pour tous les utilisateurs. Les services qui n'envoient pas d'en-têtes de limite de débit ne sont pas listés.",
+  "empty": "Aucune information sur les limites de débit.",
+  "own_key": "Clé personnelle",
+  "shared": "Partagée"
+ }
+}

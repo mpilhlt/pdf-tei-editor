@@ -1,0 +1,13 @@
+{"keys": {
+ "show": {"state":"draft","source":"Show dashboard"},
+ "title": {"state":"draft","source":"Dashboard"},
+ "empty": {"state":"draft","source":"There is nothing to show on the dashboard."},
+ "show_on_login": {"state":"draft","source":"Show on login"},
+ "documents_many": {"state":"draft","source":"{{count}} docs"},
+ "documents_one": {"state":"draft","source":"{{count}} doc"},
+ "documents_other": {"state":"draft","source":"{{count}} docs"},
+ "time.now": {"state":"draft","source":"now"},
+ "time.minutes": {"state":"draft","source":"{{count}} min"},
+ "time.hours": {"state":"draft","source":"{{count}} h"},
+ "time.days": {"state":"draft","source":"{{count}} d"}
+}}

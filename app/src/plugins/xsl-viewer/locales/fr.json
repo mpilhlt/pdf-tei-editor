@@ -1,0 +1,14 @@
+{
+ "button": "Afficher le document dans d'autres vues et formats",
+ "none": "Aucune transformation pour ce document",
+ "copied": "Copié dans le presse-papiers",
+ "copied_plain": "Copié en texte brut",
+ "copy_failed": "Échec de la copie dans le presse-papiers",
+ "not_found": "Feuille de style introuvable",
+ "no_document": "Aucun document XML chargé",
+ "failed": "Échec de la transformation : {{error}}",
+ "overlay": {
+  "title": "Vue du document",
+  "copy": "Copier dans le presse-papiers"
+ }
+}

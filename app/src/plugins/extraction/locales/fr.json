@@ -1,0 +1,64 @@
+{
+ "group": "Extraction",
+ "new_tooltip": "Téléverser un nouveau PDF et extraire les données",
+ "upload_methods": "Autres méthodes de téléversement",
+ "upload_pdf": "Extraction TEI depuis un PDF",
+ "current_tooltip": "Extraire du PDF actuel vers une nouvelle version du document XML",
+ "dialog": {
+  "title": "Options d'extraction",
+  "doi_help": "Veuillez saisir le DOI du document pour ajouter les métadonnées du document",
+  "collection": "Collection",
+  "collection_help": "Choisissez la collection à laquelle l'extraction sera ajoutée",
+  "extractor": "Extracteur",
+  "extractor_help": "Choisissez le moteur d'extraction",
+  "no_extractor": "Aucun moteur d'extraction n'est installé pour ce type de document. L'extraction nécessite un plugin d'extraction.",
+  "ocr_loading": "Chargement des options OCR…",
+  "apply_ocr": "Appliquer la reconnaissance de texte avant l'extraction",
+  "ocr_engine": "Moteur de reconnaissance de texte",
+  "configure_ocr": "Configurer les options OCR",
+  "submit": "Extraire"
+ },
+ "key_source": {
+  "user_key": "votre clé",
+  "user_account": "votre compte",
+  "shared": "clé partagée"
+ },
+ "capability": {
+  "chat": "entrée texte",
+  "vision": "entrée image"
+ },
+ "model": {
+  "label": "Modèle",
+  "server_default": "Par défaut du serveur",
+  "none_accepts": "Aucun modèle configuré n'accepte {{needs}}",
+  "help": "Modèles avec {{needs}}. La valeur par défaut est définie dans Outils IA > Modèle",
+  "configured_help": "Les modèles sont configurés dans Outils IA > Modèle",
+  "missing": "{{extractor}} nécessite un modèle qui accepte {{needs}}, mais aucun n'est configuré."
+ },
+ "invalid_doi": "\"{{doi}}\" ne semble pas être un DOI valide. Veuillez le corriger ou laisser le champ vide.",
+ "pdf_only": "L'extraction n'est possible qu'à partir de fichiers PDF",
+ "preparing": "Préparation de l'extraction, veuillez patienter",
+ "extractor_unavailable": "{{extractor}} ne peut pas être utilisé pour le moment, la reconnaissance de texte n'a donc pas été lancée : {{message}}",
+ "cancelled_ocr": "La reconnaissance de texte a été annulée. Le PDF est inchangé.",
+ "cancelled": "L'extraction a été annulée.",
+ "converted_to_images": "Les pages ont été converties en images, car {{reason}}.",
+ "ocr_finished_correction_cancelled": "La reconnaissance de texte est terminée (la correction a été annulée).",
+ "ocr_finished_extraction_cancelled": "La reconnaissance de texte est terminée (l'extraction a été annulée).",
+ "ocr_extraction_finished": "La reconnaissance de texte et l'extraction sont terminées.",
+ "finished": "L'extraction est terminée.",
+ "finished_title": "Terminé",
+ "language": {
+  "title": "Langue du document",
+  "confirm": "Les métadonnées bibliographiques déclarent la langue de ce document comme {{declared}}, mais son texte semble être en {{detected}}. Déclarer {{detected}} comme langue du document ?",
+  "changed": "La langue du document a été changée en {{language}}."
+ },
+ "text_layer": {
+  "checking": "Vérification de la couche de texte…",
+  "check_failed": "Impossible de vérifier la couche de texte : {{error}}",
+  "comparing": "Comparaison de la couche de texte avec les images des pages…",
+  "matches": "La couche de texte correspond aux mots reconnus sur les pages d'exemple.",
+  "ocr_applied": "La reconnaissance de texte a été appliquée le {{date}} ({{engine}}, {{languages}}).",
+  "converted": "Les pages ont été converties en images.",
+  "converted_reason": "Les pages ont été converties en images, car {{reason}}."
+ }
+}

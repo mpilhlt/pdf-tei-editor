@@ -1,0 +1,26 @@
+{
+ "deleted_by_other": "Le document que vous consultiez a été supprimé par un autre utilisateur",
+ "read_only": "Impossible d'enregistrer : le document est en lecture seule.",
+ "not_well_formed": "Impossible d'enregistrer : le XML de l'éditeur n'est pas bien formé. Corrigez les erreurs XML et réessayez.",
+ "gc": {
+  "menu": "Collecte des déchets",
+  "tooltip": "Supprimer les fichiers expirés de la corbeille, les orphelins et les caches, et libérer de l'espace de stockage",
+  "confirm": "Cette action exécute toutes les tâches de collecte des déchets. Les fichiers de la corbeille sont définitivement supprimés une fois leur période de conservation écoulée ; utilisez la corbeille pour les supprimer plus tôt. Continuer ?",
+  "confirm_title": "Confirmer la collecte des déchets",
+  "failed": "La collecte des déchets a échoué : {{error}}",
+  "result_title": "Résultat de la collecte des déchets",
+  "column": {
+   "task": "Tâche",
+   "items": "Éléments",
+   "freed": "Libéré",
+   "details": "Détails"
+  },
+  "would_delete": "Supprimerait {{count}} élément(s)",
+  "deleted": "{{count}} élément(s) supprimé(s)",
+  "freed": "{{summary}}, {{size}} libérés",
+  "errors_many": "{{summary}} ; {{count}} erreurs",
+  "errors_one": "{{summary}} ; {{count}} erreur",
+  "errors_other": "{{summary}} ; {{count}} erreurs",
+  "skipped": "ignoré (pas de simulation)"
+ }
+}

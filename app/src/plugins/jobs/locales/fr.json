@@ -1,0 +1,10 @@
+{
+ "failed": "La tâche a échoué.",
+ "expired": "La tâche a été interrompue et n'a pas été reprise à temps.",
+ "error": "{{title}} : {{reason}}",
+ "cancelling": "Annulation…",
+ "resume": {
+  "title": "Reprendre la tâche ?",
+  "message": "La tâche « {{title}} » a été interrompue. Confirmez pour la reprendre, ou Annuler pour l'abandonner."
+ }
+}
