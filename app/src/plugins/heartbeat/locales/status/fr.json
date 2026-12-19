@@ -1,0 +1,11 @@
+{"keys": {
+ "restored": {"state":"draft","source":"Connection restored."},
+ "still_unreachable_many": {"state":"draft","source":"Still unreachable, will try again in {{count}} seconds ..."},
+ "still_unreachable_one": {"state":"draft","source":"Still unreachable, will try again in {{count}} second ..."},
+ "still_unreachable_other": {"state":"draft","source":"Still unreachable, will try again in {{count}} seconds ..."},
+ "lost_many": {"state":"draft","source":"Connection to the server was lost. Will retry in {{count}} seconds."},
+ "lost_one": {"state":"draft","source":"Connection to the server was lost. Will retry in {{count}} second."},
+ "lost_other": {"state":"draft","source":"Connection to the server was lost. Will retry in {{count}} seconds."},
+ "lock_lost": {"state":"draft","source":"Your file lock has expired or was taken by another user. To prevent data loss, please save your work to a new file. Further saving to the original file is disabled."},
+ "logged_out": {"state":"draft","source":"You have been logged out"}
+}}

@@ -1,0 +1,40 @@
+{
+ "title": "Diagnostics",
+ "show": "Afficher les diagnostics",
+ "show_all": "Afficher tous les diagnostics",
+ "filtered": "Filtré",
+ "read_only": {
+  "label": "Lecture seule",
+  "tooltip": "Le document est en lecture seule : les diagnostics sont affichés à titre indicatif, sans leurs actions"
+ },
+ "export": {
+  "label": "Exporter les diagnostics",
+  "tooltip": "Exporter les diagnostics cochés (tous ceux listés si aucun n'est coché) dans un fichier JSON"
+ },
+ "sync": {
+  "title": "Différences avec le PDF",
+  "check_all": "Cocher toutes les différences, p. ex. pour les rétablir toutes avec Appliquer",
+  "help": "Le texte diffère du PDF ici, par exemple parce qu'il a été corrigé. Si les modifications sont voulues, écrivez-les dans le PDF. « Rétablir le texte du PDF » annule une modification.",
+  "help_read_only": "Le texte diffère du PDF auquel cette version est rattachée."
+ },
+ "select_all": "Tout sélectionner",
+ "apply": "Appliquer",
+ "dismiss": "Ignorer",
+ "delete_tooltip": "Supprimer du document les marques de révision et les fils de commentaires des entrées cochées (annuler avec Ctrl+Z). Les autres diagnostics sont ignorés.",
+ "show_in_editor": "Afficher dans l'éditeur XML",
+ "line": "Ligne {{line}}",
+ "revert": {
+  "label": "Rétablir le texte du PDF",
+  "tooltip": "Annuler cette modification : restaurer le texte que le PDF contient ici"
+ },
+ "apply_fix": {
+  "label": "Appliquer la correction",
+  "tooltip": "Appliquer cette correction sans confirmation"
+ },
+ "no_fix_kept_many": "{{count}} diagnostics sélectionnés n'ont pas de correction applicable et ont été conservés.",
+ "no_fix_kept_one": "{{count}} diagnostic sélectionné n'a pas de correction applicable et a été conservé.",
+ "no_fix_kept_other": "{{count}} diagnostics sélectionnés n'ont pas de correction applicable et ont été conservés.",
+ "fix_rejected_many": "{{count}} corrections n'ont pas pu être appliquées car elles modifient du texte protégé.",
+ "fix_rejected_one": "{{count}} correction n'a pas pu être appliquée car elle modifie du texte protégé.",
+ "fix_rejected_other": "{{count}} corrections n'ont pas pu être appliquées car elles modifient du texte protégé."
+}

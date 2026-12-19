@@ -1,0 +1,27 @@
+{
+  "title": "Guide d’annotation",
+  "no_guide_shown": "Aucun guide n’est affiché",
+  "no_document": {
+    "title": "Aucun document chargé.",
+    "hint": "Chargez un document pour consulter son guide d’annotation."
+  },
+  "none": {
+    "title": "Aucun guide d’annotation disponible",
+    "for_variant": "Aucun guide d’annotation n’est disponible pour la variante : {{variant}}",
+    "hint": "Revenez plus tard ou contactez votre administrateur pour obtenir la documentation."
+  },
+  "external": {
+    "text": "Le guide d’annotation de cette variante est disponible sous forme de page externe.",
+    "open": "Ouvrir le guide d’annotation"
+  },
+  "load_failed": "Échec du chargement du guide d’annotation : {{error}}",
+  "load_error_title": "Erreur lors du chargement du guide d’annotation",
+  "drawer": {
+    "search_placeholder": "Rechercher dans le guide",
+    "search": "Rechercher dans le guide",
+    "search_tooltip": "Rechercher dans le guide (Ctrl+K)",
+    "open_window": "Ouvrir dans une nouvelle fenêtre",
+    "personal_version": "Version personnelle",
+    "contents": "Sommaire"
+  }
+}

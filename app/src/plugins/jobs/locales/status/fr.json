@@ -1,0 +1,8 @@
+{"keys": {
+ "failed": {"state":"draft","source":"The job failed."},
+ "expired": {"state":"draft","source":"The job was interrupted and not resumed in time."},
+ "error": {"state":"draft","source":"{{title}}: {{reason}}"},
+ "cancelling": {"state":"draft","source":"Cancelling…"},
+ "resume.title": {"state":"draft","source":"Resume job?"},
+ "resume.message": {"state":"draft","source":"The job \"{{title}}\" was interrupted. Confirm to resume it, or Cancel to discard it."}
+}}

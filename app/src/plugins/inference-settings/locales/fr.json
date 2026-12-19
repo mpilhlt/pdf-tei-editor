@@ -1,0 +1,23 @@
+{
+ "default_model": "Modèle par défaut",
+ "favorites": "Favoris",
+ "save_favorites_failed": "Impossible d'enregistrer vos modèles favoris : {{error}}",
+ "add_key": "Ajoutez votre clé d'API…",
+ "unavailable_favorite": "Indisponible pour le moment. Cliquez sur l'étoile pour le retirer.",
+ "remove_favorite": "Retirer des favoris",
+ "add_favorite": "Ajouter aux favoris",
+ "models_unavailable_key": "Modèles indisponibles, vérifiez votre clé d'API…",
+ "models_unavailable": "Modèles indisponibles",
+ "status": "Ce modèle est actuellement {{availability}} et peut expirer.",
+ "status_detail": "Ce modèle est actuellement {{availability}} ({{detail}}) et peut expirer.",
+ "vision": "Ce modèle accepte les images, p. ex. les images de pages lors de la révision des erreurs OCR",
+ "copy_label": "Copier l'identifiant du modèle {{id}}",
+ "copy_tooltip": "Copier « {{id}} »",
+ "copied": "Identifiant du modèle copié : {{id}}",
+ "copy_failed": "Impossible de copier l'identifiant du modèle : {{error}}",
+ "needs_key": "{{provider}} a besoin de votre clé d'API pour lister ses modèles.",
+ "session_model": "Le modèle d'inférence pour cette session est désormais : {{name}}",
+ "confirm_default": "Définir {{name}} comme modèle par défaut pour tous les utilisateurs ?",
+ "default_set": "Le modèle d'inférence par défaut est désormais : {{name}}",
+ "default_failed": "Impossible de définir le modèle par défaut : {{error}}"
+}

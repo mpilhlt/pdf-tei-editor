@@ -1,0 +1,7 @@
+{
+ "login": "Connexion",
+ "username": "Nom d'utilisateur",
+ "password": "Mot de passe",
+ "session_ended": "Votre session a été fermée.",
+ "wrong_credentials": "Nom d'utilisateur ou mot de passe incorrect"
+}

@@ -1,0 +1,35 @@
+{
+  "button_tooltip": "Personnes impliquées dans ce document",
+  "edits_many": "{{count}} de modifications",
+  "edits_one": "{{count}} modification",
+  "edits_other": "{{count}} modifications",
+  "comments_many": "{{count}} de commentaires",
+  "comments_one": "{{count}} commentaire",
+  "comments_other": "{{count}} commentaires",
+  "counts_tooltip": "Révisions dans l'historique des révisions, et commentaires sur les éléments",
+  "read_only": "Le document est en lecture seule.",
+  "add_note": "Les responsabilités proposées correspondent aux rôles de l'utilisateur sélectionné.",
+  "role_missing": "{{name}} n'a pas le rôle requis pour être {{role}}.",
+  "add_failed": "La personne n'a pas pu être ajoutée : {{error}}",
+  "role": {
+    "annotator": "Annotateur",
+    "reviewer": "Relecteur",
+    "commenter": "Commentateur"
+  },
+  "message": {
+    "send_to": "Envoyer un message à {{name}}",
+    "not_a_user": "N'est pas un utilisateur pouvant recevoir des messages",
+    "placeholder": "Message à {{name}}",
+    "send": "Envoyer",
+    "failed": "Le message n'a pas pu être envoyé : {{error}}",
+    "sent": "Message envoyé à {{name}}."
+  },
+  "dialog": {
+    "title": "Personnes",
+    "empty": "Aucune personne n'est enregistrée dans ce document.",
+    "add_title": "Ajouter une personne",
+    "user": "Utilisateur",
+    "responsibility": "Responsabilité",
+    "add": "Ajouter"
+  }
+}

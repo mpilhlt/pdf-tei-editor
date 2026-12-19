@@ -1,0 +1,22 @@
+{"keys": {
+ "deleted_by_other": {"state":"draft","source":"The document you were viewing was deleted by another user"},
+ "read_only": {"state":"draft","source":"Cannot save: the document is read-only."},
+ "not_well_formed": {"state":"draft","source":"Cannot save: the XML in the editor is not well-formed. Fix XML errors and try again."},
+ "gc.menu": {"state":"draft","source":"Garbage Collection"},
+ "gc.tooltip": {"state":"draft","source":"Remove expired files from the trash, orphans and caches, and free storage space"},
+ "gc.confirm": {"state":"draft","source":"This runs all garbage collection tasks. Files in the trash are deleted permanently once their retention period has passed; use the trash to delete them earlier. Continue?"},
+ "gc.confirm_title": {"state":"draft","source":"Confirm Garbage Collection"},
+ "gc.failed": {"state":"draft","source":"Garbage collection failed: {{error}}"},
+ "gc.result_title": {"state":"draft","source":"Garbage Collection Result"},
+ "gc.column.task": {"state":"draft","source":"Task"},
+ "gc.column.items": {"state":"draft","source":"Items"},
+ "gc.column.freed": {"state":"draft","source":"Freed"},
+ "gc.column.details": {"state":"draft","source":"Details"},
+ "gc.would_delete": {"state":"draft","source":"Would delete {{count}} items"},
+ "gc.deleted": {"state":"draft","source":"Deleted {{count}} items"},
+ "gc.freed": {"state":"draft","source":"{{summary}}, {{size}} freed"},
+ "gc.errors_many": {"state":"draft","source":"{{summary}}; {{count}} errors"},
+ "gc.errors_one": {"state":"draft","source":"{{summary}}; {{count}} error"},
+ "gc.errors_other": {"state":"draft","source":"{{summary}}; {{count}} errors"},
+ "gc.skipped": {"state":"draft","source":"skipped (no dry run)"}
+}}

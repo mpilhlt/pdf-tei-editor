@@ -1,0 +1,47 @@
+{
+ "metadata": {
+  "name": "Sessions actives",
+  "description": "Afficher et gérer les sessions utilisateur actives"
+ },
+ "endpoints": {
+  "execute": {
+   "label": "Sessions actives",
+   "description": "Afficher et gérer les sessions utilisateur actives"
+  }
+ },
+ "columns": {
+  "session": "ID de session",
+  "age": "Âge",
+  "last_access": "Dernier accès",
+  "owner": "Propriétaire",
+  "action": "Action"
+ },
+ "owner": "{{name}} ({{username}})",
+ "owner_token": "{{name}} ({{username}}) via le jeton d'accès '{{token}}'",
+ "remove": {
+  "button": "Supprimer",
+  "title": "Supprimer la session",
+  "confirm": "Supprimer cette session ?"
+ },
+ "end_all": {
+  "button": "Terminer toutes les sessions",
+  "title": "Terminer toutes les sessions",
+  "confirm": "Terminer toutes les autres sessions ? Cela déconnectera tous les utilisateurs sauf vous.",
+  "ok": "Terminer les sessions"
+ },
+ "message": {
+  "label": "Message aux utilisateurs :"
+ },
+ "force_logout": "Votre session a été terminée par un administrateur.",
+ "own_session": "Impossible de supprimer votre propre session",
+ "error": "Erreur",
+ "table": {
+  "search": "Rechercher :",
+  "length_menu": "Afficher _MENU_ entrées",
+  "info": "Affichage de _START_ à _END_ sur _TOTAL_ entrées",
+  "info_empty": "Affichage de 0 à 0 sur 0 entrée",
+  "info_filtered": "(filtré à partir de _MAX_ entrées au total)",
+  "empty": "Aucune donnée disponible dans le tableau",
+  "zero_records": "Aucun enregistrement correspondant n'a été trouvé"
+ }
+}

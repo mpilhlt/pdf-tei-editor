@@ -1,0 +1,33 @@
+{
+ "title": "Éditeur de configuration",
+ "search": "Rechercher un nom de préférence",
+ "column": {
+  "name": "Nom de la préférence",
+  "value": "Valeur",
+  "actions": "Actions"
+ },
+ "load_failed": "Échec du chargement de la configuration",
+ "empty": "Aucune entrée de configuration trouvée",
+ "edit": "Modifier",
+ "reset": "Réinitialiser",
+ "save": {
+  "placeholder": "Impossible d'enregistrer la valeur d'espace réservé pour {{key}}",
+  "invalid_json": "JSON non valide pour {{key}} : {{error}}",
+  "invalid_value": "Valeur non valide pour {{key}} : {{error}}",
+  "done": "{{key}} enregistré",
+  "failed": "Échec de l'enregistrement de {{key}} : {{error}}"
+ },
+ "clear": {
+  "button": "Effacer la valeur",
+  "title": "Effacer la valeur de configuration",
+  "confirm": "Effacer la valeur de « {{key}} » ? Les fonctionnalités qui en dépendent cessent de fonctionner jusqu'à ce qu'une nouvelle valeur soit définie. Si la valeur provient d'une variable d'environnement, elle est réappliquée au prochain démarrage du serveur.",
+  "done": "{{key}} effacé",
+  "failed": "Échec de l'effacement de {{key}}"
+ },
+ "delete": {
+  "title": "Supprimer la valeur de configuration",
+  "confirm": "AVERTISSEMENT : supprimer « {{key}} » peut casser le plugin qui l'utilise, ou toute l'application. La clé est retirée de la configuration avec son type, ses valeurs autorisées et sa description. Le plugin l'enregistre à nouveau avec sa valeur par défaut (ou la variable d'environnement) au prochain démarrage du serveur ; d'ici là, le paramètre n'a aucune valeur. Ne continuez que si vous savez ce que vous faites. Supprimer la clé ?",
+  "done": "{{key}} supprimé",
+  "failed": "Échec de la suppression de {{key}}"
+ }
+}

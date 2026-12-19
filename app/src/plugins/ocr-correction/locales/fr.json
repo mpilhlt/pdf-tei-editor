@@ -1,0 +1,17 @@
+{
+  "menu_item": "Corriger les erreurs OCR du PDF sans relecture",
+  "menu_tooltip": "Le modèle de langage corrige directement la couche texte du PDF, sans relecture. Pour relire les corrections au préalable, utilisez « Rechercher les erreurs OCR ».",
+  "requires_pdf": "Nécessite un PDF ouvert.",
+  "already_running": "Les erreurs OCR de ce PDF sont déjà en cours de correction.",
+  "no_model": "Aucun modèle par défaut configuré. Choisissez-en un sous Outils IA > Modèle.",
+  "confirm": {
+    "title": "Corriger les erreurs OCR",
+    "message": "Corriger les erreurs OCR de la couche texte du PDF à l'aide de {{model}} ? Le texte des pages qui semblent de mauvaise qualité est envoyé au modèle, et les corrections sont écrites dans le PDF sans relecture."
+  },
+  "cancelled": "La correction a été annulée. Le PDF est inchangé.",
+  "finished": {
+    "title": "Terminé",
+    "message": "La correction des erreurs OCR est terminée."
+  },
+  "failed": "La correction des erreurs OCR a échoué : {{message}}"
+}

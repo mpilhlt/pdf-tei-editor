@@ -1,0 +1,15 @@
+{
+ "lock": {
+  "take_over": {
+   "title": "Document ouvert pour l'édition",
+   "message": "{{message}}. Modifier ici à la place ?"
+  },
+  "other_user": "Ce document est en cours de modification par un autre utilisateur",
+  "taken_over": "Vous avez poursuivi la modification de ce document dans une autre fenêtre ou session ; il est donc en lecture seule ici",
+  "taken_over_unsaved": "Vous avez poursuivi la modification de ce document dans une autre fenêtre ou session ; il est donc en lecture seule ici. Vos dernières modifications dans cette fenêtre n'ont pas pu être enregistrées : pour les conserver, enregistrez-les dans une nouvelle version."
+ },
+ "loading_documents": "Chargement des documents, veuillez patienter...",
+ "loading_file": "Chargement du fichier, veuillez patienter...",
+ "no_edit_permission": "Vous n'avez pas la permission de modifier ce document.",
+ "xml_uploaded": "Le document a été téléversé. Vous modifiez maintenant la nouvelle version."
+}

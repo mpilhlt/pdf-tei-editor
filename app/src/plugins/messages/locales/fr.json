@@ -1,0 +1,66 @@
+{
+ "menu": "Messages",
+ "title": "Messages",
+ "filter": {
+  "unread": "Non lus",
+  "all": "Tous",
+  "all_messages": "Tous les messages",
+  "reviews": "Relectures",
+  "comments": "Commentaires",
+  "direct": "Messages directs",
+  "any_date": "Toute date",
+  "older_than_month": "Plus d'un mois"
+ },
+ "mark_all_read": "Tout marquer comme lu",
+ "select_all": "Tout sélectionner",
+ "mark_read": "Marquer comme lu",
+ "mark_unread": "Marquer comme non lu",
+ "empty": "Aucun message.",
+ "empty_unread": "Aucun message non lu.",
+ "load_more": "Charger plus",
+ "selected_many": "{{count}} sélectionnés",
+ "selected_one": "{{count}} sélectionné",
+ "selected_other": "{{count}} sélectionnés",
+ "kind": {
+  "direct": "Message",
+  "request": "Demande de relecture",
+  "review": "Relecture"
+ },
+ "reason": {
+  "owner": "a marqué une unité comme non OK",
+  "reviewer": "demande une relecture de",
+  "thread_author": "a répondu à votre commentaire",
+  "thread_mention": "a répondu dans un fil où vous avez été mentionné",
+  "direct": "vous a envoyé un message à propos de",
+  "mention_review": "vous a mentionné dans une relecture",
+  "mention": "vous a mentionné"
+ },
+ "settled": {
+  "resolved": "résolu",
+  "unit_edited": "unité modifiée",
+  "changed_to_ok": "passé à OK",
+  "superseded": "remplacé par une relecture plus récente",
+  "status_changed": "statut modifié",
+  "other": "réglé"
+ },
+ "reply": {
+  "label": "Répondre",
+  "on_unit": "Répondre avec un commentaire sur l'unité",
+  "send": "Envoyer",
+  "sent": "Réponse envoyée."
+ },
+ "comment_detached": "Le commentaire n'est plus rattaché à un élément. Les commentaires détachés sont listés dans le panneau des diagnostics.",
+ "unit_edited": "L'unité relue a été modifiée depuis la relecture.",
+ "delete": {
+  "title": "Supprimer les messages",
+  "confirm_many": "Supprimer les {{count}} messages sélectionnés ? Les relectures et commentaires restent dans leurs documents, seuls les messages sont supprimés.",
+  "confirm_one": "Supprimer le message sélectionné ? Les relectures et commentaires restent dans leurs documents, seuls les messages sont supprimés.",
+  "confirm_other": "Supprimer les {{count}} messages sélectionnés ? Les relectures et commentaires restent dans leurs documents, seuls les messages sont supprimés."
+ },
+ "error": {
+  "load": "Impossible de charger les messages : {{error}}",
+  "reply": "La réponse n'a pas pu être enregistrée : {{error}}",
+  "change": "Impossible de modifier le message : {{error}}",
+  "delete": "Impossible de supprimer les messages : {{error}}"
+ }
+}

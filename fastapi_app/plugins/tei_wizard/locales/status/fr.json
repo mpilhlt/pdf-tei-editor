@@ -1,0 +1,13 @@
+{"keys": {
+ "button": {"state":"draft","source":"Enhance TEI"},
+ "none": {"state":"draft","source":"No enhancements for this document"},
+ "not_applicable": {"state":"draft","source":"\"{{name}}\" does not apply to this document."},
+ "applying": {"state":"draft","source":"Applying: {{name}}"},
+ "failed": {"state":"draft","source":"Enhancement \"{{name}}\" failed: {{error}}"},
+ "applied": {"state":"draft","source":"\"{{name}}\" applied. Review the changes in the merge view."},
+ "enhancements.convert-xml-comments.name": {"state":"draft","source":"Convert XML comments"},
+ "enhancements.convert-xml-comments.description": {"state":"draft","source":"Turns the XML comments inside <text> into comments on elements (stored in the standOff), so that they show in the editor's comment gutter and the diagnostics drawer."},
+ "enhancements.convert-xml-comments.confirmation": {"state":"draft","source":"Convert XML comments into document comments?"},
+ "enhancements.pretty-print-xml.name": {"state":"draft","source":"Pretty Print XML"},
+ "enhancements.pretty-print-xml.description": {"state":"draft","source":"Pretty-prints the XML DOM by inserting whitespace text nodes for structural elements while preserving text flow inside inline/mixed-content nodes."}
+}}

@@ -1,0 +1,8 @@
+{"keys": {
+ "show_history": {"state":"draft","source":"Show revision history"},
+ "drawer.title": {"state":"draft","source":"Revision History"},
+ "drawer.date": {"state":"draft","source":"Date"},
+ "drawer.description": {"state":"draft","source":"Description"},
+ "drawer.status": {"state":"draft","source":"Status"},
+ "drawer.who": {"state":"draft","source":"Who"}
+}}
