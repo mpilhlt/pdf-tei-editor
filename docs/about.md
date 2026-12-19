@@ -6,6 +6,12 @@ This application has been developed as a part of the ["Legal Theory Knowledge Gr
 
 - Christian Boulanger, Max Planck Institute for Legal History and Legal Theory
 
+Architecture and design are by Christian Boulanger. All code was generated with the help of [Claude Code](https://claude.com/claude-code) and other coding assistants, supervised and reviewed by Christian Boulanger.
+
+## License
+
+The PDF-TEI Editor is dedicated to the public domain under [CC0 1.0 Universal](https://github.com/mpilhlt/pdf-tei-editor/blob/main/LICENSE): no copyright is claimed, and the code may be used, changed and redistributed without restriction.
+
 ## Background and Purpose
 
 The purpose of this application is to support the creation of a gold standard dataset of TEI documents that contain extracted information from PDF documents. The main target is reference extraction, i.e. the extraction of citation data, or, less technical, the answer to the question which bibliographic references are cited by a given PDF.
