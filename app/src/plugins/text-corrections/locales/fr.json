@@ -1,0 +1,47 @@
+{
+  "busy": "Les corrections de texte sont en cours d’écriture dans le PDF. Veuillez patienter jusqu’à la fin de cette opération.",
+  "read_only": "Le document est ouvert en lecture seule (il est modifié dans une autre session ou vous ne pouvez pas le modifier). Les corrections de texte ne peuvent être écrites qu’à partir d’un document que vous êtes en train de modifier.",
+  "cancelled": "L’écriture des corrections de texte a été annulée. Le PDF et le document sont inchangés.",
+  "unsaved": "Le document contient des modifications qui n’ont pas pu être enregistrées, par exemple parce que le XML n’est pas bien formé. Corrigez et enregistrez le document avant d’écrire les corrections de texte.",
+  "written_version": "Corrections écrites dans le PDF. Vous modifiez désormais une nouvelle version basée sur le PDF corrigé.",
+  "version_open_failed": "Les corrections ont été écrites dans le PDF et une nouvelle version basée sur le PDF corrigé a été créée, mais elle n’a pas pu être ouverte ({{reason}}). Ouvrez la version la plus récente du document depuis la sélection de fichiers.",
+  "written_pages_many": "{{count}} corrections écrites dans le PDF.",
+  "written_pages_one": "{{count}} correction écrite dans le PDF.",
+  "written_pages_other": "{{count}} corrections écrites dans le PDF.",
+  "pdf_show_failed": "Les corrections ont été écrites dans le PDF, mais le PDF corrigé n’a pas pu être affiché ({{reason}}). Ouvrez à nouveau le document depuis la sélection de fichiers.",
+  "error_lines": "lignes : {{lines}}",
+  "menu": {
+    "label": "Écrire les corrections de texte dans le PDF",
+    "tooltip": "Écrit dans la couche texte du PDF les corrections effectuées dans le document TEI, par exemple les suggestions acceptées de « Rechercher les erreurs OCR »."
+  },
+  "progress": {
+    "title": "Écriture des corrections de texte dans le PDF",
+    "loading_version": "Chargement de la nouvelle version et du PDF corrigé…",
+    "loading_pdf": "Chargement du PDF corrigé…"
+  },
+  "dialog": {
+    "title": "Écrire les corrections de texte dans le PDF",
+    "corrections": "Corrections",
+    "unwritable_heading": "Modifications qui ne peuvent pas être écrites",
+    "skip": "Ignorer ces modifications",
+    "write": "Écrire",
+    "correction": "Page {{page}} · {{old}} → {{new}}",
+    "removed": "(supprimé)",
+    "unwritable": "Page {{page}} · {{text}} ({{reason}})",
+    "version_note": "Les corrections sont écrites dans une copie du PDF, à laquelle la nouvelle version est rattachée. Cette version et son PDF ne sont pas modifiés.",
+    "pages_note": "Les corrections sont écrites dans une copie du PDF, à laquelle cette version est ensuite rattachée. Les autres versions conservent leur PDF."
+  },
+  "summary": {
+    "unwritable_many": "{{count}} modifications ne peuvent pas être écrites dans le PDF.",
+    "unwritable_one": "{{count}} modification ne peut pas être écrite dans le PDF.",
+    "unwritable_other": "{{count}} modifications ne peuvent pas être écrites dans le PDF.",
+    "corrections_many": "{{count}} corrections seront écrites dans le PDF.",
+    "corrections_one": "{{count}} correction sera écrite dans le PDF.",
+    "corrections_other": "{{count}} corrections seront écrites dans le PDF.",
+    "update_only": "Les corrections ont été écrites dans le PDF page par page. Le document sera mis à jour pour le PDF corrigé dans une nouvelle version.",
+    "update_too": "Le document sera également mis à jour pour les corrections écrites page par page auparavant.",
+    "skipped_many": "{{count}} modifications ne peuvent pas être écrites et seront ignorées.",
+    "skipped_one": "{{count}} modification ne peut pas être écrite et sera ignorée.",
+    "skipped_other": "{{count}} modifications ne peuvent pas être écrites et seront ignorées."
+  }
+}

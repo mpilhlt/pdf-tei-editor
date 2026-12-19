@@ -1,0 +1,124 @@
+{
+ "copy_or_edit": "Cliquez pour copier, double-cliquez pour modifier",
+ "title_copied": "Titre du document copié dans le presse-papiers",
+ "doc_id_copied": "Identifiant du document '{{docId}}' copié dans le presse-papiers",
+ "copy_failed": "Échec de la copie dans le presse-papiers",
+ "default_title": "Document PDF",
+ "no_pdf": "Aucun PDF chargé",
+ "no_file_data": "Impossible de trouver les données du fichier PDF",
+ "download_failed": "Échec du téléchargement du PDF : {{error}}",
+ "toolbar": {
+  "sidebar": "Afficher/masquer le panneau latéral",
+  "text_select": "Sélection de texte",
+  "hand_tool": "Outil main (faites glisser pour déplacer)",
+  "prev_page": "Page précédente",
+  "page_info": "Page actuelle / Nombre total de pages",
+  "next_page": "Page suivante",
+  "zoom_out": "Zoom arrière",
+  "zoom_level": "Niveau de zoom",
+  "zoom_in": "Zoom avant",
+  "fit_page": "Ajuster la page à la largeur",
+  "info": "Informations PDF",
+  "download": "Télécharger le PDF",
+  "print_copy": "Télécharger une copie pour impression, avec l'identifiant du document et le libellé de page sous chaque page"
+ },
+ "edit_title": {
+  "not_allowed": "Vous n'êtes pas autorisé à modifier le titre du document",
+  "prompt": "Libellé du document :",
+  "title": "Modifier le libellé du document",
+  "updated": "Titre du document mis à jour",
+  "failed": "Échec de la mise à jour du titre : {{error}}"
+ },
+ "edit_doc_id": {
+  "not_allowed": "Vous n'êtes pas autorisé à modifier l'identifiant du document",
+  "prompt": "Identifiant du document :",
+  "title": "Modifier l'identifiant du document",
+  "encode_confirm": "L'identifiant du document contient des caractères à encoder.\n\nSaisi : {{entered}}\nEncodé : {{encoded}}\n\nUtiliser la version encodée ?",
+  "encode_title": "Encoder l'identifiant du document",
+  "updated": "Identifiant du document mis à jour : '{{docId}}'",
+  "failed": "Échec de la mise à jour de l'identifiant du document : {{error}}"
+ },
+ "info": {
+  "field": {
+   "Title": "Titre",
+   "Author": "Auteur",
+   "Subject": "Sujet",
+   "Keywords": "Mots-clés",
+   "Creator": "Créateur (application)",
+   "Producer": "Producteur",
+   "CreationDate": "Date de création",
+   "ModDate": "Date de modification",
+   "Trapped": "Piégé",
+   "PDFFormatVersion": "Version PDF",
+   "Language": "Langue",
+   "IsLinearized": "Optimisé pour l'affichage web",
+   "IsAcroFormPresent": "Contient des champs de formulaire",
+   "IsXFAPresent": "Contient des formulaires XFA",
+   "IsCollectionPresent": "Est un portfolio",
+   "IsSignaturesPresent": "Contient des signatures"
+  },
+  "ocr_field": {
+   "engine": "Moteur",
+   "method": "Méthode",
+   "languages": "Langues",
+   "models": "Modèles",
+   "fallback_reason": "Raison du repli",
+   "applied_at": "Appliqué",
+   "applied_by": "Appliqué par"
+  },
+  "source": {
+   "llm_after_ocr": "Modèle de langage, après reconnaissance de texte",
+   "llm": "Modèle de langage",
+   "tei": "Écrit à partir du document TEI"
+  },
+  "run": {
+   "source": "Source",
+   "model": "Modèle",
+   "pages": "Pages",
+   "tei_document": "Document TEI",
+   "applied_by": "Appliqué par"
+  },
+  "section": {
+   "ocr": "Reconnaissance de texte (OCR)",
+   "corrections": "Corrections de texte dans la couche de texte",
+   "info": "Informations sur le document",
+   "xmp": "Métadonnées XMP",
+   "file": "Fichier stocké"
+  },
+  "file": {
+   "file_name": "Nom du fichier",
+   "uploaded_as": "Téléversé sous",
+   "file_size": "Taille du fichier",
+   "doc_id": "Identifiant du document",
+   "content_hash": "Empreinte du contenu",
+   "stored": "Stocké",
+   "updated": "Mis à jour",
+   "stored_by": "Stocké par"
+  },
+  "size": {
+   "bytes": "{{size}} octets",
+   "kb": "{{size}} Ko",
+   "mb": "{{size}} Mo"
+  },
+  "column": {
+   "page": "Page",
+   "before": "Avant",
+   "after": "Après"
+  },
+  "yes": "Oui",
+  "no": "Non",
+  "corrections_many": "{{count}} corrections",
+  "corrections_one": "{{count}} correction",
+  "corrections_other": "{{count}} corrections",
+  "runs_many": "{{count}} exécutions",
+  "runs_one": "{{count}} exécution",
+  "runs_other": "{{count}} exécutions",
+  "corrections_in_runs": "{{corrections}} dans {{runs}}",
+  "total": "Total",
+  "pages": "Pages",
+  "written_by_ocr": "Écrit par reconnaissance de texte",
+  "empty": "Le PDF ne contient aucune métadonnée.",
+  "text_corrections": "Corrections de texte",
+  "raw_xmp": "XMP brut"
+ }
+}

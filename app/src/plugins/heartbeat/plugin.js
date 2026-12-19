@@ -5,6 +5,7 @@
 
 import { notify } from '../../modules/sl-utils.js'
 import { Plugin } from '../../modules/plugin-base.js'
+import { t } from '../../modules/i18n.js'
 
 class HeartbeatPlugin extends Plugin {
   /** @type {ReturnType<typeof setInterval>|null} */
@@ -94,20 +95,19 @@ class HeartbeatPlugin extends Plugin {
         if (this.#isConnectionLost) {
           this.#isConnectionLost = false
           logger.info('Connection restored.')
-          notify('Connection restored.')
+          notify(t('heartbeat:restored'))
           await this.dispatchStateChange({ connectionLost: false, editorReadOnly: this.#editorReadOnlyState })
         }
       } catch (error) {
         console.warn('Error during heartbeat:', error.name, String(error), error.statusCode)
         if (error instanceof TypeError) {
           if (this.#isConnectionLost) {
-            const message = `Still unreachable, will try again in ${this.#lockTimeoutSeconds} seconds ...`
-            logger.warn(message)
-            notify(message)
+            logger.warn(`Still unreachable, will try again in ${this.#lockTimeoutSeconds} seconds ...`)
+            notify(t('heartbeat:still_unreachable', { count: this.#lockTimeoutSeconds }))
             return
           }
           logger.warn('Connection to backend lost.')
-          notify(`Connection to the server was lost. Will retry in ${this.#lockTimeoutSeconds} seconds.`, 'warning')
+          notify(t('heartbeat:lost', { count: this.#lockTimeoutSeconds }), 'warning')
           this.#isConnectionLost = true
           this.#editorReadOnlyState = this.state.editorReadOnly
           await this.dispatchStateChange({ connectionLost: true, editorReadOnly: true })
@@ -115,14 +115,14 @@ class HeartbeatPlugin extends Plugin {
           if (this.#isConnectionLost) {
             this.#isConnectionLost = false
             logger.info('Connection restored (lock expired during outage).')
-            notify('Connection restored.')
+            notify(t('heartbeat:restored'))
             await this.dispatchStateChange({ connectionLost: false, editorReadOnly: this.#editorReadOnlyState })
             return
           }
           const currentReadOnlyState = this.state?.editorReadOnly || false
           if (!currentReadOnlyState) {
             logger.critical('Lock lost for file: ' + filePath)
-            dialog.error('Your file lock has expired or was taken by another user. To prevent data loss, please save your work to a new file. Further saving to the original file is disabled.')
+            dialog.error(t('heartbeat:lock_lost'))
             await this.dispatchStateChange({ editorReadOnly: true })
           } else {
             logger.debug(`Heartbeat received lock conflict for read-only file ${filePath} (expected, not showing error)`)
@@ -133,7 +133,7 @@ class HeartbeatPlugin extends Plugin {
         } else if (error.statusCode === 504) {
           logger.warn('Temporary connection failure, will try again...')
         } else if (error.statusCode === 403) {
-          notify('You have been logged out')
+          notify(t('heartbeat:logged_out'))
           authentication.logout()
         } else {
           logger.error('An unexpected server error occurred during heartbeat.', error)

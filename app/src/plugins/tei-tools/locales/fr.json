@@ -1,0 +1,10 @@
+{
+ "show_history": "Afficher l'historique des révisions",
+ "drawer": {
+  "title": "Historique des révisions",
+  "date": "Date",
+  "description": "Description",
+  "status": "Statut",
+  "who": "Auteur"
+ }
+}

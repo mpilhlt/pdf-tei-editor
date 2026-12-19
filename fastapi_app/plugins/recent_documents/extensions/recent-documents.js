@@ -42,7 +42,7 @@ export function rowsForLines(lines) {
 
 export default class RecentDocumentsExtension extends FrontendExtensionPlugin {
   constructor(/** @type {PluginContext} */ context) {
-    super(context, { name: 'recent-documents', lazyDeps: ['dashboard'] });
+    super(context, { name: 'recent-documents', deps: ['i18n'], lazyDeps: ['dashboard'] });
   }
 
   static extensionPoints = ['dashboard.contributions'];
@@ -87,7 +87,7 @@ export default class RecentDocumentsExtension extends FrontendExtensionPlugin {
 
     return [{
       id: 'recent-documents',
-      title: 'Recently edited',
+      title: this.getDependency('i18n').t('plugin.recent-documents:title'),
       icon: 'clock-history',
       element: dashboard.renderDocumentList(groups),
       cols: 1,

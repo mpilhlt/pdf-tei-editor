@@ -6,6 +6,7 @@
  */
 
 import { splitPatternList } from './pattern-list.js'
+import { t } from './i18n.js'
 
 /**
  * @typedef {{ container: HTMLElement, setReadOnly?: (readonly: boolean) => void, getValue: () => any }} ValueEditorResult
@@ -174,15 +175,15 @@ export const CONFIG_METADATA_KEY_RE = /\.(type|values|description|masked|format)
  * @returns {string|null} An error message, or null if the value matches the format
  */
 export function validateConfigFormat(format, value) {
-  if (format !== 'regex-list') return `Unknown value format "${format}"`
-  if (typeof value !== 'string') return `A ${format} value must be a string`
+  if (format !== 'regex-list') return t('common:config.unknown_format', { format })
+  if (typeof value !== 'string') return t('common:config.not_a_string', { format })
   const { patterns, error } = splitPatternList(value)
   if (error) return error
   for (const pattern of patterns) {
     try {
       new RegExp(pattern)
     } catch (error) {
-      return `Invalid regular expression "${pattern}": ${error instanceof Error ? error.message : String(error)}`
+      return t('common:config.invalid_regex', { pattern, error: error instanceof Error ? error.message : String(error) })
     }
   }
   return null
@@ -216,23 +217,23 @@ export function getJsonType(value) {
  * @returns {string|null} An error message, or null if the value is valid
  */
 export function validateConfigOverride(globalConfig, key, value) {
-  if (!key || CONFIG_METADATA_KEY_RE.test(key)) return `"${key}" is not a configuration key`
-  if (!(key in globalConfig)) return `Unknown configuration key "${key}"`
-  if (globalConfig[`${key}.masked`] === true) return `"${key}" is a secret value and cannot be overridden per project`
+  if (!key || CONFIG_METADATA_KEY_RE.test(key)) return t('common:config.not_a_key', { key })
+  if (!(key in globalConfig)) return t('common:config.unknown_key', { key })
+  if (globalConfig[`${key}.masked`] === true) return t('common:config.secret_key', { key })
   const allowedValues = globalConfig[`${key}.values`]
   if (Array.isArray(allowedValues) && !allowedValues.includes(value)) {
-    return `Value ${JSON.stringify(value)} for "${key}" is not one of ${JSON.stringify(allowedValues)}`
+    return t('common:config.not_allowed', { value: JSON.stringify(value), key, allowed: JSON.stringify(allowedValues) })
   }
   const globalValue = globalConfig[key]
   const requiredType = globalConfig[`${key}.type`] || (globalValue !== null && globalValue !== undefined ? getJsonType(globalValue) : null)
   const actualType = getJsonType(value)
   if (requiredType && actualType !== requiredType) {
-    return `Value for "${key}" must be of type ${requiredType}, got ${actualType}`
+    return t('common:config.wrong_type', { key, required: requiredType, actual: actualType })
   }
   const format = globalConfig[`${key}.format`]
   if (format) {
     const formatError = validateConfigFormat(format, value)
-    if (formatError) return `Invalid value for "${key}": ${formatError}`
+    if (formatError) return t('common:config.invalid_value', { key, error: formatError })
   }
   return null
 }
@@ -256,7 +257,7 @@ export function createMaskedValueEditor(key, currentValue, isReadOnly = true, on
   // No password-toggle: input.value is always '' (see below), so a reveal
   // icon would only ever toggle visibility of an empty field.
   const isSentinel = currentValue === '****'
-  input.setAttribute('placeholder', isSentinel ? '(set but hidden)' : '(not set)')
+  input.setAttribute('placeholder', isSentinel ? t('common:config.set_but_hidden') : t('common:config.not_set'))
   input.value = ''
 
   if (!isReadOnly && onChange) {

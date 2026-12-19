@@ -1,25 +1,25 @@
-<sl-dialog name="extractionOptions" label="Extraction options">
+<sl-dialog name="extractionOptions" label="Extraction options" data-i18n-attr="label=extraction:dialog.title">
   <div class="dialog-column">
-    <sl-input name="doi" label="DOI" size="small" help-text="Please enter the DOI of the document to add document metadata"></sl-input>
+    <sl-input name="doi" label="DOI" size="small" help-text="Please enter the DOI of the document to add document metadata" data-i18n-attr="help-text=extraction:dialog.doi_help"></sl-input>
     <div>
-      <sl-select name="collectionName" label="Collection" size="small" help-text="Choose the collection to which the extraction will be added"></sl-select>
+      <sl-select name="collectionName" label="Collection" size="small" help-text="Choose the collection to which the extraction will be added" data-i18n-attr="label=extraction:dialog.collection; help-text=extraction:dialog.collection_help"></sl-select>
       <!--<sl-button name="newCollectionBtn" label="New collection" size="small">New collection</sl-button>-->
     </div>
-    <sl-select name="modelIndex" label="Extractor" size="small" help-text="Choose the extraction engine">
+    <sl-select name="modelIndex" label="Extractor" size="small" help-text="Choose the extraction engine" data-i18n-attr="label=extraction:dialog.extractor; help-text=extraction:dialog.extractor_help">
     </sl-select>
     <div name="dynamicOptions" class="dialog-column">
       <!-- Dynamic extractor-specific options will be inserted here -->
     </div>
     <div name="ocrLoading" class="dialog-checkbox-section ocr-loading" style="display: none">
       <sl-spinner></sl-spinner>
-      <span>Loading OCR options…</span>
+      <span data-i18n="extraction:dialog.ocr_loading">Loading OCR options…</span>
     </div>
     <div name="ocrSection" class="dialog-checkbox-section">
-      <sl-checkbox name="applyOcr" size="small">Apply text recognition before extraction</sl-checkbox>
+      <sl-checkbox name="applyOcr" size="small" data-i18n="extraction:dialog.apply_ocr">Apply text recognition before extraction</sl-checkbox>
       <div name="textQuality" class="help-text text-quality"></div>
       <div class="dialog-row ocr-engine-row">
-        <sl-select name="ocrEngine" size="small" label="Text recognition engine"></sl-select>
-        <sl-button name="configureOcr" size="small">
+        <sl-select name="ocrEngine" size="small" label="Text recognition engine" data-i18n-attr="label=extraction:dialog.ocr_engine"></sl-select>
+        <sl-button name="configureOcr" size="small" data-i18n="extraction:dialog.configure_ocr">
           <sl-icon slot="prefix" name="gear"></sl-icon>
           Configure OCR options
         </sl-button>
@@ -27,6 +27,6 @@
       <div name="llmNote" class="help-text" style="display: none"></div>
     </div>
   </div>
-  <sl-button slot="footer" name="cancel" variant="neutral">Cancel</sl-button>
-  <sl-button slot="footer" name="submit" variant="primary">Extract</sl-button>  
+  <sl-button slot="footer" name="cancel" variant="neutral" data-i18n="common:cancel">Cancel</sl-button>
+  <sl-button slot="footer" name="submit" variant="primary" data-i18n="extraction:dialog.submit">Extract</sl-button>  
 </sl-dialog>

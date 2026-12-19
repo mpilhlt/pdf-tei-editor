@@ -7,6 +7,7 @@
  */
 
 import { EditorView, ViewPlugin, keymap } from "@codemirror/view"
+import { editorPhrases } from './phrases.js'
 import { searchKeymap, searchPanelOpen } from "@codemirror/search"
 import { selectionMatches } from "./selection-matches.js"
 
@@ -45,8 +46,9 @@ const escapeGuard = ViewPlugin.fromClass(class {
 
 /**
  * Search/replace extensions matching the main XML editor's (`searchKeymap`
- * and `selectionMatches()`, see xmleditor.js), plus a guard so that
- * Escape in the search panel doesn't close the enclosing dialog.
+ * and `selectionMatches()`, see xmleditor.js) with the translated texts of
+ * the search panel (`editorPhrases()`), plus a guard so that Escape in the
+ * search panel doesn't close the enclosing dialog.
  *
  * The `tabindex` keeps the content focusable while `EditorView.editable` is
  * false (contenteditable="false" elements aren't focusable on their own), so
@@ -55,6 +57,7 @@ const escapeGuard = ViewPlugin.fromClass(class {
  */
 export function dialogSearch() {
   return [
+    editorPhrases(),
     selectionMatches(),
     keymap.of(searchKeymap),
     EditorView.contentAttributes.of({ tabindex: '0' }),

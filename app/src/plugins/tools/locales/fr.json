@@ -1,0 +1,28 @@
+{
+ "group": "Outils",
+ "menu": {
+  "ai": "Outils IA",
+  "tools": "Outils",
+  "reports": "Rapports"
+ },
+ "admin": {
+  "group": "Admin",
+  "tooltip": "Administration"
+ },
+ "section": {
+  "inference": "Modèle",
+  "annotation": "Annotation",
+  "ocr": "OCR",
+  "document_rules": "Règles du document",
+  "text_layer": "Couche texte PDF",
+  "grobid": "GROBID",
+  "schema": "Schéma",
+  "sync": "Synchronisation",
+  "files": "Fichiers",
+  "document": "Ce document",
+  "collection": "Collections",
+  "admin_access": "Utilisateurs et accès",
+  "admin_system": "Système",
+  "admin_data": "Données"
+ }
+}

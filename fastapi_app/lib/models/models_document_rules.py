@@ -1,6 +1,6 @@
 """
 Pydantic models for the document rules registry REST API. See
-docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+docs/history/2026-09/2026-09-27-document-rules-registry-design.md
 ("REST API").
 """
 

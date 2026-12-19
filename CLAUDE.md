@@ -10,7 +10,8 @@ Domain-specific rules are in subdirectory CLAUDE.md files: [app/CLAUDE.md](app/C
 - **Python string literals** - Write long strings as single contiguous string literals (readable in soft-wrap mode), not as multiple adjacent string literals implicitly concatenated across lines.
 - If you think there might be a problem with the user's idea, push back. Don't assume the user's ideas are necessarily correct. Ask if you should go with their idea, but also suggest alternatives.
 - Your effort is precious, and you know how to write shell scripts. If you identify a repetitive workflow that requires you to parse text with a low signal-to-noise ratio, take the time to write helper scripts to automate or filter what can be automated or filtered.
-- **Markdown linting** — ignore all markdown linter warnings in files under `dev/`, `.claude/plans/`, or `docs/superpowers/`. These are working documents, not published documentation.
+- **Markdown linting** — ignore all markdown linter warnings in files under `dev/` or `.claude/plans/`. These are working documents, not published documentation.
+- **Specs and history documents** — save design specs and other history documents (what was built and why) in monthly folders, `docs/history/YYYY-MM/YYYY-MM-DD-<topic>.md`, and commit them. This overrides the default locations of skills such as superpowers (`docs/superpowers/specs/`). Save implementation plans in a temporary or non-committed location (`.claude/plans/`, `dev/` or the scratchpad), never under `docs/`. Never create `docs/superpowers/`.
 
 ## Detailed Documentation
 
@@ -33,6 +34,7 @@ For comprehensive guides, see the documentation in the `docs/code-assistant/` di
 - **[Backend Plugins](docs/code-assistant/backend-plugins.md)** - Creating backend plugins, role-based access, custom routes
 - **[Testing Guide](docs/code-assistant/testing-guide.md)** - E2E tests, backend tests, debugging, test logging
 - **[Database Connections](docs/code-assistant/database-connections.md)** - SQLite connection pooling, WAL mode, and transaction handling
+- **[Internationalization](docs/code-assistant/i18n.md)** - Translating user-facing strings: `t()`, catalogs per plugin in `locales/`, `data-i18n` markers in templates, locale choice
 - **[Document Metadata](docs/code-assistant/document-metadata.md)** - Metadata fields per variant: TEI paths, XMP properties, registering plugin fields, PDF/TEI sync
 - **[PDFs from Images](docs/code-assistant/pdf-from-images.md)** - Images-to-PDF service and job, upload methods (split button, `category: "upload"`), `<pte-photographs>`, `<pte-metadata-form>`, copies for printing
 - **[Long-Running Jobs](docs/code-assistant/jobs.md)** - Background jobs on fastapi-jobqueue: job types, handlers, progress, cancel, file locks, job output files
@@ -46,7 +48,7 @@ Read [docs/code-assistant/architecture-frontend.md](docs/code-assistant/architec
 - `app` - frontend code
   - `app/src` - the source files which are bundles for production, but get served in development mode.
   - `app/src/modules` - library files which should never directly depend on plugin files - use dependency injection if necessary
-  - `app/src/plugins` - one folder per plugin: `<name>/plugin.js`, its templates (`*.html`, `*.types.js`) and its tests (`<name>/tests/`) (Read [docs/code-assistant/plugin-development.md](docs/code-assistant/plugin-development.md) when creating new plugins)
+  - `app/src/plugins` - one folder per plugin: `<name>/plugin.js`, its templates (`*.html`, `*.types.js`), its translation catalogs (`<name>/locales/<locale>.json`) and its tests (`<name>/tests/`) (Read [docs/code-assistant/plugin-development.md](docs/code-assistant/plugin-development.md) when creating new plugins)
   - `app/src/templates` - html templates shared by several plugins or used by modules
   - `app/src/generated` - files written by `npm run generate` (registries, `plugin-deps.json`, importmap), gitignored
   - `app/public` - committed static files served at `/` (`index.html`, `bootstrap.js`, favicons, own stylesheets in `css/`)

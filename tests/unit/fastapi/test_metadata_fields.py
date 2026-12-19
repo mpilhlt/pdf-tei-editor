@@ -422,4 +422,4 @@ class TestFormAttributes(unittest.TestCase):
         self.assertEqual(fields["test.pages"]["visible_when"], {"field": "test.kind", "values": ["Letter", "postcard"]})
         response = client.post("/api/v1/metadata/check", json={"variant": "test-variant", "values": {"test.name": "N", "test.kind": "Postcard", "test.pages": "x"}})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), [{"field": "test.pages", "label": "Pages", "message": "x is no number"}])
+        self.assertEqual(response.json(), [{"field": "test.pages", "label": "Pages", "message": "x is no number", "message_detail": None}])

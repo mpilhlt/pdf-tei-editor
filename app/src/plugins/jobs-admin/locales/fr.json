@@ -1,0 +1,41 @@
+{
+ "menu": "Tâches",
+ "title": "Tâches",
+ "filter": {
+  "unfinished": "Non terminées",
+  "all": "Toutes",
+  "all_types": "Tous les types"
+ },
+ "column": {
+  "type": "Type",
+  "owner": "Propriétaire",
+  "status": "Statut",
+  "progress": "Progression",
+  "created": "Créée",
+  "updated": "Mise à jour"
+ },
+ "status": {
+  "queued": "en file d'attente",
+  "active": "active",
+  "interrupted": "interrompue",
+  "done": "terminée",
+  "error": "erreur",
+  "cancelled": "annulée",
+  "expired": "expirée"
+ },
+ "summary_many": "{{count}} tâches",
+ "summary_one": "{{count}} tâche",
+ "summary_other": "{{count}} tâches",
+ "no_jobs": "Aucune tâche",
+ "load_failed": "Échec du chargement des tâches",
+ "failed": "Échec : {{error}}",
+ "cancel_all": {
+  "button": "Annuler toutes les tâches non terminées",
+  "title": "Annuler les tâches",
+  "all": "Annuler toutes les tâches non terminées de tous les utilisateurs ?",
+  "of_type": "Annuler toutes les tâches non terminées de type « {{type}} » ?"
+ },
+ "cancelled_many": "{{count}} tâches annulées",
+ "cancelled_one": "{{count}} tâche annulée",
+ "cancelled_other": "{{count}} tâches annulées"
+}

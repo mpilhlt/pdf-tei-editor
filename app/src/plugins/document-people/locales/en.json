@@ -1,0 +1,33 @@
+{
+  "button_tooltip": "People involved in this document",
+  "edits_one": "{{count}} edit",
+  "edits_other": "{{count}} edits",
+  "comments_one": "{{count}} comment",
+  "comments_other": "{{count}} comments",
+  "counts_tooltip": "Revisions in the revision history, and comments on elements",
+  "read_only": "The document is read-only.",
+  "add_note": "The responsibilities offered are those matching the roles of the selected user.",
+  "role_missing": "{{name}} does not have the role required to be {{role}}.",
+  "add_failed": "The person could not be added: {{error}}",
+  "role": {
+    "annotator": "Annotator",
+    "reviewer": "Reviewer",
+    "commenter": "Commenter"
+  },
+  "message": {
+    "send_to": "Send a message to {{name}}",
+    "not_a_user": "Not a user who can receive messages",
+    "placeholder": "Message to {{name}}",
+    "send": "Send",
+    "failed": "The message could not be sent: {{error}}",
+    "sent": "Message sent to {{name}}."
+  },
+  "dialog": {
+    "title": "People",
+    "empty": "No people are recorded in this document.",
+    "add_title": "Add a person",
+    "user": "User",
+    "responsibility": "Responsibility",
+    "add": "Add"
+  }
+}

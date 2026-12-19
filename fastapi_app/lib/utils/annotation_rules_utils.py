@@ -2,7 +2,7 @@
 Fetches and slices annotation-rules text referenced from a TEI document's
 editorialDecl, and resolves such references to forge permalinks.
 
-See docs/superpowers/specs/2026-09-22-editorial-decl-annotation-rules-design.md
+See docs/history/2026-09/2026-09-22-editorial-decl-annotation-rules-design.md
 (Part E) for the rationale.
 """
 
@@ -47,7 +47,7 @@ def resolve_forge_permalink(url: str, cache: UrlCache) -> str:
     git_forge_adapters.py's `_cached_or_fetched()`). A failure is logged but never raised,
     so callers (extraction, the "Refresh Annotation Rules" action) are never
     blocked by it - see the Error Handling section of
-    docs/superpowers/specs/2026-09-22-editorial-decl-annotation-rules-design.md.
+    docs/history/2026-09/2026-09-22-editorial-decl-annotation-rules-design.md.
     """
     adapter = GitForgeAdapterRegistry.get_instance().get_adapter_for(url)
     if adapter is None:
@@ -339,7 +339,7 @@ def translate_anchor_to_line_range(url: str, anchor: str, cache: UrlCache) -> Op
     heading at the same or shallower level (or end of file if there is
     none), so a subsection's own sub-headings never bound its parent's
     range. See
-    docs/superpowers/specs/2026-09-22-annotation-guide-dual-target-refs-design.md
+    docs/history/2026-09/2026-09-22-annotation-guide-dual-target-refs-design.md
     for the rationale.
 
     Returns None (never raises) if the anchor isn't found among the
@@ -434,7 +434,7 @@ class AnnotationRuleRefTarget(TypedDict):
     @type ("markdown"/"html", or None if absent); "subtype" distinguishes a
     "human" ref (a heading-anchor URL for the drawer) from an auto-derived
     "machine" ref (a line-range URL for token-bounded fetching) - see
-    docs/superpowers/specs/2026-09-22-annotation-guide-dual-target-refs-design.md.
+    docs/history/2026-09/2026-09-22-annotation-guide-dual-target-refs-design.md.
     """
 
     target: str
@@ -515,10 +515,10 @@ def extract_annotation_rule_refs(xml_string: str) -> list[AnnotationRuleRef]:
 def register_annotation_rules_cache_gc_task() -> None:
     """Register the task that empties the annotation-rules cache: fully reproducible, and entries for a SHA-pinned URL never expire on their own (see url_cache.py)."""
     from fastapi_app.config import get_settings
-    from fastapi_app.lib.core.gc_registry import register_directory_gc_task
+    from fastapi_app.lib.core.gc_registry import core_gc_prefix, register_directory_gc_task
 
     register_directory_gc_task(
-        "annotation-rules-cache", "Annotation-rules cache", lambda: get_settings().annotation_rules_cache_dir, order=810
+        "annotation-rules-cache", "Annotation-rules cache", lambda: get_settings().annotation_rules_cache_dir, order=810, i18n_prefix=core_gc_prefix("annotation-rules-cache")
     )
 
 

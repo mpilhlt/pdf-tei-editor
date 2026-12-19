@@ -31,6 +31,7 @@ import {
   canEditFile as canEditFileFromUtils,
   userIsAdmin
 } from '../../modules/acl-utils.js'
+import { t } from '../../modules/i18n.js'
 
 /**
  * Access control mode
@@ -293,8 +294,8 @@ class AccessControlPlugin extends Plugin {
     const triggerButton = document.createElement('sl-icon-button')
     triggerButton.setAttribute('slot', 'trigger')
     triggerButton.setAttribute('name', 'gear')
-    triggerButton.setAttribute('label', 'Document Permissions')
-    triggerButton.title = 'Document permission settings'
+    triggerButton.setAttribute('label', t('access-control:permissions.label'))
+    triggerButton.title = t('access-control:permissions.tooltip')
     triggerButton.style.fontSize = '1rem'
 
     const menu = document.createElement('sl-menu')
@@ -303,7 +304,7 @@ class AccessControlPlugin extends Plugin {
 
     const header = document.createElement('div')
     header.style.cssText = 'font-weight: 600; font-size: 0.75rem; color: var(--sl-color-neutral-500); padding: 4px 8px; text-transform: uppercase;'
-    header.textContent = 'Permissions'
+    header.textContent = t('access-control:permissions.header')
 
     const visibilityItem = document.createElement('sl-menu-item')
     visibilityItem.style.cssText = '--submenu-offset: 0;'
@@ -332,11 +333,11 @@ class AccessControlPlugin extends Plugin {
   #createVisibilitySwitch() {
     const switchEl = PanelUtils.createSwitch({
       name: 'visibilitySwitch',
-      text: 'Visible',
+      text: t('access-control:visible'),
       checked: true,
       size: 'small'
     })
-    switchEl.title = 'Checked = visible to all users with collection access, Unchecked = visible only to document owner'
+    switchEl.title = t('access-control:visible_tooltip')
     switchEl.addEventListener('widget-change', (e) => this.#handleVisibilityChange(e))
     return switchEl
   }
@@ -345,11 +346,11 @@ class AccessControlPlugin extends Plugin {
   #createEditabilitySwitch() {
     const switchEl = PanelUtils.createSwitch({
       name: 'editabilitySwitch',
-      text: 'Editable',
+      text: t('access-control:editable'),
       checked: false,
       size: 'small'
     })
-    switchEl.title = 'Checked = editable by all users with collection access, Unchecked = editable only by document owner'
+    switchEl.title = t('access-control:editable_tooltip')
     switchEl.addEventListener('widget-change', (e) => this.#handleEditabilityChange(e))
     return switchEl
   }
@@ -365,7 +366,7 @@ class AccessControlPlugin extends Plugin {
       this.getDependency('logger').info(`Visibility updated to: ${newVisibility}`)
     } catch (error) {
       this.getDependency('logger').error(`Failed to update visibility: ${error}`)
-      notify(`Failed to update visibility: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('access-control:visibility_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
       if (this.#visibilitySwitch) this.#visibilitySwitch.checked = this.#currentPermissions.visibility === 'collection'
     }
   }
@@ -381,7 +382,7 @@ class AccessControlPlugin extends Plugin {
       this.getDependency('logger').info(`Editability updated to: ${newEditability}`)
     } catch (error) {
       this.getDependency('logger').error(`Failed to update editability: ${error}`)
-      notify(`Failed to update editability: ${String(error)}`, 'danger', 'exclamation-octagon')
+      notify(t('access-control:editability_failed', { error: String(error) }), 'danger', 'exclamation-octagon')
       if (this.#editabilitySwitch) this.#editabilitySwitch.checked = this.#currentPermissions.editability === 'collection'
     }
   }
@@ -497,11 +498,11 @@ class AccessControlPlugin extends Plugin {
   #updateSwitchStates() {
     if (this.#visibilitySwitch) {
       this.#visibilitySwitch.checked = this.#currentPermissions.visibility === 'collection'
-      this.#visibilitySwitch.textContent = this.#currentPermissions.visibility === 'collection' ? 'Visible to all' : 'Visible to owner'
+      this.#visibilitySwitch.textContent = this.#currentPermissions.visibility === 'collection' ? t('access-control:visible_all') : t('access-control:visible_owner')
     }
     if (this.#editabilitySwitch) {
       this.#editabilitySwitch.checked = this.#currentPermissions.editability === 'collection'
-      this.#editabilitySwitch.textContent = this.#currentPermissions.editability === 'collection' ? 'Editable by all' : 'Editable by owner'
+      this.#editabilitySwitch.textContent = this.#currentPermissions.editability === 'collection' ? t('access-control:editable_all') : t('access-control:editable_owner')
     }
   }
 
@@ -511,13 +512,13 @@ class AccessControlPlugin extends Plugin {
     let infoText = ''
     let variant = 'neutral'
     if (visibility === 'owner') {
-      infoText = owner ? `Owner-only (${owner})` : 'Owner-only'
+      infoText = owner ? t('access-control:info.owner_only_named', { owner }) : t('access-control:info.owner_only')
       variant = 'warning'
     } else {
-      infoText = 'Collection'
+      infoText = t('access-control:info.collection')
     }
     if (editability === 'owner') {
-      infoText += ' • Owner edits'
+      infoText = t('access-control:info.owner_edits', { info: infoText })
       variant = 'warning'
     }
     this.#permissionInfoWidget.text = infoText
@@ -532,12 +533,12 @@ class AccessControlPlugin extends Plugin {
     if (!isOwner && (owner || !userHasReviewerRole(currentUser))) {
       if (owner) {
         notify(
-          `This document is owned by ${owner}. Use "Save Revision → Save to a new personal copy" to work on your own copy.`,
+          t('access-control:owned_by', { owner }),
           'warning', 'exclamation-triangle'
         )
       } else {
         notify(
-          `This document has no owner and is read-only. Use "Save Revision → Save to a new personal copy" to create an editable copy.`,
+          t('access-control:no_owner'),
           'warning', 'exclamation-triangle'
         )
       }
@@ -556,24 +557,24 @@ class AccessControlPlugin extends Plugin {
    */
   #updateReadOnlyContext(accessControlReadOnly) {
     if (!accessControlReadOnly) {
-      this.getDependency('xmleditor').setReadOnlyContext('Read-only')
+      this.getDependency('xmleditor').setReadOnlyContext(t('access-control:read_only.default'))
       return
     }
     const mode = this.#accessControlConfig?.mode || 'owner-based'
     const { owner } = this.#currentPermissions
     const currentUser = this.getDependency('authentication').getUser()
-    let contextText = 'Read-only'
+    let contextText = t('access-control:read_only.default')
     if (this.state?.xml) {
       if (isFrozenFile(this.state.xml)) {
-        contextText = 'Read-only (superseded by a newer version) — save a new version to edit'
+        contextText = t('access-control:read_only.superseded')
       } else if (isGoldFile(this.state.xml) && !userHasReviewerRole(currentUser)) {
-        contextText = 'Read-only (gold file - reviewer role required)'
+        contextText = t('access-control:read_only.gold')
       } else if (isVersionFile(this.state.xml) && !userHasAnnotatorRole(currentUser) && !userHasReviewerRole(currentUser)) {
-        contextText = 'Read-only (version file - annotator role required)'
+        contextText = t('access-control:read_only.version')
       } else if (mode === 'owner-based' && owner && owner !== currentUser?.username) {
-        contextText = `Read-only (owned by ${owner}) — save to a personal copy to edit`
+        contextText = t('access-control:read_only.owned_copy', { owner })
       } else if (mode === 'granular' && this.#currentPermissions.editability === 'owner' && owner !== currentUser?.username) {
-        contextText = `Read-only (owned by ${owner})`
+        contextText = t('access-control:read_only.owned', { owner })
       }
     }
     this.getDependency('xmleditor').setReadOnlyContext(contextText)

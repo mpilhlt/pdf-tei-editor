@@ -1,0 +1,28 @@
+{
+ "result": "Plugin Result",
+ "result_title": "{{plugin}} Result",
+ "error_title": "Plugin Error",
+ "back": "Back",
+ "open_window": "Open in new window",
+ "execute": "Execute",
+ "not_openable": "\"{{value}}\" cannot be opened from a link",
+ "no_image_upload": "The image upload is not available",
+ "not_found": "Plugin not found",
+ "wait": "Please wait...",
+ "wait_for": "{{label}}, please wait...",
+ "execution_failed": "Plugin execution failed: {{error}}",
+ "execute_failed": "Failed to execute endpoint \"{{endpoint}}\" of plugin \"{{plugin}}\": {{error}}",
+ "open_window_failed": "Could not open the window: {{error}}",
+ "export": {
+  "button": "Export",
+  "done": "Export successful",
+  "failed": "Export failed: {{error}}"
+ },
+ "executing": "Executing...",
+ "execute_error": "Execute failed: {{error}}",
+ "download": {
+  "started": "Download started",
+  "failed": "Download failed: {{error}}"
+ },
+ "display_failed": "Could not display the result: {{error}}"
+}

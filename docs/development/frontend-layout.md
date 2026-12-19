@@ -28,6 +28,7 @@ app/
 │   ├── generated/  # written by `npm run generate` and `npm run build`, gitignored
 │   ├── guide.js
 │   ├── highlight-bundle.js
+│   ├── locales/  # translation catalogs of the core (namespace `common`), see modules/i18n.js
 │   ├── manual.js
 │   ├── modules/  # library modules, no plugin imports
 │   ├── plugins/  # one folder per frontend plugin, see below
@@ -50,7 +51,7 @@ Core plugins are listed in `coreDeps` in `app/src/app.js` (`logger`, `client`, `
 | `authentication` | required | `access-control`, `document-actions`, `heartbeat`, `info`, `user-account` |
 | `backend-plugins` | required | `extension:document-search`, `extension:inference-usage` |
 | `bookmarks` | removable | - |
-| `client` | core | `access-control`, `access-tokens`, `annotation-guide`, `api-keys`, `authentication`, `backend-plugins`, `bookmarks`, `config`, `config-editor`, `document-actions`, `document-people`, `document-rules`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `inference-settings`, `info`, `jobs`, `jobs-admin`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `tei-header-editor`, `tei-validation`, `text-corrections`, `trash`, `unit-comments`, `unit-review`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
+| `client` | core | `access-control`, `access-tokens`, `annotation-guide`, `api-keys`, `authentication`, `backend-plugins`, `bookmarks`, `config`, `config-editor`, `document-actions`, `document-people`, `document-rules`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `inference-settings`, `info`, `jobs`, `jobs-admin`, `language`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `tei-header-editor`, `tei-validation`, `text-corrections`, `trash`, `unit-comments`, `unit-review`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
 | `config` | core | `access-tokens`, `authentication`, `backend-plugins`, `document-actions`, `extension:dashboard`, `extension:tei-wizard`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `info`, `messages`, `services`, `sse`, `unit-review`, `url-hash-state` |
 | `config-editor` | removable | - |
 | `diagnostics-drawer` | required | `sync-prompt` |
@@ -70,8 +71,9 @@ Core plugins are listed in `coreDeps` in `app/src/app.js` (`logger`, `client`, `
 | `info` | removable | - |
 | `jobs` | required | `extraction`, `image-upload`, `ocr`, `ocr-review`, `text-corrections` |
 | `jobs-admin` | removable | - |
+| `language` | removable | - |
 | `layout` | removable | - |
-| `logger` | core | `access-control`, `annotation-guide`, `authentication`, `backend-plugins`, `bookmarks`, `client`, `config`, `config-editor`, `diagnostics-drawer`, `dialog`, `document-actions`, `document-people`, `document-rules`, `editor-sync`, `extension:tei-wizard`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `info`, `jobs`, `jobs-admin`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `sync-prompt`, `tei-header-editor`, `tei-tools`, `tei-validation`, `text-corrections`, `toolbar`, `tools`, `trash`, `unit-comments`, `unit-review`, `url-hash-state`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
+| `logger` | core | `access-control`, `annotation-guide`, `authentication`, `backend-plugins`, `bookmarks`, `client`, `config`, `config-editor`, `diagnostics-drawer`, `dialog`, `document-actions`, `document-people`, `document-rules`, `editor-sync`, `extension:tei-wizard`, `extraction`, `file-selection`, `file-selection-drawer`, `filedata`, `heartbeat`, `image-upload`, `info`, `jobs`, `jobs-admin`, `language`, `merge-view`, `messages`, `move-files`, `ocr`, `ocr-review`, `pdfviewer`, `plugin-admin`, `progress`, `rbac-manager`, `services`, `sse`, `sync-prompt`, `tei-header-editor`, `tei-tools`, `tei-validation`, `text-corrections`, `toolbar`, `tools`, `trash`, `unit-comments`, `unit-review`, `url-hash-state`, `user-account`, `xml-annotation`, `xmleditor`, `xpath-navigation` |
 | `merge-view` | removable | - |
 | `messages` | removable | - |
 | `move-files` | required | `file-selection-drawer` |
@@ -108,13 +110,13 @@ Frontend extensions of the backend plugins in `fastapi_app/plugins`, with the fr
 
 | Extension | Backend plugin | Dependencies |
 | --- | --- | --- |
-| `dashboard` | `dashboard` | `config`, `services` |
-| `document-search` | `document_search` | `backend-plugins` |
-| `inference-usage` | `inference_usage` | `backend-plugins` |
-| `recent-documents` | `recent_documents` | `dashboard` |
-| `review-queue` | `review_queue` | `dashboard` |
-| `tei-wizard` | `tei_wizard` | `logger`, `xmleditor`, `config`, `acl-utils`, `sl-utils`, `xml-utils`, `ui`, `xsl-applicability`, `unit-review`, `dialog` |
-| `tei-xslt-viewer` | `xslt_export` | `xsl-viewer` |
+| `dashboard` | `dashboard` | `config`, `i18n`, `locale-format`, `services` |
+| `document-search` | `document_search` | `backend-plugins`, `i18n` |
+| `inference-usage` | `inference_usage` | `backend-plugins`, `i18n` |
+| `recent-documents` | `recent_documents` | `i18n`, `dashboard` |
+| `review-queue` | `review_queue` | `i18n`, `dashboard` |
+| `tei-wizard` | `tei_wizard` | `logger`, `xmleditor`, `config`, `acl-utils`, `sl-utils`, `xml-utils`, `ui`, `xsl-applicability`, `unit-review`, `dialog`, `i18n` |
+| `tei-xslt-viewer` | `xslt_export` | `xsl-viewer`, `i18n` |
 
 ## Generated and built files
 
@@ -127,12 +129,15 @@ Written by the steps of `scripts/build/build.js` (from `app/src/generated/build-
 | `app/dist/assets/` | `icons` |
 | `app/dist/guide.js` | `bundle` |
 | `app/dist/highlight.js` | `highlight` |
+| `app/dist/locales/` | `locales` |
 | `app/dist/manual.js` | `bundle` |
 | `app/dist/templates.json` | `templates` |
 | `app/dist/third-party/` | `vendor` |
 | `app/dist/version.js` | `version` |
+| `app/src/generated/component-translations.js` | `locales` |
 | `app/src/generated/highlight.js` | `highlight` |
 | `app/src/generated/importmap.json` | `importmap` |
+| `app/src/generated/locales/` | `locales` |
 | `app/src/generated/module-registry.js` | `modules` |
 | `app/src/generated/plugin-deps.json` | `plugins` |
 | `app/src/generated/plugin-registry.js` | `plugins` |

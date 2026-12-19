@@ -1,15 +1,15 @@
-<sl-dialog name="imageUploadDialog" label="Document from images" class="image-upload-dialog">
+<sl-dialog name="imageUploadDialog" label="Document from images" data-i18n-attr="label=image-upload:title" class="image-upload-dialog">
   <div class="image-upload">
-    <nav class="image-upload-sidebar" aria-label="Parts of the form">
+    <nav class="image-upload-sidebar" aria-label="Parts of the form" data-i18n-attr="aria-label=image-upload:nav">
       <div name="steps" class="image-upload-steps"></div>
-      <p class="image-upload-sidebar-note">Required fields are marked <span class="image-upload-required">*</span>. Parts that do not apply to the document type are hidden.</p>
+      <p class="image-upload-sidebar-note"><span data-i18n="image-upload:required_marker">Required fields are marked</span> <span class="image-upload-required">*</span>. <span data-i18n="image-upload:hidden_parts">Parts that do not apply to the document type are hidden.</span></p>
     </nav>
     <div name="main" class="image-upload-main">
       <div name="editView">
         <p name="intro" class="image-upload-intro"></p>
         <section class="image-upload-card" data-step="photographs">
           <header class="image-upload-card-header">
-            <h3>Photographs</h3>
+            <h3 data-i18n="image-upload:photographs">Photographs</h3>
             <span name="photographsSummary" class="image-upload-card-meta"></span>
           </header>
           <div name="photographsSlot"></div>
@@ -19,21 +19,21 @@
       <div name="checkView" hidden>
         <section class="image-upload-card">
           <header class="image-upload-card-header">
-            <h3>The PDF that will be created</h3>
+            <h3 data-i18n="image-upload:pdf_heading">The PDF that will be created</h3>
             <span name="pdfSummary" class="image-upload-card-meta"></span>
           </header>
           <div name="pdfPages" class="image-upload-pdf-pages"></div>
         </section>
         <div class="image-upload-check-row">
           <section class="image-upload-card">
-            <header class="image-upload-card-header"><h3>Summary</h3></header>
+            <header class="image-upload-card-header"><h3 data-i18n="image-upload:summary">Summary</h3></header>
             <dl name="summary" class="image-upload-summary"></dl>
             <ul name="warnings" class="image-upload-warnings"></ul>
           </section>
           <section class="image-upload-card image-upload-create">
-            <header class="image-upload-card-header"><h3>Create</h3></header>
-            <sl-select name="collection" label="Collection" hoist></sl-select>
-            <sl-input name="docId" label="Document ID" help-text="ID of the new document; it must not exist yet"></sl-input>
+            <header class="image-upload-card-header"><h3 data-i18n="image-upload:create">Create</h3></header>
+            <sl-select name="collection" label="Collection" data-i18n-attr="label=image-upload:collection" hoist></sl-select>
+            <sl-input name="docId" label="Document ID" help-text="ID of the new document; it must not exist yet" data-i18n-attr="label=image-upload:doc_id; help-text=image-upload:doc_id_help"></sl-input>
             <sl-alert name="createInfo" variant="primary" open>
               <sl-icon slot="icon" name="info-circle"></sl-icon>
               <span name="createInfoText"></span>
@@ -44,27 +44,27 @@
     </div>
   </div>
   <div slot="footer" class="image-upload-footer">
-    <sl-button name="loadDraft" size="small" title="Load a description saved with Save draft">
+    <sl-button name="loadDraft" size="small" title="Load a description saved with Save draft" data-i18n="image-upload:load_draft" data-i18n-attr="title=image-upload:load_draft_tooltip">
       <sl-icon slot="prefix" name="folder2-open"></sl-icon>
       Load draft…
     </sl-button>
-    <sl-button name="saveDraft" size="small" title="Download the description and the page labels as a JSON file (the photographs are not included)">
+    <sl-button name="saveDraft" size="small" title="Download the description and the page labels as a JSON file (the photographs are not included)" data-i18n="image-upload:save_draft" data-i18n-attr="title=image-upload:save_draft_tooltip">
       <sl-icon slot="prefix" name="download"></sl-icon>
       Save draft
     </sl-button>
-    <sl-button name="newFromThis" size="small" title="Keep the fields shared by a batch of documents and clear the rest">New document from this one</sl-button>
+    <sl-button name="newFromThis" size="small" title="Keep the fields shared by a batch of documents and clear the rest" data-i18n="image-upload:new_from_this" data-i18n-attr="title=image-upload:new_from_this_tooltip">New document from this one</sl-button>
     <input type="file" name="draftFile" accept="application/json,.json" hidden>
     <span name="status" class="image-upload-status"></span>
     <span name="missing" class="image-upload-missing"></span>
-    <sl-button name="cancel">Cancel</sl-button>
-    <sl-button name="back" hidden>
+    <sl-button name="cancel" data-i18n="common:cancel">Cancel</sl-button>
+    <sl-button name="back" hidden data-i18n="image-upload:back">
       <sl-icon slot="prefix" name="chevron-left"></sl-icon>
       Back
     </sl-button>
-    <sl-button name="next" variant="primary">
+    <sl-button name="next" variant="primary" data-i18n="image-upload:next">
       Check and create
       <sl-icon slot="suffix" name="chevron-right"></sl-icon>
     </sl-button>
-    <sl-button name="create" variant="primary" hidden>Create</sl-button>
+    <sl-button name="create" variant="primary" hidden data-i18n="image-upload:create">Create</sl-button>
   </div>
 </sl-dialog>

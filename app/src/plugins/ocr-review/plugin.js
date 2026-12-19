@@ -52,6 +52,7 @@ import { prettyPrintXmlDom } from '../../modules/xml-utils.js'
 import { JobCancelledError } from '../../modules/job-client.js'
 import { sha256Hex } from '../../modules/sha256.js'
 import ep from '../../extension-points.js'
+import { t } from '../../modules/i18n.js'
 
 /** Diagnostic source tag identifying this plugin's diagnostics */
 const SOURCE = 'ocr-review'
@@ -112,11 +113,6 @@ async function contentHash(xml) {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
-/** Tooltip of the menu item */
-const TOOLTIP = 'The language model suggests corrections in the TEI document, which you review one by one. The PDF is not changed: use "Write text corrections to PDF" afterwards.'
-
-/** Added to the tooltip when the document has no layout */
-const NO_DOCUMENT_MESSAGE = 'Requires an open TEI document with a line layout.'
 
 /**
  * "Page 5" or "Pages 5, 6", for the messages about skipped pages.
@@ -125,7 +121,7 @@ const NO_DOCUMENT_MESSAGE = 'Requires an open TEI document with a line layout.'
  */
 function pageList(pages) {
   const sorted = [...new Set(pages)].sort((a, b) => a - b)
-  return `${sorted.length === 1 ? 'Page' : 'Pages'} ${sorted.join(', ')}`
+  return t('ocr-review:page_list', { count: sorted.length, pages: sorted.join(', ') })
 }
 
 /**
@@ -170,7 +166,7 @@ class OcrReviewPlugin extends Plugin {
   #createMenuItem() {
     if (this.#menuItem) return this.#menuItem
     const item = /** @type {SlMenuItem} */ (document.createElement('sl-menu-item'))
-    item.textContent = 'Find OCR errors'
+    item.textContent = t('ocr-review:menu_item')
     item.disabled = true
     item.addEventListener('click', () => {
       this.run({ wholeDocument: true }).catch(error => this.#fail(error))
@@ -234,22 +230,41 @@ class OcrReviewPlugin extends Plugin {
    */
   #recorded = new Map()
 
-  /** Button shown on the focused node in the XML editor's focus mode */
-  #focusAction = {
-    label: 'OCR auto-corrections',
-    title: 'Find OCR errors in the pages of this node',
-    run: () => { this.run().catch(error => this.#fail(error)) }
-  }
+  /**
+   * The buttons shown on the focused node in the XML editor's focus mode, built on first use since
+   * their texts are translated
+   * @type {{focus: FocusAction, focusBusy: FocusAction, write: FocusAction, writeBusy: FocusAction}|null}
+   */
+  #focusActions = null
 
-  /** Button shown instead on a node whose pages were reviewed and not yet written to the PDF */
-  #writeAction = {
-    label: 'Write text corrections to PDF',
-    title: 'Write the corrections on the pages of this node into the text layer of the PDF',
-    run: () => { this.#writeUnit().catch(error => this.#failWrite(error)) }
+  /**
+   * Returns the buttons of the focused node: `focus` finds OCR errors, `write` is shown instead on a
+   * node whose pages were reviewed and not yet written to the PDF, and the `*Busy` variants are
+   * shown disabled while a review or a write runs.
+   * @returns {{focus: FocusAction, focusBusy: FocusAction, write: FocusAction, writeBusy: FocusAction}}
+   */
+  #getFocusActions() {
+    if (this.#focusActions) return this.#focusActions
+    /** @type {FocusAction} */
+    const focus = {
+      label: t('ocr-review:focus_action.label'),
+      title: t('ocr-review:focus_action.title'),
+      run: () => { this.run().catch(error => this.#fail(error)) }
+    }
+    /** @type {FocusAction} */
+    const write = {
+      label: t('ocr-review:write_action.label'),
+      title: t('ocr-review:write_action.title'),
+      run: () => { this.#writeUnit().catch(error => this.#failWrite(error)) }
+    }
+    this.#focusActions = {
+      focus,
+      focusBusy: { ...focus, disabled: true, busy: true, title: t('ocr-review:focus_action.busy') },
+      write,
+      writeBusy: { ...write, disabled: true, busy: true, title: t('ocr-review:write_action.busy') }
+    }
+    return this.#focusActions
   }
-
-  /** The write button, disabled while the corrections are written */
-  #writeActionBusy = { ...this.#writeAction, disabled: true, busy: true, title: 'The corrections are being written to the PDF' }
 
   /**
    * Per document (stable_id): the nodes (XPath) whose pages a review found errors in and whose
@@ -308,9 +323,9 @@ class OcrReviewPlugin extends Plugin {
       try {
         const layout = await this.#client.apiClient.filesGetLayout(stableId)
         ok = layout.status === 'ok'
-        if (!ok) missing = layout.message || 'The layout information of this document is missing.'
+        if (!ok) missing = layout.message || t('ocr-review:layout_missing')
       } catch (error) {
-        missing = `The page layout could not be loaded: ${/** @type {Error} */ (error)?.message ?? String(error)}`
+        missing = t('ocr-review:layout_failed', { error: /** @type {Error} */ (error)?.message ?? String(error) })
       }
     }
     if (this.state?.xml !== stableId) return
@@ -326,9 +341,6 @@ class OcrReviewPlugin extends Plugin {
   onXpathChange(_xpath) {
     this.#updateMenuState()
   }
-
-  /** Button shown, disabled, while a review runs */
-  #focusActionBusy = { ...this.#focusAction, disabled: true, busy: true, title: 'An OCR review is running' }
 
   /**
    * The pages of the focused node if a review found errors on them that have not been written to
@@ -348,9 +360,10 @@ class OcrReviewPlugin extends Plugin {
    * @returns {FocusAction}
    */
   #currentFocusAction() {
-    if (this.#writing) return this.#writeActionBusy
-    if (this.#busy) return this.#focusActionBusy
-    return this.#unwrittenPages() ? this.#writeAction : this.#focusAction
+    const actions = this.#getFocusActions()
+    if (this.#writing) return actions.writeBusy
+    if (this.#busy) return actions.focusBusy
+    return this.#unwrittenPages() ? actions.write : actions.focus
   }
 
   /**
@@ -361,7 +374,8 @@ class OcrReviewPlugin extends Plugin {
     if (!this.#menuItem) return
     const enabled = Boolean(this.state?.xml) && this.#layoutOk
     this.#menuItem.disabled = !enabled || this.#busy
-    this.#menuItem.title = enabled ? TOOLTIP : `${TOOLTIP} ${this.#layoutMissing ?? NO_DOCUMENT_MESSAGE}`
+    const tooltip = t('ocr-review:menu_tooltip')
+    this.#menuItem.title = enabled ? tooltip : `${tooltip} ${this.#layoutMissing ?? t('ocr-review:requires_document')}`
     try {
       this.getDependency('xmleditor').setFocusAction(SOURCE, enabled ? this.#currentFocusAction() : null)
     } catch {
@@ -398,8 +412,8 @@ class OcrReviewPlugin extends Plugin {
   #failWrite(error) {
     const lines = error?.detail?.lines
     let message = error?.message ?? String(error)
-    if (Array.isArray(lines) && lines.length) message += ` (lines: ${lines.join(', ')})`
-    notify(`Writing the text corrections failed: ${message}`, 'danger', 'exclamation-octagon', 10000)
+    if (Array.isArray(lines) && lines.length) message += ` (${t('ocr-review:error_lines', { lines: lines.join(', ') })})`
+    notify(t('ocr-review:write_failed', { message }), 'danger', 'exclamation-octagon', 10000)
     testLog('TEXT_CORRECTIONS_FAILED', { message })
   }
 
@@ -414,7 +428,7 @@ class OcrReviewPlugin extends Plugin {
     const xmlEditor = this.getDependency('xmleditor')
     const modified = buildModifiedText(xmlEditor.getView().state.doc.toString(), from, to, finding)
     if (modified === null) {
-      notify('The document changed; this finding no longer applies.', 'warning', 'exclamation-triangle')
+      notify(t('ocr-review:finding_outdated'), 'warning', 'exclamation-triangle')
       return
     }
     const pending = { stableId: this.state?.xml || '', before: xmlEditor.getView().state.doc.toString(), model: finding.model ?? null, shown: false }
@@ -424,7 +438,7 @@ class OcrReviewPlugin extends Plugin {
       pending.shown = true
     } catch (error) {
       if (this.#pendingFix === pending) this.#pendingFix = null
-      notify(`Could not show the proposed fix: ${/** @type {Error} */ (error).message}`, 'danger', 'exclamation-octagon')
+      notify(t('ocr-review:show_fix_failed', { error: /** @type {Error} */ (error).message }), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -467,7 +481,7 @@ class OcrReviewPlugin extends Plugin {
   #recordAcceptedFixes(stableId, models) {
     // one at a time, so that each sees the change of the previous one
     this.#recording = this.#recording.then(() => this.#recordFixes(stableId, models)).catch(error => {
-      notify(`The OCR correction could not be recorded in the document history: ${/** @type {Error} */ (error)?.message ?? String(error)}`, 'warning', 'exclamation-triangle')
+      notify(t('ocr-review:record_failed', { error: /** @type {Error} */ (error)?.message ?? String(error) }), 'warning', 'exclamation-triangle')
     })
   }
 
@@ -515,13 +529,13 @@ class OcrReviewPlugin extends Plugin {
     const stableId = this.state?.xml
     if (!stableId || !this.#display) return
     if (this.#busy) {
-      notify('An OCR review is already running.', 'primary', 'info-circle')
+      notify(t('ocr-review:already_running'), 'primary', 'info-circle')
       return
     }
     const inferenceSettings = this.getDependency('inference-settings')
     const model = inferenceSettings.getDefaultModel()
     if (!model) {
-      notify('No default model configured. Choose one under AI tools > Model.', 'warning', 'exclamation-triangle')
+      notify(t('ocr-review:no_model'), 'warning', 'exclamation-triangle')
       return
     }
     const xpath = options.wholeDocument ? null : (this.state?.xpath || null)
@@ -529,8 +543,8 @@ class OcrReviewPlugin extends Plugin {
     // only the review of the whole document asks; the pages of a node are reviewed right away
     if (!xpath) {
       const confirmed = await this.getDependency('dialog').confirm(
-        `Find OCR errors in the document using ${escapeHtml(label)}? The text of the pages is sent to the model.`,
-        'Find OCR errors'
+        t('ocr-review:confirm.message', { model: escapeHtml(label) }),
+        t('ocr-review:menu_item')
       )
       if (!confirmed) return
     }
@@ -544,7 +558,7 @@ class OcrReviewPlugin extends Plugin {
         const { from, to } = xmlEditor.getRangeByXpath(xpath)
         scoped.scope = xml.slice(from, to)
       } catch (error) {
-        notify(`Cannot review the selected node: ${/** @type {Error} */ (error).message}`, 'warning', 'exclamation-triangle')
+        notify(t('ocr-review:node_failed', { error: /** @type {Error} */ (error).message }), 'warning', 'exclamation-triangle')
         return
       }
     }
@@ -572,7 +586,7 @@ class OcrReviewPlugin extends Plugin {
     const xml = await this.#loadedXml(params.stable_id)
     if (xml === null || await contentHash(xml) !== params.xml_file_id) {
       await this.#discard(job)
-      notify('The document changed; the review was discarded', 'warning', 'exclamation-triangle')
+      notify(t('ocr-review:discarded'), 'warning', 'exclamation-triangle')
       testLog('OCR_REVIEW_DISCARDED', { jobId: job.id })
       return
     }
@@ -631,14 +645,14 @@ class OcrReviewPlugin extends Plugin {
     const display = this.#display
     if (!display) return
     if (this.#busy) {
-      notify('An OCR review is already running.', 'primary', 'info-circle')
+      notify(t('ocr-review:already_running'), 'primary', 'info-circle')
       return
     }
     const stableId = params.stable_id
     const xpath = params.xpath ?? null
     const scoped = params.scope === undefined ? {} : { scope: params.scope }
     const label = this.getDependency('inference-settings').getModelLabel(params.provider_id, params.model_id)
-    const heading = `Using ${label}`
+    const heading = t('ocr-review:progress.using', { model: label })
     const documentChanged = () => this.state?.xml !== stableId
     let windowsDone = 0
     let total = 0
@@ -652,8 +666,8 @@ class OcrReviewPlugin extends Plugin {
     let lastError = ''
     const skippedText = () => [
       skippedPages.length ? pageList(skippedPages) : '',
-      skippedWindows.length ? `Page window${skippedWindows.length === 1 ? '' : 's'} ${skippedWindows.join(', ')}` : ''
-    ].filter(Boolean).join(' and ')
+      skippedWindows.length ? t('ocr-review:window_list', { count: skippedWindows.length, windows: skippedWindows.join(', ') }) : ''
+    ].filter(Boolean).join(t('ocr-review:list_and'))
 
     /**
      * The body of the job.
@@ -671,7 +685,7 @@ class OcrReviewPlugin extends Plugin {
       for (let index = 0; index < total; index++) {
         // a review of another document is stopped
         if (documentChanged()) throw new JobCancelledError()
-        await run.report({ phase: heading, done: index, total, unit: 'page windows', value: Math.round((index / total) * 100) })
+        await run.report({ phase: heading, done: index, total, unit: t('ocr-review:progress.unit'), value: Math.round((index / total) * 100) })
         /** @type {OcrReviewWindowResult} */
         let result
         try {
@@ -689,7 +703,7 @@ class OcrReviewPlugin extends Plugin {
           // a window of which only some pages failed shows that the model answers
           failedInARow = failedPages.length && failedPages.length < (windows[index]?.length ?? 1) ? 0 : failedInARow + 1
           if (failedInARow >= MAX_FAILED_WINDOWS_IN_A_ROW) {
-            throw new ReviewWindowError(new Error(`the model failed on ${failedInARow} page windows in a row (${lastError})`), index)
+            throw new ReviewWindowError(new Error(t('ocr-review:failed_in_a_row', { count: failedInARow, error: lastError })), index)
           }
         } else {
           failedInARow = 0
@@ -713,11 +727,11 @@ class OcrReviewPlugin extends Plugin {
     } catch (error) {
       if (documentChanged()) return
       if (error instanceof JobCancelledError) {
-        notify(`Review cancelled after ${windowsDone} of ${total} page windows; ${count} possible OCR error(s) so far.`, 'warning', 'exclamation-triangle')
+        notify(t('ocr-review:cancelled', { done: windowsDone, total, findings: count }), 'warning', 'exclamation-triangle')
         testLog('OCR_REVIEW_CANCELLED', { windows: windowsDone, findings: count })
       } else if (error instanceof ReviewWindowError) {
-        const skipped = skippedText() ? ` ${skippedText()} could not be reviewed.` : ''
-        this.getDependency('dialog').error(`Finding OCR errors failed in page window ${error.index + 1} of ${total}: ${error.message}. ${count} possible error(s) found before.${skipped}`)
+        const skipped = skippedText() ? ` ${t('ocr-review:skipped', { what: skippedText() })}` : ''
+        this.getDependency('dialog').error(t('ocr-review:window_failed', { window: error.index + 1, total, error: error.message, findings: count }) + skipped)
         testLog('OCR_REVIEW_FAILED', { window: error.index + 1, message: error.message, findings: count, skippedPages, skippedWindows })
       } else {
         this.#fail(error)
@@ -733,18 +747,18 @@ class OcrReviewPlugin extends Plugin {
       if (!this.#unwrittenUnits.has(stableId)) this.#unwrittenUnits.set(stableId, new Map())
       this.#unwrittenUnits.get(stableId)?.set(xpath, pages)
     }
-    const writeHint = xpath ? 'click "Write text corrections to PDF"' : 'use Tools > Write text corrections to PDF'
     notify(
       count
-        ? `Found ${count} possible OCR error${count === 1 ? '' : 's'}. Accept the ones you agree with, then ${writeHint}.`
-        : skippedText() ? 'No OCR errors found on the reviewed pages.' : 'No OCR errors found.',
+        ? (xpath ? t('ocr-review:found.node', { count }) : t('ocr-review:found.document', { count }))
+        : skippedText() ? t('ocr-review:none_found_reviewed') : t('ocr-review:none_found'),
       count ? 'primary' : 'success',
       count ? 'info-circle' : 'check-circle'
     )
     if (skippedText()) {
-      const again = xpath ? 'run the review again' : 'review a node on these pages in focus mode'
       notify(
-        `${skippedText()} could not be reviewed: ${lastError}. To try again, ${again}.`,
+        xpath
+          ? t('ocr-review:skipped_retry.node', { what: skippedText(), error: lastError })
+          : t('ocr-review:skipped_retry.document', { what: skippedText(), error: lastError }),
         'warning', 'exclamation-triangle', 30000
       )
     }
@@ -766,7 +780,7 @@ class OcrReviewPlugin extends Plugin {
    */
   async #reviewWindow(run, request, index, total, windowPages, heading) {
     const api = this.#client.apiClient
-    const where = `page window ${index + 1} of ${total}`
+    const where = t('ocr-review:progress.window', { index: index + 1, total })
     let error = await this.#attempt(run, heading, where, this.retryDelays, () => api.ocrLlmReview({ ...request, window_index: index }))
     if (!(error instanceof Error)) return { findings: error.findings, window_count: error.window_count }
     const pageCount = Math.max(windowPages.length, 1)
@@ -781,7 +795,7 @@ class OcrReviewPlugin extends Plugin {
     let windowCount = total
     for (let page = 0; page < pageCount; page++) {
       const pageNumber = windowPages[page] + 1
-      const result = await this.#attempt(run, heading, `page ${pageNumber} (${where})`, this.retryDelays.slice(0, 1), () => api.ocrLlmReview({ ...request, window_index: index, page }))
+      const result = await this.#attempt(run, heading, t('ocr-review:progress.page', { page: pageNumber, where }), this.retryDelays.slice(0, 1), () => api.ocrLlmReview({ ...request, window_index: index, page }))
       if (result instanceof Error) {
         error = result
         skipped.push(pageNumber)
@@ -818,9 +832,9 @@ class OcrReviewPlugin extends Plugin {
         if (attempt >= delays.length) return /** @type {Error} */ (error)
         const seconds = Math.round(delays[attempt] / 1000)
         // reporting also stops the run if it was cancelled meanwhile
-        await run.report({ phase: `${heading}: ${where} failed, trying again in ${seconds} s` })
+        await run.report({ phase: t('ocr-review:progress.retry_in', { heading, where, seconds }) })
         await new Promise(resolve => setTimeout(resolve, delays[attempt]))
-        await run.report({ phase: `${heading}: trying ${where} again` })
+        await run.report({ phase: t('ocr-review:progress.retrying', { heading, where }) })
       }
     }
   }
@@ -845,7 +859,7 @@ class OcrReviewPlugin extends Plugin {
    */
   #fail(error) {
     const message = error?.message ?? String(error)
-    this.getDependency('dialog').error(`Finding OCR errors failed: ${message}`)
+    this.getDependency('dialog').error(t('ocr-review:failed', { message }))
     testLog('OCR_REVIEW_FAILED', { message })
   }
 }

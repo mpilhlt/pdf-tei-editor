@@ -1,0 +1,270 @@
+{
+ "ok": "OK",
+ "cancel": "Cancel",
+ "close": "Close",
+ "save": "Save",
+ "delete": "Delete",
+ "comment": "Comment",
+ "menu": "Menu",
+ "more_menus": "More menus",
+ "more_tools": "More tools",
+ "page_n": "Page {{number}}",
+ "unknown_error": "Unknown error",
+ "background_result": {
+  "load_now": "{{message}} Load the result now?"
+ },
+ "config": {
+  "unknown_format": "Unknown value format \"{{format}}\"",
+  "not_a_string": "A {{format}} value must be a string",
+  "invalid_regex": "Invalid regular expression \"{{pattern}}\": {{error}}",
+  "not_a_key": "\"{{key}}\" is not a configuration key",
+  "unknown_key": "Unknown configuration key \"{{key}}\"",
+  "secret_key": "\"{{key}}\" is a secret value and cannot be overridden per project",
+  "not_allowed": "Value {{value}} for \"{{key}}\" is not one of {{allowed}}",
+  "wrong_type": "Value for \"{{key}}\" must be of type {{required}}, got {{actual}}",
+  "invalid_value": "Invalid value for \"{{key}}\": {{error}}",
+  "set_but_hidden": "(set but hidden)",
+  "not_set": "(not set)"
+ },
+ "pattern_list": {
+  "unbalanced_quote": "Unbalanced double quote",
+  "empty_pattern": "Empty pattern: remove the extra comma",
+  "partial_quotes": "Double quotes must enclose a whole pattern: {{pattern}}"
+ },
+ "editor_theme": {
+  "default": "Default (light)",
+  "dark": "Dark",
+  "color_blind": "Color-blind friendly",
+  "high_contrast": "High contrast"
+ },
+ "xml": {
+  "parse_error": "XML parse error",
+  "error_at": "Line {{line}}, column {{column}}: {{message}}",
+  "merge_current": "Current",
+  "merge_incoming": "Incoming",
+  "merge_accept": "Accept \"{{label}}\""
+ },
+ "xpath": {
+  "empty": "Enter an XPath expression",
+  "not_absolute": "The XPath expression must start with '/'",
+  "unknown_prefix": "Unknown namespace prefix \"{{prefix}}\". Use {{prefixes}}",
+  "invalid_with_reason": "Invalid XPath expression: {{error}}",
+  "invalid": "Invalid XPath expression",
+  "not_elements": "The XPath expression must select elements"
+ },
+ "document": {
+  "main": "main",
+  "no_version": "no version",
+  "versions_one": "{{count}} version",
+  "versions_other": "{{count}} versions",
+  "unfiled": "Unfiled",
+  "variant_other": "Other",
+  "gold_version": "Gold version"
+ },
+ "version_warning": {
+  "broken_link": "This version does not continue the revision history of the version it was copied from",
+  "altered": "The text of this version changed after it was superseded, outside the editor"
+ },
+ "job": {
+  "cancelled": "The job was cancelled",
+  "lease_lost": "The job was interrupted and could not be continued: {{reason}}",
+  "wait_aborted": "Waiting for the job was aborted",
+  "queued": "Waiting for other jobs to finish",
+  "working": "Working",
+  "may_take_a_while": "{{heading}}, this may take a while",
+  "counts": "{{done}} of {{total}}",
+  "eta_under_a_minute": "less than a minute left",
+  "eta_minutes_one": "about {{count}} minute left",
+  "eta_minutes_other": "about {{count}} minutes left",
+  "units": {
+   "page": "page",
+   "pages": "pages",
+   "image": "image",
+   "images": "images",
+   "window": "window"
+  }
+ },
+ "ocr": {
+  "cancelled": "Text recognition was cancelled."
+ },
+ "language": {
+  "grc": "Ancient Greek",
+  "enm": "Middle English",
+  "frm": "Middle French",
+  "de-Latf": "German (Fraktur)",
+  "chr": "Cherokee",
+  "syr": "Syriac",
+  "kmr": "Northern Kurdish",
+  "ceb": "Cebuano",
+  "fil": "Filipino"
+ },
+ "llm": {
+  "propose_fix": "Propose fix"
+ },
+ "manual_search": {
+  "manual": {
+   "loading": "Loading the manual…",
+   "failed": "The manual could not be loaded: {{error}}",
+   "no_match": "Nothing in the manual matches."
+  },
+  "guide": {
+   "loading": "Loading the guide…",
+   "failed": "The guide could not be loaded: {{error}}",
+   "no_match": "Nothing in the guide matches."
+  },
+  "plugin": "{{plugin}} plugin",
+  "introduction": "Introduction",
+  "keys": "↑↓ to select · Enter to open · Esc to close"
+ },
+ "manual": {
+  "plugin_inactive": "({{plugin}} plugin or a plugin it needs is not enabled)",
+  "provided_by_version": "Provided by the {{plugin}} plugin, version {{version}}.",
+  "provided_by": "Provided by the {{plugin}} plugin."
+ },
+ "server_change": {
+  "restored": "The application data has been restored from a backup. If you have been logged out, log in with an account that exists in the backup.",
+  "plugins": "The plugins have been changed by an administrator, so the page has been reloaded."
+ },
+ "unit_review": {
+  "unreviewed": "Unreviewed",
+  "ok": "✓ OK",
+  "not_ok": "✕ Not OK",
+  "your_review": "Your review",
+  "comment_placeholder": "Optional short comment",
+  "final": "Final review (overrides all others)",
+  "reviews": "Reviews",
+  "other_reviews": "Other reviews",
+  "before_last_edit": "before the last edit:",
+  "final_marker": "final",
+  "prompt_hint": "Enter: save and go to the next unit · Esc: no comment"
+ },
+ "rbac": {
+  "unknown_type": "Unknown entity type: {{type}}",
+  "required": "{{field}} is required",
+  "invalid_email": "{{field}} must be a valid email address",
+  "id": "ID",
+  "name": "Name",
+  "description": "Description",
+  "user": {
+   "label": "Users",
+   "singular": "User",
+   "rename_hint": "The username is replaced in projects, collection owners, document owners, sessions, access tokens, API keys, bookmarks and messages. The user stays logged in. TEI documents keep the old username.",
+   "username": "Username",
+   "username_placeholder": "Enter username",
+   "username_help": "Unique username for login",
+   "fullname": "Full Name",
+   "fullname_placeholder": "Enter full name",
+   "email": "Email",
+   "password": "Password",
+   "password_placeholder": "Leave empty to keep current password",
+   "password_help": "Password will be hashed server-side",
+   "roles": "Roles",
+   "roles_help": "User roles determine permissions",
+   "groups": "Groups",
+   "groups_help": "Groups this user belongs to (organisational label only)",
+   "session_id": "Session ID"
+  },
+  "project": {
+   "label": "Projects",
+   "singular": "Project",
+   "rename_hint": "The project keeps its members, collections and config overrides. The \"rbac.default-project\" setting is updated if it names this project.",
+   "id_help": "Unique project identifier",
+   "name_placeholder": "Project Name",
+   "description_placeholder": "Describe the project purpose",
+   "archived": "Archived",
+   "archived_help": "Hide this project and its collections from the Collections dropdown and the file drawer",
+   "members": "Members",
+   "members_help": "Users with access to this project",
+   "collections": "Collections",
+   "collections_help": "Collections included in this project"
+  },
+  "group": {
+   "label": "Groups",
+   "singular": "Group",
+   "id_help": "Unique group identifier",
+   "name_placeholder": "Group Name",
+   "description_placeholder": "Describe the group purpose"
+  },
+  "role": {
+   "label": "Roles",
+   "singular": "Role",
+   "id_help": "Unique role identifier",
+   "name": "Role Name",
+   "name_placeholder": "Role Display Name",
+   "description_placeholder": "Describe the role permissions"
+  },
+  "collection": {
+   "label": "Collections",
+   "singular": "Collection",
+   "rename_hint": "The collection id is replaced in projects, groups and all documents of the collection.",
+   "id_help": "Unique collection identifier",
+   "name_placeholder": "Collection Name",
+   "description_placeholder": "Describe the collection contents"
+  }
+ },
+ "link_copied": "Link copied to the clipboard",
+ "copy_link_failed": "Could not copy the link: {{url}}",
+ "manual_window": {
+  "title": "User Manual - PDF-TEI Editor",
+  "heading": "PDF-TEI Editor User Manual",
+  "search": "Search the manual",
+  "edit_github": "Edit on GitHub",
+  "toc": "Contents of this page",
+  "page_title": "{{title}} - PDF-TEI Editor User Manual",
+  "not_found_title": "Page not found - PDF-TEI Editor User Manual",
+  "not_found": "Page not found",
+  "no_page": "The manual has no page \"{{path}}\". Search the manual above, or go to the {{link}}.",
+  "start_page": "start page"
+ },
+ "guide_window": {
+  "title": "Annotation Guide - PDF-TEI Editor",
+  "heading": "Annotation Guide",
+  "search": "Search the guide",
+  "source": "Show the source of the guide",
+  "toc": "Contents of the guide",
+  "personal_note": "Reviewers who changed a section for themselves see their personal version in the annotation guide in the editor.",
+  "list_failed": "The annotation guides could not be loaded",
+  "not_found": "Guide not found",
+  "no_guide": "There is no annotation guide \"{{id}}\".",
+  "load_failed": "The guide could not be loaded",
+  "version": "Version {{ref}}",
+  "version_tooltip": "The guide at commit {{ref}}, which the document refers to",
+  "guides": "Annotation Guides",
+  "none": "No extractor provides an annotation guide.",
+  "list_intro": "The annotation guides:"
+ },
+ "copy_link": "Copy link",
+ "markdown": {
+  "no_headings": "No headings found",
+  "toc": "Table of Contents"
+ },
+ "codemirror": {
+  "fold_line": "Fold line",
+  "unfold_line": "Unfold line",
+  "folded_code": "folded code",
+  "unfold": "unfold",
+  "to": "to",
+  "find": "Find",
+  "replace_label": "Replace",
+  "next": "next",
+  "previous": "previous",
+  "all": "all",
+  "match_case": "match case",
+  "regexp": "regexp",
+  "by_word": "by word",
+  "replace": "replace",
+  "replace_all": "replace all",
+  "close": "close",
+  "current_match": "current match",
+  "on_line": "on line",
+  "go_to_line": "Go to line",
+  "go": "go",
+  "replaced_matches": "replaced $ matches",
+  "replaced_match_on_line": "replaced match on line $",
+  "diagnostics": "Diagnostics",
+  "no_diagnostics": "No diagnostics",
+  "completions": "Completions",
+  "control_character": "Control character",
+  "selection_deleted": "Selection deleted"
+ }
+}

@@ -1,0 +1,27 @@
+{
+  "title": "Annotationsleitfaden",
+  "no_guide_shown": "Es wird kein Leitfaden angezeigt",
+  "no_document": {
+    "title": "Kein Dokument geladen.",
+    "hint": "Laden Sie ein Dokument, um seinen Annotationsleitfaden anzuzeigen."
+  },
+  "none": {
+    "title": "Es ist kein Annotationsleitfaden verfügbar",
+    "for_variant": "Für die Variante {{variant}} ist kein Annotationsleitfaden verfügbar",
+    "hint": "Schauen Sie später wieder vorbei oder wenden Sie sich für eine Dokumentation an Ihren Administrator."
+  },
+  "external": {
+    "text": "Der Annotationsleitfaden für diese Variante ist als externe Seite verfügbar.",
+    "open": "Annotationsleitfaden öffnen"
+  },
+  "load_failed": "Der Annotationsleitfaden konnte nicht geladen werden: {{error}}",
+  "load_error_title": "Fehler beim Laden des Annotationsleitfadens",
+  "drawer": {
+    "search_placeholder": "Leitfaden durchsuchen",
+    "search": "Leitfaden durchsuchen",
+    "search_tooltip": "Leitfaden durchsuchen (Strg+K)",
+    "open_window": "In neuem Fenster öffnen",
+    "personal_version": "Persönliche Fassung",
+    "contents": "Inhalt"
+  }
+}

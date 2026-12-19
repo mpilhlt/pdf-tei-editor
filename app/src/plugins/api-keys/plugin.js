@@ -15,7 +15,9 @@ import { Plugin } from '../../modules/plugin-base.js'
 import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { notify } from '../../modules/sl-utils.js'
-import { withKeyPrompt } from '../../modules/secret-required.js'
+import { localizeSecretRequired, withKeyPrompt } from '../../modules/secret-required.js'
+import { localizeLabeled } from '../../modules/registered-texts.js'
+import { t } from '../../modules/i18n.js'
 
 await registerTemplate('api-keys-dialog', new URL('./api-keys-dialog.html', import.meta.url))
 await registerTemplate('api-keys-menu-item', new URL('./api-keys-menu-item.html', import.meta.url))
@@ -82,8 +84,7 @@ class ApiKeysPlugin extends Plugin {
     this.#saved = false
     this.#onlyService = onlyService
     this.#dialogUi.errorMessage.style.display = 'none'
-    this.#dialogUi.intro.textContent = message ||
-      'Some features use services that are billed to you. Your keys are stored encrypted on the server and are only used for your own requests.'
+    this.#dialogUi.intro.textContent = message || t('api-keys:intro')
     // a prompt for a single missing key is not the place to remove all keys
     this.#dialogUi.removeAllBtn.style.display = onlyService ? 'none' : ''
     await this.#loadServices()
@@ -97,7 +98,8 @@ class ApiKeysPlugin extends Plugin {
    * @returns {Promise<boolean>} True if the key was saved and the request can be repeated
    */
   async promptForKey(detail) {
-    const message = `${detail.label} needs your API key.` + (detail.description ? ` ${detail.description}` : '')
+    const { label, description } = localizeSecretRequired(detail)
+    const message = t('api-keys:needs_key', { service: label }) + (description ? ` ${description}` : '')
     return this.show(message, detail.service)
   }
 
@@ -118,6 +120,7 @@ class ApiKeysPlugin extends Plugin {
   async #loadServices() {
     const services = (await this.#client.apiClient.secretsList())
       .filter(s => !this.#onlyService || s.id === this.#onlyService)
+      .map(localizeLabeled)
     this.#renderServices(services)
   }
 
@@ -127,14 +130,14 @@ class ApiKeysPlugin extends Plugin {
    */
   async #removeAll() {
     const confirmed = await this.#dialog.confirm(
-      'This removes all API keys you have stored. Features that need a key will ask for it again. Continue?',
-      'Remove all API keys'
+      t('api-keys:remove_all.confirm'),
+      t('api-keys:remove_all.title')
     )
     if (!confirmed) return
     await this.#run(async () => {
       const { removed } = await this.#client.apiClient.secretsDeleteAll()
       await this.#loadServices()
-      notify(removed ? `Removed ${removed} key${removed === 1 ? '' : 's'}` : 'No keys were stored', 'success', 'check-circle')
+      notify(removed ? t('api-keys:removed', { count: removed }) : t('api-keys:none_stored'), 'success', 'check-circle')
     })
   }
 
@@ -143,7 +146,7 @@ class ApiKeysPlugin extends Plugin {
     const list = this.#dialogUi.serviceList
     list.replaceChildren()
     if (services.length === 0) {
-      list.textContent = 'No installed feature needs an API key.'
+      list.textContent = t('api-keys:no_services')
       return
     }
     for (const service of services) {
@@ -155,7 +158,7 @@ class ApiKeysPlugin extends Plugin {
       input.setAttribute('size', 'small')
       input.setAttribute('label', service.label)
       input.setAttribute('autocomplete', 'off')
-      input.setAttribute('placeholder', service.is_set ? 'Stored; enter a new key to replace it' : 'Enter your API key')
+      input.setAttribute('placeholder', service.is_set ? t('api-keys:placeholder.stored') : t('api-keys:placeholder.enter'))
       if (service.help_url) {
         // Slotted help text replaces the help-text attribute, so it carries the description too
         const help = document.createElement('span')
@@ -164,7 +167,7 @@ class ApiKeysPlugin extends Plugin {
         link.href = service.help_url
         link.target = '_blank'
         link.rel = 'noopener'
-        link.textContent = 'Get a key'
+        link.textContent = t('api-keys:get_key')
         help.append(...(service.description ? [service.description, ' '] : []), link)
         input.append(help)
       } else {
@@ -173,10 +176,10 @@ class ApiKeysPlugin extends Plugin {
       const save = document.createElement('sl-button')
       save.setAttribute('variant', 'primary')
       save.setAttribute('size', 'small')
-      save.textContent = 'Save'
+      save.textContent = t('common:save')
       const remove = document.createElement('sl-button')
       remove.setAttribute('size', 'small')
-      remove.textContent = 'Remove'
+      remove.textContent = t('api-keys:remove')
       remove.toggleAttribute('disabled', !service.is_set)
       const buttons = document.createElement('div')
       buttons.style.display = 'flex'
@@ -190,9 +193,9 @@ class ApiKeysPlugin extends Plugin {
       remove.addEventListener('click', async () => {
         await this.#run(async () => {
           await this.#client.apiClient.secretsDelete(service.id)
-          input.setAttribute('placeholder', 'Enter your API key')
+          input.setAttribute('placeholder', t('api-keys:placeholder.enter'))
           remove.setAttribute('disabled', '')
-          notify(`Removed the ${service.label} key`, 'success', 'check-circle')
+          notify(t('api-keys:removed_service', { service: service.label }), 'success', 'check-circle')
         })
       })
       row.append(input, buttons)
@@ -211,10 +214,10 @@ class ApiKeysPlugin extends Plugin {
     await this.#run(async () => {
       await this.#client.apiClient.secretsSet(service.id, { value })
       input.value = ''
-      input.setAttribute('placeholder', 'Stored; enter a new key to replace it')
+      input.setAttribute('placeholder', t('api-keys:placeholder.stored'))
       remove.removeAttribute('disabled')
       this.#saved = true
-      notify(`Saved the ${service.label} key`, 'success', 'check-circle')
+      notify(t('api-keys:saved', { service: service.label }), 'success', 'check-circle')
       // a prompt for one missing key is complete when it is stored
       if (this.#dialogUi.serviceList.childElementCount === 1) this.#dialogUi.hide()
     })

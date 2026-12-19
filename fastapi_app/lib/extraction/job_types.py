@@ -24,6 +24,8 @@ from pydantic import JsonValue
 
 from fastapi_app.config import Settings, get_settings
 from fastapi_app.lib.core.dependencies import get_db, get_file_storage
+from fastapi_app.lib.i18n.messages import UserMessage, detail_message, user_error, user_message
+from fastapi_app.lib.jobs.http_errors import job_http_error
 from fastapi_app.lib.extraction.run import _run_extraction, _validate_extraction, _ValidatedExtraction
 from fastapi_app.lib.jobs import job_type, job_user
 from fastapi_app.lib.extraction.inference import CAPABILITY_LABELS, required_capabilities
@@ -49,7 +51,7 @@ logger = get_logger(__name__)
 
 EXTRACT_JOB_TYPE = "extract"
 
-EXTRACT_BUSY_MESSAGE = "The PDF is in use by another job, e.g. text recognition or another extraction"
+EXTRACT_BUSY_MESSAGE = "extraction.busy"
 """The response (409) to a job for a PDF whose lock another job or a user holds."""
 
 
@@ -63,11 +65,30 @@ class ExtractJobParams(ExtractRequest):
 
 
 class ExtractJobError(Exception):
-    """A failure of an extraction job, with the HTTP-like status that the job's error reports."""
+    """
+    A failure of an extraction job, with the HTTP-like status that the job's error reports. With a
+    :class:`UserMessage` (or an error ``detail`` with a code), the job error carries its message code
+    and parameters, which the browser translates (see docs/code-assistant/jobs.md); with a plain
+    text, it has no code.
+    """
 
-    def __init__(self, message: str, status_code: int = 500):
-        super().__init__(message)
+    def __init__(self, message: str | UserMessage, status_code: int = 500):
+        if isinstance(message, UserMessage):
+            super().__init__(message.message)
+            self.code = message.code
+            self.params = message.params
+        else:
+            super().__init__(message)
         self.status_code = status_code
+
+    @property
+    def user_message(self) -> UserMessage | None:
+        """The coded message, if the error has one."""
+        code = getattr(self, "code", None)
+        if not isinstance(code, str):
+            return None
+        return UserMessage(code=code, params=getattr(self, "params", {}), message=str(self))
+
 
 
 def _file_repository() -> FileRepository:
@@ -178,10 +199,10 @@ async def submit_extract_job(manager: JobManager, params: ExtractJobParams, sour
         return await manager.submit(EXTRACT_JOB_TYPE, params, owner=user["username"], resources=resources)
     except ResourceBusy as e:
         logger.info(f"Refused extraction job for {source.file.stable_id}: {e}")
-        raise HTTPException(status_code=409, detail=EXTRACT_BUSY_MESSAGE) from e
+        raise user_error(409, EXTRACT_BUSY_MESSAGE) from e
     except JobQueueError as e:
         # e.g. the user may not edit the file (see EditorJobHooks)
-        raise HTTPException(status_code=e.status_code, detail=e.message) from e
+        raise job_http_error(e) from e
 
 
 # --- The run ---------------------------------------------------------------------------------
@@ -193,9 +214,7 @@ def _job_errors() -> Iterator[None]:
     try:
         yield
     except HTTPException as e:
-        detail = e.detail
-        message = detail.get("message") if isinstance(detail, dict) else detail
-        raise ExtractJobError(str(message), e.status_code) from e
+        raise ExtractJobError(detail_message(e.detail), e.status_code) from e
 
 
 async def _recognize(ctx: JobContext, params: OcrJobParams, user: dict[str, Any]) -> OcrResponse:
@@ -232,7 +251,7 @@ async def run_extract(ctx: JobContext, params: ExtractJobParams) -> dict[str, Js
             if source.reads_pdf:
                 if f"file:{source.file.stable_id}" not in ctx.job.resources:
                     # e.g. a job submitted through the job API without the lock of its PDF
-                    raise ExtractJobError(f"The job must hold the resource file:{source.file.stable_id}", 400)
+                    raise ExtractJobError(user_message("extraction.errors.missing_resource", {"resource": f"file:{source.file.stable_id}"}), 400)
                 ocr_result = await _recognize(ctx, params.ocr, user)
                 if ocr_result.llm_correction_cancelled:
                     return _ocr_only(ocr_result).model_dump(mode="json")
@@ -306,5 +325,5 @@ def _ocr_only(ocr_result: OcrResponse) -> ExtractJobResult:
 def _as_dict(value: JsonValue) -> dict[str, JsonValue]:
     """A saved step result, which is a JSON object."""
     if not isinstance(value, dict):
-        raise ExtractJobError("The saved extraction step is invalid", 500)
+        raise ExtractJobError(user_message("extraction.errors.invalid_step"), 500)
     return value

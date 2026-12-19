@@ -1,5 +1,5 @@
 /**
- * Core logic of unit review marking (see docs/history/2026-10-23-unit-review-marking.md).
+ * Core logic of unit review marking (see docs/history/2026-10/2026-10-23-unit-review-marking.md).
  *
  * Reviewers mark "review units" (elements under `<text>`, selected by a simple path such as
  * `.//listBibl/bibl`) as OK or not OK. A unit is identified by a fingerprint of its canonical
@@ -22,6 +22,7 @@
 import { syntaxTree, ensureSyntaxTree } from '@codemirror/language';
 import { sha256Hex } from './sha256.js';
 import { readZoneLines, pagesOf } from './zone-lines.js';
+import { t } from './i18n.js';
 
 /** Value of `listAnnotation/@type` */
 export const LIST_TYPE = 'unit-review';
@@ -329,7 +330,7 @@ export function findPageUnits(text, zone) {
   if (!zone?.linePages) return { ...scan, layoutMissing: true };
   const lines = readZoneLines(text, zone.labels);
   scan.units = pagesOf(lines, zone.linePages).map(page => ({
-    fingerprint: page.fingerprint, from: page.from, to: page.to, name: 'page', label: `Page ${page.number}`
+    fingerprint: page.fingerprint, from: page.from, to: page.to, name: 'page', label: t('common:page_n', { number: page.number })
   }));
   return scan;
 }

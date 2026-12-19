@@ -10,6 +10,7 @@
 
 import { show, el, ensureStyle, formatWhen } from '../../modules/unit-review-popover.js';
 import { attachMentionAutocomplete, renderWithMentions } from '../../modules/mention-autocomplete.js';
+import { t } from '../../modules/i18n.js';
 
 /**
  * One comment as shown in the popover
@@ -88,7 +89,7 @@ export function openThreadPopover(options) {
   const header = el('div', 'ur-pop-hd');
   header.append(
     el('b', '', options.title),
-    el('span', `uc-status uc-status-${options.status}`, options.status === 'resolved' ? 'Resolved' : 'Open'),
+    el('span', `uc-status uc-status-${options.status}`, options.status === 'resolved' ? t('unit-comments:status.resolved') : t('unit-comments:status.open')),
     el('span', 'ur-sub', options.subtitle)
   );
   const body = el('div', 'ur-pop-bd');
@@ -101,12 +102,12 @@ export function openThreadPopover(options) {
     const item = el('div', 'uc-item');
     item.dataset.testid = 'unit-comment-item';
     const meta = el('div', 'uc-meta');
-    meta.append(el('b', '', comment.who), el('span', '', formatWhen(comment.when) + (comment.edited ? ' · edited' : '')));
+    meta.append(el('b', '', comment.who), el('span', '', formatWhen(comment.when) + (comment.edited ? ` · ${t('unit-comments:edited_marker')}` : '')));
     const actions = el('span', 'uc-act');
     const text = el('div', 'uc-text');
     renderWithMentions(text, comment.text, names);
     if (comment.canEdit) {
-      const edit = button('Edit');
+      const edit = button(t('unit-comments:action.edit'));
       edit.addEventListener('click', () => {
         const input = /** @type {HTMLInputElement} */ (el('input'));
         input.type = 'text';
@@ -127,7 +128,7 @@ export function openThreadPopover(options) {
       actions.appendChild(edit);
     }
     if (comment.canDelete) {
-      const del = button('Delete');
+      const del = button(t('common:delete'));
       del.dataset.testid = 'unit-comment-delete';
       del.addEventListener('click', () => {
         close();
@@ -143,7 +144,7 @@ export function openThreadPopover(options) {
 
   const reply = /** @type {HTMLInputElement} */ (el('input'));
   reply.type = 'text';
-  reply.placeholder = 'Reply';
+  reply.placeholder = t('unit-comments:action.reply');
   reply.dataset.testid = 'unit-comment-reply';
   const canReply = options.canWrite || Boolean(options.canReply);
   if (canReply) {
@@ -152,12 +153,12 @@ export function openThreadPopover(options) {
   }
 
   const footer = el('div', 'ur-ft');
-  const closeButton = button('Close');
+  const closeButton = button(t('common:close'));
   footer.appendChild(closeButton);
   const resolved = options.status === 'resolved';
-  const statusButton = button(resolved ? 'Reopen' : 'Resolve');
+  const statusButton = button(resolved ? t('unit-comments:action.reopen') : t('unit-comments:action.resolve'));
   statusButton.dataset.testid = 'unit-comment-status';
-  const replyButton = button('Reply', 'ur-primary');
+  const replyButton = button(t('unit-comments:action.reply'), 'ur-primary');
   replyButton.dataset.testid = 'unit-comment-reply-save';
   if (options.canWrite) footer.append(statusButton);
   if (canReply) footer.append(replyButton);

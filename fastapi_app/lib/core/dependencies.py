@@ -318,6 +318,29 @@ def require_annotator_reviewer_or_admin(
     return user
 
 
+def require_translator_or_admin(
+    user: Dict = Depends(require_authenticated_user)
+) -> Dict:
+    """
+    Require authenticated user with translator or admin role (translation tools, #1261).
+
+    Args:
+        user: Authenticated user from require_authenticated_user
+
+    Returns:
+        User dict if translator or admin
+
+    Raises:
+        HTTPException: 403 (code ``i18n.translator_required``) if the user has neither role
+    """
+    from fastapi_app.lib.i18n.messages import user_error
+
+    user_roles = user.get('roles', [])
+    if not any(role in user_roles for role in ('translator', 'admin', '*')):
+        raise user_error(403, "i18n.translator_required")
+    return user
+
+
 # Decorator for requiring session (used on router functions)
 
 def require_session(func):

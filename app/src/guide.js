@@ -28,6 +28,7 @@ import { ManualSearchBox, markSectionMatches } from './modules/manual-search-box
 import { guideUrlAtRef, guideWindowUrl, isCommitRef, parseGuideWindowUrl } from './modules/guide-links.js'
 import { addHeadingLinkButtons } from './modules/markdown-toc.js'
 import { notify } from './modules/sl-utils.js'
+import { getCachedLocale, initI18n, t, translateElement } from './modules/i18n.js'
 
 /**
  * The named elements of the window
@@ -43,13 +44,18 @@ import { notify } from './modules/sl-utils.js'
  * @property {HTMLParagraphElement} note
  */
 
-const WINDOW_TITLE = 'Annotation Guide - PDF-TEI Editor'
-
 const devMode = new URLSearchParams(window.location.search).has('dev')
 if (!devMode) {
   // the bundle is served from the root, but the page from /guide/...: icons must not resolve against the page URL
   setBasePath('/')
 }
+
+// the locale last chosen in the application, else the browser's
+await initI18n({ candidates: [getCachedLocale(), ...navigator.languages] })
+translateElement(document.body)
+
+/** Suffix of the window title */
+const WINDOW_TITLE = t('common:guide_window.title')
 
 /** @type {GuideWindowUi} */
 const ui = /** @type {any} */ (Object.fromEntries(
@@ -114,7 +120,7 @@ async function show(highlightWords = [], occurrence = 0) {
   try {
     list = await getGuides()
   } catch (error) {
-    showMessage('The annotation guides could not be loaded', error instanceof Error ? error.message : String(error))
+    showMessage(t('common:guide_window.list_failed'), error instanceof Error ? error.message : String(error))
     return
   }
   if (!target.id) {
@@ -123,7 +129,7 @@ async function show(highlightWords = [], occurrence = 0) {
   }
   const guide = list.find(g => g.id === target.id)
   if (!guide) {
-    showMessage('Guide not found', `There is no annotation guide "${target.id}".`, list)
+    showMessage(t('common:guide_window.not_found'), t('common:guide_window.no_guide', { id: target.id }), list)
     return
   }
   const url = guideUrlAtRef(guide, ref)
@@ -131,7 +137,7 @@ async function show(highlightWords = [], occurrence = 0) {
   try {
     markdown = await viewer.fetch(url)
   } catch (error) {
-    showMessage('The guide could not be loaded', error instanceof Error ? error.message : String(error), list)
+    showMessage(t('common:guide_window.load_failed'), error instanceof Error ? error.message : String(error), list)
     return
   }
   const rendered = viewer.render(markdown, url)
@@ -140,8 +146,8 @@ async function show(highlightWords = [], occurrence = 0) {
   document.title = `${rendered.title} - ${WINDOW_TITLE}`
   ui.titleText.textContent = rendered.title
   ui.homeLink.href = windowHref(guide.id, '', ref)
-  ui.versionInfo.textContent = ref ? `Version ${ref.slice(0, 7)}` : ''
-  ui.versionInfo.title = ref ? `The guide at commit ${ref}, which the document refers to` : ''
+  ui.versionInfo.textContent = ref ? t('common:guide_window.version', { ref: ref.slice(0, 7) }) : ''
+  ui.versionInfo.title = ref ? t('common:guide_window.version_tooltip', { ref }) : ''
   ui.sourceBtn.hidden = false
   ui.searchInput.disabled = false
   ui.note.hidden = false
@@ -168,7 +174,7 @@ function resetPage(title) {
   current = null
   searchBox.invalidate()
   document.title = `${title} - ${WINDOW_TITLE}`
-  ui.titleText.textContent = 'Annotation Guide'
+  ui.titleText.textContent = t('common:guide_window.heading')
   ui.homeLink.href = windowHref('')
   ui.versionInfo.textContent = ''
   ui.sourceBtn.hidden = true
@@ -227,13 +233,13 @@ function guideLink(id, anchor, text) {
  * @param {AnnotationGuideItem[]} list
  */
 function showList(list) {
-  resetPage('Annotation Guides')
+  resetPage(t('common:guide_window.guides'))
   const heading = document.createElement('h1')
-  heading.textContent = 'Annotation Guides'
+  heading.textContent = t('common:guide_window.guides')
   if (list.length === 0) {
     const text = document.createElement('p')
     text.className = 'manual-window-message'
-    text.textContent = 'No extractor provides an annotation guide.'
+    text.textContent = t('common:guide_window.none')
     ui.content.replaceChildren(heading, text)
     return
   }
@@ -256,7 +262,7 @@ function showMessage(title, message, list) {
   ui.content.replaceChildren(heading, text)
   if (list && list.length > 0) {
     const intro = document.createElement('p')
-    intro.textContent = 'The annotation guides:'
+    intro.textContent = t('common:guide_window.list_intro')
     ui.content.append(intro, guideList(list))
   }
 }
@@ -321,16 +327,16 @@ async function copyLink(anchor) {
   const url = guideWindowUrl(current.guide.id, anchor, { ref: current.ref, origin: window.location.origin })
   try {
     await navigator.clipboard.writeText(url)
-    notify('Link copied to the clipboard', 'success', 'check-circle')
+    notify(t('common:link_copied'), 'success', 'check-circle')
   } catch {
-    notify(`Could not copy the link: ${url}`, 'warning', 'exclamation-triangle', 10000)
+    notify(t('common:copy_link_failed', { url }), 'warning', 'exclamation-triangle', 10000)
   }
 }
 
 const searchBox = new ManualSearchBox({
   input: ui.searchInput,
   panel: ui.searchResults,
-  subject: 'the guide',
+  subject: 'guide',
   groupByPage: false,
   loadIndex: async () => {
     if (!current) throw new Error('No guide is shown')

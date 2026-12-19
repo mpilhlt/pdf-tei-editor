@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi_app.config import get_settings
-from fastapi_app.lib.core.gc_registry import GcContext, GcResult, register_gc_task
+from fastapi_app.lib.core.gc_registry import GcContext, GcResult, core_gc_prefix, register_gc_task
 from fastapi_app.lib.core.sessions import SessionManager
 from fastapi_app.lib.models.models import FileMetadata
 from fastapi_app.lib.permissions.access_control import check_file_access
@@ -135,7 +135,7 @@ def collect_message_garbage(ctx: GcContext) -> GcResult:
 
 def register_message_gc_task() -> None:
     """Registers the cleanup of the message index; runs after the file purge."""
-    register_gc_task("message-index", "Message index", collect_message_garbage, order=600)
+    register_gc_task("message-index", "Message index", collect_message_garbage, order=600, i18n_prefix=core_gc_prefix("message-index"))
 
 
 # ── Access-filtered views ───────────────────────────────────────────────

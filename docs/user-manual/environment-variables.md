@@ -76,11 +76,11 @@ The container's start script reads these variables in addition to the ones above
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `APP_ADMIN_PASSWORD` | Creates the user `admin` (role admin) with this password, or sets the password of the existing user, at every start | `admin` if neither password is set |
-| `APP_DEMO_PASSWORD` | The same for the user `demo` (roles user, annotator, reviewer) | `demo` if neither password is set |
-| `APP_LOGIN_MESSAGE` | HTML shown in the login dialog | a warning about the default passwords, if neither password is set |
+| `APP_ADMIN_PASSWORD` | Creates the user `admin` (role admin) with this password, or sets the password of the existing user, at every start | none (`admin` in the `demo` image) |
+| `APP_DEMO_PASSWORD` | The same for the user `demo` (roles user, annotator, reviewer) | none (`demo` in the `demo` image) |
+| `APP_LOGIN_MESSAGE` | HTML shown in the login dialog | none (a warning about the default passwords in the `demo` image, if neither password is set) |
 
-If neither `APP_ADMIN_PASSWORD` nor `APP_DEMO_PASSWORD` is set, the container creates both users with their default passwords, which is only acceptable for a local test drive.
+The image `cboulanger/pdf-tei-editor:latest` creates no users unless `APP_ADMIN_PASSWORD` or `APP_DEMO_PASSWORD` is set. The image `cboulanger/pdf-tei-editor:demo` includes demo data and creates both users with the default passwords `admin` and `demo` if the variables are not set, which is only acceptable for a local test drive.
 
 `TESSERACT_LANGS`, `TESSERACT_BEST_LANGS`, `PTE_PLUGIN_EXTRAS` and `REMOVE_PLUGINS` are build arguments of the image (`docker build --build-arg ...`); of these, `TESSERACT_BEST_LANGS` is also kept as an environment variable of the container and can be overridden when the container is started (see [OCR Languages](docker-deployment.md#ocr-languages)).
 

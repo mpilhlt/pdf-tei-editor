@@ -1,0 +1,11 @@
+{"keys": {
+ "lock.take_over.title": {"state":"reviewed","source":"Document open for editing"},
+ "lock.take_over.message": {"state":"reviewed","source":"{{message}}. Edit here instead?"},
+ "lock.other_user": {"state":"reviewed","source":"This document is being edited by another user"},
+ "lock.taken_over": {"state":"reviewed","source":"You continued editing this document in another window or session, so it is read-only here"},
+ "lock.taken_over_unsaved": {"state":"reviewed","source":"You continued editing this document in another window or session, so it is read-only here. Your last changes in this window could not be saved: to keep them, save them to a new version."},
+ "loading_documents": {"state":"reviewed","source":"Loading documents, please wait..."},
+ "loading_file": {"state":"reviewed","source":"Loading file, please wait..."},
+ "no_edit_permission": {"state":"reviewed","source":"You do not have permission to edit this document."},
+ "xml_uploaded": {"state":"reviewed","source":"Document was uploaded. You are now editing the new version."}
+}}

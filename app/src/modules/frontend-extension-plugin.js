@@ -20,6 +20,7 @@
  */
 
 import { Plugin } from './plugin-base.js';
+import { pluginApiError } from './plugin-api-error.js';
 import { createFromTemplate, createSingleFromTemplate, getRegisteredTemplateHtml } from './ui-system.js';
 
 export class FrontendExtensionPlugin extends Plugin {
@@ -92,6 +93,8 @@ export class FrontendExtensionPlugin extends Plugin {
    * @param {string} [method='GET'] - HTTP method
    * @param {Object|null} [params=null] - Query params for GET, or JSON body for POST/PUT
    * @returns {Promise<Object>} Parsed JSON response
+   * @throws {Error} A PluginApiError (`plugin-api-error.js`) For an error response: the message of a coded `detail` (`user_error()`)
+   *   in the user's locale, else the `detail` text or the status text
    */
   async callPluginApi(endpoint, method = 'GET', params = null) {
     const url = new URL(endpoint, window.location.origin);
@@ -111,7 +114,7 @@ export class FrontendExtensionPlugin extends Plugin {
     const response = await fetch(url.toString(), options);
     if (!response.ok) {
       const err = await response.json().catch(() => ({ detail: response.statusText }));
-      throw new Error(err.detail || response.statusText);
+      throw pluginApiError(err.detail, response);
     }
     return response.json();
   }

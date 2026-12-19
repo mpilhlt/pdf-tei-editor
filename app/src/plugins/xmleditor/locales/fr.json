@@ -1,0 +1,78 @@
+{
+ "read_only": "Lecture seule",
+ "connection_lost": "Connexion perdue",
+ "copy_or_edit": "Cliquez pour copier, double-cliquez pour modifier",
+ "label_copied": "Libellé de l'artefact copié dans le presse-papiers",
+ "copy_failed": "Échec de la copie dans le presse-papiers",
+ "sync_error": "Une erreur interne s'est produite lors de la synchronisation de la vue de l'éditeur. Votre document reste valide et est enregistré normalement, mais certaines fonctionnalités de l'éditeur (par ex. le renommage des balises, le menu contextuel) peuvent ne pas fonctionner correctement. Veuillez prévenir l'administrateur.",
+ "xml_not_valid": "XML non valide",
+ "title_prefix": {
+  "gold": "Gold :",
+  "version": "Version :"
+ },
+ "last_revision": "Dernière révision : {{date}}, {{time}} par {{user}}",
+ "updated_by_other": "Le document a été mis à jour par un autre utilisateur.",
+ "stale": {
+  "reload_failed": "Le document a été modifié par un autre utilisateur et ne peut pas être rechargé.",
+  "reloaded": "Le texte du document a été modifié par un autre utilisateur et a été rechargé. Les marques de révision ou commentaires que vous venez de faire n'ont pas été enregistrés : veuillez les vérifier."
+ },
+ "save_failed": "Échec de l'enregistrement : {{error}}",
+ "save_status": {
+  "unsaved": "Modifications non enregistrées",
+  "tooltip": "L'enregistrement automatique est bloqué. Cliquez pour plus de détails.",
+  "details": "L'enregistrement automatique est actuellement bloqué, généralement parce que le XML n'est pas bien formé. Vos modifications sont mises en mémoire tampon localement (brouillon). Corrigez les erreurs XML ou utilisez Fichier → Télécharger pour exporter une copie.",
+  "blocked": "L'enregistrement automatique est bloqué. Vos modifications récentes sont mises en mémoire tampon localement mais ne sont pas enregistrées sur le serveur. Corrigez les erreurs XML ou utilisez Fichier → Télécharger pour exporter une copie.",
+  "fix_errors": "Non enregistré – corriger les erreurs XML",
+  "server_error": "Non enregistré – erreur serveur",
+  "save_failed": "Non enregistré – échec de l'enregistrement"
+ },
+ "draft": {
+  "well_formed": "bien formé",
+  "malformed": "MAL FORMÉ",
+  "confirm": "Un brouillon de ce document mis en mémoire tampon localement a été trouvé, datant de {{savedAt}} ({{wellFormed}}).\n\nCe brouillon a été créé parce que l'enregistrement automatique n'a pas pu joindre le serveur. Restaurer le brouillon dans l'éditeur ?\n\nConfirmer = restaurer le brouillon (vous pourrez toujours enregistrer sur le serveur une fois le XML valide).\nAnnuler = supprimer le brouillon et utiliser la version du serveur.",
+  "title": "Restaurer le brouillon",
+  "restored": "Brouillon local restauré. Corrigez les éventuelles erreurs XML et le document sera enregistré automatiquement.",
+  "restore_failed": "Échec de la restauration du brouillon : {{error}}"
+ },
+ "document_status": "Statut : {{status}}",
+ "edit_label": {
+  "not_allowed": "Vous n'êtes pas autorisé à modifier cet artefact",
+  "not_well_formed": "Impossible de renommer l'artefact pour le moment car le XML dans l'éditeur n'est pas bien formé. Veuillez corriger les erreurs XML et réessayer.",
+  "prompt": "Libellé de l'artefact :",
+  "title": "Modifier le libellé de l'artefact",
+  "updated": "Libellé de l'artefact mis à jour en « {{label}} »",
+  "failed": "Échec de la mise à jour du libellé de l'artefact : {{error}}"
+ },
+ "cursor_position": "Ligne {{line}}, col. {{column}}",
+ "indent": {
+  "tabs": "Indentation : tabulations",
+  "spaces_many": "Indentation : {{count}} espaces",
+  "spaces_one": "Indentation : {{count}} espace",
+  "spaces_other": "Indentation : {{count}} espaces"
+ },
+ "undo": "Annuler",
+ "redo": "Rétablir",
+ "toolbar": {
+  "upload": "Téléverser un document",
+  "download": "Télécharger le document XML",
+  "validate": "Valider le document",
+  "theme": "Thème de l'éditeur",
+  "wrap": "Retour à la ligne",
+  "header_fold": "Afficher/replier l'en-tête TEI"
+ },
+ "context_menu": {
+  "history": "Historique",
+  "change": "Modifier",
+  "remove_tag": "Supprimer la balise",
+  "split": "Scinder l'élément",
+  "split_hint": "Maintenez Shift pour scinder sur une nouvelle ligne",
+  "split_line": "Scinder l'élément sur une nouvelle ligne",
+  "split_line_hint": "Relâchez Shift pour scinder sur la même ligne",
+  "split_tag": "Scinder <{{tag}}>",
+  "split_tag_line": "Scinder <{{tag}}> sur une nouvelle ligne",
+  "copy": "Copier",
+  "cut": "Couper",
+  "paste": "Coller",
+  "select_all": "Tout sélectionner"
+ }
+}

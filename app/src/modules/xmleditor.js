@@ -68,6 +68,7 @@ import { xml, xmlLanguage } from "@codemirror/lang-xml";
 import { syntaxTree, syntaxParserRunning, indentUnit, foldInside, foldedRanges, foldEffect, unfoldEffect, foldGutter, foldKeymap, indentOnInput, syntaxHighlighting, bracketMatching } from "@codemirror/language"
 import { history, historyKeymap, defaultKeymap, indentWithTab } from "@codemirror/commands"
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete"
+import { editorPhrases } from "./codemirror/phrases.js"
 import { searchKeymap } from "@codemirror/search"
 import { linter, lintGutter, forceLinting, nextDiagnostic } from "@codemirror/lint"
 
@@ -84,6 +85,7 @@ import { normalizeXmlWhitespaceForDiff } from './diff-utils.js';
 import { isMilestone } from './navigation-xpath-utils.js';
 import { getRevisionLabel } from './tei-utils.js';
 import { focusModeExtension, focusRangeField, setFocusRangeEffect, focusActionsFacet } from './codemirror/focus-mode.js';
+import { t } from './i18n.js';
 /**
  * @import {EditorTheme} from './codemirror/editor-themes.js'
  * @import {FocusAction} from './codemirror/focus-mode.js'
@@ -263,6 +265,7 @@ export class XMLEditor extends EventEmitter {
   #updateListenerCompartment = new Compartment()
   #selectionChangeCompartment = new Compartment()
   #lineWrappingCompartment = new Compartment()
+  #foldGutterCompartment = new Compartment()
   #horizontalScrollbarCompartment = new Compartment()
   #tabSizeCompartment = new Compartment()
   #indentationCompartment = new Compartment()
@@ -301,11 +304,12 @@ export class XMLEditor extends EventEmitter {
     // list of extensions to be used in the editor
     // history() is placed in a compartment so it can be cleared when a new document is loaded (fixes #387)
     const extensions = [
+      editorPhrases(),
       lineNumbers(),
       highlightActiveLineGutter(),
       highlightSpecialChars(),
       this.#historyCompartment.of(history()),
-      foldGutter(),
+      this.#foldGutterCompartment.of(foldGutter()),
       drawSelection(),
       dropCursor(),
       EditorState.allowMultipleSelections.of(true),
@@ -1242,6 +1246,14 @@ export class XMLEditor extends EventEmitter {
   }
 
   /**
+   * Redraws the texts that CodeMirror translates itself (see codemirror/phrases.js). The editor is
+   * created before the translations are loaded, and the fold markers drawn then keep their texts.
+   */
+  refreshPhrases() {
+    this.#view.dispatch({ effects: this.#foldGutterCompartment.reconfigure(foldGutter()) });
+  }
+
+  /**
    * Toggles line wrapping on and off
    * @param {boolean} value
    */
@@ -2059,7 +2071,7 @@ export class XMLEditor extends EventEmitter {
         } catch (e) {
           // add error message to range object in case we cannot determine node/xpath
           // @ts-ignore - Adding diagnostic property to range for error handling
-          range.diagnostic = typeof e === 'string' ? e : e instanceof Error ? e.message : 'Unknown error'
+          range.diagnostic = typeof e === 'string' ? e : e instanceof Error ? e.message : t('common:unknown_error')
           return range
         }
       })
@@ -2139,7 +2151,7 @@ export class XMLEditor extends EventEmitter {
    * @returns {string} - Edition title or fallback
    */
   #extractEditionTitle(xmlString, isIncoming = false) {
-    const fallback = isIncoming ? 'Incoming' : 'Current';
+    const fallback = isIncoming ? t('common:xml.merge_incoming') : t('common:xml.merge_current');
 
     try {
       const parser = new DOMParser();
@@ -2177,14 +2189,14 @@ export class XMLEditor extends EventEmitter {
         if (b.innerHTML !== current) {
           b.innerHTML = current;
         }
-        b.title = `Accept "${current}"`;
+        b.title = t('common:xml.merge_accept', { label: current });
       });
 
       rejectButtons.forEach(b => {
         if (b.innerHTML !== incoming) {
           b.innerHTML = incoming;
         }
-        b.title = `Accept "${incoming}"`;
+        b.title = t('common:xml.merge_accept', { label: incoming });
       });
     };
 

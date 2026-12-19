@@ -24,6 +24,12 @@ import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-sys
 import { standOffContributions, userIsAdmin } from '../../modules/acl-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import { sortCollections, sortProjectCollections } from '../../modules/collection-utils.js'
+import { t } from '../../modules/i18n.js'
+import { formatNumber } from '../../modules/locale-format.js'
+import { localizeLabeled } from '../../modules/registered-texts.js'
+
+/** `detail.code` of the 409 response of `PUT /files/{stable_id}/standoff` when the editor's text is not the stored text */
+const TEXT_CHANGED_CODE = 'document_text_changed';
 
 /** Delay of the file data reload after a `fileDataChanged` event, so that a burst of events causes one reload */
 const SSE_RELOAD_DEBOUNCE_MS = 1000;
@@ -40,8 +46,8 @@ await registerTemplate('gc-result-dialog', new URL('./gc-result-dialog.html', im
 function formatBytes(bytes) {
   if (!bytes) return '';
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes < 1024 * 1024) return `${formatNumber(bytes / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} KB`;
+  return `${formatNumber(bytes / (1024 * 1024), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MB`;
 }
 
 /**
@@ -50,7 +56,7 @@ function formatBytes(bytes) {
  * @returns {string}
  */
 function formatTaskDetails(task) {
-  if (task.skipped) return 'skipped (no dry run)';
+  if (task.skipped) return t('filedata:gc.skipped');
   return Object.entries(task.details || {})
     .filter(([, value]) => value)
     .map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value}`)
@@ -83,6 +89,20 @@ export class ReadOnlyDocumentError extends Error {
   constructor(message) {
     super(message);
     this.name = 'ReadOnlyDocumentError';
+  }
+}
+
+/**
+ * Thrown by {@link FiledataPlugin#saveXml} when the review marks and comments of a read-only document
+ * cannot be saved because another user changed its text since the editor loaded it (the server
+ * answers 409 `document_text_changed`). `xmleditor` reacts by loading the current text; it
+ * identifies the error by its `name`, since plugins do not import each other.
+ */
+export class StaleDocumentError extends Error {
+  /** @param {string} message */
+  constructor(message) {
+    super(message);
+    this.name = 'StaleDocumentError';
   }
 }
 
@@ -280,7 +300,7 @@ class FiledataPlugin extends Plugin {
 
           // Notify user
           notify(
-            'The document you were viewing was deleted by another user',
+            t('filedata:deleted_by_other'),
             'warning',
             'trash'
           );
@@ -317,8 +337,8 @@ class FiledataPlugin extends Plugin {
    */
   async showGarbageCollectionDialog() {
     const result = await this.#dialog.confirm(
-      'This runs all garbage collection tasks. Files in the trash are deleted permanently once their retention period has passed; use the trash to delete them earlier. Continue?',
-      'Confirm Garbage Collection'
+      t('filedata:gc.confirm'),
+      t('filedata:gc.confirm_title')
     );
 
     if (!result) {
@@ -338,7 +358,7 @@ class FiledataPlugin extends Plugin {
       await this.reload({ refresh: true });
     } catch (error) {
       this.#logger.error('Garbage collection failed: ' + String(error));
-      notify('Garbage collection failed: ' + String(error), 'danger', 'exclamation-octagon');
+      notify(t('filedata:gc.failed', { error: String(error) }), 'danger', 'exclamation-octagon');
     }
   }
 
@@ -356,10 +376,12 @@ class FiledataPlugin extends Plugin {
     const dialog = this.#gcResultDialog;
     const { tasks = [], totals } = response;
     const errorCount = tasks.reduce((sum, task) => sum + (task.errors?.length || 0), 0);
-    dialog.summary.textContent =
-      `${response.dry_run ? 'Would delete' : 'Deleted'} ${totals.items_deleted} items` +
-      (totals.bytes_freed ? `, ${formatBytes(totals.bytes_freed)} freed` : '') +
-      (errorCount ? `; ${errorCount} error${errorCount === 1 ? '' : 's'}` : '') + '.';
+    let summary = response.dry_run
+      ? t('filedata:gc.would_delete', { count: totals.items_deleted })
+      : t('filedata:gc.deleted', { count: totals.items_deleted });
+    if (totals.bytes_freed) summary = t('filedata:gc.freed', { summary, size: formatBytes(totals.bytes_freed) });
+    if (errorCount) summary = t('filedata:gc.errors', { summary, count: errorCount });
+    dialog.summary.textContent = summary + '.';
 
     dialog.taskTableBody.replaceChildren(...tasks.map(task => {
       const row = document.createElement('tr');
@@ -367,7 +389,7 @@ class FiledataPlugin extends Plugin {
       row.style.borderBottom = '1px solid var(--sl-color-neutral-200)';
       const details = formatTaskDetails(task);
       const cells = [
-        { text: task.label, align: 'left' },
+        { text: localizeLabeled(task).label, align: 'left' },
         { text: task.skipped ? '–' : String(task.items_deleted), align: 'right' },
         { text: formatBytes(task.bytes_freed), align: 'right' },
         { text: details, align: 'left' }
@@ -523,6 +545,8 @@ class FiledataPlugin extends Plugin {
    * @returns {Promise<{file_id:string, status:string}>} An object with file_id (stable file identifier) and status
    * @throws {ReadOnlyDocumentError} when the document is read-only and a new version was not requested
    * @throws {NoValidXmlError} when the editor has no parseable XML tree
+   * @throws {StaleDocumentError} when the text in the editor is not the stored text, so that review
+   *   marks and comments cannot be saved (another user changed the text)
    * @throws {Error} on transport/server failures
    */
   async saveXml(fileHash, saveAsNewVersion = false) {
@@ -531,14 +555,12 @@ class FiledataPlugin extends Plugin {
     if (this.state?.editorReadOnly && !saveAsNewVersion) {
       const contributions = standOffContributions(this.state.user, fileHash);
       if (this.state.connectionLost || !(contributions.reviews || contributions.comments)) {
-        throw new ReadOnlyDocumentError('Cannot save: the document is read-only.');
+        throw new ReadOnlyDocumentError(t('filedata:read_only'));
       }
       standOffOnly = true;
     }
     if (!this.#xmlEditor.getXmlTree()) {
-      throw new NoValidXmlError(
-        'Cannot save: the XML in the editor is not well-formed. Fix XML errors and try again.'
-      );
+      throw new NoValidXmlError(t('filedata:not_well_formed'));
     }
     try {
       // Show saving status in the headerbar (right-aligned).
@@ -547,10 +569,19 @@ class FiledataPlugin extends Plugin {
       }
       const xmlContent = this.#xmlEditor.getXML()
       if (standOffOnly) {
-        const response = await this.#client.apiClient.filesSaveStandOff(fileHash, { xml_string: xmlContent });
-        return { file_id: response.stable_id, status: response.status };
+        try {
+          const response = await this.#client.apiClient.filesSaveStandOff(fileHash, { xml_string: xmlContent });
+          return { file_id: response.stable_id, status: response.status };
+        } catch (error) {
+          if (error?.statusCode === 409 && error.detail?.code === TEXT_CHANGED_CODE) throw new StaleDocumentError(error.message);
+          throw error;
+        }
       }
       const result = await this.#client.apiClient.filesSave({ xml_string: xmlContent, file_id: fileHash, new_version: saveAsNewVersion });
+      // Problems of the revision history of a new version: the file is saved anyway (#207)
+      for (const warning of result.warnings || []) {
+        notify(warning, 'warning', 'exclamation-triangle', 10000);
+      }
       return /** @type {{file_id: string, status: string}} */ (result);
     } finally {
       // clear status message after 1 second

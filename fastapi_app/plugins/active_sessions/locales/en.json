@@ -1,0 +1,47 @@
+{
+ "metadata": {
+  "name": "Active Sessions",
+  "description": "View and manage active user sessions"
+ },
+ "endpoints": {
+  "execute": {
+   "label": "Active Sessions",
+   "description": "View and manage active user sessions"
+  }
+ },
+ "columns": {
+  "session": "Session ID",
+  "age": "Age",
+  "last_access": "Last Access",
+  "owner": "Owner",
+  "action": "Action"
+ },
+ "owner": "{{name}} ({{username}})",
+ "owner_token": "{{name}} ({{username}}) via access token '{{token}}'",
+ "remove": {
+  "button": "Remove",
+  "title": "Remove session",
+  "confirm": "Remove this session?"
+ },
+ "end_all": {
+  "button": "End All Sessions",
+  "title": "End all sessions",
+  "confirm": "End all other sessions? This will log out all users except you.",
+  "ok": "End sessions"
+ },
+ "message": {
+  "label": "Message to users:"
+ },
+ "force_logout": "Your session was ended by an administrator.",
+ "own_session": "Cannot remove your own session",
+ "error": "Error",
+ "table": {
+  "search": "Search:",
+  "length_menu": "Show _MENU_ entries",
+  "info": "Showing _START_ to _END_ of _TOTAL_ entries",
+  "info_empty": "Showing 0 to 0 of 0 entries",
+  "info_filtered": "(filtered from _MAX_ total entries)",
+  "empty": "No data available in table",
+  "zero_records": "No matching records found"
+ }
+}

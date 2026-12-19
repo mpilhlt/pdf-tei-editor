@@ -12,6 +12,7 @@ import fs from 'fs';
 import readline from 'readline';
 import { Command } from 'commander';
 import { buildNginxConfig } from './nginx-config.js';
+import { buildPortMapping, localUrl, DEFAULT_BIND_ADDRESS } from './port-mapping.js';
 
 // ============================================================================
 // Configuration
@@ -212,35 +213,64 @@ function askForConfirmation(question) {
 // ============================================================================
 
 /**
+ * Dockerfile stage that `build`, `push` and `start` build: `production`, or the value of `PTE_BUILD_TARGET`
+ * (`demo`: default accounts, demo data and all plugins)
+ * @returns {string}
+ */
+function defaultBuildTarget() {
+  return process.env.PTE_BUILD_TARGET || 'production';
+}
+
+/**
+ * Dockerfile stage an image was built from, recognized by its entrypoint
+ * @param {string} imageName - image reference, e.g. `pdf-tei-editor:latest`
+ * @returns {'production' | 'demo' | 'ci' | 'unknown'}
+ */
+function getImageStage(imageName) {
+  try {
+    const entrypoint = execSync(`${containerCmd} image inspect ${imageName} --format "{{json .Config.Entrypoint}}"`, { encoding: 'utf8', stdio: 'pipe' });
+    if (entrypoint.includes('/entrypoint-demo.sh')) return 'demo';
+    if (entrypoint.includes('/entrypoint-ci.sh')) return 'ci';
+    if (entrypoint.includes('/entrypoint.sh')) return 'production';
+  } catch {
+    // image missing or not inspectable
+  }
+  return 'unknown';
+}
+
+/**
  * Build container image locally
  * @param {string} tag
  * @param {boolean} noCache
+ * @param {string} [target] - Dockerfile stage: `production` or `demo` (default: see defaultBuildTarget())
  */
-async function buildImage(tag, noCache) {
+async function buildImage(tag, noCache, target = defaultBuildTarget()) {
   const imageName = APP_NAME;
   const fullTag = `${imageName}:${tag}`;
   const latestTag = `${imageName}:latest`;
 
-  console.log(`[INFO] Building container image: ${fullTag}`);
+  console.log(`[INFO] Building container image: ${fullTag} (stage: ${target})`);
 
   try {
     const buildArgs = [
       'build',
-      '--target', 'production'
+      '--target', target
     ];
 
     if (noCache) {
       buildArgs.push('--no-cache');
     }
 
-    // Plugins to install (optional dependency names, see PTE_PLUGIN_EXTRAS in the Dockerfile)
-    if (process.env.PTE_PLUGIN_EXTRAS !== undefined) {
+    // Plugins to install (optional dependency names, see PTE_PLUGIN_EXTRAS in the Dockerfile); the demo stage
+    // always has all of them
+    if (process.env.PTE_PLUGIN_EXTRAS !== undefined && target !== 'demo') {
       buildArgs.push('--build-arg', `PTE_PLUGIN_EXTRAS=${process.env.PTE_PLUGIN_EXTRAS}`);
     }
 
     buildArgs.push('-t', fullTag);
 
-    if (tag !== 'latest') {
+    // Only a production image becomes `latest`, as on Docker Hub
+    if (tag !== 'latest' && target === 'production') {
       buildArgs.push('-t', latestTag);
     }
 
@@ -278,7 +308,7 @@ async function handleBuild(options) {
   console.log('[INFO] Configuration:');
   console.log(`[INFO]   Version Tag: ${tag}`);
   console.log(`[INFO]   Image Name: ${APP_NAME}:${tag}`);
-  console.log(`[INFO]   Build Target: production`);
+  console.log(`[INFO]   Build Target: ${defaultBuildTarget()}`);
 
   if (options.cache === false) {
     console.log(`[INFO]   Cache: Disabled (--no-cache - will rebuild all layers)`);
@@ -305,7 +335,7 @@ async function handleBuild(options) {
   console.log();
   console.log('[SUCCESS] Build completed successfully!');
   console.log('[INFO] Image available locally for testing:');
-  console.log(`[INFO]   ${containerCmd} run -p 8000:8000 ${APP_NAME}:${tag}`);
+  console.log(`[INFO]   ${containerCmd} run -p 127.0.0.1:8000:8000 ${APP_NAME}:${tag}`);
   console.log(`[INFO] To push to registry, use: node scripts/deploy/container.js push --tag ${tag}`);
 }
 
@@ -463,7 +493,7 @@ async function handlePush(options) {
   console.log(`[INFO]   Image Name: ${credentials.username}/${APP_NAME}:${tag}`);
 
   if (options.build !== false) {
-    console.log(`[INFO]   Build Target: production`);
+    console.log(`[INFO]   Build Target: ${defaultBuildTarget()}`);
     if (options.cache === false) {
       console.log(`[INFO]   Cache: Disabled (--no-cache - will rebuild all layers)`);
     } else {
@@ -565,6 +595,7 @@ function processEnvParameters(runArgs, envSpecs) {
  *   name: string,
  *   imageName: string,
  *   port: number,
+ *   bindAddress?: string,
  *   detach?: boolean,
  *   restart?: string,
  *   env?: string[],
@@ -579,6 +610,7 @@ async function startContainer(config) {
     name,
     imageName,
     port,
+    bindAddress = DEFAULT_BIND_ADDRESS,
     detach = true,
     restart,
     env = [],
@@ -592,7 +624,7 @@ async function startContainer(config) {
     'run',
     detach ? '-d' : '',
     '--name', name,
-    '-p', `${port}:8000`,
+    '-p', buildPortMapping(port, bindAddress),
     '-e', 'PORT=8000'
   ].filter(Boolean);
 
@@ -666,7 +698,7 @@ async function startContainer(config) {
             console.log(`\n   Container started successfully!`);
             console.log(`   Container ID: ${containerId.substring(0, 12)}`);
             console.log(`   Name: ${name}`);
-            console.log(`   URL: http://localhost:${port}`);
+            console.log(`   URL: ${localUrl(port, bindAddress)}`);
             resolve(containerId);
           } else {
             resolve(undefined);
@@ -689,7 +721,7 @@ async function startContainer(config) {
 
 /**
  * Handle start command
- * @param {{tag?: string, name?: string, port?: number, detach?: boolean, rebuild?: boolean, cache?: boolean, env?: string[], volume?: string[], restart?: string, dataDir?: string, sharedDir?: string}} options
+ * @param {{tag?: string, name?: string, port?: number, bindAddress?: string, detach?: boolean, rebuild?: boolean, cache?: boolean, env?: string[], volume?: string[], restart?: string, dataDir?: string, sharedDir?: string}} options
  */
 async function handleStart(options) {
   console.log('PDF TEI Editor - Container Start');
@@ -713,7 +745,7 @@ async function handleStart(options) {
 
   console.log(`   Tag: ${tag}`);
   console.log(`   Name: ${name}`);
-  console.log(`   Port: ${port}`);
+  console.log(`   Port: ${buildPortMapping(port, options.bindAddress)}`);
   console.log(`   Mode: ${detach ? 'detached' : 'foreground'}`);
   if (options.restart) {
     console.log(`   Restart policy: ${options.restart}`);
@@ -808,6 +840,7 @@ async function handleStart(options) {
       name,
       imageName,
       port,
+      bindAddress: options.bindAddress,
       detach,
       restart: options.restart,
       env: options.env,
@@ -927,7 +960,7 @@ async function handleStop(options) {
 
 /**
  * Handle restart command
- * @param {{name?: string, tag?: string, port?: number, rebuild?: boolean, cache?: boolean, env?: string[], volume?: string[], restart?: string, dataDir?: string, sharedDir?: string}} options
+ * @param {{name?: string, tag?: string, port?: number, bindAddress?: string, rebuild?: boolean, cache?: boolean, env?: string[], volume?: string[], restart?: string, dataDir?: string, sharedDir?: string}} options
  */
 async function handleRestart(options) {
   console.log('PDF TEI Editor - Container Restart');
@@ -979,6 +1012,7 @@ async function handleRestart(options) {
       } else {
         // Container exists, stop and start it
         console.log(`   Container ID: ${containerId.substring(0, 12)}`);
+        console.log('   The existing port mapping is kept; recreate the container (--rebuild, or deploy) to change it');
         console.log('   Stopping...');
         try {
           execSync(`${containerCmd} stop ${name}`, { stdio: 'inherit' });
@@ -1251,6 +1285,7 @@ async function setupSSL(fqdn, email) {
  *   name?: string,
  *   tag?: string,
  *   port?: number,
+ *   bindAddress?: string,
  *   type?: string,
  *   dataDir?: string,
  *   sharedDir?: string,
@@ -1308,6 +1343,7 @@ async function handleDeploy(options) {
 
   const tag = options.tag || 'latest';
   const port = options.port || 8001;
+  const bindAddress = options.bindAddress || DEFAULT_BIND_ADDRESS;
   const deploymentType = options.type || 'production';
   const email = options.email || `admin@${options.fqdn}`;
   const containerName = `${APP_NAME}-${options.fqdn.replace(/\./g, '-')}`;
@@ -1336,7 +1372,7 @@ async function handleDeploy(options) {
   console.log(`[INFO]   FQDN: ${options.fqdn}`);
   console.log(`[INFO]   Container: ${containerName}`);
   console.log(`[INFO]   Image Tag: ${tag}`);
-  console.log(`[INFO]   Port: ${port}`);
+  console.log(`[INFO]   Port: ${buildPortMapping(port, bindAddress)}`);
   console.log(`[INFO]   Type: ${deploymentType}`);
   console.log(`[INFO]   Nginx: ${useNginx}`);
   console.log(`[INFO]   SSL: ${useSSL}`);
@@ -1385,7 +1421,8 @@ async function handleDeploy(options) {
   // Rebuild if requested (unless pull is also requested)
   if (options.rebuild && !options.pull) {
     console.log('[INFO] Rebuilding image...');
-    if (!(await buildImage(tag, options.cache === false))) {
+    // The deployment type names the Dockerfile stage
+    if (!(await buildImage(tag, options.cache === false, deploymentType))) {
       process.exit(1);
     }
     console.log();
@@ -1431,6 +1468,19 @@ async function handleDeploy(options) {
     process.exit(1);
   }
 
+  // A demo deployment needs the demo image (accounts, demo data, all plugins); a production deployment must not
+  // get its default passwords
+  const imageStage = getImageStage(imageName);
+  if (imageStage !== 'unknown' && imageStage !== deploymentType) {
+    console.log(`[ERROR] Image ${imageName} was built from the "${imageStage}" stage, but the deployment type is "${deploymentType}"`);
+    if (deploymentType === 'demo') {
+      console.log('[ERROR] Use the demo image: --tag demo (DEPLOY_TAG=demo) with --pull, or --rebuild, which builds the demo stage');
+    } else {
+      console.log('[ERROR] Use a production image, e.g. --tag latest, or --rebuild');
+    }
+    process.exit(1);
+  }
+
   // Stop existing container
   try {
     const existingContainer = execSync(
@@ -1472,6 +1522,7 @@ async function handleDeploy(options) {
       name: containerName,
       imageName,
       port,
+      bindAddress,
       detach: true,
       restart: 'unless-stopped',
       env: options.env,
@@ -1494,6 +1545,7 @@ async function handleDeploy(options) {
     console.log(`   node scripts/deploy/container.js start \\`);
     console.log(`     --name ${containerName} \\`);
     console.log(`     --port ${port} \\`);
+    console.log(`     --bind-address ${bindAddress} \\`);
     console.log(`     --restart unless-stopped`);
     if (volumes.length > 0) {
       volumes.forEach(v => {
@@ -1514,7 +1566,7 @@ async function handleDeploy(options) {
   let ready = false;
   for (let attempt = 1; attempt <= 30; attempt++) {
     try {
-      execSync(`curl -s http://localhost:${port}`, { stdio: 'ignore' });
+      execSync(`curl -s ${localUrl(port, bindAddress)}`, { stdio: 'ignore' });
       console.log('[SUCCESS] Container is ready');
       ready = true;
       break;
@@ -1602,6 +1654,7 @@ program
   .option('--tag <tag>', 'Image tag to use (default: latest)')
   .option('--name <name>', `Container name (default: ${APP_NAME}-<tag>)`)
   .option('--port <port>', 'Host port to bind (default: 8000)', parseInt)
+  .option('--bind-address <address>', `Host address to publish the port on; 0.0.0.0 for all interfaces (default: ${DEFAULT_BIND_ADDRESS})`)
   .option('--env <var>', 'Environment variable (FOO or FOO=bar, can be used multiple times)', (value, previous) => previous ? [...previous, value] : [value])
   .option('--volume <mapping>', 'Volume mount (host:container, can be used multiple times)', (value, previous) => previous ? [...previous, value] : [value])
   .option('--data-dir <dir>', 'Mount external data directory to /app/data')
@@ -1628,6 +1681,7 @@ program
   .option('--name <name>', `Container name (default: ${APP_NAME}-latest)`)
   .option('--tag <tag>', 'Image tag (used if container doesn\'t exist)')
   .option('--port <port>', 'Host port (used if container doesn\'t exist)', parseInt)
+  .option('--bind-address <address>', `Host address to publish the port on; 0.0.0.0 for all interfaces, used if container doesn't exist (default: ${DEFAULT_BIND_ADDRESS})`)
   .option('--env <var>', 'Environment variable (FOO or FOO=bar, can be used multiple times)', (value, previous) => previous ? [...previous, value] : [value])
   .option('--volume <mapping>', 'Volume mount (host:container, can be used multiple times)', (value, previous) => previous ? [...previous, value] : [value])
   .option('--data-dir <dir>', 'Mount external data directory to /app/data')
@@ -1654,6 +1708,7 @@ program
   .option('--name <name>', 'Container name (default: pdf-tei-editor-latest)')
   .option('--tag <tag>', 'Image tag to use (default: latest)')
   .option('--port <port>', 'Host port to bind (default: 8001)', parseInt)
+  .option('--bind-address <address>', `Host address to publish the port on; 0.0.0.0 for all interfaces (default: ${DEFAULT_BIND_ADDRESS})`)
   .option('--type <type>', 'Deployment type: production|demo (default: production)')
   .option('--data-dir <dir>', 'External data root directory (contains files/ and db/ subdirectories, production only)')
   .option('--shared-dir <dir>', 'Mount a host-wide shared data directory (downloaded models etc., shared by all instances) to /app/shared')

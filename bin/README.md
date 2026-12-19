@@ -12,6 +12,7 @@ Scripts that ship in the production Docker image. Nothing here may depend on `sc
 | `upload-images.py` | Create documents from directories of images, see [upload-images](../docs/user-manual/cli.md#upload-images) |
 | `cli_storage_gc.py` | Storage garbage collection |
 | `cleanup-orphaned-xml.py` | Remove XML files without a PDF (runs the `orphaned-xml` GC task) |
+| `verify-revision-hashes.py` | List TEI versions whose revision history does not verify; `--recompute`/`--fix-cache` check the cached hash columns |
 | `user-secrets.py` | Store and retrieve users' encrypted API keys without printing them, see [User API Keys](../docs/user-manual/cli.md#user-api-keys) |
 | `migrations/` | One-off migrations to run on live instances, see its README |
 

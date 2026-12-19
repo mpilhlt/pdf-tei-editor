@@ -4,8 +4,10 @@
  * Has no plugin imports; everything it needs is passed to the constructor. See
  * docs/code-assistant/jobs.md for the concepts.
  *
- * @import { ApiClientV1, Job, JobEvent, JobListFilter, JobProgress, JobSubmitRequest, JobTypeInfo } from './api-client-v1.js'
+ * @import { ApiClientV1, Job, JobErrorInfo, JobEvent, JobListFilter, JobProgress, JobSubmitRequest, JobTypeInfo } from './api-client-v1.js'
  */
+
+import { t, hasTranslation, translateServerMessage } from './i18n.js'
 
 const HOLDER_KEY = 'job-holder'
 const HEARTBEAT_INTERVAL = 10000
@@ -27,7 +29,7 @@ export class JobFailedError extends Error {
 /** Rejection of {@link JobClient#wait} for a cancelled job; thrown in a client job body to stop it */
 export class JobCancelledError extends Error {
   /** @param {string} [message] */
-  constructor(message = 'The job was cancelled') {
+  constructor(message = t('common:job.cancelled')) {
     super(message)
     this.name = 'JobCancelledError'
   }
@@ -37,7 +39,7 @@ export class JobCancelledError extends Error {
 export class JobLeaseLostError extends Error {
   /** @param {string} reason - Why the job could not be claimed again */
   constructor(reason) {
-    super(`The job was interrupted and could not be continued: ${reason}`)
+    super(t('common:job.lease_lost', { reason }))
     this.name = 'JobLeaseLostError'
   }
 }
@@ -346,7 +348,7 @@ export class JobClient {
           case 'error':
           case 'expired':
             cleanup()
-            reject(new JobFailedError(state.error?.message ?? `The job ${state.status === 'expired' ? 'expired' : 'failed'}`, state.error?.status ?? 500))
+            reject(new JobFailedError(jobErrorMessage(state.error) ?? `The job ${state.status === 'expired' ? 'expired' : 'failed'}`, state.error?.status ?? 500))
             break
           case 'cancelled':
             cleanup()
@@ -360,7 +362,7 @@ export class JobClient {
         cleanup()
         reject(error)
       }
-      const onAbort = () => fail(new DOMException('Waiting for the job was aborted', 'AbortError'))
+      const onAbort = () => fail(new DOMException(t('common:job.wait_aborted'), 'AbortError'))
 
       if (signal?.aborted) return onAbort()
       signal?.addEventListener('abort', onAbort)
@@ -505,26 +507,70 @@ export class JobClient {
  */
 export function formatJobProgress(job, heading = '') {
   if (job.status === 'queued') {
-    return 'Waiting for other jobs to finish'
+    return t('common:job.queued')
   }
   const progress = job.progress
   if (!progress || (!progress.phase && !progress.total)) {
-    return `${heading || 'Working'}, this may take a while`
+    return t('common:job.may_take_a_while', { heading: heading || t('common:job.working') })
   }
-  let message = progress.phase ?? ''
+  let message = jobPhase(progress)
   if (progress.total) {
-    const counts = `${progress.done ?? 0} of ${progress.total}`
-    if (progress.unit) message += `${message ? ', ' : ''}${progress.unit} ${counts}`
+    const counts = t('common:job.counts', { done: progress.done ?? 0, total: progress.total })
+    if (progress.unit) message += `${message ? ', ' : ''}${jobUnit(progress.unit)} ${counts}`
     else message += message ? ` (${counts})` : counts
   }
   const eta = progress.eta_seconds
   if (typeof eta === 'number' && eta > 0) {
     if (eta < 60) {
-      message += ', less than a minute left'
+      message += `, ${t('common:job.eta_under_a_minute')}`
     } else {
       const minutes = Math.round(eta / 60)
-      message += `, about ${minutes} minute${minutes === 1 ? '' : 's'} left`
+      message += `, ${t('common:job.eta_minutes', { count: minutes })}`
     }
   }
   return heading ? `${heading}: ${message}` : message
+}
+
+/**
+ * The phase of a job's progress in the active locale: the text of its code, else its plain `phase`.
+ * @param {JobProgress} progress
+ * @returns {string}
+ */
+export function jobPhase(progress) {
+  const detail = progress.phase_detail
+  if (detail?.code) return translateServerMessage({ code: detail.code, params: detail.params, message: progress.phase ?? '' })
+  return progress.phase ?? ''
+}
+
+/**
+ * The name of the units of a job's progress in the active locale (`common:job.units.<unit>`), else the unit as it is.
+ * @param {string} unit - E.g. 'pages'
+ * @returns {string}
+ */
+function jobUnit(unit) {
+  const key = `common:job.units.${unit}`
+  return hasTranslation(key) ? t(key) : unit
+}
+
+/**
+ * The message of a job or event in the active locale: the text of its message code, else its
+ * plain `message`.
+ * @param {Pick<Job, 'message'|'message_detail'>} job
+ * @returns {string|null}
+ */
+export function jobMessage(job) {
+  const detail = job.message_detail
+  if (detail?.code) return translateServerMessage({ code: detail.code, params: detail.params, message: job.message ?? '' })
+  return job.message ?? null
+}
+
+/**
+ * The message of a job error in the active locale: the text of its code, else its `message`.
+ * @param {JobErrorInfo|null|undefined} error
+ * @returns {string|null} Null without an error
+ */
+export function jobErrorMessage(error) {
+  if (!error) return null
+  if (error.code) return translateServerMessage({ code: error.code, params: error.params ?? {}, message: error.message })
+  return error.message
 }

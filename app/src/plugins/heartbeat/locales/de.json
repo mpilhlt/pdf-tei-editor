@@ -1,0 +1,9 @@
+{
+ "restored": "Verbindung wiederhergestellt.",
+ "still_unreachable_one": "Weiterhin nicht erreichbar, neuer Versuch in {{count}} Sekunde ...",
+ "still_unreachable_other": "Weiterhin nicht erreichbar, neuer Versuch in {{count}} Sekunden ...",
+ "lost_one": "Die Verbindung zum Server wurde unterbrochen. Neuer Versuch in {{count}} Sekunde.",
+ "lost_other": "Die Verbindung zum Server wurde unterbrochen. Neuer Versuch in {{count}} Sekunden.",
+ "lock_lost": "Ihre Dateisperre ist abgelaufen oder wurde von einem anderen Benutzer übernommen. Um Datenverlust zu vermeiden, speichern Sie Ihre Arbeit bitte in einer neuen Datei. Weiteres Speichern in die ursprüngliche Datei ist deaktiviert.",
+ "logged_out": "Sie wurden abgemeldet"
+}

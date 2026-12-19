@@ -1,0 +1,29 @@
+{
+ "dialog": {
+  "title": "Synchroniser les modifications de texte ?",
+  "undo": "Pour annuler les modifications involontaires, utilisez « Revenir au texte du PDF » dans le panneau de diagnostics.",
+  "show_changes": "Afficher les modifications",
+  "dont_ask": "Ne plus demander pour ce document. J’exécuterai moi-même Outils › Couche de texte PDF › Écrire les corrections de texte dans le PDF.",
+  "not_now": "Pas maintenant",
+  "synchronize": "Synchroniser"
+ },
+ "write_label": "Écrire dans le PDF",
+ "write_tooltip": "Écrire les modifications de ces pages dans le PDF",
+ "reviewers_only": "Seuls les relecteurs peuvent écrire des corrections de texte dans le PDF.",
+ "not_by_page": "Ces différences ne peuvent pas être écrites page par page. Utilisez Outils › Couche de texte PDF › Écrire les corrections de texte dans le PDF.",
+ "sync_changes": "Synchroniser les modifications",
+ "text_layer": "Couche de texte PDF",
+ "target": "le {{target}}",
+ "list": "{{items}} et {{last}}",
+ "update_many": "{{targets}} doivent être mis à jour pour correspondre.",
+ "update_one": "{{targets}} doit être mis à jour pour correspondre.",
+ "update_other": "{{targets}} doivent être mis à jour pour correspondre.",
+ "pages_many": "pages {{pages}}",
+ "pages_one": "page {{pages}}",
+ "pages_other": "pages {{pages}}",
+ "where_many": "{{count}} endroits ({{pages}})",
+ "where_one": "{{count}} endroit ({{pages}})",
+ "where_other": "{{count}} endroits ({{pages}})",
+ "load": "Le texte de ce document diffère du PDF à {{where}}. Si ces différences sont intentionnelles, par exemple des corrections qui n’ont pas encore été écrites dans le PDF, {{update}}",
+ "edit": "Vous avez modifié le texte de ce document. Si les modifications sont intentionnelles, {{update}}"
+}

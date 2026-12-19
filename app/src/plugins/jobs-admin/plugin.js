@@ -21,7 +21,9 @@ import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { userIsAdmin } from '../../modules/acl-utils.js'
 import { notify } from '../../modules/sl-utils.js'
-import { formatJobProgress } from '../../modules/job-client.js'
+import { formatJobProgress, jobMessage, jobErrorMessage } from '../../modules/job-client.js'
+import { hasTranslation, t } from '../../modules/i18n.js'
+import { formatDateTime } from '../../modules/locale-format.js'
 
 await registerTemplate('jobs-admin-dialog', new URL('./jobs-admin-dialog.html', import.meta.url))
 await registerTemplate('jobs-admin-menu-item', new URL('./jobs-admin-menu-item.html', import.meta.url))
@@ -44,7 +46,17 @@ function esc(s) {
  * @returns {string}
  */
 function formatTime(iso) {
-  return iso ? new Date(iso).toLocaleString() : ''
+  return formatDateTime(iso)
+}
+
+/**
+ * The translated name of a job status, or the status itself if it has no translation
+ * @param {string} status
+ * @returns {string}
+ */
+function statusLabel(status) {
+  const key = `jobs-admin:status.${status}`
+  return hasTranslation(key) ? t(key) : status
 }
 
 class JobsAdminPlugin extends Plugin {
@@ -159,7 +171,7 @@ class JobsAdminPlugin extends Plugin {
       this.#timer = setInterval(() => this.#refresh(), REFRESH_MS)
     } catch (error) {
       this.getDependency('logger').error(`Failed to open the job list: ${error instanceof Error ? error.message : String(error)}`)
-      notify('Failed to load the jobs', 'danger')
+      notify(t('jobs-admin:load_failed'), 'danger')
     }
   }
 
@@ -202,21 +214,21 @@ class JobsAdminPlugin extends Plugin {
     const rows = [...jobs].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(job => {
       const unfinished = UNFINISHED.includes(job.status)
       const action = unfinished
-        ? `<sl-button size="small" variant="warning" data-action="cancel"${job.cancel_requested ? ' disabled' : ''}>Cancel</sl-button>`
-        : '<sl-button size="small" variant="danger" data-action="delete"><sl-icon slot="prefix" name="trash"></sl-icon>Delete</sl-button>'
-      const progress = unfinished ? (job.message || formatJobProgress(job)) : (job.error?.message ?? job.message ?? '')
+        ? `<sl-button size="small" variant="warning" data-action="cancel"${job.cancel_requested ? ' disabled' : ''}>${esc(t('common:cancel'))}</sl-button>`
+        : `<sl-button size="small" variant="danger" data-action="delete"><sl-icon slot="prefix" name="trash"></sl-icon>${esc(t('common:delete'))}</sl-button>`
+      const progress = unfinished ? (jobMessage(job) || formatJobProgress(job)) : (jobErrorMessage(job.error) ?? jobMessage(job) ?? '')
       const cell = 'style="padding: 0.4rem 0.6rem; border-top: 1px solid var(--sl-color-neutral-200);"'
       return `<tr data-job-id="${esc(job.id)}">` +
         `<td ${cell} data-column="type">${esc(this.#titles.get(job.type) ?? job.type)}</td>` +
         `<td ${cell} data-column="owner">${esc(job.owner)}</td>` +
-        `<td ${cell} data-column="status">${esc(job.status)}</td>` +
+        `<td ${cell} data-column="status">${esc(statusLabel(job.status))}</td>` +
         `<td ${cell} data-column="progress">${esc(progress)}</td>` +
         `<td ${cell}>${esc(formatTime(job.created_at))}</td>` +
         `<td ${cell}>${esc(formatTime(job.updated_at))}</td>` +
         `<td ${cell}>${action}</td></tr>`
     })
     this.#ui.jobsTable.jobsBody.innerHTML = rows.join('')
-    this.#ui.summary.textContent = jobs.length ? `${jobs.length} job${jobs.length === 1 ? '' : 's'}` : 'No jobs'
+    this.#ui.summary.textContent = jobs.length ? t('jobs-admin:summary', { count: jobs.length }) : t('jobs-admin:no_jobs')
   }
 
   /**
@@ -229,21 +241,23 @@ class JobsAdminPlugin extends Plugin {
       else if (action === 'delete') await this.#api.jobsDelete(jobId)
       await this.#refresh()
     } catch (error) {
-      notify(`Failed: ${error instanceof Error ? error.message : String(error)}`, 'danger')
+      notify(t('jobs-admin:failed', { error: error instanceof Error ? error.message : String(error) }), 'danger')
     }
   }
 
   /** Cancel all unfinished jobs (of the chosen type) after a confirmation */
   async #cancelAll() {
     const type = this.#filter().type
-    const what = type ? `all unfinished jobs of type "${this.#titles.get(type) ?? type}"` : 'all unfinished jobs of all users'
-    if (!await this.getDependency('dialog').confirm(`Cancel ${what}?`, 'Cancel jobs', 'warning')) return
+    const question = type
+      ? t('jobs-admin:cancel_all.of_type', { type: this.#titles.get(type) ?? type })
+      : t('jobs-admin:cancel_all.all')
+    if (!await this.getDependency('dialog').confirm(question, t('jobs-admin:cancel_all.title'), 'warning')) return
     try {
       const { count } = await this.#api.jobsCancelAll(type ? { type } : {})
-      notify(`Cancelled ${count} job${count === 1 ? '' : 's'}`, 'success')
+      notify(t('jobs-admin:cancelled', { count }), 'success')
       await this.#refresh()
     } catch (error) {
-      notify(`Failed: ${error instanceof Error ? error.message : String(error)}`, 'danger')
+      notify(t('jobs-admin:failed', { error: error instanceof Error ? error.message : String(error) }), 'danger')
     }
   }
 }

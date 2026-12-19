@@ -1,0 +1,122 @@
+{
+ "copy_or_edit": "Click to copy, doubleclick to edit",
+ "title_copied": "Document title copied to clipboard",
+ "doc_id_copied": "Document id '{{docId}}' copied to clipboard",
+ "copy_failed": "Failed to copy to clipboard",
+ "default_title": "PDF Document",
+ "no_pdf": "No PDF loaded",
+ "no_file_data": "Cannot find PDF file data",
+ "download_failed": "Failed to download PDF: {{error}}",
+ "toolbar": {
+  "sidebar": "Toggle sidebar",
+  "text_select": "Text selection",
+  "hand_tool": "Hand tool (drag to pan)",
+  "prev_page": "Previous page",
+  "page_info": "Current page / Total pages",
+  "next_page": "Next page",
+  "zoom_out": "Zoom out",
+  "zoom_level": "Zoom level",
+  "zoom_in": "Zoom in",
+  "fit_page": "Fit page to width",
+  "info": "PDF information",
+  "download": "Download PDF",
+  "print_copy": "Download a copy for printing, with the document ID and page label below each page"
+ },
+ "edit_title": {
+  "not_allowed": "You are not allowed to edit the document title",
+  "prompt": "Document label:",
+  "title": "Edit document label",
+  "updated": "Document title updated",
+  "failed": "Failed to update title: {{error}}"
+ },
+ "edit_doc_id": {
+  "not_allowed": "You are not allowed to edit the document ID",
+  "prompt": "Document ID:",
+  "title": "Edit document ID",
+  "encode_confirm": "The document ID contains characters that need encoding.\n\nEntered: {{entered}}\nEncoded: {{encoded}}\n\nUse the encoded version?",
+  "encode_title": "Encode document ID",
+  "updated": "Document ID updated to '{{docId}}'",
+  "failed": "Failed to update document ID: {{error}}"
+ },
+ "info": {
+  "field": {
+   "Title": "Title",
+   "Author": "Author",
+   "Subject": "Subject",
+   "Keywords": "Keywords",
+   "Creator": "Creator (application)",
+   "Producer": "Producer",
+   "CreationDate": "Created",
+   "ModDate": "Modified",
+   "Trapped": "Trapped",
+   "PDFFormatVersion": "PDF version",
+   "Language": "Language",
+   "IsLinearized": "Optimized for web view",
+   "IsAcroFormPresent": "Has form fields",
+   "IsXFAPresent": "Has XFA forms",
+   "IsCollectionPresent": "Is a portfolio",
+   "IsSignaturesPresent": "Has signatures"
+  },
+  "ocr_field": {
+   "engine": "Engine",
+   "method": "Method",
+   "languages": "Languages",
+   "models": "Models",
+   "fallback_reason": "Fallback reason",
+   "applied_at": "Applied",
+   "applied_by": "Applied by"
+  },
+  "source": {
+   "llm_after_ocr": "Language model, after text recognition",
+   "llm": "Language model",
+   "tei": "Written from the TEI document"
+  },
+  "run": {
+   "source": "Source",
+   "model": "Model",
+   "pages": "Pages",
+   "tei_document": "TEI document",
+   "applied_by": "Applied by"
+  },
+  "section": {
+   "ocr": "Text recognition (OCR)",
+   "corrections": "Text corrections in the text layer",
+   "info": "Document information",
+   "xmp": "XMP metadata",
+   "file": "Stored file"
+  },
+  "file": {
+   "file_name": "File name",
+   "uploaded_as": "Uploaded as",
+   "file_size": "File size",
+   "doc_id": "Document id",
+   "content_hash": "Content hash",
+   "stored": "Stored",
+   "updated": "Updated",
+   "stored_by": "Stored by"
+  },
+  "size": {
+   "bytes": "{{size}} bytes",
+   "kb": "{{size}} KB",
+   "mb": "{{size}} MB"
+  },
+  "column": {
+   "page": "Page",
+   "before": "Before",
+   "after": "After"
+  },
+  "yes": "Yes",
+  "no": "No",
+  "corrections_one": "{{count}} correction",
+  "corrections_other": "{{count}} corrections",
+  "runs_one": "{{count}} run",
+  "runs_other": "{{count}} runs",
+  "corrections_in_runs": "{{corrections}} in {{runs}}",
+  "total": "Total",
+  "pages": "Pages",
+  "written_by_ocr": "Written by text recognition",
+  "empty": "The PDF has no metadata.",
+  "text_corrections": "Text corrections",
+  "raw_xmp": "Raw XMP"
+ }
+}

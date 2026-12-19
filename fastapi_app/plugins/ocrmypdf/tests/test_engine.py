@@ -12,6 +12,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from fastapi_app.lib.i18n.catalog import builtin_catalog_sources, load_catalog
 from fastapi_app.lib.models.models_ocr import TextQualityReport
 from fastapi_app.plugins.ocrmypdf.engine import (
     MODEL_BEST,
@@ -124,9 +125,30 @@ class TestRecognitionModel(unittest.TestCase):
             self.assertIs(options[key].get("default"), True)
 
     def test_message_names_skipped_steps(self):
-        self.assertNotIn("Skipped", OcrmypdfEngine._message(MODE_SKIP, ["deu"], 0, {"repair_footnote_markers": True, "optimize_images": True}))
-        message = OcrmypdfEngine._message(MODE_SKIP, ["deu"], 0, {"repair_footnote_markers": False, "optimize_images": False})
-        self.assertIn("Skipped: footnote marker repair, image optimization.", message)
+        def text(options: dict[str, bool]) -> str:
+            return " ".join(part.message for part in OcrmypdfEngine._message(MODE_SKIP, ["deu"], 0, options))
+
+        self.assertNotIn("Skipped", text({"repair_footnote_markers": True, "optimize_images": True}))
+        self.assertIn("Skipped: footnote marker repair, image optimization.", text({"repair_footnote_markers": False, "optimize_images": False}))
+        self.assertIn("Skipped: image optimization.", text({"optimize_images": False}))
+
+    def test_message_parts_carry_codes(self):
+        parts = OcrmypdfEngine._message(MODE_REDO, ["deu", "eng"], 1, {})
+        self.assertEqual([part.code for part in parts], ["plugin.ocrmypdf:run.finished.redo", "plugin.ocrmypdf:run.repaired_markers"])
+        self.assertEqual(parts[0].message, "Text recognition finished: the existing OCR layer was replaced (models: deu, eng).")
+        self.assertEqual(parts[1].message, "1 misrecognized footnote marker was corrected.")
+
+    def test_engine_texts_have_catalog_keys(self):
+        engine = engine_with_models(["deu", "best/deu"])
+        catalog = load_catalog("en", builtin_catalog_sources())
+        prefix = engine.i18n_prefix
+        self.assertEqual(catalog[f"{prefix}.name"], engine.name)
+        self.assertEqual(catalog[f"{prefix}.description"], engine.description)
+        for key, option in engine.get_options().items():
+            self.assertEqual(catalog[f"{prefix}.options.{key}.label"], option.get("label"))
+            self.assertEqual(catalog[f"{prefix}.options.{key}.description"], option.get("description"))
+            for value in option.get("options", []):
+                self.assertIn(f"{prefix}.options.{key}.values.{value}", catalog)
 
     def test_tesseract_languages_by_model(self):
         engine = engine_with_models(["deu", "eng", "best/deu"])

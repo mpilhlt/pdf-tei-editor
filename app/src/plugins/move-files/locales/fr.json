@@ -1,0 +1,15 @@
+{
+ "title": "Déplacer/Copier vers une collection",
+ "intro": "Sélectionnez la ou les collections cibles pour les {{count}} document(s) sélectionné(s).",
+ "new": "Nouveau",
+ "move": "Déplacer",
+ "copy": "Copier",
+ "no_project": "Aucun projet",
+ "no_collections": "Aucune collection disponible. Cliquez sur « Nouveau » pour en créer une.",
+ "id_prompt": "Saisissez l'ID de la nouvelle collection (lettres, chiffres, '-' et '_' uniquement) :",
+ "new_title": "Nouvelle collection",
+ "invalid_id": "ID de collection invalide. Seuls les lettres, chiffres, traits d'union et traits de soulignement sont autorisés.",
+ "name_prompt": "Saisissez le nom d'affichage de la collection (facultatif, laissez vide pour utiliser l'ID) :",
+ "created": "Collection « {{name}} » créée",
+ "create_failed": "Erreur lors de la création de la collection : {{error}}"
+}

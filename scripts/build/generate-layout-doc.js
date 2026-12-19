@@ -33,6 +33,7 @@ const DIRECTORY_NOTES = {
   'app/src': 'hand-written source, served under `/src` in development mode (`?dev`)',
   'app/src/css': 'stylesheets of the `base` and `components` layers, and `*.override.css`',
   'app/src/generated': 'written by `npm run generate` and `npm run build`, gitignored',
+  'app/src/locales': 'translation catalogs of the core (namespace `common`), see modules/i18n.js',
   'app/src/modules': 'library modules, no plugin imports',
   'app/src/plugins': 'one folder per frontend plugin, see below',
   'app/src/templates': 'templates shared by several plugins or used by modules',
@@ -41,6 +42,9 @@ const DIRECTORY_NOTES = {
 
 /** A directory with more files than this, all written by one step, is listed as a whole */
 const COLLAPSE_THRESHOLD = 5;
+
+/** Directories listed as a whole whatever their size: their files change with the available languages */
+const ALWAYS_COLLAPSED = ['app/src/generated/locales/', 'app/dist/locales/'];
 
 /**
  * @param {string} dir - Absolute path
@@ -76,7 +80,8 @@ export function renderTree(root) {
 
 /**
  * The generated and built files and the step that wrote them, with directories collapsed whose
- * files were all written by one step (when there are more than COLLAPSE_THRESHOLD of them).
+ * files were all written by one step (when there are more than COLLAPSE_THRESHOLD of them, or the directory is
+ * in ALWAYS_COLLAPSED).
  * @param {Record<string, string>} files - Path -> step
  * @returns {Array<[string, string]>} Path (directories with a trailing slash) -> step
  */
@@ -95,7 +100,7 @@ export function collapseOutputs(files) {
     }
   }
   const collapsible = (/** @type {string} */ dir) =>
-    (stepsByDir.get(dir)?.size ?? 0) === 1 && (countByDir.get(dir) ?? 0) > COLLAPSE_THRESHOLD
+    (stepsByDir.get(dir)?.size ?? 0) === 1 && ((countByDir.get(dir) ?? 0) > COLLAPSE_THRESHOLD || ALWAYS_COLLAPSED.includes(dir))
     // never the output roots themselves
     && !['app/', 'app/src/', 'app/src/generated/', 'app/dist/'].includes(dir);
   /** @type {Map<string, string>} */

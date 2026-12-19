@@ -1,7 +1,7 @@
 <!-- Tools Button Group: one split button per task menu. Plugins add their entries with the tools
      plugin's addMenuItems(); a menu without visible entries is taken out of the group. -->
-<sl-button-group label="Tools" name="toolsGroup" style="display: none;">
-  <sl-tooltip content="AI tools">
+<sl-button-group label="Tools" data-i18n-attr="label=tools:group" name="toolsGroup" style="display: none;">
+  <sl-tooltip content="AI tools" data-i18n-attr="content=tools:menu.ai">
     <sl-dropdown name="aiDropdown" placement="bottom-end">
       <sl-button name="aiBtn" size="small" slot="trigger" caret>
         <sl-icon name="stars"></sl-icon>
@@ -9,7 +9,7 @@
       <sl-menu name="aiMenu"></sl-menu>
     </sl-dropdown>
   </sl-tooltip>
-  <sl-tooltip content="Tools">
+  <sl-tooltip content="Tools" data-i18n-attr="content=tools:menu.tools">
     <sl-dropdown name="toolsDropdown" placement="bottom-end">
       <sl-button name="toolsBtn" size="small" slot="trigger" caret>
         <sl-icon name="tools"></sl-icon>
@@ -17,7 +17,7 @@
       <sl-menu name="toolsMenu"></sl-menu>
     </sl-dropdown>
   </sl-tooltip>
-  <sl-tooltip content="Reports">
+  <sl-tooltip content="Reports" data-i18n-attr="content=tools:menu.reports">
     <sl-dropdown name="reportsDropdown" placement="bottom-end">
       <sl-button name="reportsBtn" size="small" slot="trigger" caret>
         <sl-icon name="graph-up-arrow"></sl-icon>

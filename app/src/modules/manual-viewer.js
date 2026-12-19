@@ -6,12 +6,16 @@
  * path `plugins/<plugin id>/<file>` of a page that a plugin contributes (see `manual-slots.js`). Core pages are
  * rendered with raw HTML passed through, plugin pages without. Links to other manual pages call the `onNavigate`
  * callback instead of leaving the page; links to other sites open in a new tab.
+ *
+ * A core page is shown in the locale of the user interface (`getLocale()`, or the `lang` passed to `render()`) if
+ * `docs/i18n/<locale>/<path>` exists, as listed by `getPages` (#1227); otherwise in English. The page keeps its
+ * English path, so links and the history work the same, and images resolve against the English page.
  */
 
 /**
  * @import MarkdownIt from 'markdown-it'
  * @import { MarkdownHeading } from './markdown-utils.js'
- * @import { ManualContributionItem } from './api-client-v1.js'
+ * @import { ManualContributionItem, ManualPageItem } from './api-client-v1.js'
  * @import { PluginPage } from './manual-slots.js'
  */
 
@@ -19,6 +23,10 @@ import { createMarkdownRenderer, extractHeadings } from './markdown-utils.js'
 import { MarkdownPageViewer, isExternalHref } from './markdown-page-viewer.js'
 import { contributionPagePath, fillManualSlots, parsePluginPagePath, pickManualFile, pluginPagePath, pluginPageUrl } from './manual-slots.js'
 import { parseManualUrl } from './manual-links.js'
+import { FALLBACK_LOCALE, getLocale, resolveLocale, t } from './i18n.js'
+
+/** Directory below `docs/` with the translated pages, one directory per locale */
+export const TRANSLATIONS_DIRECTORY = 'i18n'
 
 /**
  * The Markdown of a manual page
@@ -28,6 +36,7 @@ import { parseManualUrl } from './manual-links.js'
  * @property {string} url - URL the Markdown was fetched from; relative images resolve against it
  * @property {PluginPage | null} pluginPage - The plugin page, or null for a core page
  * @property {ManualContributionItem | null} contribution - The contribution of a plugin page, if listed
+ * @property {string} [locale] - Locale of a translated core page; absent for the English page
  */
 
 /**
@@ -48,7 +57,10 @@ import { parseManualUrl } from './manual-links.js'
  * @property {() => Promise<ManualContributionItem[]>} getContributions - The plugin pages to list in slots
  * @property {(target: string) => void} onNavigate - Called with "path#anchor" when a link to another manual page is
  *   clicked
- * @property {readonly string[]} [languages] - Preferred languages for plugin pages (default: `navigator.languages`)
+ * @property {readonly string[]} [languages] - Preferred languages for plugin pages after the requested one (default:
+ *   `navigator.languages`)
+ * @property {() => Promise<ManualPageItem[]>} [getPages] - The core pages with their translations
+ *   (`GET /api/v1/manual/pages`); without it, core pages are shown in English
  * @property {() => boolean} [isCacheEnabled] - Whether to use the browser cache when fetching pages (default: yes)
  */
 
@@ -123,6 +135,26 @@ export class ManualViewer extends MarkdownPageViewer {
     return this.#currentPage
   }
 
+  /**
+   * The locale of the translation of a core page to show: the first of the requested language and the preferred
+   * languages that the page is translated into; null for the English page.
+   * @param {string} path
+   * @param {string} lang
+   * @returns {Promise<string | null>}
+   */
+  async #translationLocale(path, lang) {
+    if (!this.#options.getPages) return null
+    let pages
+    try {
+      pages = await this.#options.getPages()
+    } catch {
+      return null
+    }
+    const translations = Object.keys(pages.find(page => page.path === path)?.translations ?? {})
+    const locale = resolveLocale([lang], [FALLBACK_LOCALE, ...translations], '')
+    return locale && locale !== FALLBACK_LOCALE ? locale : null
+  }
+
   /** @returns {readonly string[]} */
   get #languages() {
     return this.#options.languages ?? (typeof navigator !== 'undefined' ? navigator.languages : [])
@@ -144,7 +176,8 @@ export class ManualViewer extends MarkdownPageViewer {
   /**
    * Fetches the Markdown of a page.
    * @param {string} path - Page path
-   * @param {string} [lang] - Language of a plugin page
+   * @param {string} [lang] - Language of the page. Core pages default to the locale of the user interface; a plugin
+   *   page without it is the file of its path
    * @returns {Promise<ManualPageSource>}
    * @throws {Error} If the page cannot be fetched
    */
@@ -159,10 +192,21 @@ export class ManualViewer extends MarkdownPageViewer {
       if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
       return { path: pluginPagePath(pluginPage.pluginId, file), markdown: await response.text(), url, pluginPage, contribution }
     }
+    const locale = await this.#translationLocale(path, lang ?? getLocale())
     /** @type {unknown} */
     let lastError = null
     for (const base of await this.#options.getDocsBases()) {
       const url = `${base}/${path}`
+      if (locale) {
+        try {
+          const response = await fetch(`${base}/${TRANSLATIONS_DIRECTORY}/${locale}/${path}`, fetchOptions)
+          if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+          // images resolve against the English page
+          return { path, markdown: await response.text(), url, pluginPage: null, contribution: null, locale }
+        } catch {
+          // fall back to the English page
+        }
+      }
       try {
         const response = await fetch(url, fetchOptions)
         if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
@@ -188,13 +232,16 @@ export class ManualViewer extends MarkdownPageViewer {
     this.#currentPage = source.path
     const md = source.pluginPage ? this.#pluginMd : this.#md
     this.renderMarkdown(md, source.markdown, source.url)
+    // the language of the text, for screen readers and hyphenation; plugin pages do not declare theirs
+    if (source.pluginPage) container.removeAttribute('lang')
+    else container.lang = source.locale ?? FALLBACK_LOCALE
     this.#rewriteLinks()
     if (source.pluginPage) {
       const note = document.createElement('p')
       note.className = 'plugin-docs-source'
       note.textContent = source.contribution
-        ? `Provided by the ${source.contribution.plugin_name} plugin, version ${source.contribution.plugin_version}.`
-        : `Provided by the ${source.pluginPage.pluginId} plugin.`
+        ? t('common:manual.provided_by_version', { plugin: source.contribution.plugin_name, version: source.contribution.plugin_version })
+        : t('common:manual.provided_by', { plugin: source.pluginPage.pluginId })
       container.prepend(note)
     } else {
       const contributions = await this.#options.getContributions()

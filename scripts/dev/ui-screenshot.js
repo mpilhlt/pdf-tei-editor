@@ -56,9 +56,7 @@ function getFreePort() {
  */
 function container(args, ignoreErrors = false) {
   try {
-    // The demo image includes all first-party plugins unless PTE_PLUGIN_EXTRAS says otherwise
-    const env = { ...process.env, PTE_PLUGIN_EXTRAS: process.env.PTE_PLUGIN_EXTRAS ?? 'all' };
-    execFileSync('node', [containerScript, ...args], { cwd: projectRoot, stdio: 'inherit', env });
+    execFileSync('node', [containerScript, ...args], { cwd: projectRoot, stdio: 'inherit' });
   } catch (error) {
     if (!ignoreErrors) throw error;
   }
@@ -133,6 +131,8 @@ const program = new Command()
   .option('--keep', 'keep the container and image afterwards');
 
 program.parse();
+// The demo image has the default accounts, the demo data and all first-party plugins
+process.env.PTE_BUILD_TARGET = 'demo';
 const opts = program.opts();
 const name = `pte-${opts.tag}`;
 let baseUrl = opts.baseUrl;

@@ -34,6 +34,7 @@ from ..lib.core.locking import get_all_active_locks
 from ..lib.permissions.access_control import DocumentAccessFilter
 from ..lib.permissions.user_utils import get_user_collections
 from ..config import get_settings
+from ..lib.services.revision_verification import verification_states
 from ..lib.utils.logging_utils import get_logger
 
 
@@ -146,9 +147,12 @@ def list_files(
 
     # Versions that a (non-deleted) version was copied from are frozen
     frozen_ids = {f.parent_stable_id for f in all_files if f.parent_stable_id}
+    # Revision hash chain state of the TEI versions, from the cached hash columns (#207)
+    states = verification_states(all_files)
     for doc_group in documents_map.values():
         for artifact in doc_group.artifacts:
             artifact.is_frozen = artifact.id in frozen_ids
+            artifact.verification = states.get(artifact.id)
 
     # Apply variant filtering if specified
     if variant is not None:

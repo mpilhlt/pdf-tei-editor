@@ -1,7 +1,8 @@
 /**
  * Entry point of the standalone user manual window (app/public/manual.html), served by the backend for every path below
  * `/manual/`. The URL names the page and section, e.g. `/manual/user-manual/review-workflow#unit-review`, and
- * `?lang=de` the language of plugin pages (see `manualWindowUrl()` in modules/manual-links.js). The window does not
+ * `?lang=de` the language of the pages (see `manualWindowUrl()` in modules/manual-links.js); without it, the pages are
+ * shown in the locale last chosen in this browser, else the browser's (modules/i18n.js). The window does not
  * start the application: it needs no login and shows the pages of all active plugins, since roles only keep the
  * manual in the app free of pages that do not concern the user.
  *
@@ -26,6 +27,9 @@ import { ManualSearchBox, loadManualIndex, markSectionMatches } from './modules/
 import { manualWindowUrl, parseManualWindowUrl } from './modules/manual-links.js'
 import { addHeadingLinkButtons } from './modules/markdown-toc.js'
 import { notify } from './modules/sl-utils.js'
+import { getCachedLocale, initI18n, t, translateElement } from './modules/i18n.js'
+import { ApiClientV1 } from './modules/api-client-v1.js'
+import { localizeManualContribution } from './modules/registered-texts.js'
 
 /**
  * The named elements of the window
@@ -53,6 +57,13 @@ const ui = /** @type {any} */ (Object.fromEntries(
   [...document.querySelectorAll('[data-name]')].map(el => [/** @type {HTMLElement} */ (el).dataset.name, el])
 ))
 
+/** API client for the requests of this window, which need no session */
+const apiClient = new ApiClientV1(async (/** @type {string} */ endpoint) => {
+  const response = await fetch(`/api/v1${endpoint}`)
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+  return response.json()
+})
+
 /** Language requested in the URL, kept while navigating */
 let lang = new URLSearchParams(window.location.search).get('lang') || ''
 
@@ -67,16 +78,48 @@ function getContributions() {
   if (!contributions) {
     contributions = fetch('/api/v1/manual/contributions?all_roles=true')
       .then(response => response.ok ? response.json() : { contributions: [] })
-      .then(data => /** @type {ManualContributionsResponse} */ (data).contributions)
+      .then(data => /** @type {ManualContributionsResponse} */ (data).contributions.map(localizeManualContribution))
       .catch(() => [])
   }
   return contributions
 }
 
+/** @type {Promise<ManualPagesResponse['pages']> | null} */
+let pages = null
+
+/**
+ * The core manual pages with their translations, loaded once.
+ * @returns {Promise<ManualPagesResponse['pages']>}
+ */
+function getPages() {
+  pages ??= fetch('/api/v1/manual/pages')
+    .then(response => {
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+      return response.json()
+    })
+    .then(data => /** @type {ManualPagesResponse} */ (data).pages)
+    .catch(error => {
+      pages = null
+      throw error
+    })
+  return pages
+}
+
+// the locale of the pages: `?lang`, else the one last chosen in the application, else the browser's
+// with the catalogs of the server and the backend plugins (titles of the plugins' pages)
+await initI18n({
+  candidates: [lang, getCachedLocale(), ...navigator.languages],
+  loadServerCatalog: locale => apiClient.i18nCatalog(locale),
+  loadServerLocales: () => apiClient.i18nLocales()
+})
+translateElement(document.body)
+document.title = t('common:manual_window.title')
+
 const viewer = new ManualViewer({
   container: ui.content,
   getDocsBases: async () => [DOCS_BASE],
   getContributions,
+  getPages,
   onNavigate: target => navigate(target)
 })
 
@@ -123,7 +166,7 @@ async function show(highlightWords = [], occurrence = 0) {
     showNotFound(target.path)
     return
   }
-  document.title = `${rendered.title} - PDF-TEI Editor User Manual`
+  document.title = t('common:manual_window.page_title', { title: rendered.title })
   ui.editGitHubBtn.hidden = Boolean(rendered.pluginPage)
   addHeadingLinkButtons(ui.content, anchor => copyLink(anchor))
   renderToc(rendered.headings)
@@ -174,22 +217,24 @@ async function imagesLoaded(element, timeout) {
  * @param {string} path
  */
 function showNotFound(path) {
-  document.title = 'Page not found - PDF-TEI Editor User Manual'
+  document.title = t('common:manual_window.not_found_title')
   ui.editGitHubBtn.hidden = true
   ui.toc.replaceChildren()
   const heading = document.createElement('h1')
-  heading.textContent = 'Page not found'
+  heading.textContent = t('common:manual_window.not_found')
   const text = document.createElement('p')
   text.className = 'manual-window-message'
-  text.textContent = `The manual has no page "${path}". Search the manual above, or go to the `
+  // the message with the link in its place
+  const [before, after = ''] = t('common:manual_window.no_page', { path, link: '\u0000' }).split('\u0000')
+  text.textContent = before
   const link = document.createElement('a')
   link.href = windowHref('index.md')
-  link.textContent = 'start page'
+  link.textContent = t('common:manual_window.start_page')
   link.addEventListener('click', event => {
     event.preventDefault()
     navigate('/index.md')
   })
-  text.append(link, '.')
+  text.append(link, after)
   ui.content.replaceChildren(heading, text)
 }
 
@@ -221,9 +266,9 @@ async function copyLink(anchor) {
   const url = manualWindowUrl(viewer.currentPage, anchor, { lang, origin: window.location.origin })
   try {
     await navigator.clipboard.writeText(url)
-    notify('Link copied to the clipboard', 'success', 'check-circle')
+    notify(t('common:link_copied'), 'success', 'check-circle')
   } catch {
-    notify(`Could not copy the link: ${url}`, 'warning', 'exclamation-triangle', 10000)
+    notify(t('common:copy_link_failed', { url }), 'warning', 'exclamation-triangle', 10000)
   }
 }
 
@@ -245,10 +290,7 @@ const searchBox = new ManualSearchBox({
   input: ui.searchInput,
   panel: ui.searchResults,
   loadIndex: async () => {
-    const response = await fetch('/api/v1/manual/pages')
-    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
-    const { pages } = /** @type {ManualPagesResponse} */ (await response.json())
-    return loadManualIndex(viewer, pages, await getContributions(), lang ? [lang, ...navigator.languages] : navigator.languages)
+    return loadManualIndex(viewer, await getPages(), await getContributions(), lang ? [lang, ...navigator.languages] : navigator.languages)
   },
   onOpen: (/** @type {ManualSearchTarget} */ target) => {
     ui.searchInput.blur()

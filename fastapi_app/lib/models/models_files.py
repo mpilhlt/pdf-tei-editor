@@ -44,6 +44,7 @@ class ArtifactModel(FileItemModel):
     created_by: Optional[str] = None           # Username of user who created this file
     parent_id: Optional[str] = None            # Stable ID of the version this file was copied from
     is_frozen: bool = False                    # True if a version was copied from this file (read-only history)
+    verification: Optional[str] = None         # Revision hash chain state of a TEI file: verified, unrevised_edits, broken_link, altered, unverifiable
     pdf_id: Optional[str] = None               # Stable ID of the PDF the file is attached to (#944)
 
 
@@ -84,6 +85,7 @@ class SaveFileResponse(BaseModel):
     """Response for POST /api/files/save"""
     status: str         # 'saved', 'new', 'new_gold', 'promoted_to_gold'
     file_id: str        # Stable file ID of the saved file
+    warnings: List[str] = Field(default_factory=list)  # Problems of the revision history of a new version (the file is saved anyway)
 
 
 class DeleteFilesRequest(BaseModel):
@@ -224,7 +226,10 @@ class LockedDetail(BaseModel):
     # of the requesting user (e.g. another tab), 'process': a non-session holder such as a job
     holder: Literal["user", "own_session", "process"]
     username: Optional[str] = None  # the user holding the lock, if holder is 'user' or 'own_session'
-    message: str  # notice to show to the user
+    message: str  # notice to show to the user, in English
+    # message code of the notice and its parameters, which the browser translates (`code` is taken)
+    message_code: Optional[str] = None
+    params: dict[str, str | int | float | bool | None] = Field(default_factory=dict)
 
 
 class CheckLockRequest(BaseModel):
@@ -265,6 +270,7 @@ class GarbageCollectTaskResult(BaseModel):
     details: dict[str, int] = {}  # Task-specific counts, e.g. records_purged, rows_updated
     errors: list[str] = []
     skipped: bool = False  # True if the task did not run (no dry-run support)
+    i18n_prefix: str | None = None  # Prefix of the catalog key that translates the label: <prefix>.label
 
 
 class GarbageCollectTotals(BaseModel):

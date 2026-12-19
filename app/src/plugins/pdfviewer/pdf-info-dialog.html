@@ -1,4 +1,4 @@
-<sl-dialog name="pdfInfoDialog" label="PDF information" class="dialog-width pdf-info-dialog" style="--width: 50rem;">
+<sl-dialog name="pdfInfoDialog" label="PDF information" data-i18n-attr="label=pdfviewer:toolbar.info" class="dialog-width pdf-info-dialog" style="--width: 50rem;">
   <style>
     .pdf-info-dialog [name="content"] { max-height: 65vh; overflow: auto; font-size: var(--sl-font-size-small); }
     .pdf-info-section { margin-bottom: var(--sl-spacing-large); }
@@ -14,5 +14,5 @@
     .pdf-info-raw { white-space: pre-wrap; word-break: break-all; font-size: var(--sl-font-size-x-small); margin: 0; }
   </style>
   <div name="content"></div>
-  <sl-button name="closeBtn" slot="footer" variant="primary">Close</sl-button>
+  <sl-button name="closeBtn" slot="footer" variant="primary" data-i18n="common:close">Close</sl-button>
 </sl-dialog>

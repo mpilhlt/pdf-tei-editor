@@ -1,0 +1,28 @@
+{
+ "result": "Plugin-Ergebnis",
+ "result_title": "Ergebnis von {{plugin}}",
+ "error_title": "Plugin-Fehler",
+ "back": "Zurück",
+ "open_window": "In neuem Fenster öffnen",
+ "execute": "Ausführen",
+ "not_openable": "„{{value}}“ kann nicht über einen Link geöffnet werden",
+ "no_image_upload": "Das Hochladen von Bildern ist nicht verfügbar",
+ "not_found": "Plugin nicht gefunden",
+ "wait": "Bitte warten...",
+ "wait_for": "{{label}}, bitte warten...",
+ "execution_failed": "Ausführung des Plugins fehlgeschlagen: {{error}}",
+ "execute_failed": "Der Endpunkt „{{endpoint}}“ des Plugins „{{plugin}}“ konnte nicht ausgeführt werden: {{error}}",
+ "open_window_failed": "Das Fenster konnte nicht geöffnet werden: {{error}}",
+ "export": {
+  "button": "Exportieren",
+  "done": "Export erfolgreich",
+  "failed": "Export fehlgeschlagen: {{error}}"
+ },
+ "executing": "Wird ausgeführt...",
+ "execute_error": "Ausführen fehlgeschlagen: {{error}}",
+ "download": {
+  "started": "Download gestartet",
+  "failed": "Herunterladen fehlgeschlagen: {{error}}"
+ },
+ "display_failed": "Das Ergebnis konnte nicht angezeigt werden: {{error}}"
+}

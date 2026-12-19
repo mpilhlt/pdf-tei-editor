@@ -1,0 +1,21 @@
+{
+ "computing": "Unterschiede werden berechnet, bitte warten…",
+ "window_title": "Vergleich: {{incoming}} ↔ {{current}}",
+ "popup_blocked": "Das Fenster für den Vergleich nebeneinander wurde vom Browser blockiert. Bitte erlauben Sie Pop-ups für diese Seite.",
+ "selector": "Mit Version vergleichen",
+ "toolbar": {
+  "prev": "Vorherige Änderung",
+  "next": "Nächste Änderung",
+  "reject_all": "Alle Änderungen ablehnen",
+  "accept_all": "Alle Änderungen annehmen",
+  "strict": "Strenger Vergleich (Leerraum & Zeilenumbrüche zählen)",
+  "side_by_side": "Vergleich nebeneinander in einem neuen Fenster anzeigen"
+ },
+ "side_by_side": {
+  "title": "Vergleich nebeneinander",
+  "sync_tooltip": "Dieses Fenster und den XML-Editor gemeinsam scrollen, nach den Zeilennummern des aktuellen Dokuments",
+  "sync": "Mit Editor scrollen",
+  "compared": "Verglichene Version:",
+  "current": "Aktuelles Dokument:"
+ }
+}

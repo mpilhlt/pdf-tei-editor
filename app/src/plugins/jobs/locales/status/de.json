@@ -1,0 +1,8 @@
+{"keys": {
+ "failed": {"state":"reviewed","source":"The job failed."},
+ "expired": {"state":"reviewed","source":"The job was interrupted and not resumed in time."},
+ "error": {"state":"reviewed","source":"{{title}}: {{reason}}"},
+ "cancelling": {"state":"reviewed","source":"Cancelling…"},
+ "resume.title": {"state":"reviewed","source":"Resume job?"},
+ "resume.message": {"state":"reviewed","source":"The job \"{{title}}\" was interrupted. Confirm to resume it, or Cancel to discard it."}
+}}

@@ -1,0 +1,12 @@
+{"keys": {
+ "error.timeout": {"state":"draft","source":"The server did not respond in time ({{status}})"},
+ "error.timeout_may_run": {"state":"draft","source":"The server did not respond in time ({{status}}). The operation may still be running on the server."},
+ "error.unavailable": {"state":"draft","source":"The server is not available ({{status}})"},
+ "error.invalid_response": {"state":"draft","source":"The server sent an invalid response ({{status}})"},
+ "error.request_failed": {"state":"draft","source":"Request failed ({{status}})"},
+ "error.server_error": {"state":"draft","source":"Server error ({{status}})"},
+ "error.validation": {"state":"draft","source":"Validation failed: {{errors}}"},
+ "error.download_file": {"state":"draft","source":"Cannot download file {{id}}: HTTP {{status}}"},
+ "error.load_file": {"state":"draft","source":"Cannot load file {{id}}: HTTP {{status}}"},
+ "error.download": {"state":"draft","source":"Download failed: {{status}}"}
+}}

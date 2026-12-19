@@ -1,0 +1,33 @@
+{
+  "button_tooltip": "Am Dokument beteiligte Personen",
+  "edits_one": "{{count}} Bearbeitung",
+  "edits_other": "{{count}} Bearbeitungen",
+  "comments_one": "{{count}} Kommentar",
+  "comments_other": "{{count}} Kommentare",
+  "counts_tooltip": "Revisionen in der Revisionshistorie und Kommentare zu Elementen",
+  "read_only": "Das Dokument ist schreibgeschützt.",
+  "add_note": "Angeboten werden die Zuständigkeiten, die zu den Rollen des ausgewählten Benutzers passen.",
+  "role_missing": "{{name}} hat nicht die Rolle, die für „{{role}}“ erforderlich ist.",
+  "add_failed": "Die Person konnte nicht hinzugefügt werden: {{error}}",
+  "role": {
+    "annotator": "Annotator",
+    "reviewer": "Prüfer",
+    "commenter": "Kommentator"
+  },
+  "message": {
+    "send_to": "Eine Nachricht an {{name}} senden",
+    "not_a_user": "Kein Benutzer, der Nachrichten empfangen kann",
+    "placeholder": "Nachricht an {{name}}",
+    "send": "Senden",
+    "failed": "Die Nachricht konnte nicht gesendet werden: {{error}}",
+    "sent": "Nachricht an {{name}} gesendet."
+  },
+  "dialog": {
+    "title": "Personen",
+    "empty": "In diesem Dokument sind keine Personen verzeichnet.",
+    "add_title": "Person hinzufügen",
+    "user": "Benutzer",
+    "responsibility": "Zuständigkeit",
+    "add": "Hinzufügen"
+  }
+}

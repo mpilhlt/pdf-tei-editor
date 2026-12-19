@@ -1,0 +1,5 @@
+{"keys": {
+ "searching": {"state":"reviewed","source":"Searching for the selection in the PDF, please wait..."},
+ "toggle_tooltip": {"state":"reviewed","source":"Locate in PDF: highlight the selected XML element in the PDF, and scroll the XML editor along when paging the PDF"},
+ "not_found": {"state":"reviewed","source":"No sufficiently similar text found in the PDF"}
+}}

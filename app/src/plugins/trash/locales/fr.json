@@ -1,0 +1,33 @@
+{
+ "title": "Corbeille",
+ "button": "Corbeille : restaurer les documents et versions supprimés",
+ "filter": "Filtrer par titre ou identifiant de document",
+ "empty": "La corbeille est vide.",
+ "empty_trash": "Vider la corbeille",
+ "purge": "Supprimer définitivement",
+ "restore": "Restaurer",
+ "load_failed": "Impossible de charger la corbeille : {{error}}",
+ "intro_days": "Les fichiers supprimés sont conservés pendant {{days}} jours, puis supprimés définitivement. La restauration récupère tous les fichiers supprimés ensemble.",
+ "intro": "Les fichiers supprimés sont conservés jusqu'à ce qu'un administrateur les supprime définitivement. La restauration récupère tous les fichiers supprimés ensemble.",
+ "no_match": "Aucun document supprimé ne correspond au filtre.",
+ "column": {
+  "document": "Document",
+  "files": "Fichiers",
+  "deleted": "Supprimé le",
+  "purge_at": "Suppression définitive le"
+ },
+ "missing": " (contenu manquant, restauration impossible)",
+ "by": "par {{user}}",
+ "gold": "{{label}} (gold)",
+ "pdf": "PDF",
+ "restored": "{{count}} fichier(s) restauré(s).",
+ "gold_removed": "{{count}} version(s) gold restaurée(s) sont devenues des versions normales, car le document possède une autre version gold.",
+ "missing_content": "{{count}} fichier(s) n'ont pas pu être restauré(s), car leur contenu est manquant.",
+ "restore_failed": "Impossible de restaurer les fichiers : {{error}}",
+ "confirm_purge_many": "Supprimer définitivement les fichiers de {{count}} entrées sélectionnées ? Cette action est irréversible.",
+ "confirm_purge_one": "Supprimer définitivement les fichiers de {{count}} entrée sélectionnée ? Cette action est irréversible.",
+ "confirm_purge_other": "Supprimer définitivement les fichiers de {{count}} entrées sélectionnées ? Cette action est irréversible.",
+ "confirm_empty": "Supprimer définitivement tous les fichiers de la corbeille ? Cette action est irréversible.",
+ "purged": "{{count}} fichier(s) supprimé(s) définitivement.",
+ "purge_failed": "Impossible de supprimer les fichiers : {{error}}"
+}

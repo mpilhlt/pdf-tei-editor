@@ -1,39 +1,39 @@
 <sl-drawer name="diagnosticsDrawer" class="diagnostics-drawer empty" placement="start" contained no-header>
   <div name="header" class="diagnostics-drawer-header">
     <sl-icon name="exclamation-triangle"></sl-icon>
-    <span class="diagnostics-drawer-title">Diagnostics</span>
-    <sl-tooltip content="The document is read-only: the diagnostics are shown for reference, without their actions">
-      <span name="readOnlyBadge" class="diagnostics-drawer-read-only" hidden><sl-icon name="lock"></sl-icon>Read-only</span>
+    <span class="diagnostics-drawer-title" data-i18n="diagnostics-drawer:title">Diagnostics</span>
+    <sl-tooltip content="The document is read-only: the diagnostics are shown for reference, without their actions" data-i18n-attr="content=diagnostics-drawer:read_only.tooltip">
+      <span name="readOnlyBadge" class="diagnostics-drawer-read-only" hidden data-i18n="diagnostics-drawer:read_only.label"><sl-icon name="lock"></sl-icon>Read-only</span>
     </sl-tooltip>
-    <sl-tooltip content="Export the checked diagnostics (all listed ones if none is checked) as a JSON file">
-      <sl-icon-button data-name="exportButton" name="download" label="Export diagnostics" class="diagnostics-drawer-export"></sl-icon-button>
+    <sl-tooltip content="Export the checked diagnostics (all listed ones if none is checked) as a JSON file" data-i18n-attr="content=diagnostics-drawer:export.tooltip">
+      <sl-icon-button data-name="exportButton" name="download" label="Export diagnostics" data-i18n-attr="label=diagnostics-drawer:export.label" class="diagnostics-drawer-export"></sl-icon-button>
     </sl-tooltip>
     <sl-badge name="count" variant="neutral" pill>0</sl-badge>
-    <button name="filterButton" type="button" class="diagnostics-drawer-filter" title="Show all diagnostics" hidden><span name="filterLabel"></span><sl-icon name="x-lg"></sl-icon></button>
+    <button name="filterButton" type="button" class="diagnostics-drawer-filter" title="Show all diagnostics" data-i18n-attr="title=diagnostics-drawer:show_all" hidden><span name="filterLabel"></span><sl-icon name="x-lg"></sl-icon></button>
   </div>
   <div name="list" class="diagnostics-drawer-list" role="list"></div>
   <div name="syncGroup" class="diagnostics-drawer-sync-group" hidden>
     <div class="diagnostics-drawer-sync-heading">
-      <sl-checkbox name="syncSelectAll" size="small" title="Check all differences, e.g. to revert them all with Apply"></sl-checkbox>
-      <span class="diagnostics-drawer-sync-title">Differences from the PDF</span>
+      <sl-checkbox name="syncSelectAll" size="small" title="Check all differences, e.g. to revert them all with Apply" data-i18n-attr="title=diagnostics-drawer:sync.check_all"></sl-checkbox>
+      <span class="diagnostics-drawer-sync-title" data-i18n="diagnostics-drawer:sync.title">Differences from the PDF</span>
       <button name="syncAction" type="button" class="diagnostics-drawer-action" hidden></button>
     </div>
-    <p name="syncHelp" class="diagnostics-drawer-sync-help">The text differs from the PDF here, for example because it was corrected. If the changes are intended, write them into the PDF. "Revert to PDF text" undoes one change.</p>
+    <p name="syncHelp" class="diagnostics-drawer-sync-help" data-i18n="diagnostics-drawer:sync.help">The text differs from the PDF here, for example because it was corrected. If the changes are intended, write them into the PDF. "Revert to PDF text" undoes one change.</p>
     <div name="syncList" class="diagnostics-drawer-sync-list" role="list"></div>
   </div>
   <div slot="footer" name="footer" class="diagnostics-drawer-footer">
-    <sl-checkbox name="selectAll" size="small">Select all</sl-checkbox>
+    <sl-checkbox name="selectAll" size="small" data-i18n="diagnostics-drawer:select_all">Select all</sl-checkbox>
     <span class="diagnostics-drawer-footer-buttons">
-      <sl-button name="applyBtn" size="small" variant="primary" disabled>Apply</sl-button>
-      <sl-button name="dismissBtn" size="small" disabled>Dismiss</sl-button>
-      <sl-tooltip content="Delete the review marks and comment threads of the checked entries from the document (undo with Ctrl+Z). Other diagnostics are dismissed.">
-        <sl-button name="deleteBtn" size="small" variant="danger" outline disabled style="display: none">Delete</sl-button>
+      <sl-button name="applyBtn" size="small" variant="primary" disabled data-i18n="diagnostics-drawer:apply">Apply</sl-button>
+      <sl-button name="dismissBtn" size="small" disabled data-i18n="diagnostics-drawer:dismiss">Dismiss</sl-button>
+      <sl-tooltip data-i18n-attr="content=diagnostics-drawer:delete_tooltip" content="Delete the review marks and comment threads of the checked entries from the document (undo with Ctrl+Z). Other diagnostics are dismissed.">
+        <sl-button name="deleteBtn" size="small" variant="danger" outline disabled style="display: none" data-i18n="common:delete">Delete</sl-button>
       </sl-tooltip>
     </span>
   </div>
 </sl-drawer>
-<button name="diagnosticsButton" type="button" class="diagnostics-drawer-button" title="Show diagnostics" hidden>
+<button name="diagnosticsButton" type="button" class="diagnostics-drawer-button" title="Show diagnostics" data-i18n-attr="title=diagnostics-drawer:show" hidden>
   <sl-icon name="exclamation-triangle"></sl-icon>
-  <span>Diagnostics</span>
+  <span data-i18n="diagnostics-drawer:title">Diagnostics</span>
   <sl-badge name="count" variant="neutral" pill>0</sl-badge>
 </button>

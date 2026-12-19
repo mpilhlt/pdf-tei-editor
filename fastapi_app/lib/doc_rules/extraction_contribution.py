@@ -2,7 +2,7 @@
 Extraction-time contribution: lets an extractor plugin resolve its shipped
 prompt/rule-fragment files through the document rules registry, so a user's
 selected override (if any) is used instead of the shipped default. See
-docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+docs/history/2026-09/2026-09-27-document-rules-registry-design.md
 ("Extraction-time contribution").
 """
 

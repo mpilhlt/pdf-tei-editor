@@ -13,6 +13,7 @@ import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-sys
 import { linkifyUrls } from '../../modules/browser-utils.js';
 import Plugin from '../../modules/plugin-base.js';
 import { Spinner, updateUi } from '../../ui.js';
+import { t } from '../../modules/i18n.js';
 
 /**
  * @typedef {Object} dialogApi
@@ -55,7 +56,7 @@ class DialogPlugin extends Plugin {
    * @param {string} message
    */
   info(message) {
-    this.#ui.setAttribute('label', 'Information');
+    this.#ui.setAttribute('label', t('dialog:title.info'));
     this.#ui.icon.innerHTML = `<sl-icon name="info-circle" style="color: var(--sl-color-primary-500);"></sl-icon>`;
     this.#ui.message.innerHTML = linkifyUrls(message);
     this.#ui.show();
@@ -65,7 +66,7 @@ class DialogPlugin extends Plugin {
    * @param {string} message
    */
   error(message) {
-    this.#ui.setAttribute('label', 'Error');
+    this.#ui.setAttribute('label', t('dialog:title.error'));
     this.#ui.icon.innerHTML = `<sl-icon name="exclamation-triangle" style="color: var(--sl-color-danger-500);"></sl-icon>`;
     this.#ui.message.innerHTML = linkifyUrls(message);
     this.#ui.show();
@@ -75,7 +76,7 @@ class DialogPlugin extends Plugin {
    * @param {string} message
    */
   success(message) {
-    this.#ui.setAttribute('label', 'Success');
+    this.#ui.setAttribute('label', t('dialog:title.success'));
     this.#ui.icon.innerHTML = `<sl-icon name="check-circle" style="color: var(--sl-color-success-500);"></sl-icon>`;
     this.#ui.message.innerHTML = linkifyUrls(message);
     this.#ui.show();
@@ -87,7 +88,7 @@ class DialogPlugin extends Plugin {
    * @param {'question'|'warning'} [variant="question"] - "warning" shows a warning sign instead of a question mark
    * @returns {Promise<boolean>}
    */
-  confirm(message, title = 'Confirm', variant = 'question') {
+  confirm(message, title = t('dialog:title.confirm'), variant = 'question') {
     return new Promise((resolve) => {
       this.#ui.setAttribute('label', title);
       this.#ui.icon.innerHTML = variant === 'warning'
@@ -128,7 +129,7 @@ class DialogPlugin extends Plugin {
    * @param {string} [placeholder=""]
    * @returns {Promise<string|null>}
    */
-  prompt(message, title = 'Input', defaultValue = '', placeholder = '') {
+  prompt(message, title = t('dialog:title.input'), defaultValue = '', placeholder = '') {
     return new Promise((resolve) => {
       this.#ui.setAttribute('label', title);
       this.#ui.icon.innerHTML = `<sl-icon name="pencil-square" style="color: var(--sl-color-primary-500);"></sl-icon>`;

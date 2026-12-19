@@ -1,0 +1,9 @@
+{"keys": {
+ "restored": {"state":"reviewed","source":"Connection restored."},
+ "still_unreachable_one": {"state":"reviewed","source":"Still unreachable, will try again in {{count}} second ..."},
+ "still_unreachable_other": {"state":"reviewed","source":"Still unreachable, will try again in {{count}} seconds ..."},
+ "lost_one": {"state":"reviewed","source":"Connection to the server was lost. Will retry in {{count}} second."},
+ "lost_other": {"state":"reviewed","source":"Connection to the server was lost. Will retry in {{count}} seconds."},
+ "lock_lost": {"state":"reviewed","source":"Your file lock has expired or was taken by another user. To prevent data loss, please save your work to a new file. Further saving to the original file is disabled."},
+ "logged_out": {"state":"reviewed","source":"You have been logged out"}
+}}

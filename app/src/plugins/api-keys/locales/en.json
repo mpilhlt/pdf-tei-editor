@@ -1,0 +1,23 @@
+{
+ "menu": "API Keys",
+ "title": "API keys",
+ "intro": "Some features use services that are billed to you. Your keys are stored encrypted on the server and are only used for your own requests.",
+ "needs_key": "{{service}} needs your API key.",
+ "remove_all": {
+  "button": "Remove all keys",
+  "title": "Remove all API keys",
+  "confirm": "This removes all API keys you have stored. Features that need a key will ask for it again. Continue?"
+ },
+ "removed_one": "Removed {{count}} key",
+ "removed_other": "Removed {{count}} keys",
+ "none_stored": "No keys were stored",
+ "no_services": "No installed feature needs an API key.",
+ "placeholder": {
+  "stored": "Stored; enter a new key to replace it",
+  "enter": "Enter your API key"
+ },
+ "get_key": "Get a key",
+ "remove": "Remove",
+ "removed_service": "Removed the {{service}} key",
+ "saved": "Saved the {{service}} key"
+}

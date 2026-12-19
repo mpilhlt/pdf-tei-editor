@@ -93,7 +93,7 @@ RUN uv sync --frozen $(extras="$(echo "$PTE_PLUGIN_EXTRAS" | tr ',' ' ')"; \
 COPY . .
 
 # Run the build and cleanup in one layer
-RUN node scripts/build/build.js --steps=clean,plugins,boundaries,modules,highlight,css,icons,templates,version,vendor,bundle \
+RUN node scripts/build/build.js --steps=clean,plugins,boundaries,modules,locales,highlight,css,icons,templates,version,vendor,bundle \
     && uv run python scripts/build/generate-sandbox-client-script.py \
     # Remove dev dependencies immediately after build
     && npm prune --omit=dev \
@@ -124,7 +124,14 @@ COPY --from=builder /app/app/public /app/app/public
 COPY --from=builder /app/app/dist /app/app/dist
 COPY --from=builder /app/fastapi_app /app/fastapi_app
 COPY --from=builder /app/config /app/config
-COPY --from=builder /app/docs /app/docs
+# Only what the server serves at runtime: the user manual (manual search, /docs static mount), its images and the
+# developer pages it links to. The generated api docs and the history are left out
+COPY --from=builder /app/docs/index.md /app/docs/about.md /app/docs/
+COPY --from=builder /app/docs/user-manual /app/docs/user-manual
+COPY --from=builder /app/docs/images /app/docs/images
+COPY --from=builder /app/docs/i18n /app/docs/i18n
+COPY --from=builder /app/docs/development /app/docs/development
+COPY --from=builder /app/docs/code-assistant /app/docs/code-assistant
 # Note: data/db/ is created at runtime from config/ by db_init.py
 
 # Set production mode in the container
@@ -133,10 +140,12 @@ RUN sed -i 's/"application.mode": "development"/"application.mode": "production"
 COPY --from=builder /app/bin /app/bin
 COPY --from=builder /app/schema /app/schema
 COPY --from=builder /app/pyproject.toml /app/pyproject.toml
+# The real package.json (not the version-neutralized one of deps-manifest): the backend reads the application
+# version from it to check plugin requirements (engines.pte) and to stamp backups
+COPY --from=builder /app/package.json /app/package.json
 COPY --from=builder /app/run_fastapi.py /app/run_fastapi.py
 
-# Copy demo data and import script
-COPY docker/demo-data /app/docker/demo-data
+# Import script, used when IMPORT_DATA_PATH is set
 COPY docker/import-demo-data.sh /app/docker/import-demo-data.sh
 RUN chmod +x /app/docker/import-demo-data.sh
 
@@ -149,7 +158,28 @@ RUN chmod +x /entrypoint.sh
 
 ENTRYPOINT ["/entrypoint.sh"]
 
-# Stage 4: CI test runner (runs tests internally, not as a server)
+# Python environment of the demo image: all plugins, whatever PTE_PLUGIN_EXTRAS says, so that the demo
+# documents (GROBID, archival edition) open with their plugins. The frontend build does not depend on the
+# installed plugins, so only the environment differs from the production image
+FROM base AS demo-venv
+COPY --from=deps-manifest /deps/pyproject.toml /deps/uv.lock ./
+RUN uv sync --frozen --all-extras \
+    && uv cache clean \
+    && rm -rf /root/.cache \
+    && find .venv -name "*.pyc" -delete \
+    && find .venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+
+# Stage 4: Demo image (production with all plugins, plus default accounts and demo data, for test drives)
+FROM production AS demo
+
+COPY --from=demo-venv /app/.venv /app/.venv
+COPY docker/demo-data /app/docker/demo-data
+COPY docker/entrypoint-demo.sh /entrypoint-demo.sh
+RUN chmod +x /entrypoint-demo.sh
+
+ENTRYPOINT ["/entrypoint-demo.sh"]
+
+# Stage 5: CI test runner (runs tests internally, not as a server)
 FROM base AS ci
 
 # Install Playwright browsers first: this large layer only depends on the Playwright

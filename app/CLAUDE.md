@@ -37,6 +37,10 @@ Rules specific to frontend code in `app/`. The root [CLAUDE.md](../CLAUDE.md) ap
 - **Programmatic checkbox changes don't fire events** - Setting `checkbox.checked` programmatically does NOT trigger `sl-change` events in Shoelace components. Must manually update state when programmatically changing checkbox states
 - **Shoelace dropdown z-index in toolbars** - When adding `sl-dropdown` to toolbars, the dropdown menu may appear behind other content due to z-index stacking contexts. Fix: (1) Add `sl-show`/`sl-hide` event listeners to toggle `dropdown-open` class on the parent `tool-bar` element, (2) CSS rule `tool-bar.dropdown-open { z-index: var(--sl-z-index-dropdown) !important; }` (`app/src/css/toolbar.css`) overrides the base `z-index: 0` rule.
 
+## Translations
+
+- **New user-facing strings are translated** - Text that users see (labels, tooltips, messages, notifications, dialog text) goes into the plugin's `locales/en.json` and is used through `t('<plugin>:<key>')` in code or `data-i18n` / `data-i18n-attr` in templates, never as a literal. Add the German text to `locales/de.json` as well. Dates and numbers go through `app/src/modules/locale-format.js`. `npm run check:i18n` finds missing and unused keys. See [docs/code-assistant/i18n.md](../docs/code-assistant/i18n.md)
+
 ## Stylesheets
 
 - **CSS lives with the DOM it styles** - A plugin's CSS goes into `app/src/plugins/<name>/*.css`, CSS of UI shared by several plugins into `app/src/css/`. The `css` build step assembles them into cascade layers; do not rely on file order and do not use `@import`. See [Stylesheets](../docs/development/plugin-isolation.md#stylesheets)

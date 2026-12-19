@@ -1,0 +1,27 @@
+{
+  "title": "Annotation Guide",
+  "no_guide_shown": "No guide is shown",
+  "no_document": {
+    "title": "No document loaded.",
+    "hint": "Load a document to view its annotation guide."
+  },
+  "none": {
+    "title": "No annotation guide is available",
+    "for_variant": "No annotation guide is available for variant: {{variant}}",
+    "hint": "Check back later or contact your administrator for documentation."
+  },
+  "external": {
+    "text": "The annotation guide for this variant is available as an external page.",
+    "open": "Open Annotation Guide"
+  },
+  "load_failed": "Failed to load annotation guide: {{error}}",
+  "load_error_title": "Error loading annotation guide",
+  "drawer": {
+    "search_placeholder": "Search the guide",
+    "search": "Search the guide",
+    "search_tooltip": "Search the guide (Ctrl+K)",
+    "open_window": "Open in new window",
+    "personal_version": "Personal version",
+    "contents": "Contents"
+  }
+}

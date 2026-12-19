@@ -198,7 +198,7 @@ async def lifespan(app: FastAPI):
         # Non-fatal - continue without plugins
 
     # The user's GitHub token opens pull requests of document rule proposals
-    from .lib.doc_rules.github_pull_request import register_github_secret_service
+    from .lib.core.github_pull_request import register_github_secret_service
     register_github_secret_service()
 
     # Start the job manager after the plugins registered their job types, so that this worker
@@ -253,6 +253,7 @@ app.add_middleware(CancelledRequestMiddleware)
 # Import API routers
 from .routers import (
     auth,
+    i18n,
     config,
     access_tokens,
     plugins,
@@ -309,6 +310,7 @@ api_v1 = APIRouter(prefix="/api/v1", tags=["v1"])
 api_v1.include_router(auth.router)
 api_v1.include_router(access_tokens.router)  # Personal access tokens (/auth/tokens)
 api_v1.include_router(config.router)
+api_v1.include_router(i18n.router)  # Translation catalogs (/i18n/catalogs/{locale}), without authentication
 api_v1.include_router(collections.router)
 api_v1.include_router(user_preferences.router)  # Preferences of the current user (before users: /users/me/...)
 api_v1.include_router(users.router)

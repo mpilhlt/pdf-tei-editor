@@ -2,7 +2,7 @@
 Document rules registry: a pluggable resource-kind registry plus generic
 override/selection storage for the resources a TEI document references
 (interpretation-ref prompt/rule fragments and its schema). See
-docs/superpowers/specs/2026-09-27-document-rules-registry-design.md.
+docs/history/2026-09/2026-09-27-document-rules-registry-design.md.
 """
 
 from fastapi_app.lib.doc_rules.extraction_contribution import ExtractionFragment, ResolvedFragment, for_extraction

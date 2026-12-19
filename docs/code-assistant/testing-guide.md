@@ -68,6 +68,9 @@ npm run test:changed -- --names-only  # Output only test file names
 
 # Unit tests
 npm run test:unit:js          # JavaScript units
+node tests/unit-test-runner.js tests/unit/js/foo.test.js  # some JS unit test files
+# running a file with node --test directly needs the runner's options:
+# node --test --experimental-test-module-mocks --import ./tests/lib/english-catalogs.js <file>
 npm run test:unit:fastapi     # Python units (4 parallel processes)
 uv run python tests/unit-test-runner.py --jobs 4 tests/unit/fastapi  # same, any number of processes
 

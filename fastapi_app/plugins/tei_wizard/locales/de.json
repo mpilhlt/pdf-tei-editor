@@ -1,0 +1,19 @@
+{
+ "button": "TEI verbessern",
+ "none": "Keine Verbesserungen für dieses Dokument",
+ "not_applicable": "„{{name}}“ ist für dieses Dokument nicht anwendbar.",
+ "applying": "Wird angewendet: {{name}}",
+ "failed": "Die Verbesserung „{{name}}“ ist fehlgeschlagen: {{error}}",
+ "applied": "„{{name}}“ angewendet. Prüfen Sie die Änderungen in der Vergleichsansicht.",
+ "enhancements": {
+  "convert-xml-comments": {
+   "name": "XML-Kommentare umwandeln",
+   "description": "Wandelt die XML-Kommentare in <text> in Kommentare zu Elementen um (im standOff gespeichert), sodass sie in der Kommentarleiste des Editors und in der Diagnoseleiste erscheinen.",
+   "confirmation": "XML-Kommentare in Dokumentkommentare umwandeln?"
+  },
+  "pretty-print-xml": {
+   "name": "XML formatieren",
+   "description": "Formatiert das XML-DOM, indem Leerraum-Textknoten für strukturelle Elemente eingefügt werden; der Textfluss in Inline- und gemischten Inhalten bleibt erhalten."
+  }
+ }
+}

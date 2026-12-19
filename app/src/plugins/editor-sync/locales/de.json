@@ -1,0 +1,5 @@
+{
+ "searching": "Die Auswahl wird im PDF gesucht, bitte warten…",
+ "toggle_tooltip": "Im PDF finden: das ausgewählte XML-Element im PDF hervorheben und den XML-Editor beim Blättern im PDF mitscrollen",
+ "not_found": "Im PDF wurde kein ausreichend ähnlicher Text gefunden"
+}

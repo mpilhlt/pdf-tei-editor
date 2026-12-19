@@ -6,12 +6,14 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
+// the English catalogs, with those of the backend plugins, are loaded by tests/lib/english-catalogs.js
+import * as i18n from '../../../../app/src/modules/i18n.js';
 
 class FakeFrontendExtensionPlugin {
   constructor(context, config = {}) {
     this.context = context;
     this._config = config;
-    this._deps = {};
+    this._deps = { i18n };
   }
   getDependency(name) { return this._deps[name]; }
 }

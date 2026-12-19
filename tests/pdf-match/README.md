@@ -4,7 +4,7 @@ Offline test pipeline for the PDF text matcher
 (`app/src/modules/pdf-text-matcher.js`). All algorithm iteration happens in
 Node against real-PDF fixtures - no browser required.
 
-Design spec: `docs/superpowers/specs/2026-07-19-pdf-text-lookup-design.md`
+Design spec: `docs/history/2026-07/2026-07-19-pdf-text-lookup-design.md`
 
 ## Layout
 

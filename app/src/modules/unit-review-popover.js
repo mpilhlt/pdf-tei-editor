@@ -9,6 +9,8 @@
  */
 
 import { attachMentionAutocomplete, renderWithMentions } from './mention-autocomplete.js';
+import { formatDateTime } from './locale-format.js';
+import { t } from './i18n.js';
 
 /**
  * One review as shown in the popover
@@ -103,9 +105,7 @@ export function el(tag, className, text) {
  */
 export function formatWhen(when) {
   if (!when) return '';
-  const date = new Date(when);
-  if (isNaN(date.getTime())) return '';
-  return date.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return formatDateTime(when, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 /**
@@ -179,7 +179,7 @@ export function openReviewPopover(options) {
   let state = options.state;
   const seg = el('span', 'ur-seg');
   /** @type {[string, string][]} */
-  const choices = [['', 'Unreviewed'], ['ok', '✓ OK'], ['not-ok', '✕ Not OK']];
+  const choices = [['', t('common:unit_review.unreviewed')], ['ok', t('common:unit_review.ok')], ['not-ok', t('common:unit_review.not_ok')]];
   for (const [value, label] of choices) {
     const button = /** @type {HTMLButtonElement} */ (el('button', '', label));
     button.type = 'button';
@@ -198,17 +198,17 @@ export function openReviewPopover(options) {
   };
   updateSeg();
   const stateRow = el('div', 'ur-row');
-  stateRow.append(el('span', 'ur-label', 'Your review'), seg);
+  stateRow.append(el('span', 'ur-label', t('common:unit_review.your_review')), seg);
 
   const comment = /** @type {HTMLInputElement} */ (el('input'));
   comment.type = 'text';
   comment.value = options.comment;
-  comment.placeholder = 'Optional short comment';
+  comment.placeholder = t('common:unit_review.comment_placeholder');
   comment.disabled = options.readOnly;
   comment.dataset.testid = 'unit-review-comment';
   if (!options.readOnly) attachMentionAutocomplete(comment, options.mentions ?? []);
   const commentRow = el('div', 'ur-row');
-  commentRow.append(el('span', 'ur-label', 'Comment'), comment);
+  commentRow.append(el('span', 'ur-label', t('common:comment')), comment);
   if (!options.hideOwn) body.append(stateRow, commentRow);
 
   const finalBox = /** @type {HTMLInputElement} */ (el('input'));
@@ -216,20 +216,20 @@ export function openReviewPopover(options) {
   finalBox.checked = options.final;
   if (options.canFinal && !options.hideOwn) {
     const finalRow = el('label', 'ur-row');
-    finalRow.append(el('span', 'ur-label'), finalBox, el('span', '', 'Final review (overrides all others)'));
+    finalRow.append(el('span', 'ur-label'), finalBox, el('span', '', t('common:unit_review.final')));
     body.appendChild(finalRow);
   }
 
   if (options.others.length) {
     const names = new Map((options.mentions ?? []).map(m => [m.id, m.name]));
     const others = el('div', 'ur-others');
-    others.appendChild(el('div', 'ur-h', options.hideOwn ? 'Reviews' : 'Other reviews'));
+    others.appendChild(el('div', 'ur-h', options.hideOwn ? t('common:unit_review.reviews') : t('common:unit_review.other_reviews')));
     for (const review of options.others) {
       const row = el('div', 'ur-rev' + (review.was ? ' ur-was' : ''));
       row.appendChild(el('span', review.state === 'ok' ? 'ur-ok' : 'ur-not-ok', review.state === 'ok' ? '✓' : '✕'));
       const text = el('span');
       const meta = [review.who, formatWhen(review.when)].filter(Boolean).join(' · ');
-      text.textContent = (review.was ? 'before the last edit: ' : '') + (review.final ? 'final · ' : '') + meta;
+      text.textContent = (review.was ? `${t('common:unit_review.before_last_edit')} ` : '') + (review.final ? `${t('common:unit_review.final_marker')} · ` : '') + meta;
       if (review.comment) {
         text.appendChild(document.createElement('br'));
         const quoted = el('span');
@@ -245,10 +245,10 @@ export function openReviewPopover(options) {
   if (options.note) body.appendChild(el('div', 'ur-note', options.note));
 
   const footer = el('div', 'ur-ft');
-  const cancel = /** @type {HTMLButtonElement} */ (el('button', '', options.readOnly ? 'Close' : 'Cancel'));
+  const cancel = /** @type {HTMLButtonElement} */ (el('button', '', options.readOnly ? t('common:close') : t('common:cancel')));
   cancel.type = 'button';
   footer.appendChild(cancel);
-  const save = /** @type {HTMLButtonElement} */ (el('button', 'ur-primary', 'Save'));
+  const save = /** @type {HTMLButtonElement} */ (el('button', 'ur-primary', t('common:save')));
   save.type = 'button';
   save.dataset.testid = 'unit-review-save';
   if (!options.readOnly) footer.appendChild(save);
@@ -286,11 +286,11 @@ export function openCommentPrompt(at, label, initial, onDone, options = {}) {
   const input = /** @type {HTMLInputElement} */ (el('input'));
   input.type = 'text';
   input.value = initial;
-  input.placeholder = options.placeholder ?? 'Optional short comment';
+  input.placeholder = options.placeholder ?? t('common:unit_review.comment_placeholder');
   if (options.maxLength) input.maxLength = options.maxLength;
   attachMentionAutocomplete(input, options.mentions ?? []);
   body.appendChild(input);
-  body.appendChild(el('div', 'ur-hint', options.hint ?? 'Enter: save and go to the next unit · Esc: no comment'));
+  body.appendChild(el('div', 'ur-hint', options.hint ?? t('common:unit_review.prompt_hint')));
   root.appendChild(body);
   let submitted = false;
   const close = show(root, at, () => {

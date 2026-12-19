@@ -1,0 +1,59 @@
+{
+  "menu_item": "OCR-Fehler finden",
+  "menu_tooltip": "Das Sprachmodell schlägt Korrekturen im TEI-Dokument vor, die Sie einzeln prüfen. Das PDF wird nicht geändert: Verwenden Sie danach „Textkorrekturen ins PDF schreiben“.",
+  "requires_document": "Erfordert ein geöffnetes TEI-Dokument mit Zeilenlayout.",
+  "page_list_one": "Seite {{pages}}",
+  "page_list_other": "Seiten {{pages}}",
+  "window_list_one": "Seitenfenster {{windows}}",
+  "window_list_other": "Seitenfenster {{windows}}",
+  "list_and": " und ",
+  "focus_action": {
+    "label": "OCR-Autokorrekturen",
+    "title": "OCR-Fehler auf den Seiten dieses Knotens finden",
+    "busy": "Eine OCR-Prüfung läuft"
+  },
+  "write_action": {
+    "label": "Textkorrekturen ins PDF schreiben",
+    "title": "Die Korrekturen auf den Seiten dieses Knotens in die Textebene des PDFs schreiben",
+    "busy": "Die Korrekturen werden ins PDF geschrieben"
+  },
+  "layout_missing": "Die Layoutinformationen dieses Dokuments fehlen.",
+  "layout_failed": "Das Seitenlayout konnte nicht geladen werden: {{error}}",
+  "error_lines": "Zeilen: {{lines}}",
+  "write_failed": "Das Schreiben der Textkorrekturen ist fehlgeschlagen: {{message}}",
+  "finding_outdated": "Das Dokument wurde geändert; dieser Befund trifft nicht mehr zu.",
+  "show_fix_failed": "Die vorgeschlagene Korrektur konnte nicht angezeigt werden: {{error}}",
+  "record_failed": "Die OCR-Korrektur konnte nicht in der Dokumenthistorie vermerkt werden: {{error}}",
+  "already_running": "Es läuft bereits eine OCR-Prüfung.",
+  "no_model": "Kein Standardmodell konfiguriert. Wählen Sie eines unter KI-Werkzeuge > Modell.",
+  "confirm": {
+    "message": "OCR-Fehler im Dokument mit {{model}} finden? Der Text der Seiten wird an das Modell gesendet."
+  },
+  "node_failed": "Der ausgewählte Knoten kann nicht geprüft werden: {{error}}",
+  "discarded": "Das Dokument wurde geändert; die Prüfung wurde verworfen",
+  "failed_in_a_row": "das Modell ist bei {{count}} Seitenfenstern in Folge gescheitert ({{error}})",
+  "cancelled": "Prüfung nach {{done}} von {{total}} Seitenfenstern abgebrochen; bisher {{findings}} mögliche(r) OCR-Fehler.",
+  "skipped": "{{what}} konnte(n) nicht geprüft werden.",
+  "window_failed": "Die Suche nach OCR-Fehlern ist in Seitenfenster {{window}} von {{total}} fehlgeschlagen: {{error}}. Zuvor wurden {{findings}} mögliche Fehler gefunden.",
+  "found": {
+    "node_one": "{{count}} möglicher OCR-Fehler gefunden. Übernehmen Sie die zutreffenden Korrekturen und klicken Sie dann auf „Textkorrekturen ins PDF schreiben“.",
+    "node_other": "{{count}} mögliche OCR-Fehler gefunden. Übernehmen Sie die zutreffenden Korrekturen und klicken Sie dann auf „Textkorrekturen ins PDF schreiben“.",
+    "document_one": "{{count}} möglicher OCR-Fehler gefunden. Übernehmen Sie die zutreffenden Korrekturen und verwenden Sie dann Werkzeuge > Textkorrekturen ins PDF schreiben.",
+    "document_other": "{{count}} mögliche OCR-Fehler gefunden. Übernehmen Sie die zutreffenden Korrekturen und verwenden Sie dann Werkzeuge > Textkorrekturen ins PDF schreiben."
+  },
+  "none_found_reviewed": "Auf den geprüften Seiten wurden keine OCR-Fehler gefunden.",
+  "none_found": "Keine OCR-Fehler gefunden.",
+  "skipped_retry": {
+    "node": "{{what}} konnte(n) nicht geprüft werden: {{error}}. Führen Sie die Prüfung erneut aus, um es noch einmal zu versuchen.",
+    "document": "{{what}} konnte(n) nicht geprüft werden: {{error}}. Prüfen Sie im Fokusmodus einen Knoten auf diesen Seiten, um es noch einmal zu versuchen."
+  },
+  "progress": {
+    "using": "Mit {{model}}",
+    "unit": "Seitenfenster",
+    "window": "Seitenfenster {{index}} von {{total}}",
+    "page": "Seite {{page}} ({{where}})",
+    "retry_in": "{{heading}}: {{where}} fehlgeschlagen, neuer Versuch in {{seconds}} s",
+    "retrying": "{{heading}}: neuer Versuch für {{where}}"
+  },
+  "failed": "Die Suche nach OCR-Fehlern ist fehlgeschlagen: {{message}}"
+}

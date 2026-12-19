@@ -43,7 +43,7 @@ EXPECTED = FIXTURES / "segmentation-sample.expected.json"
 # the sample with the <pb/> elements insert_page_breaks() adds from its layout
 SAMPLE_PB = (FIXTURES / "segmentation-sample-pb.tei.xml").read_text(encoding="utf-8")
 LABELS = zone_labels(LAYOUT["labels"])
-DEMO = Path(__file__).parents[3] / "docker" / "demo-data" / "default" / "tei" / "10.5771__2699-1284-2024-3-149.tei.xml"
+DEMO = Path(__file__).parents[3] / "docker" / "demo-data" / "default" / "tei" / "10.5771__2699-1284-2024-3-149.grobid.training.segmentation.tei.xml"
 
 
 def text_of(xml: str) -> str:

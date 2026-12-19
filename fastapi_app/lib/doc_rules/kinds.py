@@ -1,6 +1,6 @@
 """
 Pluggable registry of resource kinds for the document rules registry. See
-docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+docs/history/2026-09/2026-09-27-document-rules-registry-design.md
 ("Resource kind"). Modeled on the lazy-singleton pattern in
 git_forge_adapters.py's GitForgeAdapterRegistry.
 """

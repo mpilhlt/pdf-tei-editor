@@ -25,7 +25,7 @@ dependencies = [
     "pypdfium2>=5.15.2",
     "pillow>=13.0.0",
     "pikepdf>=10.18.2",
-    "fastapi-jobqueue @ git+https://github.com/cboulanger/fastapi-jobqueue@v0.2.3",
+    "fastapi-jobqueue @ git+https://github.com/cboulanger/fastapi-jobqueue@v0.4.1",
     "pillow-heif>=1.1",
 ]
 
@@ -85,24 +85,25 @@ all = [
 ]
 
 [tool.uv.sources]
-pte-plugin-annotation-history = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/annotation-history", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-annotation-progress = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/annotation-progress", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-annotation-review = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/annotation-review", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-anthropic-llm = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/anthropic-llm", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-archival-edition = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/archival-edition", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-collection-overview = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/collection-overview", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-edit-history = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/edit-history", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-google-llm = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/google-llm", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-grobid = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/grobid", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-iaa-analyzer = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/iaa-analyzer", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-kisski = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/kisski", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-llamore-extractor = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/llamore-extractor", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-local-sync = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/local-sync", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-metadata-extraction = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/metadata-extraction", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-revision-feed = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/revision-feed", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-rng-converter = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/rng-converter", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-update-metadata = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/update-metadata", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
-pte-plugin-webdav-sync = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/webdav-sync", rev = "74cdfd2b782938c3d345381a8346d33f3f9b5406" }
+# On the i18n branch (#1227) the pte-plugins pins point at the `i18n` branch of pte-plugins, whose plugins use translation catalogs; when merging devel into i18n, keep these revs (or move them to the newest pte-plugins i18n commit)
+pte-plugin-annotation-history = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/annotation-history", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-annotation-progress = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/annotation-progress", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-annotation-review = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/annotation-review", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-anthropic-llm = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/anthropic-llm", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-archival-edition = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/archival-edition", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-collection-overview = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/collection-overview", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-edit-history = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/edit-history", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-google-llm = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/google-llm", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-grobid = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/grobid", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-iaa-analyzer = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/iaa-analyzer", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-kisski = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/kisski", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-llamore-extractor = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/llamore-extractor", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-local-sync = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/local-sync", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-metadata-extraction = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/metadata-extraction", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-revision-feed = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/revision-feed", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-rng-converter = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/rng-converter", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-update-metadata = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/update-metadata", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
+pte-plugin-webdav-sync = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/webdav-sync", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
 
 [tool.uv]
 # scipy <1.16.0 ships a _propack binary with a malformed Mach-O __thread_bss

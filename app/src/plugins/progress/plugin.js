@@ -79,6 +79,8 @@
 
 import { Plugin } from '../../modules/plugin-base.js'
 import { registerTemplate, createFromTemplate } from '../../ui.js'
+import { translateElement } from '../../modules/i18n.js'
+import { localizedTexts } from './progress-texts.js'
 
 // Register template before class definition, per convention
 await registerTemplate('progress-template', new URL('./progress.html', import.meta.url))
@@ -257,6 +259,7 @@ class ProgressPlugin extends Plugin {
     const content = this.#widgetTemplate.content.cloneNode(true)
     const widget = /** @type {HTMLElement} */ (/** @type {DocumentFragment} */ (content).querySelector('.progress-widget'))
 
+    translateElement(widget)
     widget.dataset.progressId = progressId
     widget.dataset.order = String(this.#nextOrder++)
 
@@ -399,7 +402,7 @@ class ProgressPlugin extends Plugin {
       this.getDependency('logger').warn('progressShow event missing progress_id')
       return
     }
-    this.show(progressId, options)
+    this.show(progressId, localizedTexts(options))
   }
 
   /** @param {MessageEvent} event */
@@ -421,7 +424,7 @@ class ProgressPlugin extends Plugin {
       return
     }
     if (!data.progress_id) { this.getDependency('logger').warn('progressLabel event missing progress_id'); return }
-    this.setLabel(data.progress_id, data.label)
+    this.setLabel(data.progress_id, localizedTexts(data).label)
   }
 
   /** @param {MessageEvent} event */
@@ -432,7 +435,7 @@ class ProgressPlugin extends Plugin {
       return
     }
     if (!data.progress_id) { this.getDependency('logger').warn('progressTitle event missing progress_id'); return }
-    this.setTitle(data.progress_id, data.title)
+    this.setTitle(data.progress_id, localizedTexts(data).title)
   }
 
   /** @param {MessageEvent} event */

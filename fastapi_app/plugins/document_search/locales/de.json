@@ -1,0 +1,28 @@
+{
+ "metadata": {
+  "name": "Dokumentsuche",
+  "description": "In allen zugänglichen Dokumenten suchen"
+ },
+ "search_button": "Dokumente durchsuchen",
+ "placeholder": "Suchen… z. B. brahms  |  status:published  |  is_gold_standard:true",
+ "clear": "Suche löschen",
+ "filters": {
+  "label": "Filter:",
+  "combined": "mit UND verknüpft; einfache Begriffe nutzen die Volltextsuche."
+ },
+ "refresh": {
+  "label": "Index aktualisieren",
+  "title": "Suchindex neu aufbauen"
+ },
+ "status": {
+  "min_length": "Geben Sie mindestens 4 Zeichen ein, um zu suchen.",
+  "empty": "Tippen Sie, um zu suchen. Nutzen Sie Feldfilter wie status:published.",
+  "more_characters_one": "Noch {{count}} Zeichen nötig (oder fügen Sie einen Filter wie status:published hinzu).",
+  "more_characters_other": "Noch {{count}} Zeichen nötig (oder fügen Sie einen Filter wie status:published hinzu).",
+  "searching": "Suche läuft…",
+  "no_results": "Keine Ergebnisse gefunden.",
+  "failed": "Die Suche ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+ },
+ "results_one": "{{count}} Ergebnis",
+ "results_other": "{{count}} Ergebnisse"
+}

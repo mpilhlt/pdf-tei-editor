@@ -21,6 +21,7 @@ from fastapi_app.config import Settings
 from fastapi_app.lib.extraction.base import BaseExtractor
 from fastapi_app.lib.extraction.inference import normalize_inference
 from fastapi_app.lib.extraction.manager import create_extractor, should_use_mock_extractor
+from fastapi_app.lib.i18n.messages import UserMessage, detail_message, user_error
 from fastapi_app.lib.llm.usage import inference_context
 from fastapi_app.lib.models import FileCreate, FileMetadata, FileUpdate
 from fastapi_app.lib.models.models_extraction import ExtractRequest, ExtractResponse, LanguageConflict
@@ -62,6 +63,23 @@ class _ValidatedExtraction:
         return self.file.file_type == "pdf"
 
 
+def _coded_error(error: Exception) -> HTTPException | None:
+    """
+    The error of an extractor as an HTTP error that keeps the extractor's message code, so that the
+    browser translates it: an ``HTTPException`` from ``user_error()``, or an error with a
+    ``user_message`` (e.g. ``ExtractJobError``). None for other errors, which become
+    ``extraction.errors.failed``.
+    """
+    if isinstance(error, HTTPException):
+        message = detail_message(error.detail)
+        return error if isinstance(message, UserMessage) else None
+    coded = getattr(error, "user_message", None)
+    if isinstance(coded, UserMessage):
+        status = getattr(error, "status_code", 500)
+        return HTTPException(status_code=status if isinstance(status, int) else 500, detail=coded.model_dump())
+    return None
+
+
 def _validate_extraction(request: ExtractRequest, repo: FileRepository, user: dict[str, Any]) -> _ValidatedExtraction:
     """
     Check an extraction request: the extractor exists (an extractor whose dependencies are
@@ -75,7 +93,7 @@ def _validate_extraction(request: ExtractRequest, repo: FileRepository, user: di
     try:
         extractor = create_extractor(request.extractor)
     except KeyError:
-        raise HTTPException(status_code=400, detail=f"Unknown extractor: {request.extractor}")
+        raise user_error(400, "extraction.errors.unknown_extractor", extractor=request.extractor)
     except RuntimeError as e:
         # Check if this is a dependency/availability error and if we should fall back to mock
         if not should_use_mock_extractor(e):
@@ -96,9 +114,9 @@ def _validate_extraction(request: ExtractRequest, repo: FileRepository, user: di
     try:
         file_metadata = repo.get_file_by_id_or_stable_id(request.file_id)
     except ValueError:
-        raise HTTPException(status_code=404, detail=f"File not found: {request.file_id}")
+        raise user_error(404, "extraction.errors.file_not_found", file_id=request.file_id)
     if not file_metadata:
-        raise HTTPException(status_code=404, detail=f"File not found: {request.file_id}")
+        raise user_error(404, "extraction.errors.file_not_found", file_id=request.file_id)
 
     # Verify file type matches one of the expected input types
     file_matches_input = False
@@ -108,7 +126,7 @@ def _validate_extraction(request: ExtractRequest, repo: FileRepository, user: di
         file_matches_input = True
     if not file_matches_input:
         expected_types_str = ", ".join(expected_inputs)
-        raise HTTPException(status_code=400, detail=f"Extractor {request.extractor} expects {expected_types_str} input, but file has type: {file_metadata.file_type}")
+        raise user_error(400, "extraction.errors.wrong_input", extractor=request.extractor, expected=expected_types_str, file_type=file_metadata.file_type)
 
     return _ValidatedExtraction(extractor=extractor, extractor_info=extractor_info, file=file_metadata)
 
@@ -151,7 +169,7 @@ async def _run_extraction(
     extractor = validated.extractor
     if report is not None:
         # a cancel before this point changes nothing
-        await report(phase=f"Extracting with {validated.name}")
+        await report(phase_code="extraction.phases.extracting", phase_params={"extractor": validated.name})
 
     # Move the PDF into the user-selected collection before attempting extraction,
     # so that a failed extraction (e.g. Grobid down) doesn't leave the file stuck in
@@ -167,7 +185,7 @@ async def _run_extraction(
     storage_root = settings.data_root / "files"
     file_path = get_storage_path(storage_root, file_metadata.id, file_metadata.file_type)
     if not file_path.exists():
-        raise HTTPException(status_code=404, detail=f"Physical file not found for: {request.file_id}")
+        raise user_error(404, "extraction.errors.content_missing", file_id=request.file_id)
 
     pdf_path: Optional[str] = None
     xml_content: Optional[str] = None
@@ -194,7 +212,10 @@ async def _run_extraction(
         raise HTTPException(status_code=428, detail=secret_required_detail(e))
     except Exception as e:
         logger.error(f"Extraction failed with {request.extractor}: {e}")
-        raise HTTPException(status_code=500, detail=f"Extraction failed: {str(e)}")
+        coded = _coded_error(e)
+        if coded is not None:
+            raise coded from e
+        raise user_error(500, "extraction.errors.failed", error=str(e))
 
     # Declare the document language in the TEI header, independent of the extractor, and
     # report a declared language (e.g. from CrossRef) that the text contradicts
@@ -212,7 +233,7 @@ async def _run_extraction(
 
     # the last point at which a cancel stops the extraction: nothing is saved yet
     if report is not None:
-        await report(phase="Saving the extraction result")
+        await report(phase_code="extraction.phases.saving")
 
     if pdf_path and file_metadata.file_type == 'pdf':
         # An extraction from a text layer made by text recognition says so in its label and change

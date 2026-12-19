@@ -1,0 +1,49 @@
+{
+  "place_cursor": "Setzen Sie den Cursor in ein Element des Dokuments, um es zu kommentieren.",
+  "reply_failed": "Die Antwort konnte nicht gespeichert werden: {{error}}",
+  "replied": "{{name}} hat auf einen Kommentar geantwortet.",
+  "commented": "{{name}} hat das Dokument kommentiert.",
+  "resolved_marker": "erledigt",
+  "edited_marker": "bearbeitet",
+  "prompt": {
+    "title": "Kommentar zu <{{name}}> · Zeile {{line}}",
+    "hint": "Enter: speichern · Esc: abbrechen · @: erwähnen"
+  },
+  "popover": {
+    "title": "Kommentar · Zeile {{line}}",
+    "not_found": "Das Element ({{path}}) wurde nicht gefunden. Löschen Sie den Kommentar oder bitten Sie einen Administrator, sein Ziel im standOff zu korrigieren."
+  },
+  "status": {
+    "open": "Offen",
+    "resolved": "Erledigt"
+  },
+  "error": {
+    "log_in": "Melden Sie sich an, um zu kommentieren.",
+    "not_well_formed": "Das XML ist nicht wohlgeformt: Korrigieren Sie es, bevor Sie kommentieren.",
+    "superseded": "Diese Version wurde durch eine neuere ersetzt und kann nicht kommentiert werden.",
+    "read_only": "Das Dokument ist schreibgeschützt. Legen Sie eine eigene Version an, um zu kommentieren.",
+    "merge_view": "Schließen Sie die Vergleichsansicht, bevor Sie kommentieren.",
+    "element_changed": "Das Element wurde inzwischen geändert, der Kommentar wurde nicht hinzugefügt."
+  },
+  "meter": {
+    "hint": "Klicken, um die offenen Kommentare in der Diagnoseleiste anzuzeigen.",
+    "open_one": "{{count}} offener Kommentar. Klicken, um zum nächsten offenen Kommentar zu gehen und alle offenen Kommentare in der Diagnoseleiste anzuzeigen.",
+    "open_other": "{{count}} offene Kommentare. Klicken, um zum nächsten offenen Kommentar zu gehen und alle offenen Kommentare in der Diagnoseleiste anzuzeigen."
+  },
+  "diagnostic": {
+    "element_not_found": "Element nicht gefunden:",
+    "replies_one": "+{{count}} Antwort",
+    "replies_other": "+{{count}} Antworten"
+  },
+  "action": {
+    "reply": "Antworten",
+    "resolve": "Erledigt",
+    "reopen": "Wieder öffnen",
+    "edit": "Bearbeiten",
+    "delete_mine": "Meinen Kommentar löschen"
+  },
+  "menu": {
+    "label": "Kommentieren…",
+    "tooltip": "Dem angeklickten Element einen Kommentar hinzufügen. Kommentare werden im Dokument gespeichert und in der Diagnoseleiste aufgelistet."
+  }
+}

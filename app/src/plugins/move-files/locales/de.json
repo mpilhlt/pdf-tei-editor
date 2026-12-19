@@ -1,0 +1,15 @@
+{
+ "title": "In Sammlung verschieben/kopieren",
+ "intro": "Wählen Sie die Zielsammlung(en) für die {{count}} ausgewählten Dokument(e).",
+ "new": "Neu",
+ "move": "Verschieben",
+ "copy": "Kopieren",
+ "no_project": "Kein Projekt",
+ "no_collections": "Keine Sammlungen vorhanden. Klicken Sie auf „Neu“, um eine anzulegen.",
+ "id_prompt": "ID der neuen Sammlung (nur Buchstaben, Ziffern, '-' und '_'):",
+ "new_title": "Neue Sammlung",
+ "invalid_id": "Ungültige Sammlungs-ID. Erlaubt sind nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
+ "name_prompt": "Anzeigename der Sammlung (optional, leer lassen, um die ID zu verwenden):",
+ "created": "Sammlung „{{name}}“ angelegt",
+ "create_failed": "Fehler beim Anlegen der Sammlung: {{error}}"
+}

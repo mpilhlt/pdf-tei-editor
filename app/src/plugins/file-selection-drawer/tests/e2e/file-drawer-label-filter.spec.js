@@ -64,14 +64,16 @@ test.describe('File Drawer Label Filter', () => {
       const unfiltered = await readTree(page);
       const allLabels = unfiltered.collections.flatMap(c => c.labels);
       expect(allLabels.length).toBeGreaterThan(1);
-      // the fixture has collections without documents, which the filter must hide
-      expect(unfiltered.collections.some(c => c.labels.length === 0)).toBe(true);
+      // Collections without documents (the core fixture has some; with external plugin tests
+      // staged there may be none) must be hidden by the filter, see the checks below
 
       const term = allLabels[0].slice(0, 12).toLowerCase();
       await setLabelFilter(page, term.toUpperCase());
 
       const filtered = await readTree(page);
       expect(filtered.collections.length).toBeGreaterThan(0);
+      const nonMatching = unfiltered.collections.filter(c => !c.labels.some(l => l.toLowerCase().includes(term)));
+      expect(filtered.collections.length).toBe(unfiltered.collections.length - nonMatching.length);
       for (const collection of filtered.collections) {
         expect(collection.labels.length, `collection ${collection.id} has matches`).toBeGreaterThan(0);
         expect(collection.expanded, `collection ${collection.id} is expanded`).toBe(true);

@@ -17,7 +17,7 @@
  * public fields/methods, not true #private ones, so this plugin's own unit
  * tests can reach them directly - see that file's module doc-comment).
  *
- * See docs/superpowers/specs/2026-09-27-document-rules-registry-design.md
+ * See docs/history/2026-09/2026-09-27-document-rules-registry-design.md
  * ("Frontend design").
  */
 
@@ -54,6 +54,7 @@ import { history, historyKeymap, defaultKeymap } from '@codemirror/commands'
 import { getTheme } from '../../modules/codemirror/editor-themes.js'
 import { dialogSearch } from '../../modules/codemirror/dialog-search.js'
 import { createOverrideRefField, createOverrideRefClickHandler, refDecorationTheme } from './document-rules-decorations.js'
+import { t } from '../../modules/i18n.js'
 
 // Register templates at module level
 await registerTemplate('document-rules-menu-item', new URL('./document-rules-menu-item.html', import.meta.url))
@@ -66,19 +67,6 @@ await registerTemplate('document-rules-propose-dialog', new URL('./document-rule
 // #L10-50) - mirrors annotation_rules_utils.py's _LINE_RANGE_RE.
 const LINE_RANGE_FRAGMENT_RE = /^L\d+(-L?\d+)?$/
 
-const OUTDATED_OVERRIDE_TOOLTIP = 'Based on an older version of the original'
-const IN_UPSTREAM_OVERRIDE_TOOLTIP = 'Upstream contains this text; it is removed when you update to upstream.'
-
-const ALIGN_MODE_NOTICE = 'No sync base found: the model compares the whole guide section with the machine rules.'
-const UNCHANGED_GUIDE_NOTICE = 'The guide section has not changed since the last sync.'
-const NO_MODEL_NOTICE = 'No language model is available. Update the machine rules by hand, using the change shown above.'
-const REPEATED_UPDATE_NOTICE = 'The selected machine rules were already updated from the guide. Running the update again may apply the same change twice.'
-
-// Notices of the "Propose upstream" sub-dialog, by the layers included in the proposal
-const GUIDE_ONLY_PROPOSAL_NOTICE = 'The machine rules will be marked as outdated until they are updated from the guide.'
-const MACHINE_PROPOSAL_NOTICE = 'The sync marker is updated: the machine rules are marked as in sync with the guide.'
-const MACHINE_OUTDATED_PROPOSAL_NOTICE = 'The machine rules were derived from a guide text that differs from the guide upstream; they will be marked as outdated.'
-const PULL_REQUEST_MERGE_INSTRUCTIONS = 'Once the pull request has been merged, close the "Propose upstream" dialog and use "Update to upstream" to apply the merged rules to this document.'
 /**
  * How long after a document was loaded its rules are checked for drift
  * (see _scheduleDriftCheck()), so the check does not compete with loading.
@@ -88,19 +76,17 @@ const DRIFT_CHECK_DELAY_MS = 2000
 /** Roles that may run "Refresh document rules" (the server also requires edit access). */
 const REFRESH_ROLES = ['annotator', 'reviewer', 'admin']
 
-const UNSAVED_CHANGES_MESSAGE = 'The selected override has unsaved changes. Save them? Otherwise they are lost.'
-const UNSAVED_PROPOSAL_NOTICE = 'Unsaved changes in the editor are not included. Save them first.'
-
 /**
  * The propose sub-dialog's notice for a file whose section changed upstream since the pinned version.
  * @param {string} path - The file's repository path
  * @returns {string}
  */
 function upstreamChangedNotice(path) {
-  return `The section in ${path} changed upstream since your version; the patch replaces those changes.`
+  return t('document-rules:propose.upstream_changed', { path })
 }
 
-// Note of an override accepted in the "Update machine rules from guide" sub-dialog, followed by the model label
+// Note of an override accepted in the "Update machine rules from guide" sub-dialog, followed by the model label.
+// Stored with the override and recognized by its prefix, so it is not translated
 const UPDATED_FROM_GUIDE_NOTE_PREFIX = 'Updated from guide with '
 
 /**
@@ -126,25 +112,30 @@ const SYNC_STATUS_ACTIONS = Object.freeze({
 })
 
 /**
- * Status-line copy for each sync status of a human/machine layer pair (see
+ * Status-line copy for a sync status of a human/machine layer pair (see
  * POST /document-rules/sync-status).
- * @type {Readonly<Record<SyncStatusResponse['status'], string>>}
+ * @param {SyncStatusResponse['status']} status
+ * @returns {string} The status itself if it is unknown
  */
-const SYNC_STATUS_TEXT = Object.freeze({
-  in_sync: 'In sync with the guide',
-  machine_outdated: 'Machine rules outdated: the guide changed since the last sync',
-  machine_edited: 'Machine rules edited by hand since the last sync',
-  both_changed: 'Guide and machine rules both changed since they were last marked as in sync',
-  no_marker: 'No sync marker'
-})
+function syncStatusText(status) {
+  switch (status) {
+    case 'in_sync': return t('document-rules:sync_status.in_sync')
+    case 'machine_outdated': return t('document-rules:sync_status.machine_outdated')
+    case 'machine_edited': return t('document-rules:sync_status.machine_edited')
+    case 'both_changed': return t('document-rules:sync_status.both_changed')
+    case 'no_marker': return t('document-rules:sync_status.no_marker')
+    default: return status
+  }
+}
 
 /**
  * Hint shown after the status-line copy (and the last-sync commit), before the action link.
- * @type {Readonly<Partial<Record<SyncStatusResponse['status'], string>>>}
+ * @param {SyncStatusResponse['status']} status
+ * @returns {string|undefined}
  */
-const SYNC_STATUS_HINT = Object.freeze({
-  both_changed: 'If the machine rules already reflect the guide, you can mark them as in sync. This only updates the sync marker in the repository, not the texts'
-})
+function syncStatusHint(status) {
+  return status === 'both_changed' ? t('document-rules:sync_status.both_changed_hint') : undefined
+}
 
 /**
  * The URL fragment to scroll the markdown edit/preview panels to, or null
@@ -167,10 +158,16 @@ function headingAnchorFragment(url) {
 }
 
 /**
- * Names of the layers in the upstream status line's error messages.
- * @type {Readonly<Record<string, string>>}
+ * The upstream status line's error message for a layer that could not be compared with upstream.
+ * @param {string} layer - "human", "machine" or another layer name
+ * @param {string} error
+ * @returns {string}
  */
-const UPSTREAM_LAYER_NAME = Object.freeze({ human: 'Guide', machine: 'Machine rules' })
+function compareFailedText(layer, error) {
+  if (layer === 'human') return t('document-rules:upstream.compare_failed_human', { error })
+  if (layer === 'machine') return t('document-rules:upstream.compare_failed_machine', { error })
+  return t('document-rules:upstream.compare_failed', { layer, error })
+}
 
 /**
  * Number of override ids in one list of all layers of an upstream status.
@@ -183,12 +180,12 @@ function countUpstreamIds(status, list) {
 }
 
 /**
- * "1 override" / "N overrides".
+ * "1 override now in upstream." / "N overrides now in upstream."
  * @param {number} count
  * @returns {string}
  */
-function pluralizeOverrides(count) {
-  return `${count} ${count === 1 ? 'override' : 'overrides'}`
+function inUpstreamText(count) {
+  return t('document-rules:upstream.in_upstream', { count })
 }
 
 class DocumentRulesPlugin extends Plugin {
@@ -454,9 +451,9 @@ class DocumentRulesPlugin extends Plugin {
     this._md = createMarkdownRenderer()
 
     this._overridesWidget = PanelUtils.createText({
-      text: 'Overrides active',
+      text: t('document-rules:widget.text'),
       icon: 'pencil-fill',
-      tooltip: 'Edit document rules',
+      tooltip: t('document-rules:widget.tooltip'),
       variant: 'primary',
       clickable: true,
       name: 'documentRulesOverridesStatus'
@@ -692,8 +689,8 @@ class DocumentRulesPlugin extends Plugin {
     }
     if (!preview.available || !preview.changed || !this._driftCheckCurrent(xml)) return
     const confirmed = await this.getDependency('dialog').confirm(
-      `The document rules are outdated: the rules upstream have changed since they were added to this document. ${preview.message} Refresh the document rules now?`,
-      'Document rules outdated',
+      t('document-rules:drift.message', { message: preview.message }),
+      t('document-rules:drift.title'),
       'warning'
     )
     if (!this._driftCheckCurrent(xml)) return
@@ -947,7 +944,7 @@ class DocumentRulesPlugin extends Plugin {
     try {
       response = await this.#client.apiClient.documentRulesQuery({ kind: resource.kind, url: resource.url })
     } catch (error) {
-      notify(`Could not load resource: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.load_resource', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       // A failed layer switch leaves the previous layer's content showing -
       // move the tab selection back to match it.
       if (this._currentResource) this._renderLayerTabs()
@@ -1068,19 +1065,19 @@ class DocumentRulesPlugin extends Plugin {
     icon.setAttribute('name', response.status === 'in_sync' ? 'check-circle' : 'exclamation-triangle')
     icon.style.verticalAlign = '-0.125em'
     icon.style.marginRight = '0.25rem'
-    let text = SYNC_STATUS_TEXT[response.status] ?? response.status
-    if (response.synced_commit) text += ` (last sync: ${response.synced_commit.slice(0, 7)})`
+    let text = syncStatusText(response.status)
+    if (response.synced_commit) text += ` (${t('document-rules:sync_status.last_sync', { commit: response.synced_commit.slice(0, 7) })})`
     // Overrides and proposals are the user's own, not part of the document,
     // so the actions don't depend on whether the document is read-only
     const action = SYNC_STATUS_ACTIONS[response.status]
     // The hint explains the action link, so it goes with it
-    const hint = action ? SYNC_STATUS_HINT[response.status] : undefined
+    const hint = action ? syncStatusHint(response.status) : undefined
     if (hint) text += `. ${hint}`
     line.replaceChildren(icon, document.createTextNode(text))
     if (action === 'update') {
-      line.append('. ', this._createActionLink('Update from guide', 'syncStatusUpdateLink', () => this._openUpdateDialog()))
+      line.append('. ', this._createActionLink(t('document-rules:action.update_from_guide'), 'syncStatusUpdateLink', () => this._openUpdateDialog()))
     } else if (action === 'propose') {
-      line.append('. ', this._createActionLink('Mark as in sync', 'syncStatusProposeLink', () => this._onProposeUpstreamClick({ includeBoth: true })))
+      line.append('. ', this._createActionLink(t('document-rules:action.mark_in_sync'), 'syncStatusProposeLink', () => this._onProposeUpstreamClick({ includeBoth: true })))
     }
     line.style.display = ''
     return response.status
@@ -1155,26 +1152,28 @@ class DocumentRulesPlugin extends Plugin {
     const children = []
     if (status && this._upstreamActionable()) {
       const parts = []
-      if (status.refs_behind) parts.push('The guide upstream has changed since this document was annotated.')
+      if (status.refs_behind) parts.push(t('document-rules:upstream.refs_behind'))
       const inUpstream = countUpstreamIds(status, 'in_upstream')
-      if (inUpstream > 0) parts.push(`${pluralizeOverrides(inUpstream)} now in upstream.`)
+      if (inUpstream > 0) parts.push(inUpstreamText(inUpstream))
       const summary = document.createElement('div')
       const icon = document.createElement('sl-icon')
       icon.setAttribute('name', 'arrow-repeat')
       icon.style.verticalAlign = '-0.125em'
       icon.style.marginRight = '0.25rem'
-      summary.append(icon, document.createTextNode(parts.join(' ') + ' Use '))
+      // one message with a placeholder for the link, split at the placeholder
+      const [before, after = ''] = t('document-rules:upstream.use_link').split('{{link}}')
+      summary.append(icon, document.createTextNode(parts.join(' ') + ' ' + before))
       // The button is hidden for a read-only document, so is the link
       summary.append(this._documentReadOnly
-        ? '"Update to upstream"'
-        : this._createActionLink('Update to upstream', 'upstreamStatusUpdateLink', () => this._onUpdateToUpstreamLinkClick()))
-      summary.append(' to apply it.')
+        ? `"${t('document-rules:action.update_to_upstream')}"`
+        : this._createActionLink(t('document-rules:action.update_to_upstream'), 'upstreamStatusUpdateLink', () => this._onUpdateToUpstreamLinkClick()))
+      summary.append(after)
       children.push(summary)
     }
     for (const layer of status?.layers ?? []) {
       if (!layer.error) continue
       const errorLine = document.createElement('div')
-      errorLine.textContent = `Could not compare the ${UPSTREAM_LAYER_NAME[layer.layer] ?? layer.layer} with upstream: ${layer.error}`
+      errorLine.textContent = compareFailedText(layer.layer, layer.error)
       children.push(errorLine)
     }
     line.replaceChildren(...children)
@@ -1346,8 +1345,8 @@ class DocumentRulesPlugin extends Plugin {
    * @returns {string}
    */
   _overrideLabel(overrideId) {
-    if (overrideId === null) return 'Original'
-    return `Override ${this._currentOverrides.findIndex(o => o.id === overrideId) + 1}`
+    if (overrideId === null) return t('document-rules:override.original')
+    return t('document-rules:override.label', { number: this._currentOverrides.findIndex(o => o.id === overrideId) + 1 })
   }
 
   /**
@@ -1378,13 +1377,13 @@ class DocumentRulesPlugin extends Plugin {
         icon.setAttribute('name', 'cloud-check')
         icon.setAttribute('slot', 'suffix')
         btn.appendChild(icon)
-        btn.title = override.note ? `${IN_UPSTREAM_OVERRIDE_TOOLTIP}\n${override.note}` : IN_UPSTREAM_OVERRIDE_TOOLTIP
+        btn.title = override.note ? `${t('document-rules:override.in_upstream_tooltip')}\n${override.note}` : t('document-rules:override.in_upstream_tooltip')
       } else if (override.outdated) {
         const icon = document.createElement('sl-icon')
         icon.setAttribute('name', 'clock-history')
         icon.setAttribute('slot', 'suffix')
         btn.appendChild(icon)
-        btn.title = override.note ? `${OUTDATED_OVERRIDE_TOOLTIP}\n${override.note}` : OUTDATED_OVERRIDE_TOOLTIP
+        btn.title = override.note ? `${t('document-rules:override.outdated_tooltip')}\n${override.note}` : t('document-rules:override.outdated_tooltip')
       } else if (override.note) {
         btn.title = override.note
       }
@@ -1427,7 +1426,7 @@ class DocumentRulesPlugin extends Plugin {
         override_id: overrideId
       })
     } catch (error) {
-      notify(`Could not change selection: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.change_selection', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     }
     // The user switched layers meanwhile: the selection is persisted, the dialog shows another resource
@@ -1436,7 +1435,7 @@ class DocumentRulesPlugin extends Plugin {
     this._renderEditorDialog()
     this._refreshSyncStatus()
     await this._refreshOverrideIndicators()
-    notify(`${this._overrideLabel(overrideId)} selected for ${this._currentResource.label}.`, 'primary', 'info-circle')
+    notify(t('document-rules:override.selected', { override: this._overrideLabel(overrideId), resource: this._currentResource.label }), 'primary', 'info-circle')
   }
 
   /**
@@ -1455,7 +1454,7 @@ class DocumentRulesPlugin extends Plugin {
         text
       })
     } catch (error) {
-      notify(`Could not create override: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.create_override', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     }
     // A layer switch meanwhile re-queried the overrides of the other layer
@@ -1481,7 +1480,7 @@ class DocumentRulesPlugin extends Plugin {
     try {
       updated = await this.#client.apiClient.documentRulesUpdateOverrides(this._currentSelectedId, { note, text, fragment_url })
     } catch (error) {
-      notify(`Could not save override: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.save_override', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return false
     }
     const index = this._currentOverrides.findIndex(o => o.id === updated.id)
@@ -1494,7 +1493,7 @@ class DocumentRulesPlugin extends Plugin {
     this._renderSaveButton()
     this._refreshSyncStatus()
     this._refreshUpstreamStatus()
-    notify('Override saved.', 'success', 'check-circle')
+    notify(t('document-rules:override.saved'), 'success', 'check-circle')
     return true
   }
 
@@ -1505,13 +1504,13 @@ class DocumentRulesPlugin extends Plugin {
    */
   async _onDelete() {
     if (this._currentSelectedId === null) return
-    const confirmed = await this.getDependency('dialog').confirm('Delete this override? This cannot be undone.', 'Delete override')
+    const confirmed = await this.getDependency('dialog').confirm(t('document-rules:override.delete_confirm'), t('document-rules:action.delete_override'))
     if (!confirmed) return
     const id = this._currentSelectedId
     try {
       await this.#client.apiClient.documentRulesDeleteOverrides(id)
     } catch (error) {
-      notify(`Could not delete override: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.delete_override', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     }
     this._currentOverrides = this._currentOverrides.filter(o => o.id !== id)
@@ -1533,7 +1532,7 @@ class DocumentRulesPlugin extends Plugin {
    * configuration would generate today - not just whatever URL is already
    * pinned, which (once SHA-pinned) can never reflect a newer upstream
    * commit on its own (see
-   * docs/superpowers/specs/2026-09-29-document-rules-reset-to-original-design.md).
+   * docs/history/2026-09/2026-09-29-document-rules-reset-to-original-design.md).
    * The document edit happens before override deletion, so a failure
    * updating the document leaves overrides intact. `schema` resources keep
    * the simpler delete-and-requery behavior unchanged - their URL is never
@@ -1547,8 +1546,8 @@ class DocumentRulesPlugin extends Plugin {
    */
   async _onReset() {
     const confirmed = await this.getDependency('dialog').confirm(
-      'This will reload the resource from its origin and remove all overrides.',
-      'Reset to original'
+      t('document-rules:reset.confirm'),
+      t('document-rules:action.reset')
     )
     if (!confirmed) return
 
@@ -1561,7 +1560,7 @@ class DocumentRulesPlugin extends Plugin {
           url: this._currentResource.url
         })
       } catch (error) {
-        notify(`Could not refresh resource: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+        notify(t('document-rules:error.refresh_resource', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
         return
       }
       if (refreshResult.status !== 'ok') {
@@ -1578,7 +1577,7 @@ class DocumentRulesPlugin extends Plugin {
         await this.#client.apiClient.documentRulesDeleteOverrides(override.id)
       }
     } catch (error) {
-      notify(`Could not remove overrides: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.remove_overrides', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     }
 
@@ -1586,7 +1585,7 @@ class DocumentRulesPlugin extends Plugin {
     try {
       response = await this.#client.apiClient.documentRulesQuery({ kind: this._currentResource.kind, url: this._currentResource.url })
     } catch (error) {
-      notify(`Could not reload resource: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.reload_resource', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     }
     this._currentOverrides = response.overrides
@@ -1598,9 +1597,9 @@ class DocumentRulesPlugin extends Plugin {
 
     const message = refreshResult
       ? (refreshResult.changed
-          ? 'Reset to original: refreshed from upstream and removed all overrides.'
-          : 'Reset to original: overrides removed (already up to date).')
-      : `Reset to original: "${this._currentResource.label}" and its overrides have been reloaded.`
+          ? t('document-rules:reset.refreshed')
+          : t('document-rules:reset.up_to_date'))
+      : t('document-rules:reset.reloaded', { resource: this._currentResource.label })
     notify(message, 'success', 'check-circle')
   }
 
@@ -1654,7 +1653,7 @@ class DocumentRulesPlugin extends Plugin {
    * @returns {Promise<void>}
    */
   async _onUpdateToUpstream() {
-    const confirmed = await this.getDependency('dialog').confirm(this._updateToUpstreamText(), 'Update to upstream')
+    const confirmed = await this.getDependency('dialog').confirm(this._updateToUpstreamText(), t('document-rules:action.update_to_upstream'))
     if (!confirmed) return
     await this._runUpdateToUpstream()
   }
@@ -1668,9 +1667,8 @@ class DocumentRulesPlugin extends Plugin {
   _updateToUpstreamText(status = this._upstreamStatus) {
     const inUpstream = countUpstreamIds(status, 'in_upstream')
     const kept = countUpstreamIds(status, 'kept')
-    let text = 'This updates the document to the current upstream rules'
-    text += inUpstream > 0 ? ` and removes ${pluralizeOverrides(inUpstream)} that upstream now contains.` : '.'
-    if (kept > 0) text += ` ${kept} other ${kept === 1 ? 'override is' : 'overrides are'} kept.`
+    let text = inUpstream > 0 ? t('document-rules:update_to_upstream.removes', { count: inUpstream }) : t('document-rules:update_to_upstream.text')
+    if (kept > 0) text += ' ' + t('document-rules:update_to_upstream.kept', { count: kept })
     return text
   }
 
@@ -1705,8 +1703,8 @@ class DocumentRulesPlugin extends Plugin {
     if (!this._editorDialogUi.open) return
     const group = this._currentGroup
     const confirmed = await this.getDependency('dialog').confirm(
-      'The guide section has changed since the machine rules were last updated from it. Update the machine rules from the guide now?',
-      'Machine rules outdated',
+      t('document-rules:machine_outdated.message'),
+      t('document-rules:machine_outdated.title'),
       'warning'
     )
     if (!confirmed || !this._editorDialogUi.open || this._currentGroup !== group) return
@@ -1726,8 +1724,8 @@ class DocumentRulesPlugin extends Plugin {
     if (request !== this._upstreamStatusRequest || !this._editorDialogUi.open) return
     if (this._currentResource?.kind !== 'interpretation-ref' || this._documentReadOnly) return
     if (!this._upstreamActionable() || this._editorDialogUi.updateToUpstreamBtn.disabled) return
-    const text = `The document rules are outdated. ${this._upstreamChangeText(this._upstreamStatus)} Update to upstream? ${this._updateToUpstreamText()}`
-    const confirmed = await this.getDependency('dialog').confirm(text, 'Document rules outdated', 'warning')
+    const text = t('document-rules:drift.update_message', { change: this._upstreamChangeText(this._upstreamStatus), action: this._updateToUpstreamText() })
+    const confirmed = await this.getDependency('dialog').confirm(text, t('document-rules:drift.title'), 'warning')
     if (!confirmed || request !== this._upstreamStatusRequest || !this._editorDialogUi.open) return
     if (this._editorDialogUi.updateToUpstreamBtn.disabled) return
     await this._runUpdateToUpstream()
@@ -1740,9 +1738,9 @@ class DocumentRulesPlugin extends Plugin {
    */
   _upstreamChangeText(status) {
     const parts = []
-    if (status.refs_behind) parts.push('The guide upstream has changed since this document was annotated.')
+    if (status.refs_behind) parts.push(t('document-rules:upstream.refs_behind'))
     const inUpstream = countUpstreamIds(status, 'in_upstream')
-    if (inUpstream > 0) parts.push(`${pluralizeOverrides(inUpstream)} now in upstream.`)
+    if (inUpstream > 0) parts.push(inUpstreamText(inUpstream))
     return parts.join(' ')
   }
 
@@ -1771,7 +1769,7 @@ class DocumentRulesPlugin extends Plugin {
         url: this._currentResource.url
       })
     } catch (error) {
-      notify(`Could not refresh resource: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.refresh_resource', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return null
     }
     if (refreshResult.status !== 'ok') {
@@ -1791,14 +1789,14 @@ class DocumentRulesPlugin extends Plugin {
         url: this._currentResource.url
       })
     } catch (error) {
-      notify(`Could not remove overrides: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.remove_overrides', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
     }
 
     let response
     try {
       response = await this.#client.apiClient.documentRulesQuery({ kind: this._currentResource.kind, url: this._currentResource.url })
     } catch (error) {
-      notify(`Could not reload resource: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.reload_resource', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return null
     }
     this._currentOverrides = response.overrides
@@ -1811,7 +1809,7 @@ class DocumentRulesPlugin extends Plugin {
 
     if (removal) {
       const removed = countUpstreamIds(removal, 'in_upstream')
-      notify(`Updated to upstream: removed ${pluralizeOverrides(removed)}, kept ${countUpstreamIds(removal, 'kept')}.`, 'success', 'check-circle')
+      notify(t('document-rules:update_to_upstream.done', { count: removed, kept: countUpstreamIds(removal, 'kept') }), 'success', 'check-circle')
     }
     return await syncStatus
   }
@@ -1826,7 +1824,7 @@ class DocumentRulesPlugin extends Plugin {
    * the text is too long to embed in the URL, can't prefill the content) and
    * open the forge's page in a new tab. No server-side git write happens
    * anywhere in this flow - see
-   * docs/superpowers/specs/2026-09-28-document-rules-propose-upstream-design.md.
+   * docs/history/2026-09/2026-09-28-document-rules-propose-upstream-design.md.
    * @returns {Promise<void>}
    */
   async _onProposeUpstream() {
@@ -1835,17 +1833,17 @@ class DocumentRulesPlugin extends Plugin {
     try {
       response = await this.#client.apiClient.documentRulesProposeChangeUrl({ url: this._currentResource.url, text })
     } catch (error) {
-      notify(`Could not build the upstream link: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.upstream_link', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     }
     if (!response.url) {
-      notify('This resource is not hosted on a recognized git forge; no upstream link is available.', 'warning', 'exclamation-triangle')
+      notify(t('document-rules:propose_change.no_forge'), 'warning', 'exclamation-triangle')
       return
     }
     const message = response.content_prefilled
-      ? 'This opens a new tab with the upstream editor, prefilled with your override text.'
-      : 'This copies your override text to the clipboard and opens the upstream editor in a new tab. Paste the copied text into the file once it opens.'
-    const confirmed = await this.getDependency('dialog').confirm(message, 'Propose change upstream')
+      ? t('document-rules:propose_change.prefilled')
+      : t('document-rules:propose_change.clipboard')
+    const confirmed = await this.getDependency('dialog').confirm(message, t('document-rules:action.propose_change'))
     if (!confirmed) return
 
     try {
@@ -2022,7 +2020,7 @@ class DocumentRulesPlugin extends Plugin {
    */
   async _resolveUnsavedEdits() {
     if (!this._isDirty()) return true
-    const save = await this.getDependency('dialog').confirm(UNSAVED_CHANGES_MESSAGE, 'Unsaved changes')
+    const save = await this.getDependency('dialog').confirm(t('document-rules:unsaved.message'), t('document-rules:unsaved.title'))
     if (!save) return true
     return await this._onSave()
   }
@@ -2071,7 +2069,7 @@ class DocumentRulesPlugin extends Plugin {
     const session = ++this._proposalSession
     const includeHuman = ui.includeHuman.checked
     const includeMachine = ui.includeMachine.checked
-    const unsavedNotices = this._hasUnsavedEdits() ? [UNSAVED_PROPOSAL_NOTICE] : []
+    const unsavedNotices = this._hasUnsavedEdits() ? [t('document-rules:propose.unsaved')] : []
     // No stale diffs while the request is pending
     this._clearProposal()
     this._setProposeNotices(unsavedNotices)
@@ -2108,9 +2106,9 @@ class DocumentRulesPlugin extends Plugin {
     }
     const notices = [...unsavedNotices, ...response.upstream_changed.map(upstreamChangedNotice)]
     if (includeMachine) {
-      notices.push(response.in_sync ? MACHINE_PROPOSAL_NOTICE : MACHINE_OUTDATED_PROPOSAL_NOTICE)
+      notices.push(response.in_sync ? t('document-rules:propose.machine') : t('document-rules:propose.machine_outdated'))
     } else if (includeHuman) {
-      notices.push(GUIDE_ONLY_PROPOSAL_NOTICE)
+      notices.push(t('document-rules:propose.guide_only'))
     }
     this._setProposeNotices(notices)
     ui.downloadBtn.disabled = false
@@ -2119,7 +2117,7 @@ class DocumentRulesPlugin extends Plugin {
     ui.createPrBtn.style.display = canOpen ? '' : 'none'
     // No second pull request while one is created or after it was, until the dialog is reopened
     ui.createPrBtn.disabled = !canOpen || this._pullRequestPending || this._pullRequestCreated
-    ui.prSection.prTarget.textContent = canOpen ? `The pull request will be opened on ${response.pull_request_repository}.` : ''
+    ui.prSection.prTarget.textContent = canOpen ? t('document-rules:propose.pr_target', { repository: response.pull_request_repository }) : ''
     // Texts the user edited since the dialog opened are kept
     if (!this._prTitleEdited) ui.prSection.prTitle.value = response.pull_request_title
     if (!this._prBodyEdited) ui.prSection.prBody.value = response.pull_request_body
@@ -2226,17 +2224,17 @@ class DocumentRulesPlugin extends Plugin {
     }
     if (session !== this._pullRequestSession) {
       // Created on GitHub although the sub-dialog was reset or closed meanwhile
-      notify(`Pull request #${response.number} created: ${response.url}`, 'success', 'check-circle')
+      notify(t('document-rules:propose.pr_created', { number: response.number, url: response.url }), 'success', 'check-circle')
       return
     }
     ui.createPrBtn.loading = false
     this._pullRequestPending = false
     this._pullRequestCreated = true
     const created = response.fork
-      ? `Pull request #${response.number} created from your fork ${response.fork}: ${response.url}`
-      : `Pull request #${response.number} created: ${response.url}`
+      ? t('document-rules:propose.pr_created_fork', { number: response.number, fork: response.fork, url: response.url })
+      : t('document-rules:propose.pr_created', { number: response.number, url: response.url })
     // A dialog, not a line in the long proposal, so that it is not missed
-    this.getDependency('dialog').info(`${created} ${PULL_REQUEST_MERGE_INSTRUCTIONS}`)
+    this.getDependency('dialog').info(`${created} ${t('document-rules:propose.merge_instructions')}`)
   }
 
   /**
@@ -2286,7 +2284,7 @@ class DocumentRulesPlugin extends Plugin {
     try {
       change = await this.#client.apiClient.documentRulesHumanChange({ human_url: human.url, machine_url: machine.url })
     } catch (error) {
-      notify(`Could not load the guide change: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.guide_change', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     } finally {
       btn.loading = false
@@ -2300,12 +2298,12 @@ class DocumentRulesPlugin extends Plugin {
     this._updateModels = this.#inferenceSettings.getModels()
     const notices = []
     if (change.mode === 'align') {
-      notices.push(ALIGN_MODE_NOTICE)
+      notices.push(t('document-rules:update.align_mode'))
     } else if (change.unchanged) {
-      notices.push(UNCHANGED_GUIDE_NOTICE)
+      notices.push(t('document-rules:update.unchanged_guide'))
     }
-    if (selectedMachineOverride?.note.startsWith(UPDATED_FROM_GUIDE_NOTE_PREFIX)) notices.push(REPEATED_UPDATE_NOTICE)
-    if (this._updateModels.length === 0) notices.push(NO_MODEL_NOTICE)
+    if (selectedMachineOverride?.note.startsWith(UPDATED_FROM_GUIDE_NOTE_PREFIX)) notices.push(t('document-rules:update.repeated'))
+    if (this._updateModels.length === 0) notices.push(t('document-rules:update.no_model'))
     ui.notice.replaceChildren(...notices.map((text) => {
       const line = document.createElement('div')
       line.textContent = text
@@ -2378,7 +2376,7 @@ class DocumentRulesPlugin extends Plugin {
       if (session !== this._updateDialogSession) return
       generateBtn.disabled = false
       generateBtn.loading = false
-      notify(`Could not update the machine rules: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.update_machine', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     }
     if (session !== this._updateDialogSession) return
@@ -2427,7 +2425,7 @@ class DocumentRulesPlugin extends Plugin {
       ui.acceptBtn.disabled = false
       ui.acceptBtn.loading = false
       ui.modelRow.generateBtn.disabled = false
-      notify(`Could not create override: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.create_override', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     }
     ui.acceptBtn.loading = false
@@ -2581,7 +2579,7 @@ class DocumentRulesPlugin extends Plugin {
   async _onRefreshDocumentRules() {
     const state = this.state
     if (!state.xml) {
-      notify('No document is open.', 'warning', 'exclamation-triangle')
+      notify(t('document-rules:refresh.no_document'), 'warning', 'exclamation-triangle')
       return
     }
 
@@ -2591,7 +2589,7 @@ class DocumentRulesPlugin extends Plugin {
     try {
       preview = await this.#client.apiClient.documentRulesRefreshPreview({ xml: state.xml })
     } catch (error) {
-      notify(`Could not preview the refresh: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.preview_refresh', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     }
 
@@ -2600,7 +2598,7 @@ class DocumentRulesPlugin extends Plugin {
       return
     }
 
-    const confirmed = await dialog.confirm(preview.message, 'Refresh document rules?')
+    const confirmed = await dialog.confirm(preview.message, t('document-rules:refresh.confirm_title'))
     if (!confirmed) return
     await this._executeRefresh(state.xml)
   }
@@ -2619,7 +2617,7 @@ class DocumentRulesPlugin extends Plugin {
     try {
       outcome = await this.#client.apiClient.documentRulesRefreshExecute({ xml })
     } catch (error) {
-      notify(`Could not refresh document rules: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+      notify(t('document-rules:error.refresh', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
       return
     }
 
@@ -2633,7 +2631,7 @@ class DocumentRulesPlugin extends Plugin {
         // to an unhandled rejection (services.load() can rethrow on a
         // lock/permission error even for a file the caller already holds).
         notify(outcome.message, 'success', 'check-circle')
-        notify(`Refresh succeeded, but reloading the editor failed: ${error instanceof Error ? error.message : error}`, 'danger', 'exclamation-octagon')
+        notify(t('document-rules:error.reload_editor', { error: error instanceof Error ? error.message : String(error) }), 'danger', 'exclamation-octagon')
         return
       }
     }

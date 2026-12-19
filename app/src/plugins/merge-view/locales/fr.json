@@ -1,0 +1,21 @@
+{
+ "computing": "Calcul des différences de fichiers, veuillez patienter...",
+ "window_title": "Diff : {{incoming}} ↔ {{current}}",
+ "popup_blocked": "La fenêtre de diff côte à côte a été bloquée par le navigateur. Veuillez autoriser les popups pour ce site.",
+ "selector": "Comparer avec la version",
+ "toolbar": {
+  "prev": "Différence précédente",
+  "next": "Différence suivante",
+  "reject_all": "Rejeter toutes les modifications",
+  "accept_all": "Accepter toutes les modifications",
+  "strict": "Diff strict (espaces et sauts de ligne significatifs)",
+  "side_by_side": "Afficher le diff côte à côte dans une nouvelle fenêtre"
+ },
+ "side_by_side": {
+  "title": "Diff côte à côte",
+  "sync_tooltip": "Faire défiler cette fenêtre et l'éditeur XML ensemble, selon les numéros de ligne du document courant",
+  "sync": "Défiler avec l'éditeur",
+  "compared": "Version comparée :",
+  "current": "Document courant :"
+ }
+}

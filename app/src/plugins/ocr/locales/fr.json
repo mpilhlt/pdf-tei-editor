@@ -1,0 +1,23 @@
+{
+  "correction_menu_path": "Outils IA > OCR > Corriger les erreurs OCR dans le PDF sans relecture",
+  "no_model": "Aucun modèle par défaut n'est configuré. Choisissez-en un sous Outils IA > Modèle.",
+  "llm_correction_note": "La correction des erreurs OCR par LLM est activée ({{model}}).",
+  "llm_correction_cancelled": "La correction avec un modèle de langage a été annulée. Le résultat de la reconnaissance de texte a été conservé. Pour relancer la correction, choisissez {{path}}.",
+  "llm_correction_failed": "La correction avec un modèle de langage ne s'est pas terminée : {{error}}",
+  "llm_corrections": {
+    "made_many": "Le modèle de langage a effectué {{count}} corrections : {{list}}",
+    "made_one": "Le modèle de langage a effectué {{count}} correction : {{list}}",
+    "made_other": "Le modèle de langage a effectué {{count}} corrections : {{list}}",
+    "more": "et {{count}} de plus"
+  },
+  "dialog": {
+    "title": "Options de reconnaissance de texte",
+    "title_engine": "Options de reconnaissance de texte : {{engine}}",
+    "languages": "Langues du document",
+    "languages_help": "Sélectionnez toutes les langues présentes dans le document. Moins de langues donnent des résultats plus rapides et meilleurs.",
+    "llm_correction": "Corriger les erreurs OCR avec un modèle de langage",
+    "llm_help": "Utilise {{model}} pour corriger les mots mal lus, principalement les numéros de note de bas de page, sur les pages qui semblent de mauvaise qualité. Modifie le texte sans relecture ; chaque correction est listée ensuite. Coûte environ un appel LLM pour deux pages de ce type.",
+    "select_model": "Sélectionnez d'abord un modèle par défaut sous Outils IA > Modèle.",
+    "select_language": "Sélectionnez au moins une langue"
+  }
+}

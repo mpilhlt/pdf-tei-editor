@@ -1,0 +1,11 @@
+{
+ "manual": "Benutzerhandbuch",
+ "about": "Über",
+ "search_shortcut": "Im Handbuch suchen (Strg+K)",
+ "open_window": "In neuem Fenster öffnen",
+ "contents": "Inhalt",
+ "back": "Zurück",
+ "home": "Startseite",
+ "forward": "Vorwärts",
+ "load_failed": "Die Dokumentation konnte nicht geladen werden: {{error}}"
+}

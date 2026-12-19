@@ -1,0 +1,141 @@
+{
+  "menu": {
+    "edit": "Modifier les règles du document",
+    "refresh": "Actualiser les règles du document"
+  },
+  "widget": {
+    "text": "Remplacements actifs",
+    "tooltip": "Modifier les règles du document"
+  },
+  "action": {
+    "new_override": "Nouveau remplacement",
+    "delete_override": "Supprimer le remplacement",
+    "reset": "Réinitialiser à l'original",
+    "update_to_upstream": "Mettre à jour depuis l'amont",
+    "propose_change": "Proposer une modification en amont",
+    "update_from_guide": "Mettre à jour depuis le guide",
+    "mark_in_sync": "Marquer comme synchronisé"
+  },
+  "dialog": {
+    "human_tab": "Guide (humain)",
+    "machine_tab": "Règles machine",
+    "note": "Note",
+    "note_placeholder": "Note décrivant ce que ce remplacement modifie",
+    "edit_tab": "Modifier",
+    "preview_tab": "Aperçu"
+  },
+  "drift": {
+    "title": "Règles du document obsolètes",
+    "message": "Les règles du document sont obsolètes : les règles en amont ont changé depuis leur ajout à ce document. {{message}} Actualiser les règles du document maintenant ?",
+    "update_message": "Les règles du document sont obsolètes. {{change}} Mettre à jour depuis l'amont ? {{action}}"
+  },
+  "sync_status": {
+    "in_sync": "En synchronisation avec le guide",
+    "machine_outdated": "Règles machine obsolètes : le guide a changé depuis la dernière synchronisation",
+    "machine_edited": "Règles machine modifiées manuellement depuis la dernière synchronisation",
+    "both_changed": "Le guide et les règles machine ont tous deux changé depuis leur dernier marquage comme synchronisés",
+    "no_marker": "Aucun marqueur de synchronisation",
+    "both_changed_hint": "Si les règles machine reflètent déjà le guide, vous pouvez les marquer comme synchronisées. Cela ne met à jour que le marqueur de synchronisation dans le dépôt, pas les textes",
+    "last_sync": "dernière synchronisation : {{commit}}"
+  },
+  "upstream": {
+    "refs_behind": "Le guide en amont a changé depuis que ce document a été annoté.",
+    "in_upstream_many": "{{count}} remplacements désormais en amont.",
+    "in_upstream_one": "{{count}} remplacement désormais en amont.",
+    "in_upstream_other": "{{count}} remplacements désormais en amont.",
+    "use_link": "Utilisez {{link}} pour l'appliquer.",
+    "compare_failed_human": "Impossible de comparer le Guide avec l'amont : {{error}}",
+    "compare_failed_machine": "Impossible de comparer les règles machine avec l'amont : {{error}}",
+    "compare_failed": "Impossible de comparer {{layer}} avec l'amont : {{error}}"
+  },
+  "override": {
+    "original": "Original",
+    "label": "Remplacement {{number}}",
+    "outdated_tooltip": "Basé sur une version plus ancienne de l'original",
+    "in_upstream_tooltip": "L'amont contient ce texte ; il est supprimé lorsque vous mettez à jour depuis l'amont.",
+    "selected": "{{override}} sélectionné pour {{resource}}.",
+    "saved": "Remplacement enregistré.",
+    "delete_confirm": "Supprimer ce remplacement ? Cette action est irréversible."
+  },
+  "reset": {
+    "confirm": "Cela rechargera la ressource depuis son origine et supprimera tous les remplacements.",
+    "refreshed": "Réinitialisation à l'original : ressource actualisée depuis l'amont et tous les remplacements supprimés.",
+    "up_to_date": "Réinitialisation à l'original : remplacements supprimés (déjà à jour).",
+    "reloaded": "Réinitialisation à l'original : « {{resource}} » et ses remplacements ont été rechargés."
+  },
+  "update_to_upstream": {
+    "text": "Cela met à jour le document avec les règles actuelles en amont.",
+    "removes_many": "Cela met à jour le document avec les règles actuelles en amont et supprime {{count}} remplacements que l'amont contient désormais.",
+    "removes_one": "Cela met à jour le document avec les règles actuelles en amont et supprime {{count}} remplacement que l'amont contient désormais.",
+    "removes_other": "Cela met à jour le document avec les règles actuelles en amont et supprime {{count}} remplacements que l'amont contient désormais.",
+    "kept_many": "{{count}} autres remplacements sont conservés.",
+    "kept_one": "{{count}} autre remplacement est conservé.",
+    "kept_other": "{{count}} autres remplacements sont conservés.",
+    "done_many": "Mis à jour depuis l'amont : {{count}} remplacements supprimés, {{kept}} conservés.",
+    "done_one": "Mis à jour depuis l'amont : {{count}} remplacement supprimé, {{kept}} conservé.",
+    "done_other": "Mis à jour depuis l'amont : {{count}} remplacements supprimés, {{kept}} conservés."
+  },
+  "machine_outdated": {
+    "title": "Règles machine obsolètes",
+    "message": "La section du guide a changé depuis la dernière mise à jour des règles machine à partir de celle-ci. Mettre à jour les règles machine depuis le guide maintenant ?"
+  },
+  "propose_change": {
+    "no_forge": "Cette ressource n'est pas hébergée sur une forge git reconnue ; aucun lien amont n'est disponible.",
+    "prefilled": "Cela ouvre un nouvel onglet avec l'éditeur amont, prérempli avec le texte de votre remplacement.",
+    "clipboard": "Cela copie le texte de votre remplacement dans le presse-papiers et ouvre l'éditeur amont dans un nouvel onglet. Collez le texte copié dans le fichier une fois qu'il est ouvert."
+  },
+  "unsaved": {
+    "title": "Modifications non enregistrées",
+    "message": "Le remplacement sélectionné comporte des modifications non enregistrées. Les enregistrer ? Sinon, elles seront perdues."
+  },
+  "propose": {
+    "title": "Proposer en amont",
+    "include_human": "Section du guide (humain)",
+    "include_machine": "Règles machine",
+    "pr_title": "Titre de la pull request",
+    "pr_body": "Description",
+    "hint": "Appliquez le patch dans un clone du dépôt du guide avec \"git apply <file>\", puis effectuez un commit et ouvrez une pull request.",
+    "create_pr": "Créer une pull request",
+    "download": "Télécharger le patch",
+    "unsaved": "Les modifications non enregistrées dans l'éditeur ne sont pas incluses. Enregistrez-les d'abord.",
+    "upstream_changed": "La section dans {{path}} a changé en amont depuis votre version ; le patch remplace ces modifications.",
+    "guide_only": "Les règles machine seront marquées comme obsolètes jusqu'à leur mise à jour depuis le guide.",
+    "machine": "Le marqueur de synchronisation est mis à jour : les règles machine sont marquées comme synchronisées avec le guide.",
+    "machine_outdated": "Les règles machine ont été dérivées d'un texte du guide différent de celui du guide en amont ; elles seront marquées comme obsolètes.",
+    "merge_instructions": "Une fois la pull request fusionnée, fermez la boîte de dialogue \"Proposer en amont\" et utilisez \"Mettre à jour depuis l'amont\" pour appliquer les règles fusionnées à ce document.",
+    "pr_target": "La pull request sera ouverte sur {{repository}}.",
+    "pr_created": "Pull request n° {{number}} créée : {{url}}",
+    "pr_created_fork": "Pull request n° {{number}} créée depuis votre fork {{fork}} : {{url}}"
+  },
+  "update": {
+    "title": "Mettre à jour les règles machine depuis le guide",
+    "guide_change": "Modification dans le guide",
+    "generate": "Générer",
+    "proposed": "Règles machine proposées",
+    "accept": "Accepter comme nouvelle dérogation",
+    "align_mode": "Aucune base de synchronisation trouvée : le modèle compare toute la section du guide avec les règles machine.",
+    "unchanged_guide": "La section du guide n'a pas changé depuis la dernière synchronisation.",
+    "no_model": "Aucun modèle de langage n'est disponible. Mettez à jour les règles machine manuellement, à partir de la modification affichée ci-dessus.",
+    "repeated": "Les règles machine sélectionnées ont déjà été mises à jour depuis le guide. Relancer la mise à jour peut appliquer deux fois la même modification."
+  },
+  "refresh": {
+    "no_document": "Aucun document n'est ouvert.",
+    "confirm_title": "Actualiser les règles du document ?"
+  },
+  "error": {
+    "load_resource": "Impossible de charger la ressource : {{error}}",
+    "change_selection": "Impossible de modifier la sélection : {{error}}",
+    "create_override": "Impossible de créer la dérogation : {{error}}",
+    "save_override": "Impossible d'enregistrer la dérogation : {{error}}",
+    "delete_override": "Impossible de supprimer la dérogation : {{error}}",
+    "refresh_resource": "Impossible d'actualiser la ressource : {{error}}",
+    "remove_overrides": "Impossible de supprimer les dérogations : {{error}}",
+    "reload_resource": "Impossible de recharger la ressource : {{error}}",
+    "upstream_link": "Impossible de construire le lien amont : {{error}}",
+    "guide_change": "Impossible de charger la modification du guide : {{error}}",
+    "update_machine": "Impossible de mettre à jour les règles machine : {{error}}",
+    "preview_refresh": "Impossible de prévisualiser l'actualisation : {{error}}",
+    "refresh": "Impossible d'actualiser les règles du document : {{error}}",
+    "reload_editor": "L'actualisation a réussi, mais le rechargement de l'éditeur a échoué : {{error}}"
+  }
+}

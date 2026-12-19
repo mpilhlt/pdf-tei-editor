@@ -1,0 +1,26 @@
+{
+ "dialog": {
+  "title": "Synchronize text changes?",
+  "undo": "To undo unintended changes, use \"Revert to PDF text\" in the diagnostics panel.",
+  "show_changes": "Show changes",
+  "dont_ask": "Don't ask again for this document. I will run Tools › PDF text layer › Write text corrections to PDF myself.",
+  "not_now": "Not now",
+  "synchronize": "Synchronize"
+ },
+ "write_label": "Write to PDF",
+ "write_tooltip": "Write the changes on these pages into the PDF",
+ "reviewers_only": "Only reviewers can write text corrections into the PDF.",
+ "not_by_page": "These differences cannot be written page by page. Use Tools › PDF text layer › Write text corrections to PDF.",
+ "sync_changes": "Sync changes",
+ "text_layer": "PDF text layer",
+ "target": "the {{target}}",
+ "list": "{{items}} and {{last}}",
+ "update_one": "{{targets}} needs to be updated to match.",
+ "update_other": "{{targets}} need to be updated to match.",
+ "pages_one": "page {{pages}}",
+ "pages_other": "pages {{pages}}",
+ "where_one": "{{count}} place ({{pages}})",
+ "where_other": "{{count}} places ({{pages}})",
+ "load": "The text of this document differs from the PDF in {{where}}. If these differences are intended, for example corrections that were not written into the PDF yet, {{update}}",
+ "edit": "You changed the text of this document. If the changes are intentional, {{update}}"
+}

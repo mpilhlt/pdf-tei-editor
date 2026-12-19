@@ -8,6 +8,8 @@ from typing import Literal, Optional, Sequence
 
 from lxml import etree
 
+from fastapi_app.lib.i18n.messages import UserMessage, user_message
+
 from .fields import TEI_NS, FieldValue, MetadataField
 
 MetadataSyncMode = Literal["fill-missing", "prefer-pdf"]
@@ -123,6 +125,19 @@ class FieldWarning:
     field: str
     label: str
     message: str
+    detail: Optional[UserMessage] = None
+    """The message with its code, which the browser translates (see ``MetadataField.check``)"""
+
+
+REQUIRED_EMPTY_MESSAGE = "metadata.required_empty"
+"""Message code of the warning about an empty required field (parameter ``label``)."""
+
+
+def _warning(f: MetadataField, message: str | UserMessage) -> FieldWarning:
+    """A warning about a field; a :class:`UserMessage` keeps its code."""
+    if isinstance(message, UserMessage):
+        return FieldWarning(f.id, f.label, message.message, message)
+    return FieldWarning(f.id, f.label, message)
 
 
 def check_field_values(values: dict[str, FieldValue], fields: Sequence[MetadataField]) -> list[FieldWarning]:
@@ -134,10 +149,10 @@ def check_field_values(values: dict[str, FieldValue], fields: Sequence[MetadataF
         value = normalize_value(values.get(f.id))
         if not value:
             if f.required and not f.read_only:
-                warnings.append(FieldWarning(f.id, f.label, f"The required field {f.label} is empty."))
+                warnings.append(_warning(f, user_message(REQUIRED_EMPTY_MESSAGE, {"label": f.label})))
             continue
         if f.check is not None:
-            warnings.extend(FieldWarning(f.id, f.label, message) for message in f.check(value))
+            warnings.extend(_warning(f, message) for message in f.check(value))
     return warnings
 
 

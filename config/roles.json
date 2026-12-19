@@ -8,12 +8,12 @@
         "id": "user",
         "roleName": "User",
         "description": "Application usage that requires no special authorization"
-    }, 
+    },
     {
         "id": "annotator",
         "roleName": "Annotator",
         "description": "Document annotation, subject to review"
-    }, 
+    },
     {
         "id": "reviewer",
         "roleName": "Reviewer",
@@ -28,5 +28,10 @@
         "id": "restore",
         "roleName": "Restore",
         "description": "Restore the application data from a backup (replaces all data, equivalent to admin)"
+    },
+    {
+        "id": "translator",
+        "roleName": "Translator",
+        "description": "Edit the translations of the interface, draft new languages and propose them upstream"
     }
 ]

@@ -153,6 +153,10 @@ class ExtractorInfo(BaseModel):
         None,
         description="Configuration options supported by the extractor"
     )
+    i18n_prefix: Optional[str] = Field(
+        None,
+        description="Prefix of the catalog keys that translate the texts of the extractor in the browser: `<prefix>.name`, `.description`, `.options.<option>.label`, `.options.<option>.description`, `.options.<option>.values.<value>`, `.variants.<variant_id>.label`, `.variants.<variant_id>.description`"
+    )
     variants: Optional[List[str]] = Field(
         None,
         description="List of supported variant identifiers"

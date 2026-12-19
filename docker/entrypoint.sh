@@ -27,21 +27,6 @@ for config_file in /app/config/*.json; do
 done
 
 
-# Show demo warning and set login message only when neither password is customized
-if [ -z "$APP_ADMIN_PASSWORD" ] && [ -z "$APP_DEMO_PASSWORD" ]; then
-    echo "No custom passwords provided, setting up default demo accounts..."
-
-    # Set default login message with security warning
-    export APP_LOGIN_MESSAGE="<h2>⚠️ Demo Installation</h2><p>Default accounts: <code>admin/admin</code> and <code>demo/demo</code>. For testing purposes only. <a href='https://github.com/mpilhlt/pdf-tei-editor/blob/main/docs/user-manual/testdrive-docker.md' target='_blank'>Configure real passwords in production!</a></p>"
-    # Use Python to properly escape the message for JSON
-    ESCAPED_DEFAULT_MESSAGE=$(.venv/bin/python -c "import json, os; print(json.dumps(os.environ.get('APP_LOGIN_MESSAGE', '')))")
-    .venv/bin/python bin/manage.py config set application.login-message "$ESCAPED_DEFAULT_MESSAGE" 2>/dev/null || echo "Warning: Failed to set default login message"
-fi
-
-# Fall back to defaults for any password not explicitly provided
-APP_ADMIN_PASSWORD=${APP_ADMIN_PASSWORD:-admin}
-APP_DEMO_PASSWORD=${APP_DEMO_PASSWORD:-demo}
-
 # Set login message if APP_LOGIN_MESSAGE is provided
 if [ -n "$APP_LOGIN_MESSAGE" ]; then
     echo "Setting login message from environment variable..."
@@ -51,7 +36,7 @@ if [ -n "$APP_LOGIN_MESSAGE" ]; then
 fi
 
 
-# Create or update admin user if APP_ADMIN_PASSWORD is set
+# Create or update the admin user if APP_ADMIN_PASSWORD is set. Without it, no user is created (docker/entrypoint-demo.sh sets default accounts)
 if [ -n "$APP_ADMIN_PASSWORD" ]; then
     echo "Setting up admin user from environment variable..."
     # Create user if it doesn't exist (ignore failure if already exists)
@@ -95,9 +80,9 @@ if [ -n "$APP_DEMO_PASSWORD" ]; then
     fi
 fi
 
-# Import demo data if present
-if [ -f /app/docker/import-demo-data.sh ]; then
-    echo "Importing demo data..."
+# Import data from IMPORT_DATA_PATH (a directory below /app) if set
+if [ -n "$IMPORT_DATA_PATH" ] && [ -f /app/docker/import-demo-data.sh ]; then
+    echo "Importing data from $IMPORT_DATA_PATH..."
     /app/docker/import-demo-data.sh
 fi
 

@@ -105,6 +105,10 @@ test.describe('Authentication Workflow', () => {
     const titleAfterLogin = await page.title();
     expect(titleAfterLogin).toContain('testuser');
 
+    // Put an xpath into the state, which the url-hash-state plugin reflects in the URL hash
+    await page.evaluate(() => /** @type {any} */ (window).app.updateState({ xpath: '(//tei:p)[1]' }));
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('xpath=');
+
     // Clear console logs for logout test
     consoleLogs.length = 0;
 
@@ -140,6 +144,10 @@ test.describe('Authentication Workflow', () => {
     // Verify the browser tab title no longer includes the username after logout
     const titleAfterLogout = await page.title();
     expect(titleAfterLogout).not.toContain('testuser');
+
+    // Verify the xpath was removed from the state and the URL hash (#1211)
+    expect(await page.evaluate(() => /** @type {any} */ (window).app.getCurrentState().xpath)).toBeNull();
+    expect(await page.evaluate(() => window.location.hash)).not.toContain('xpath=');
 
     // Verify successful logout message in console logs
     await page.waitForTimeout(1000);

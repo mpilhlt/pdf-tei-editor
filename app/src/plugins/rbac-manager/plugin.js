@@ -16,14 +16,15 @@
 import { Plugin } from '../../modules/plugin-base.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { getEntitySchema, getEntityTypes } from '../../modules/rbac/entity-schemas.js'
-import { renderEntityForm, extractFormData, displayFormErrors, clearFormErrors } from './form-renderer.js'
-import { createEntityManagers } from './entity-manager.js'
+import { renderEntityForm, extractFormData, displayFormErrors, clearFormErrors, noneAvailable } from './form-renderer.js'
+import { createEntityManagers, ValidationError } from './entity-manager.js'
 import { userIsAdmin } from '../../modules/acl-utils.js'
 import { notify } from '../../modules/sl-utils.js'
 import { createValueEditor, validateConfigOverride, CONFIG_METADATA_KEY_RE } from '../../modules/config-value-editor.js'
 import { createMemberPicker } from './member-picker.js'
 import '../../modules/filtered-combobox.js'
 import ep from '../../extension-points.js'
+import { t } from '../../modules/i18n.js'
 
 /**
  * Extension points invoked after an entity id was renamed or its display label changed,
@@ -34,6 +35,15 @@ const ENTITY_CHANGE_ENDPOINTS = {
   user: { renamed: ep.rbac.userRenamed, relabeled: ep.rbac.userRelabeled, labelField: 'fullname' },
   project: { renamed: ep.rbac.projectRenamed, relabeled: ep.rbac.projectRelabeled, labelField: 'name' },
   collection: { renamed: ep.rbac.collectionRenamed, relabeled: ep.rbac.collectionRelabeled, labelField: 'name' }
+}
+
+/**
+ * Escape a string for use in HTML text
+ * @param {string} s
+ * @returns {string}
+ */
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 }
 
 // Register templates
@@ -169,7 +179,7 @@ class RbacManagerPlugin extends Plugin {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       this.getDependency('logger').error(`Failed to open RBAC manager: ${errorMessage}`)
-      notify('Failed to load RBAC data', 'danger')
+      notify(t('rbac-manager:load_failed'), 'danger')
     }
   }
 
@@ -282,7 +292,7 @@ class RbacManagerPlugin extends Plugin {
       emptyMessage.style.color = 'var(--sl-color-neutral-500)'
       emptyMessage.style.fontStyle = 'italic'
       emptyMessage.style.padding = '1rem'
-      emptyMessage.textContent = searchTerm ? 'No matches found' : `No ${schema.label.toLowerCase()} available`
+      emptyMessage.textContent = searchTerm ? t('rbac-manager:no_matches') : noneAvailable(this.#currentEntityType)
       entityListEl.appendChild(emptyMessage)
       return
     }
@@ -369,9 +379,9 @@ class RbacManagerPlugin extends Plugin {
 
     const formTitle = dialog.querySelector('[name="formTitle"]')
     if (this.#isNewEntity) {
-      formTitle.textContent = `New ${schema.singularLabel}`
+      formTitle.textContent = t('rbac-manager:form.new', { type: schema.singularLabel })
     } else {
-      formTitle.textContent = `Edit ${schema.singularLabel}: ${this.#selectedEntityId}`
+      formTitle.textContent = t('rbac-manager:form.edit', { type: schema.singularLabel, id: this.#selectedEntityId })
     }
 
     dialog.querySelector('[name="saveBtn"]').disabled = false
@@ -452,8 +462,9 @@ class RbacManagerPlugin extends Plugin {
       emptyState.style.color = 'var(--sl-color-neutral-500)'
       emptyState.innerHTML = `
         <sl-icon name="inbox" style="font-size: 3rem; margin-bottom: 1rem;"></sl-icon>
-        <p style="margin: 0;">Select an item from the list or create a new one</p>
+        <p style="margin: 0;"></p>
       `
+      emptyState.querySelector('p').textContent = t('rbac-manager:empty_state')
       formContainer.appendChild(emptyState)
     } else {
       emptyState.style.display = 'flex'
@@ -462,7 +473,7 @@ class RbacManagerPlugin extends Plugin {
     const forms = formContainer.querySelectorAll('form')
     forms.forEach(form => form.remove())
 
-    dialog.querySelector('[name="formTitle"]').textContent = 'Select an item'
+    dialog.querySelector('[name="formTitle"]').textContent = t('rbac-manager:select_item')
     dialog.querySelector('[name="saveBtn"]').disabled = true
     dialog.querySelector('[name="deleteBtn"]').disabled = true
     dialog.contentArea.formPanel.formHeader.formActions.renameBtn.style.display = 'none'
@@ -499,7 +510,7 @@ class RbacManagerPlugin extends Plugin {
 
       if (this.#isNewEntity) {
         await this.#entityManagers[this.#currentEntityType].create(data)
-        notify(`${getEntitySchema(this.#currentEntityType)?.singularLabel} created successfully`, 'success')
+        notify(t('rbac-manager:created', { type: getEntitySchema(this.#currentEntityType)?.singularLabel }), 'success')
 
         await this.#loadAllEntities()
 
@@ -518,7 +529,7 @@ class RbacManagerPlugin extends Plugin {
             : undefined
 
           await this.#entityManagers[entityType].update(entityId, data)
-          notify(`${getEntitySchema(entityType)?.singularLabel} updated successfully`, 'success')
+          notify(t('rbac-manager:updated', { type: getEntitySchema(entityType)?.singularLabel }), 'success')
 
           await this.#loadAllEntities()
           this.#renderEntityList()
@@ -541,14 +552,8 @@ class RbacManagerPlugin extends Plugin {
       const errorMessage = error instanceof Error ? error.message : String(error)
       this.getDependency('logger').error(`Failed to save entity: ${errorMessage}`)
 
-      if (error instanceof Error && error.message.startsWith('Validation failed:')) {
-        const errors = error.message.replace('Validation failed: ', '').split(', ')
-        displayFormErrors(form, errors)
-        notify(`Failed to save ${getEntitySchema(this.#currentEntityType)?.singularLabel}: ${errorMessage}`, 'danger')
-      } else {
-        displayFormErrors(form, [errorMessage])
-        notify(`Failed to save ${getEntitySchema(this.#currentEntityType)?.singularLabel}: ${errorMessage}`, 'danger')
-      }
+      displayFormErrors(form, error instanceof ValidationError ? error.errors : [errorMessage])
+      notify(t('rbac-manager:save_failed', { type: getEntitySchema(this.#currentEntityType)?.singularLabel, error: errorMessage }), 'danger')
     }
   }
 
@@ -561,12 +566,12 @@ class RbacManagerPlugin extends Plugin {
     const schema = getEntitySchema(this.#currentEntityType)
     if (!schema) return
 
-    const confirmed = await this.getDependency('dialog').confirm(`Are you sure you want to delete ${schema.singularLabel} "${this.#selectedEntityId}"?`, `Delete ${schema.singularLabel}`, 'warning')
+    const confirmed = await this.getDependency('dialog').confirm(t('rbac-manager:delete.confirm', { type: schema.singularLabel, id: this.#selectedEntityId }), t('rbac-manager:delete.title', { type: schema.singularLabel }), 'warning')
     if (!confirmed) return
 
     try {
       await this.#entityManagers[this.#currentEntityType].delete(this.#selectedEntityId)
-      notify(`${schema.singularLabel} deleted successfully`, 'success')
+      notify(t('rbac-manager:delete.done', { type: schema.singularLabel }), 'success')
 
       await this.#loadAllEntities()
 
@@ -578,7 +583,7 @@ class RbacManagerPlugin extends Plugin {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       this.getDependency('logger').error(`Failed to delete entity: ${errorMessage}`)
-      notify(`Failed to delete ${schema.singularLabel}: ${errorMessage}`, 'danger')
+      notify(t('rbac-manager:delete.failed', { type: schema.singularLabel, error: errorMessage }), 'danger')
     }
   }
 
@@ -588,13 +593,13 @@ class RbacManagerPlugin extends Plugin {
     if (!schema?.renamable || !this.#selectedEntityId || this.#isNewEntity) return
 
     const renameDialog = this.#ui.renameDialog
-    renameDialog.label = `Rename ${schema.singularLabel} "${this.#selectedEntityId}"`
+    renameDialog.label = t('rbac-manager:rename.title', { type: schema.singularLabel, id: this.#selectedEntityId })
     renameDialog.renameDescription.textContent = schema.renameHint ?? ''
     renameDialog.renameInput.value = this.#selectedEntityId
     renameDialog.renameInput.helpText = schema.idPattern === undefined ? ''
       : this.#currentEntityType === 'user'
-        ? 'Letters, numbers, dots, hyphens and underscores'
-        : 'Letters, numbers, hyphens and underscores'
+        ? t('rbac-manager:rename.pattern_user')
+        : t('rbac-manager:rename.pattern')
     renameDialog.renameConfirmBtn.loading = false
     renameDialog.show()
     renameDialog.renameInput.focus()
@@ -614,11 +619,11 @@ class RbacManagerPlugin extends Plugin {
       return
     }
     if (schema.idPattern && !schema.idPattern.test(newId)) {
-      notify(`Invalid ID "${newId}". ${renameDialog.renameInput.helpText}.`, 'warning', 'exclamation-triangle')
+      notify(t('rbac-manager:rename.invalid', { id: newId, hint: renameDialog.renameInput.helpText }), 'warning', 'exclamation-triangle')
       return
     }
     if (this.#entityManagers[this.#currentEntityType].findById(newId)) {
-      notify(`${schema.singularLabel} "${newId}" already exists`, 'warning', 'exclamation-triangle')
+      notify(t('rbac-manager:rename.exists', { type: schema.singularLabel, id: newId }), 'warning', 'exclamation-triangle')
       return
     }
 
@@ -627,7 +632,7 @@ class RbacManagerPlugin extends Plugin {
     try {
       await this.#entityManagers[entityType].rename(oldId, newId)
       renameDialog.hide()
-      notify(`${schema.singularLabel} "${oldId}" renamed to "${newId}"`, 'success', 'check-circle')
+      notify(t('rbac-manager:rename.done', { type: schema.singularLabel, old: oldId, new: newId }), 'success', 'check-circle')
 
       await this.#loadAllEntities()
       this.#selectedEntityId = newId
@@ -639,7 +644,7 @@ class RbacManagerPlugin extends Plugin {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       this.getDependency('logger').error(`Failed to rename ${entityType} "${oldId}": ${errorMessage}`)
-      notify(`Failed to rename ${schema.singularLabel}: ${errorMessage}`, 'danger', 'exclamation-octagon')
+      notify(t('rbac-manager:rename.failed', { type: schema.singularLabel, error: errorMessage }), 'danger', 'exclamation-octagon')
     } finally {
       renameDialog.renameConfirmBtn.loading = false
     }
@@ -682,7 +687,10 @@ class RbacManagerPlugin extends Plugin {
 
     const configKeys = Object.keys(this.#collectionConfig)
     if (configKeys.length === 0) {
-      listEl.innerHTML = '<div style="color: var(--sl-color-neutral-500); font-size: 0.85em; padding: 0.5rem;">No config overrides</div>'
+      const empty = document.createElement('div')
+      empty.style.cssText = 'color: var(--sl-color-neutral-500); font-size: 0.85em; padding: 0.5rem;'
+      empty.textContent = t('rbac-manager:config.empty')
+      listEl.appendChild(empty)
       return
     }
 
@@ -730,7 +738,7 @@ class RbacManagerPlugin extends Plugin {
 
     const deleteBtn = document.createElement('sl-icon-button')
     deleteBtn.setAttribute('name', 'trash')
-    deleteBtn.setAttribute('label', 'Remove override')
+    deleteBtn.setAttribute('label', t('rbac-manager:config.remove'))
     deleteBtn.addEventListener('click', async () => {
       await this.#deleteCollectionConfigKey(collectionId, key)
     })
@@ -751,7 +759,7 @@ class RbacManagerPlugin extends Plugin {
     tooltip.style.setProperty('--max-width', '24rem')
     const icon = document.createElement('sl-icon')
     icon.setAttribute('name', 'info-circle')
-    icon.setAttribute('label', 'Description')
+    icon.setAttribute('label', t('common:rbac.description'))
     icon.style.cssText = 'flex: none; color: var(--sl-color-neutral-500); cursor: help;'
     tooltip.appendChild(icon)
     return tooltip
@@ -776,26 +784,26 @@ class RbacManagerPlugin extends Plugin {
 
     const combobox = document.createElement('filtered-combobox')
     combobox.setAttribute('size', 'small')
-    combobox.setAttribute('placeholder', 'Search config key...')
+    combobox.setAttribute('placeholder', t('rbac-manager:config.search'))
     combobox.style.flex = '0 0 40%'
     combobox.setOptions(globalKeys.map(k => ({ value: k, label: k })))
     addRow.appendChild(combobox)
 
     const hintSpan = document.createElement('span')
     hintSpan.style.cssText = 'flex: 1; font-size: 0.8em; color: var(--sl-color-neutral-500);'
-    hintSpan.textContent = 'Search and select a key'
+    hintSpan.textContent = t('rbac-manager:config.hint')
     addRow.appendChild(hintSpan)
 
     const confirmBtn = document.createElement('sl-button')
     confirmBtn.setAttribute('size', 'small')
     confirmBtn.setAttribute('variant', 'primary')
-    confirmBtn.textContent = 'Add'
+    confirmBtn.textContent = t('rbac-manager:add')
     confirmBtn.disabled = true
     addRow.appendChild(confirmBtn)
 
     const cancelBtn = document.createElement('sl-icon-button')
     cancelBtn.setAttribute('name', 'x')
-    cancelBtn.setAttribute('label', 'Cancel')
+    cancelBtn.setAttribute('label', t('common:cancel'))
     cancelBtn.addEventListener('click', () => addRow.remove())
     addRow.appendChild(cancelBtn)
 
@@ -803,8 +811,8 @@ class RbacManagerPlugin extends Plugin {
       const selectedKey = e.detail?.value || ''
       confirmBtn.disabled = !selectedKey
       hintSpan.textContent = selectedKey
-        ? `Global default: ${JSON.stringify(this.#globalConfigData[selectedKey])}`
-        : 'Search and select a key'
+        ? t('rbac-manager:config.global_default', { value: JSON.stringify(this.#globalConfigData[selectedKey]) })
+        : t('rbac-manager:config.hint')
       hintSpan.title = selectedKey ? String(this.#globalConfigData[`${selectedKey}.description`] || '') : ''
     })
 
@@ -829,7 +837,7 @@ class RbacManagerPlugin extends Plugin {
   async #saveCollectionConfigKey(entityId, key, value) {
     const error = validateConfigOverride(this.#globalConfigData, key, value)
     if (error) {
-      notify(`Invalid config override: ${error}`, 'warning', 'exclamation-triangle')
+      notify(t('rbac-manager:config.invalid', { error: String(error) }), 'warning', 'exclamation-triangle')
       // Restore the saved value in the editor
       this.#renderCollectionConfigList(entityId)
       return
@@ -843,7 +851,7 @@ class RbacManagerPlugin extends Plugin {
       // replaces the input the user is typing in.
       if (isNewKey) this.#renderCollectionConfigList(entityId)
     } catch (err) {
-      notify(`Failed to save config override: ${err}`, 'danger', 'exclamation-octagon')
+      notify(t('rbac-manager:config.save_failed', { error: String(err) }), 'danger', 'exclamation-octagon')
       this.#renderCollectionConfigList(entityId)
     }
   }
@@ -865,10 +873,11 @@ class RbacManagerPlugin extends Plugin {
     const nonMembers = allUsers.filter(u => !(u.groups || []).includes(groupId))
 
     const picker = createMemberPicker({
-      label: 'Members',
+      label: t('common:rbac.project.members'),
+      emptyText: t('rbac-manager:picker.no_members'),
       columns: [
-        { key: 'username', label: 'Username', monospace: true },
-        { key: 'fullname', label: 'Full Name' }
+        { key: 'username', label: t('common:rbac.user.username'), monospace: true },
+        { key: 'fullname', label: t('common:rbac.user.fullname') }
       ],
       items: members,
       availableOptions: nonMembers.map(u => ({
@@ -917,21 +926,22 @@ class RbacManagerPlugin extends Plugin {
         value: u.username,
         primaryLabel: u.username,
         secondaryLabel: u.fullname || '',
-        optionGroup: 'Users'
+        optionGroup: t('common:rbac.user.label')
       })),
       ...groups.map(g => ({
         value: g.id,
         primaryLabel: g.id,
         secondaryLabel: g.name || '',
-        optionGroup: 'Groups'
+        optionGroup: t('common:rbac.group.label')
       }))
     ]
 
     const picker = createMemberPicker({
-      label: 'Members',
+      label: t('common:rbac.project.members'),
+      emptyText: t('rbac-manager:picker.no_members'),
       columns: [
-        { key: 'username', label: 'Username', monospace: true },
-        { key: 'fullname', label: 'Full Name' }
+        { key: 'username', label: t('common:rbac.user.username'), monospace: true },
+        { key: 'fullname', label: t('common:rbac.user.fullname') }
       ],
       items: memberObjects,
       availableOptions,
@@ -974,7 +984,7 @@ class RbacManagerPlugin extends Plugin {
       await this.#entityManagers.project.update(projectId, { ...project, members: updatedMembers })
       this.#renderProjectMembersSection(projectId)
     } catch (err) {
-      notify(`Failed to add project member: ${err}`, 'danger', 'exclamation-octagon')
+      notify(t('rbac-manager:error.add_project_member', { error: String(err) }), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -992,7 +1002,7 @@ class RbacManagerPlugin extends Plugin {
       await this.#entityManagers.project.update(projectId, { ...project, members: updatedMembers })
       this.#renderProjectMembersSection(projectId)
     } catch (err) {
-      notify(`Failed to remove project member: ${err}`, 'danger', 'exclamation-octagon')
+      notify(t('rbac-manager:error.remove_project_member', { error: String(err) }), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -1019,10 +1029,11 @@ class RbacManagerPlugin extends Plugin {
       .filter(c => !currentCollectionIds.includes(c.id))
 
     const picker = createMemberPicker({
-      label: 'Collections',
+      label: t('common:rbac.project.collections'),
+      emptyText: t('rbac-manager:picker.no_collections'),
       columns: [
-        { key: 'id', label: 'Collection ID', monospace: true },
-        { key: 'name', label: 'Name' }
+        { key: 'id', label: t('rbac-manager:column.collection_id'), monospace: true },
+        { key: 'name', label: t('common:rbac.name') }
       ],
       items: collectionObjects,
       availableOptions: nonMemberCollections.map(c => ({
@@ -1054,7 +1065,7 @@ class RbacManagerPlugin extends Plugin {
       await this.#entityManagers.project.update(projectId, { ...project, collections: updatedCollections })
       this.#renderProjectCollectionsSection(projectId)
     } catch (err) {
-      notify(`Failed to add collection to project: ${err}`, 'danger', 'exclamation-octagon')
+      notify(t('rbac-manager:error.add_collection', { error: String(err) }), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -1071,7 +1082,7 @@ class RbacManagerPlugin extends Plugin {
       await this.#entityManagers.project.update(projectId, { ...project, collections: updatedCollections })
       this.#renderProjectCollectionsSection(projectId)
     } catch (err) {
-      notify(`Failed to remove collection from project: ${err}`, 'danger', 'exclamation-octagon')
+      notify(t('rbac-manager:error.remove_collection', { error: String(err) }), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -1095,7 +1106,7 @@ class RbacManagerPlugin extends Plugin {
     if (userGroups.length === 0) {
       const empty = document.createElement('div')
       empty.style.cssText = 'color: var(--sl-color-neutral-500); font-size: 0.8em; padding: 0.2rem 0;'
-      empty.textContent = 'No groups assigned'
+      empty.textContent = t('rbac-manager:user.no_groups')
       listEl.appendChild(empty)
       return
     }
@@ -1103,8 +1114,8 @@ class RbacManagerPlugin extends Plugin {
     const table = document.createElement('table')
     table.style.cssText = 'width: 100%; border-collapse: collapse; font-size: 0.82em;'
     table.innerHTML = `<thead><tr style="border-bottom: 1px solid var(--sl-color-neutral-200);">
-      <th style="text-align:left; padding: 0.2rem 0.4rem; color: var(--sl-color-neutral-600); font-weight: 600;">Group ID</th>
-      <th style="text-align:left; padding: 0.2rem 0.4rem; color: var(--sl-color-neutral-600); font-weight: 600;">Name</th>
+      <th style="text-align:left; padding: 0.2rem 0.4rem; color: var(--sl-color-neutral-600); font-weight: 600;">${esc(t('rbac-manager:column.group_id'))}</th>
+      <th style="text-align:left; padding: 0.2rem 0.4rem; color: var(--sl-color-neutral-600); font-weight: 600;">${esc(t('common:rbac.name'))}</th>
     </tr></thead>`
     const tbody = document.createElement('tbody')
 
@@ -1147,7 +1158,7 @@ class RbacManagerPlugin extends Plugin {
     if (userProjects.length === 0) {
       const empty = document.createElement('div')
       empty.style.cssText = 'color: var(--sl-color-neutral-500); font-size: 0.8em; padding: 0.2rem 0;'
-      empty.textContent = 'No projects assigned'
+      empty.textContent = t('rbac-manager:user.no_projects')
       listEl.appendChild(empty)
       return
     }
@@ -1155,8 +1166,8 @@ class RbacManagerPlugin extends Plugin {
     const table = document.createElement('table')
     table.style.cssText = 'width: 100%; border-collapse: collapse; font-size: 0.82em;'
     table.innerHTML = `<thead><tr style="border-bottom: 1px solid var(--sl-color-neutral-200);">
-      <th style="text-align:left; padding: 0.2rem 0.4rem; color: var(--sl-color-neutral-600); font-weight: 600;">Project ID</th>
-      <th style="text-align:left; padding: 0.2rem 0.4rem; color: var(--sl-color-neutral-600); font-weight: 600;">Name</th>
+      <th style="text-align:left; padding: 0.2rem 0.4rem; color: var(--sl-color-neutral-600); font-weight: 600;">${esc(t('rbac-manager:column.project_id'))}</th>
+      <th style="text-align:left; padding: 0.2rem 0.4rem; color: var(--sl-color-neutral-600); font-weight: 600;">${esc(t('common:rbac.name'))}</th>
     </tr></thead>`
     const tbody = document.createElement('tbody')
 
@@ -1194,7 +1205,7 @@ class RbacManagerPlugin extends Plugin {
       await this.#entityManagers.user.update(username, { ...user, groups: updatedGroups })
       this.#renderGroupMembersWidget(groupId)
     } catch (err) {
-      notify(`Failed to add user to group: ${err}`, 'danger', 'exclamation-octagon')
+      notify(t('rbac-manager:error.add_to_group', { error: String(err) }), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -1211,7 +1222,7 @@ class RbacManagerPlugin extends Plugin {
       await this.#entityManagers.user.update(username, { ...user, groups: updatedGroups })
       this.#renderGroupMembersWidget(groupId)
     } catch (err) {
-      notify(`Failed to remove user from group: ${err}`, 'danger', 'exclamation-octagon')
+      notify(t('rbac-manager:error.remove_from_group', { error: String(err) }), 'danger', 'exclamation-octagon')
     }
   }
 
@@ -1227,7 +1238,7 @@ class RbacManagerPlugin extends Plugin {
       delete this.#collectionConfig[key]
       this.#renderCollectionConfigList(entityId)
     } catch (err) {
-      notify(`Failed to delete config override: ${err}`, 'danger', 'exclamation-octagon')
+      notify(t('rbac-manager:config.delete_failed', { error: String(err) }), 'danger', 'exclamation-octagon')
     }
   }
 }

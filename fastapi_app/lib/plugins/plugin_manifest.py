@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 MANIFEST_FILE = "pte-plugin.json"
 
-PLUGIN_API_VERSION = "1.23.0"
+PLUGIN_API_VERSION = "1.27.0"
 """Version of the supported plugin API (``fastapi_app.plugin_api``); the major changes only for breaking changes."""
 
 
@@ -87,6 +87,10 @@ class PluginManifest:
     pte: str | None = None
     readme: str | None = None
     plugin_api: str | None = None
+    # URL of the plugin's package directory in its repository, e.g.
+    # https://github.com/mpilhlt/pte-plugins/tree/main/plugins/grobid/src/pte_plugin_grobid; tells the
+    # translation tools where its catalogs (``locales/``) live upstream
+    source: str | None = None
     manual: tuple[ManualPage, ...] = field(default_factory=tuple)
 
 
@@ -141,6 +145,13 @@ def parse_manifest(text: str) -> PluginManifest:
         if urlparse(readme).scheme not in ("http", "https") or not urlparse(readme).netloc:
             raise ManifestError("'readme' must be an http(s) URL")
 
+    source = data.get("source")
+    if source is not None:
+        if not isinstance(source, str):
+            raise ManifestError("'source' must be a string")
+        if urlparse(source).scheme not in ("http", "https") or not urlparse(source).netloc:
+            raise ManifestError("'source' must be an http(s) URL")
+
     pte = plugin_api = None
     engines = data.get("engines")
     if engines is not None:
@@ -149,7 +160,7 @@ def parse_manifest(text: str) -> PluginManifest:
         pte = _read_range(engines, "pte")
         plugin_api = _read_range(engines, "pte-plugin-api")
     manual = _read_manual(data.get("manual"))
-    return PluginManifest(version=version, pte=pte, readme=readme, plugin_api=plugin_api, manual=manual)
+    return PluginManifest(version=version, pte=pte, readme=readme, plugin_api=plugin_api, manual=manual, source=source)
 
 
 def _read_manual(value: object) -> tuple[ManualPage, ...]:
@@ -260,19 +271,28 @@ def _read_range(engines: dict[str, object], key: str) -> str | None:
 
 
 _pte_version: str | None = None
+# True once package.json has been read, whether or not that gave a version: a failure is logged once per process
+_pte_version_read = False
 
 
 def get_pte_version() -> str | None:
     """The version of this PDF-TEI-Editor (``version`` in package.json), or None if it cannot be determined."""
-    global _pte_version
-    if _pte_version is None:
+    global _pte_version, _pte_version_read
+    if not _pte_version_read:
+        _pte_version_read = True
         try:
             package = json.loads((get_settings().project_root_dir / "package.json").read_text(encoding="utf-8"))
             _pte_version = str(package["version"])
         except (OSError, ValueError, KeyError):
             logger.warning("Cannot determine the PDF-TEI-Editor version; plugin version requirements are not checked")
-            return None
     return _pte_version
+
+
+_INCOMPATIBILITY_TEXTS = {
+    "plugins.status.requires_plugin_api": "Requires plugin API {required}, but this is {current}",
+    "plugins.status.requires_pte": "Requires PDF-TEI-Editor {required}, but this is {current}",
+}
+"""The English texts of the codes of incompatibility_code() (the catalog has them for the browser)."""
 
 
 def incompatibility(manifest: PluginManifest | None, pte_version: str | None = None) -> str | None:
@@ -283,12 +303,27 @@ def incompatibility(manifest: PluginManifest | None, pte_version: str | None = N
         manifest: The plugin's manifest, if it has one
         pte_version: Editor version to check against (default: this installation's)
     """
+    found = incompatibility_code(manifest, pte_version)
+    if found is None:
+        return None
+    code, params = found
+    return _INCOMPATIBILITY_TEXTS[code].format(**params)
+
+
+def incompatibility_code(manifest: PluginManifest | None, pte_version: str | None = None) -> tuple[str, dict[str, str]] | None:
+    """
+    The message code and parameters of incompatibility(), or None if the plugin can run.
+
+    Args:
+        manifest: The plugin's manifest, if it has one
+        pte_version: Editor version to check against (default: this installation's)
+    """
     if manifest is None:
         return None
     if manifest.plugin_api is not None:
         try:
             if not satisfies(PLUGIN_API_VERSION, manifest.plugin_api):
-                return f"Requires plugin API {manifest.plugin_api}, but this is {PLUGIN_API_VERSION}"
+                return "plugins.status.requires_plugin_api", {"required": manifest.plugin_api, "current": PLUGIN_API_VERSION}
         except SemverError:
             pass
     if manifest.pte is None:
@@ -301,4 +336,4 @@ def incompatibility(manifest: PluginManifest | None, pte_version: str | None = N
             return None
     except SemverError:
         return None
-    return f"Requires PDF-TEI-Editor {manifest.pte}, but this is {current}"
+    return "plugins.status.requires_pte", {"required": manifest.pte, "current": current}

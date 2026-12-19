@@ -1,0 +1,9 @@
+{"keys": {
+ "all": {"state":"draft","source":"All"},
+ "none": {"state":"draft","source":"None"},
+ "other": {"state":"draft","source":"Other"},
+ "collection": {"state":"draft","source":"Collection"},
+ "variant": {"state":"draft","source":"Model Variant"},
+ "source": {"state":"draft","source":"Source File"},
+ "target": {"state":"draft","source":"Target XML"}
+}}

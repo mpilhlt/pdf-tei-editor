@@ -17,17 +17,28 @@ import ep from '../../extension-points.js'
 import { registerTemplate, createSingleFromTemplate } from '../../modules/ui-system.js'
 import { notify } from '../../modules/sl-utils.js'
 import { userHasRole, userIsAdmin } from '../../modules/acl-utils.js'
+import { t } from '../../modules/i18n.js'
+import { formatDate as formatDateLocale } from '../../modules/locale-format.js'
 
 await registerTemplate('access-tokens-dialog', new URL('./access-tokens-dialog.html', import.meta.url))
 await registerTemplate('access-tokens-menu-item', new URL('./access-tokens-menu-item.html', import.meta.url))
 
 /** Expiry choices in days; the first entry with `default` is preselected */
 const EXPIRY_CHOICES = [
-  { days: 7, label: '7 days' },
-  { days: 30, label: '30 days' },
-  { days: 90, label: '90 days', default: true },
-  { days: 365, label: '1 year' },
+  { days: 7 },
+  { days: 30 },
+  { days: 90, default: true },
+  { days: 365 },
 ]
+
+/**
+ * The label of an expiry choice
+ * @param {number} days
+ * @returns {string}
+ */
+function expiryLabel(days) {
+  return days === 365 ? t('access-tokens:expiry.years', { count: 1 }) : t('access-tokens:expiry.days', { count: days })
+}
 
 /** Value of the "No expiry" option (admins only) */
 const NO_EXPIRY = 'never'
@@ -71,6 +82,7 @@ class AccessTokensPlugin extends Plugin {
     this.#updateMenuItem(initialState.user)
 
     const ui = this.#dialogUi
+    this.#translateIntro()
     ui.closeBtn.addEventListener('click', () => ui.hide())
     ui.createForm.addEventListener('submit', event => {
       event.preventDefault()
@@ -80,6 +92,18 @@ class AccessTokensPlugin extends Plugin {
     const { newTokenInput, envLineInput } = ui.newTokenPanel
     newTokenInput.copyTokenBtn.addEventListener('click', () => this.#copy(newTokenInput.value))
     envLineInput.copyEnvLineBtn.addEventListener('click', () => this.#copy(envLineInput.value))
+  }
+
+  /**
+   * Translate the introduction of the dialog, a sentence with a link to the examples.
+   */
+  #translateIntro() {
+    const intro = this.#dialogUi.intro
+    const link = intro.querySelector('a')
+    if (!link) return
+    link.textContent = t('access-tokens:intro.link')
+    const [before, after = ''] = t('access-tokens:intro.text').split('{{link}}')
+    intro.replaceChildren(before, link, after)
   }
 
   /**
@@ -153,13 +177,13 @@ class AccessTokensPlugin extends Plugin {
     for (const choice of choices) {
       const option = document.createElement('sl-option')
       option.value = String(choice.days)
-      option.textContent = choice.label
+      option.textContent = expiryLabel(choice.days)
       select.append(option)
     }
     if (allowNoExpiry) {
       const option = document.createElement('sl-option')
       option.value = NO_EXPIRY
-      option.textContent = 'No expiry'
+      option.textContent = t('access-tokens:expiry.never')
       select.append(option)
     }
     const preselected = choices.find(c => c.default) ?? choices[choices.length - 1]
@@ -183,14 +207,18 @@ class AccessTokensPlugin extends Plugin {
     if (tokens.length === 0) {
       const empty = document.createElement('p')
       empty.className = 'access-tokens-empty'
-      empty.textContent = 'There are no access tokens.'
+      empty.textContent = t('access-tokens:empty')
       list.append(empty)
       return
     }
     const table = document.createElement('table')
     table.className = 'access-tokens-table'
     const head = table.createTHead().insertRow()
-    for (const title of ['Label', 'User', 'Created by', 'Created', 'Expires', 'Last used', '']) {
+    const titles = [
+      t('access-tokens:column.label'), t('access-tokens:column.user'), t('access-tokens:column.created_by'),
+      t('access-tokens:column.created'), t('access-tokens:column.expires'), t('access-tokens:column.last_used'), ''
+    ]
+    for (const title of titles) {
       const th = document.createElement('th')
       th.textContent = title
       head.append(th)
@@ -205,8 +233,8 @@ class AccessTokensPlugin extends Plugin {
         token.username,
         token.created_by,
         formatDate(token.created_at),
-        token.expired ? 'Expired' : (token.expires_at ? formatDate(token.expires_at) : 'Never'),
-        token.last_used_at ? formatDate(token.last_used_at) : 'Never',
+        token.expired ? t('access-tokens:expired') : (token.expires_at ? formatDate(token.expires_at) : t('access-tokens:never')),
+        token.last_used_at ? formatDate(token.last_used_at) : t('access-tokens:never'),
       ]
       for (const text of cells) {
         row.insertCell().textContent = text
@@ -216,7 +244,7 @@ class AccessTokensPlugin extends Plugin {
       revoke.setAttribute('size', 'small')
       revoke.setAttribute('variant', 'danger')
       revoke.setAttribute('outline', '')
-      revoke.textContent = 'Revoke'
+      revoke.textContent = t('access-tokens:revoke.button')
       revoke.addEventListener('click', () => this.#revoke(token))
       row.insertCell().append(revoke)
     }
@@ -244,21 +272,21 @@ class AccessTokensPlugin extends Plugin {
       panel.style.display = ''
       form.labelInput.value = ''
       await this.#loadTokens()
-      notify(`Created access token "${info.label}" for ${info.username}`, 'success', 'check-circle')
+      notify(t('access-tokens:created', { label: info.label, username: info.username }), 'success', 'check-circle')
     })
   }
 
   /** @param {AccessTokenInfo} token */
   async #revoke(token) {
     const confirmed = await this.#dialog.confirm(
-      `Revoke the access token "${token.label}" of ${token.username}? Scripts that use it can no longer log in, and their sessions end.`,
-      'Revoke access token'
+      t('access-tokens:revoke.confirm', { label: token.label, username: token.username }),
+      t('access-tokens:revoke.title')
     )
     if (!confirmed) return
     await this.#run(async () => {
       await this.#client.apiClient.authRevokeToken(token.token_id)
       await this.#loadTokens()
-      notify(`Revoked access token "${token.label}"`, 'success', 'check-circle')
+      notify(t('access-tokens:revoke.done', { label: token.label }), 'success', 'check-circle')
     })
   }
 
@@ -266,9 +294,9 @@ class AccessTokensPlugin extends Plugin {
   async #copy(text) {
     try {
       await navigator.clipboard.writeText(text)
-      notify('Copied to the clipboard', 'success', 'clipboard-check')
+      notify(t('access-tokens:copied'), 'success', 'clipboard-check')
     } catch {
-      notify('Could not copy; select the text and copy it manually', 'warning', 'exclamation-triangle')
+      notify(t('access-tokens:copy_failed'), 'warning', 'exclamation-triangle')
     }
   }
 
@@ -289,7 +317,7 @@ class AccessTokensPlugin extends Plugin {
  * @returns {string}
  */
 function formatDate(epochSeconds) {
-  return new Date(epochSeconds * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return formatDateLocale(epochSeconds * 1000, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 export default AccessTokensPlugin

@@ -1,0 +1,14 @@
+{
+ "show": "Dashboard anzeigen",
+ "title": "Dashboard",
+ "empty": "Auf dem Dashboard gibt es nichts anzuzeigen.",
+ "show_on_login": "Nach der Anmeldung anzeigen",
+ "documents_one": "{{count}} Dok.",
+ "documents_other": "{{count}} Dok.",
+ "time": {
+  "now": "jetzt",
+  "minutes": "{{count}} Min.",
+  "hours": "{{count}} Std.",
+  "days": "{{count}} T."
+ }
+}

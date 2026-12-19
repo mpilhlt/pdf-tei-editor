@@ -1,0 +1,78 @@
+{
+ "title": "Gérer les accès et les projets",
+ "items": "Éléments",
+ "add": "Ajouter",
+ "search": "Rechercher...",
+ "select_item": "Sélectionnez un élément",
+ "empty_state": "Sélectionnez un élément dans la liste ou créez-en un nouveau",
+ "load_failed": "Échec du chargement des données RBAC",
+ "no_matches": "Aucun résultat",
+ "none_available": {
+  "user": "Aucun utilisateur disponible",
+  "project": "Aucun projet disponible",
+  "group": "Aucun groupe disponible",
+  "role": "Aucun rôle disponible",
+  "collection": "Aucune collection disponible",
+  "other": "Aucun élément disponible"
+ },
+ "form": {
+  "new": "Nouveau {{type}}",
+  "edit": "Modifier {{type}} : {{id}}",
+  "all": "* (Tous)"
+ },
+ "validation_failed": "Échec de la validation : {{errors}}",
+ "created": "Création de {{type}} réussie",
+ "updated": "Mise à jour de {{type}} réussie",
+ "save_failed": "Échec de l'enregistrement de {{type}} : {{error}}",
+ "delete": {
+  "title": "Supprimer {{type}}",
+  "confirm": "Voulez-vous vraiment supprimer {{type}} « {{id}} » ?",
+  "done": "Suppression de {{type}} réussie",
+  "failed": "Échec de la suppression de {{type}} : {{error}}"
+ },
+ "rename": {
+  "button": "Renommer",
+  "title": "Renommer {{type}} « {{id}} »",
+  "new_id": "Nouvel ID",
+  "pattern_user": "Lettres, chiffres, points, traits d'union et traits de soulignement",
+  "pattern": "Lettres, chiffres, traits d'union et traits de soulignement",
+  "invalid": "ID « {{id}} » non valide. {{hint}}.",
+  "exists": "{{type}} « {{id}} » existe déjà",
+  "done": "Renommage de {{type}} « {{old}} » en « {{new}} » effectué",
+  "failed": "Échec du renommage de {{type}} : {{error}}"
+ },
+ "config": {
+  "title": "Surcharges de configuration",
+  "empty": "Aucune surcharge de configuration",
+  "remove": "Supprimer la surcharge",
+  "search": "Rechercher une clé de configuration...",
+  "hint": "Recherchez et sélectionnez une clé",
+  "global_default": "Valeur par défaut globale : {{value}}",
+  "invalid": "Surcharge de configuration non valide : {{error}}",
+  "save_failed": "Échec de l'enregistrement de la surcharge de configuration : {{error}}",
+  "delete_failed": "Échec de la suppression de la surcharge de configuration : {{error}}"
+ },
+ "picker": {
+  "remove": "Retirer",
+  "search": "Rechercher et ajouter...",
+  "no_members": "Aucun membre",
+  "no_collections": "Aucune collection"
+ },
+ "column": {
+  "collection_id": "ID de collection",
+  "group_id": "ID de groupe",
+  "project_id": "ID de projet"
+ },
+ "user": {
+  "no_groups": "Aucun groupe attribué",
+  "no_projects": "Aucun projet attribué"
+ },
+ "error": {
+  "add_project_member": "Échec de l'ajout du membre au projet : {{error}}",
+  "remove_project_member": "Échec du retrait du membre du projet : {{error}}",
+  "add_collection": "Échec de l'ajout de la collection au projet : {{error}}",
+  "remove_collection": "Échec du retrait de la collection du projet : {{error}}",
+  "add_to_group": "Échec de l'ajout de l'utilisateur au groupe : {{error}}",
+  "remove_from_group": "Échec du retrait de l'utilisateur du groupe : {{error}}"
+ }
+}

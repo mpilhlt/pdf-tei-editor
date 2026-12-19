@@ -1,0 +1,43 @@
+{
+  "busy": "Textkorrekturen werden in das PDF geschrieben. Bitte warten Sie, bis dies abgeschlossen ist.",
+  "read_only": "Das Dokument ist schreibgeschützt geöffnet (es wird in einer anderen Sitzung bearbeitet, oder Sie können es nicht bearbeiten). Textkorrekturen können nur aus einem Dokument geschrieben werden, das Sie bearbeiten.",
+  "cancelled": "Das Schreiben der Textkorrekturen wurde abgebrochen. Das PDF und das Dokument sind unverändert.",
+  "unsaved": "Das Dokument hat Änderungen, die nicht gespeichert werden konnten, zum Beispiel weil das XML nicht wohlgeformt ist. Korrigieren und speichern Sie das Dokument, bevor Sie Textkorrekturen schreiben.",
+  "written_version": "Korrekturen in das PDF geschrieben. Sie bearbeiten jetzt eine neue Version auf Grundlage des korrigierten PDFs.",
+  "version_open_failed": "Die Korrekturen wurden in das PDF geschrieben und eine neue Version auf Grundlage des korrigierten PDFs wurde angelegt, sie konnte aber nicht geöffnet werden ({{reason}}). Öffnen Sie die neueste Version des Dokuments über die Dateiauswahl.",
+  "written_pages_one": "{{count}} Korrektur in das PDF geschrieben.",
+  "written_pages_other": "{{count}} Korrekturen in das PDF geschrieben.",
+  "pdf_show_failed": "Die Korrekturen wurden in das PDF geschrieben, das korrigierte PDF konnte aber nicht angezeigt werden ({{reason}}). Öffnen Sie das Dokument erneut über die Dateiauswahl.",
+  "error_lines": "Zeilen: {{lines}}",
+  "menu": {
+    "label": "Textkorrekturen ins PDF schreiben",
+    "tooltip": "Schreibt die im TEI-Dokument vorgenommenen Korrekturen, zum Beispiel übernommene Vorschläge von „OCR-Fehler finden“, in die Textebene des PDFs."
+  },
+  "progress": {
+    "title": "Textkorrekturen werden ins PDF geschrieben",
+    "loading_version": "Die neue Version und das korrigierte PDF werden geladen…",
+    "loading_pdf": "Das korrigierte PDF wird geladen…"
+  },
+  "dialog": {
+    "title": "Textkorrekturen ins PDF schreiben",
+    "corrections": "Korrekturen",
+    "unwritable_heading": "Änderungen, die nicht geschrieben werden können",
+    "skip": "Diese Änderungen überspringen",
+    "write": "Schreiben",
+    "correction": "Seite {{page}} · {{old}} → {{new}}",
+    "removed": "(entfernt)",
+    "unwritable": "Seite {{page}} · {{text}} ({{reason}})",
+    "version_note": "Die Korrekturen werden in eine Kopie des PDFs geschrieben, der die neue Version zugeordnet wird. Diese Version und ihr PDF werden nicht geändert.",
+    "pages_note": "Die Korrekturen werden in eine Kopie des PDFs geschrieben, der diese Version anschließend zugeordnet wird. Andere Versionen behalten ihr PDF."
+  },
+  "summary": {
+    "unwritable_one": "{{count}} Änderung kann nicht in das PDF geschrieben werden.",
+    "unwritable_other": "{{count}} Änderungen können nicht in das PDF geschrieben werden.",
+    "corrections_one": "{{count}} Korrektur wird in das PDF geschrieben.",
+    "corrections_other": "{{count}} Korrekturen werden in das PDF geschrieben.",
+    "update_only": "Die Korrekturen wurden seitenweise in das PDF geschrieben. Das Dokument wird in einer neuen Version an das korrigierte PDF angepasst.",
+    "update_too": "Das Dokument wird außerdem an die zuvor seitenweise geschriebenen Korrekturen angepasst.",
+    "skipped_one": "{{count}} Änderung kann nicht geschrieben werden und wird übersprungen.",
+    "skipped_other": "{{count}} Änderungen können nicht geschrieben werden und werden übersprungen."
+  }
+}

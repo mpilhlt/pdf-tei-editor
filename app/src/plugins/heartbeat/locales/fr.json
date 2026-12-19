@@ -1,0 +1,11 @@
+{
+ "restored": "Connexion rétablie.",
+ "still_unreachable_many": "Toujours injoignable, nouvelle tentative dans {{count}} secondes ...",
+ "still_unreachable_one": "Toujours injoignable, nouvelle tentative dans {{count}} seconde ...",
+ "still_unreachable_other": "Toujours injoignable, nouvelle tentative dans {{count}} secondes ...",
+ "lost_many": "La connexion au serveur a été perdue. Nouvelle tentative dans {{count}} secondes.",
+ "lost_one": "La connexion au serveur a été perdue. Nouvelle tentative dans {{count}} seconde.",
+ "lost_other": "La connexion au serveur a été perdue. Nouvelle tentative dans {{count}} secondes.",
+ "lock_lost": "Votre verrou de fichier a expiré ou a été pris par un autre utilisateur. Pour éviter toute perte de données, veuillez enregistrer votre travail dans un nouveau fichier. L'enregistrement ultérieur dans le fichier d'origine est désactivé.",
+ "logged_out": "Vous avez été déconnecté."
+}

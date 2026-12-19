@@ -356,14 +356,14 @@ def revoke_user_tokens(db_dir: Path, username: str) -> int:
 
 def register_access_token_gc_task() -> None:
     """Register the removal of tokens revoked or expired more than TOKEN_RETENTION_DAYS ago."""
-    from fastapi_app.lib.core.gc_registry import GcContext, GcResult, register_gc_task
+    from fastapi_app.lib.core.gc_registry import GcContext, GcResult, core_gc_prefix, register_gc_task
 
     def collect(context: GcContext) -> GcResult:
         older_than = time.time() - TOKEN_RETENTION_DAYS * 86400
         count = AccessTokenStore(context.db_dir).purge(older_than, dry_run=context.dry_run)
         return GcResult(items_deleted=count, details={"tokens_removed": count})
 
-    register_gc_task("access-tokens", "Revoked and expired access tokens", collect, order=700)
+    register_gc_task("access-tokens", "Revoked and expired access tokens", collect, order=700, i18n_prefix=core_gc_prefix("access-tokens"))
 
 
 register_access_token_gc_task()

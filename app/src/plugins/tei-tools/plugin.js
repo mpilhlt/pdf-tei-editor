@@ -19,6 +19,7 @@ import { userIsAnnotatorOnly } from '../../modules/acl-utils.js'
 import { foldEffect, unfoldEffect, syntaxTree, foldInside, foldedRanges } from '@codemirror/language'
 import ui from '../../ui.js'
 import { testLog } from '../../modules/test-log.js'
+import { t } from '../../modules/i18n.js'
 
 // Register templates
 await registerTemplate('tei-revision-history-drawer', new URL('./tei-revision-history-drawer.html', import.meta.url))
@@ -69,7 +70,7 @@ class TeiToolsPlugin extends Plugin {
 
     this.#revisionHistoryBtn = PanelUtils.createButton({
       icon: 'clock-history',
-      tooltip: 'Show revision history',
+      tooltip: t('tei-tools:show_history'),
       name: 'revisionHistoryBtn'
     })
     this.#revisionHistoryBtn.style.display = 'none'
@@ -133,7 +134,7 @@ class TeiToolsPlugin extends Plugin {
     const isAnnotatorOnly = userIsAnnotatorOnly(this.state.user)
     this.#headerFoldToggle.disabled = !hasDocument || inAnnotationMode
     // Reduce clutter: the toggle is hidden, not just disabled, for pure annotators
-    // (docs/superpowers/specs/2026-09-28-annotator-teiheader-safeguard.md) and in annotation
+    // (docs/history/2026-09/2026-09-28-annotator-teiheader-safeguard.md) and in annotation
     // mode, which always keeps the header folded (#660). Manual fold/unfold via the gutter
     // remains available regardless.
     this.#headerFoldToggle.style.display = isAnnotatorOnly || inAnnotationMode ? 'none' : ''

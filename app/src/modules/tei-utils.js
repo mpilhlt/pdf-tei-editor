@@ -544,7 +544,7 @@ export function getDocumentMetadata(xmlDoc) {
  * or two nested `<ref>` descendants distinguished by `@subtype` ("human":
  * a heading-anchor URL for the drawer; "machine": an auto-derived
  * line-range URL for token-bounded fetching) - see
- * docs/superpowers/specs/2026-09-22-annotation-guide-dual-target-refs-design.md.
+ * docs/history/2026-09/2026-09-22-annotation-guide-dual-target-refs-design.md.
  * The interpretation's own `@type` is the rule category (e.g. "primary",
  * "footnote-annotation"); each ref's own `@type` is its content type
  * ("markdown" or "html") - independent from both `@subtype` and the

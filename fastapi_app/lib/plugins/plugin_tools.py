@@ -27,7 +27,7 @@ VENDOR_URLS: dict[str, str] = {
     "datatables.js": "/third-party/datatables/jquery.dataTables.min.js",
     "datatables.css": "/third-party/datatables/jquery.dataTables.min.css",
 }
-"""URLs of the third-party libraries the server serves for plugin pages (jQuery 3.7, DataTables 1.13), so that pages work without access to public CDNs. The build copies them from node_modules (``scripts/build/copy-vendor.js``); the paths stay the same when the versions change."""
+"""URLs of the third-party libraries the server serves for plugin pages (jQuery 4.1, DataTables 3.1), so that pages work without access to public CDNs. The build copies them from node_modules (``scripts/build/copy-vendor.js``); the paths stay the same when the versions change."""
 
 
 def get_plugin_config(
@@ -186,6 +186,179 @@ def _extract_sandbox_methods() -> list[dict[str, str]]:
     return methods
 
 
+I18N_CATALOG_PATH = "/api/v1/i18n/catalogs/"
+"""Path of the catalogs of the server and the backend plugins per locale (``fastapi_app/routers/i18n.py``)."""
+
+_I18N_SCRIPT = r"""
+  // Translation of plugin pages (#1227, docs/code-assistant/i18n.md): window.pteI18n.
+  // The page takes the locale of the application window that opened it (its <html lang>),
+  // else the locale last chosen in this browser, else the browser language, and loads the
+  // catalogs of the server and the backend plugins (namespaces `server`, `plugin.<id>`) for it,
+  // its base language and English. When they are loaded, the elements marked with data-i18n and
+  // data-i18n-attr are translated, as in the application, and `pteI18n.ready` resolves. Scripts
+  // that translate texts with `pteI18n.t()` await `pteI18n.ready` first.
+  (function() {
+    const CATALOG_PATH = __I18N_CATALOG_PATH__;
+    const FALLBACK = 'en';
+    const PLACEHOLDER = /\{\{\s*(\w+)\s*\}\}/g;
+    const nativeFetch = window.fetch.bind(window);
+    /** @type {Array<Record<string, string>>} catalogs, in order of precedence */
+    let catalogs = [];
+
+    /** @returns {string} the requested locale */
+    function requestedLocale() {
+      try {
+        const opener = window.parent !== window ? window.parent : window.opener;
+        const lang = opener && opener.document.documentElement.lang;
+        if (lang) return lang;
+      } catch (e) {
+        // not the same origin
+      }
+      try {
+        const cached = window.localStorage.getItem('i18n.locale');
+        if (cached) return cached;
+      } catch (e) {
+        // no storage
+      }
+      return (navigator.languages && navigator.languages[0]) || navigator.language || FALLBACK;
+    }
+
+    /**
+     * @param {string} key
+     * @returns {string|undefined}
+     */
+    function lookup(key) {
+      for (const catalog of catalogs) {
+        if (Object.prototype.hasOwnProperty.call(catalog, key)) return catalog[key];
+      }
+      return undefined;
+    }
+
+    /**
+     * @param {string} key
+     * @returns {boolean} whether a message exists for the key
+     */
+    function hasTranslation(key) {
+      return lookup(key) !== undefined || lookup(key + '_other') !== undefined;
+    }
+
+    /**
+     * The message of a key in the page's locale, with `{{name}}` placeholders replaced; a numeric
+     * `count` selects the plural form `<key>_<category>`. The key itself if there is no message.
+     * @param {string} key
+     * @param {Record<string, any>} [params]
+     * @returns {string}
+     */
+    function t(key, params = {}) {
+      let message;
+      if (typeof params.count === 'number') {
+        let category = 'other';
+        try {
+          category = new Intl.PluralRules(api.locale).select(params.count);
+        } catch (e) {
+          // unknown locale
+        }
+        message = lookup(key + '_' + category);
+        if (message === undefined) message = lookup(key + '_other');
+      }
+      if (message === undefined) message = lookup(key);
+      if (message === undefined) return key;
+      return message.replace(PLACEHOLDER, (all, name) => params[name] === undefined || params[name] === null ? all : String(params[name]));
+    }
+
+    /**
+     * The text of a message from the server: a string as it is; a message with a code
+     * (`{code, params, message}`, fastapi_app/lib/i18n/messages.py) in the page's locale, else its
+     * English `message`.
+     * @param {string|{code?: string, params?: Record<string, any>, message?: string}|null|undefined} detail
+     * @returns {string}
+     */
+    function translateServerMessage(detail) {
+      if (detail && typeof detail === 'object') {
+        if (typeof detail.code === 'string') {
+          const key = detail.code.indexOf(':') >= 0 ? detail.code : 'server:' + detail.code;
+          if (hasTranslation(key)) return t(key, detail.params || {});
+        }
+        return detail.message || detail.code || '';
+      }
+      return detail === undefined || detail === null ? '' : String(detail);
+    }
+
+    /**
+     * Replace the own text of an element and keep its child elements.
+     * @param {Element} element
+     * @param {string} text
+     */
+    function setOwnText(element, text) {
+      const nodes = Array.from(element.childNodes).filter(node => node.nodeType === 3 && node.nodeValue.trim());
+      if (nodes.length === 0) {
+        element.append(text);
+        return;
+      }
+      nodes[0].nodeValue = text;
+      nodes.slice(1).forEach(node => node.remove());
+    }
+
+    /**
+     * Translate the elements marked with the data-i18n and data-i18n-attr marks (with the
+     * placeholder values of a data-i18n-params JSON object)
+     * in an element and its descendants; marked text without a message stays as it is.
+     * @param {Element|Document|DocumentFragment} root
+     */
+    function translateElement(root) {
+      const elements = Array.from(root.querySelectorAll('[data-i18n], [data-i18n-attr]'));
+      if (root instanceof Element && (root.hasAttribute('data-i18n') || root.hasAttribute('data-i18n-attr'))) elements.unshift(root);
+      for (const element of elements) {
+        let params = {};
+        try { params = JSON.parse(element.getAttribute('data-i18n-params') || '{}') || {}; } catch (error) { params = {}; }
+        const textKey = element.getAttribute('data-i18n');
+        if (textKey && hasTranslation(textKey)) setOwnText(element, t(textKey, params));
+        for (const part of (element.getAttribute('data-i18n-attr') || '').split(';')) {
+          const index = part.indexOf('=');
+          if (index < 1) continue;
+          const name = part.slice(0, index).trim();
+          const key = part.slice(index + 1).trim();
+          if (name && key && hasTranslation(key)) element.setAttribute(name, t(key, params));
+        }
+      }
+    }
+
+    /**
+     * @param {string} locale
+     * @returns {Promise<Record<string, string>>}
+     */
+    async function loadCatalog(locale) {
+      try {
+        const response = await nativeFetch(CATALOG_PATH + encodeURIComponent(locale));
+        return response.ok ? await response.json() : {};
+      } catch (e) {
+        console.warn('pteI18n: could not load the catalog of ' + locale, e);
+        return {};
+      }
+    }
+
+    /** @returns {Promise<string>} the locale of the page, once its catalogs are loaded and the page is translated */
+    async function init() {
+      const locale = requestedLocale();
+      const chain = [locale, locale.split('-')[0], FALLBACK].filter((code, index, all) => code && all.indexOf(code) === index);
+      catalogs = await Promise.all(chain.map(loadCatalog));
+      const available = chain.find((code, index) => Object.keys(catalogs[index]).length > 0);
+      api.locale = available || FALLBACK;
+      if (document.readyState === 'loading') {
+        await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+      }
+      document.documentElement.lang = api.locale;
+      translateElement(document);
+      return api.locale;
+    }
+
+    const api = { locale: FALLBACK, t, hasTranslation, translateElement, translateServerMessage, ready: null };
+    window.pteI18n = api;
+    api.ready = init();
+  })();
+""".replace("__I18N_CATALOG_PATH__", repr(I18N_CATALOG_PATH))
+
+
 _DIALOG_SCRIPT = r"""
   // Modal dialogs for plugin pages: window.pteDialog.alert/confirm/prompt replace
   // the blocking native alert(), confirm() and prompt(). They are shown in the
@@ -208,11 +381,22 @@ _DIALOG_SCRIPT = r"""
       dialog.pte-dialog button[value="ok"].pte-danger { background: #c62828; border-color: #c62828; }`;
 
     /**
+     * A default text of the dialogs in the page's locale (window.pteI18n), English until the catalogs are loaded.
+     * @param {string} name - Key below `server:plugin_page.dialog`
+     * @param {string} english
+     * @returns {string}
+     */
+    function text(name, english) {
+      const key = 'server:plugin_page.dialog.' + name;
+      return window.pteI18n && window.pteI18n.hasTranslation(key) ? window.pteI18n.t(key) : english;
+    }
+
+    /**
      * Shows a modal dialog and resolves with the input value ("ok" without input), or null when cancelled.
      * @param {{title: string, message: string, input?: string|null, okLabel?: string, cancel?: boolean, danger?: boolean}} options
      * @returns {Promise<string|null>}
      */
-    function show({ title, message, input = null, okLabel = 'OK', cancel = true, danger = false }) {
+    function show({ title, message, input = null, okLabel = text('ok', 'OK'), cancel = true, danger = false }) {
       if (!document.getElementById('pte-dialog-style')) {
         const style = document.createElement('style');
         style.id = 'pte-dialog-style';
@@ -225,10 +409,10 @@ _DIALOG_SCRIPT = r"""
       form.method = 'dialog';
       const heading = document.createElement('h2');
       heading.textContent = title;
-      const text = document.createElement('p');
-      text.className = 'pte-dialog-message';
-      text.textContent = message;
-      form.append(heading, text);
+      const messageElement = document.createElement('p');
+      messageElement.className = 'pte-dialog-message';
+      messageElement.textContent = message;
+      form.append(heading, messageElement);
       let field = null;
       if (input !== null) {
         field = document.createElement('input');
@@ -242,7 +426,7 @@ _DIALOG_SCRIPT = r"""
         const cancelButton = document.createElement('button');
         // not a submit button, so that Enter in the input submits with OK
         cancelButton.type = 'button';
-        cancelButton.textContent = 'Cancel';
+        cancelButton.textContent = text('cancel', 'Cancel');
         cancelButton.addEventListener('click', () => dialog.close('cancel'));
         buttons.append(cancelButton);
       }
@@ -272,7 +456,7 @@ _DIALOG_SCRIPT = r"""
        * @param {string} [title]
        * @returns {Promise<void>}
        */
-      alert(message, title = 'Information') {
+      alert(message, title = text('information', 'Information')) {
         return show({ title, message, cancel: false }).then(() => undefined);
       },
       /**
@@ -281,7 +465,7 @@ _DIALOG_SCRIPT = r"""
        * @param {{okLabel?: string, danger?: boolean}} [options] - danger shows the OK button in red
        * @returns {Promise<boolean>}
        */
-      confirm(message, title = 'Confirm', { okLabel = 'OK', danger = false } = {}) {
+      confirm(message, title = text('confirm', 'Confirm'), { okLabel = text('ok', 'OK'), danger = false } = {}) {
         return show({ title, message, okLabel, danger }).then(result => result !== null);
       },
       /**
@@ -290,7 +474,7 @@ _DIALOG_SCRIPT = r"""
        * @param {string} [defaultValue]
        * @returns {Promise<string|null>} The entered text, or null when cancelled
        */
-      prompt(message, title = 'Input', defaultValue = '') {
+      prompt(message, title = text('input', 'Input'), defaultValue = '') {
         return show({ title, message, input: defaultValue });
       }
     };
@@ -438,6 +622,7 @@ def generate_sandbox_client_script() -> str:
 // Auto-generated from PluginSandbox class definition
 (function() {{
   'use strict';
+{_I18N_SCRIPT}
 {_DIALOG_SCRIPT}
   // Determine parent window (iframe uses parent, popup uses opener)
   const parentWindow = window.parent !== window ? window.parent : window.opener;
@@ -727,7 +912,9 @@ def generate_datatable_page(
     enable_sandbox_client: bool = True,
     custom_css: str = "",
     custom_js: str = "",
-    extra_content_before_table: str = ""
+    extra_content_before_table: str = "",
+    title_key: str | None = None,
+    header_keys: list[str | None] | None = None,
 ) -> str:
     """
     Generate a complete HTML page with a DataTables-powered table.
@@ -744,6 +931,14 @@ def generate_datatable_page(
         custom_css: Additional CSS to include in <style> tag
         custom_js: Additional JavaScript to run after DataTable initialization
         extra_content_before_table: Additional HTML content to insert before the table
+        title_key: Catalog key of the title (``plugin.<id>:<key>``); the page shows its message in
+            the user's locale, ``title`` until the catalogs are loaded and where the key is missing
+        header_keys: Catalog keys of the column headers, in the order of ``headers``; None for a
+            header that is not translated
+
+    With the sandbox client, the marks are translated and the DataTables texts (search, paging,
+    entry counts) taken from the catalog (``server:plugin_page.datatable.*``) before the table is set
+    up, so ``custom_js`` runs after the translation.
 
     Returns:
         Complete HTML document as string
@@ -768,6 +963,14 @@ def generate_datatable_page(
     import json
     datatable_options_json = json.dumps(datatable_options)
 
+    def i18n_mark(key: str | None) -> str:
+        return f' data-i18n="{escape_html(key)}"' if key else ""
+
+    keys = header_keys or []
+    header_cells = "".join(
+        f"<th{i18n_mark(keys[i] if i < len(keys) else None)}>{escape_html(h)}</th>" for i, h in enumerate(headers)
+    )
+
     # Generate sandbox client script if requested
     sandbox_script = ""
     if enable_sandbox_client:
@@ -779,7 +982,7 @@ def generate_datatable_page(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{escape_html(title)}</title>
+    <title{i18n_mark(title_key)}>{escape_html(title)}</title>
 
     {sandbox_script}
 
@@ -810,21 +1013,21 @@ def generate_datatable_page(
         #{table_id} tbody tr:hover {{
             background-color: #f0f0f0;
         }}
-        .dataTables_wrapper .dataTables_paginate .paginate_button {{
+        .dt-container .dt-paging .dt-paging-button {{
             padding: 0.3em 0.8em;
         }}
         {custom_css}
     </style>
 </head>
 <body>
-    <h1>{escape_html(title)}</h1>
+    <h1{i18n_mark(title_key)}>{escape_html(title)}</h1>
 
     {extra_content_before_table}
 
     <table id="{table_id}" class="display stripe hover">
         <thead>
             <tr>
-                {''.join(f'<th>{escape_html(h)}</th>' for h in headers)}
+                {header_cells}
             </tr>
         </thead>
         <tbody>
@@ -840,10 +1043,21 @@ def generate_datatable_page(
 
     <script>
         $(document).ready(function() {{
-            var table = $('#{table_id}').DataTable({datatable_options_json});
-            console.log('DataTable initialized');
+            var options = {datatable_options_json};
+            var i18n = window.pteI18n;
+            // translate the marks and the DataTables texts before DataTables wraps the headers
+            (i18n ? i18n.ready.catch(function() {{}}) : Promise.resolve()).then(function() {{
+                if (i18n) {{
+                    ['search', 'lengthMenu', 'info', 'infoEmpty', 'infoFiltered', 'zeroRecords', 'emptyTable'].forEach(function(name) {{
+                        var key = 'server:plugin_page.datatable.' + name;
+                        if (i18n.hasTranslation(key)) options.language[name] = i18n.t(key);
+                    }});
+                }}
+                var table = $('#{table_id}').DataTable(options);
+                console.log('DataTable initialized');
 
-            {custom_js}
+                {custom_js}
+            }});
         }});
     </script>
 </body>

@@ -1,0 +1,15 @@
+{
+ "show": "Afficher le tableau de bord",
+ "title": "Tableau de bord",
+ "empty": "Il n'y a rien à afficher sur le tableau de bord.",
+ "show_on_login": "Afficher à la connexion",
+ "documents_many": "{{count}} docs",
+ "documents_one": "{{count}} doc",
+ "documents_other": "{{count}} docs",
+ "time": {
+  "now": "maintenant",
+  "minutes": "{{count}} min",
+  "hours": "{{count}} h",
+  "days": "{{count}} j"
+ }
+}

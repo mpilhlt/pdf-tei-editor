@@ -634,7 +634,7 @@ Reviewers have elevated privileges but with intentional limitations:
 
 ## Annotator Text-Only Edit Guard (Frontend)
 
-In addition to the document-level access control described above, a **soft, UI-only** safeguard restricts pure annotators (users with the `annotator` role but not `reviewer`/`admin`) to editing only the content of `<text>` while working in the XML editor. It is not a security boundary - the document remains fully writable via the API, by other roles, and by automated processes. See the [design spec](../superpowers/specs/2026-09-28-annotator-teiheader-safeguard.md) for the full rationale and explicitly out-of-scope items.
+In addition to the document-level access control described above, a **soft, UI-only** safeguard restricts pure annotators (users with the `annotator` role but not `reviewer`/`admin`) to editing only the content of `<text>` while working in the XML editor. It is not a security boundary - the document remains fully writable via the API, by other roles, and by automated processes. See the [design spec](../history/2026-09/2026-09-28-annotator-teiheader-safeguard.md) for the full rationale and explicitly out-of-scope items.
 
 ### Behavior
 
@@ -671,7 +671,7 @@ Pass `null` as `xpath` to clear the guard.
 
 ### Out of Scope
 
-No backend enforcement exists for this guard - `fastapi_app/routers/files_save.py` does not diff old/new `<teiHeader>` content. If a hard boundary is ever required, see the ["Deferred / explicitly out of scope"](../superpowers/specs/2026-09-28-annotator-teiheader-safeguard.md#deferred--explicitly-out-of-scope) section of the design spec.
+No backend enforcement exists for this guard - `fastapi_app/routers/files_save.py` does not diff old/new `<teiHeader>` content. If a hard boundary is ever required, see the ["Deferred / explicitly out of scope"](../history/2026-09/2026-09-28-annotator-teiheader-safeguard.md#deferred--explicitly-out-of-scope) section of the design spec.
 
 ## Troubleshooting
 

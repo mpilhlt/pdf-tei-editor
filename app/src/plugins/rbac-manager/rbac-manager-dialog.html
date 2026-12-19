@@ -1,23 +1,23 @@
-<sl-dialog name="rbacManagerDialog" label="Manage Access &amp; Projects" class="rbac-manager-dialog" style="--width: 80vw; --height: 80vh;">
+<sl-dialog name="rbacManagerDialog" label="Manage Access &amp; Projects" data-i18n-attr="label=rbac-manager:title" class="rbac-manager-dialog" style="--width: 80vw; --height: 80vh;">
   <!-- Tab Navigation -->
   <div name="tabContainer" style="border-bottom: 1px solid var(--sl-color-neutral-300); margin-bottom: 1rem; display: flex; gap: 0.25rem;">
-    <sl-button name="tabUser" variant="default" data-entity-type="user">
+    <sl-button name="tabUser" variant="default" data-entity-type="user" data-i18n="common:rbac.user.label">
       <sl-icon slot="prefix" name="person"></sl-icon>
       Users
     </sl-button>
-    <sl-button name="tabProject" variant="default" data-entity-type="project">
+    <sl-button name="tabProject" variant="default" data-entity-type="project" data-i18n="common:rbac.project.label">
       <sl-icon slot="prefix" name="folder2-open"></sl-icon>
       Projects
     </sl-button>
-    <sl-button name="tabGroup" variant="default" data-entity-type="group">
+    <sl-button name="tabGroup" variant="default" data-entity-type="group" data-i18n="common:rbac.group.label">
       <sl-icon slot="prefix" name="people"></sl-icon>
       Groups
     </sl-button>
-    <sl-button name="tabRole" variant="default" data-entity-type="role">
+    <sl-button name="tabRole" variant="default" data-entity-type="role" data-i18n="common:rbac.role.label">
       <sl-icon slot="prefix" name="shield"></sl-icon>
       Roles
     </sl-button>
-    <sl-button name="tabCollection" variant="default" data-entity-type="collection">
+    <sl-button name="tabCollection" variant="default" data-entity-type="collection" data-i18n="common:rbac.collection.label">
       <sl-icon slot="prefix" name="folder"></sl-icon>
       Collections
     </sl-button>
@@ -29,15 +29,15 @@
     <!-- Left Panel: Entity List -->
     <div name="entityListPanel" style="flex: 0 0 300px; display: flex; flex-direction: column; border: 1px solid var(--sl-color-neutral-300); border-radius: var(--sl-border-radius-medium); padding: 1rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-          <h3 name="entityListTitle" style="margin: 0; font-size: 1rem;">Items</h3>
-          <sl-button name="addEntityBtn" size="small" variant="primary">
+          <h3 name="entityListTitle" style="margin: 0; font-size: 1rem;" data-i18n="rbac-manager:items">Items</h3>
+          <sl-button name="addEntityBtn" size="small" variant="primary" data-i18n="rbac-manager:add">
             <sl-icon slot="prefix" name="plus"></sl-icon>
             Add
           </sl-button>
         </div>
 
         <!-- Search Input -->
-        <sl-input name="searchInput" placeholder="Search..." size="small" style="margin-bottom: 0.5rem;">
+        <sl-input name="searchInput" placeholder="Search..." data-i18n-attr="placeholder=rbac-manager:search" size="small" style="margin-bottom: 0.5rem;">
           <sl-icon slot="prefix" name="search"></sl-icon>
         </sl-input>
 
@@ -50,17 +50,17 @@
       <!-- Right Panel: Entity Form -->
       <div name="formPanel" style="flex: 1; display: flex; flex-direction: column; border: 1px solid var(--sl-color-neutral-300); border-radius: var(--sl-border-radius-medium); padding: 1rem;">
         <div name="formHeader" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--sl-color-neutral-200); padding-bottom: 0.5rem;">
-          <h3 name="formTitle" style="margin: 0; font-size: 1rem;">Select an item</h3>
+          <h3 name="formTitle" style="margin: 0; font-size: 1rem;" data-i18n="rbac-manager:select_item">Select an item</h3>
           <div name="formActions" style="display: flex; gap: 0.5rem;">
-            <sl-button name="saveBtn" variant="primary" size="small" disabled>
+            <sl-button name="saveBtn" variant="primary" size="small" disabled data-i18n="common:save">
               <sl-icon slot="prefix" name="check"></sl-icon>
               Save
             </sl-button>
-            <sl-button name="renameBtn" variant="default" size="small" style="display: none;">
+            <sl-button name="renameBtn" variant="default" size="small" style="display: none;" data-i18n="rbac-manager:rename.button">
               <sl-icon slot="prefix" name="pencil"></sl-icon>
               Rename
             </sl-button>
-            <sl-button name="deleteBtn" variant="danger" size="small" disabled>
+            <sl-button name="deleteBtn" variant="danger" size="small" disabled data-i18n="common:delete">
               <sl-icon slot="prefix" name="trash"></sl-icon>
               Delete
             </sl-button>
@@ -71,14 +71,14 @@
         <div name="formContainer" style="flex: 1; overflow-y: auto;">
           <div name="emptyState" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--sl-color-neutral-500);">
             <sl-icon name="inbox" style="font-size: 3rem; margin-bottom: 1rem;"></sl-icon>
-            <p style="margin: 0;">Select an item from the list or create a new one</p>
+            <p style="margin: 0;" data-i18n="rbac-manager:empty_state">Select an item from the list or create a new one</p>
           </div>
           <!-- Dynamic form will be inserted here -->
           <!-- Entity config overrides section (shown for collection/project when an entity is selected) -->
           <div name="entityConfigSection" style="display:none; margin-top: 1.25rem; border: 1px solid var(--sl-color-neutral-200); border-radius: var(--sl-border-radius-medium); padding: 0.75rem; background: var(--sl-color-neutral-50);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-              <h4 style="margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--sl-color-neutral-700); text-transform: uppercase; letter-spacing: 0.04em;">Config Overrides</h4>
-              <sl-button name="addConfigKeyBtn" size="small" variant="default">
+              <h4 style="margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--sl-color-neutral-700); text-transform: uppercase; letter-spacing: 0.04em;" data-i18n="rbac-manager:config.title">Config Overrides</h4>
+              <sl-button name="addConfigKeyBtn" size="small" variant="default" data-i18n="rbac-manager:add">
                 <sl-icon slot="prefix" name="plus"></sl-icon>
                 Add
               </sl-button>
@@ -107,14 +107,14 @@
           </div>
           <!-- User groups section (shown when a user is selected — read-only) -->
           <div name="userGroupsSection" style="display:none; margin-top: 1.25rem; border: 1px solid var(--sl-color-neutral-200); border-radius: var(--sl-border-radius-medium); padding: 0.75rem; background: var(--sl-color-neutral-50);">
-            <h4 style="margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--sl-color-neutral-700); text-transform: uppercase; letter-spacing: 0.04em;">Groups</h4>
+            <h4 style="margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--sl-color-neutral-700); text-transform: uppercase; letter-spacing: 0.04em;" data-i18n="common:rbac.user.groups">Groups</h4>
             <div name="userGroupsList">
               <!-- read-only group table inserted here -->
             </div>
           </div>
           <!-- User projects section (shown when a user is selected — read-only) -->
           <div name="userProjectsSection" style="display:none; margin-top: 1.25rem; border: 1px solid var(--sl-color-neutral-200); border-radius: var(--sl-border-radius-medium); padding: 0.75rem; background: var(--sl-color-neutral-50);">
-            <h4 style="margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--sl-color-neutral-700); text-transform: uppercase; letter-spacing: 0.04em;">Projects</h4>
+            <h4 style="margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--sl-color-neutral-700); text-transform: uppercase; letter-spacing: 0.04em;" data-i18n="common:rbac.project.label">Projects</h4>
             <div name="userProjectsList">
               <!-- read-only project table inserted here -->
             </div>
@@ -126,13 +126,13 @@
   </div>
 
   <!-- Rename dialog (shown by the Rename button for users, projects and collections) -->
-  <sl-dialog name="renameDialog" label="Rename" style="--width: 32rem;">
+  <sl-dialog name="renameDialog" label="Rename" data-i18n-attr="label=rbac-manager:rename.button" style="--width: 32rem;">
     <p name="renameDescription" style="margin-top: 0;"></p>
-    <sl-input name="renameInput" label="New ID" autocomplete="off"></sl-input>
-    <sl-button slot="footer" name="renameCancelBtn" variant="neutral">Cancel</sl-button>
-    <sl-button slot="footer" name="renameConfirmBtn" variant="primary">Rename</sl-button>
+    <sl-input name="renameInput" label="New ID" data-i18n-attr="label=rbac-manager:rename.new_id" autocomplete="off"></sl-input>
+    <sl-button slot="footer" name="renameCancelBtn" variant="neutral" data-i18n="common:cancel">Cancel</sl-button>
+    <sl-button slot="footer" name="renameConfirmBtn" variant="primary" data-i18n="rbac-manager:rename.button">Rename</sl-button>
   </sl-dialog>
 
   <!-- Dialog Footer -->
-  <sl-button slot="footer" name="closeBtn" variant="neutral">Close</sl-button>
+  <sl-button slot="footer" name="closeBtn" variant="neutral" data-i18n="common:close">Close</sl-button>
 </sl-dialog>

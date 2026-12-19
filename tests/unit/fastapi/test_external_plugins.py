@@ -392,6 +392,13 @@ class TestPluginManifest(unittest.TestCase):
         self.assertEqual(record.load_status, "incompatible")
         self.assertEqual(manager.registry.status("too-new"), ("incompatible", "Requires PDF-TEI-Editor >=0.80.0, but this is 0.75.2"))
         self.assertFalse(self.executed.exists())
+        info = build_plugin_info(manager.registry, record)
+        self.assertEqual(info["status_reason"], "Requires PDF-TEI-Editor >=0.80.0, but this is 0.75.2")
+        self.assertEqual(info["status_reason_detail"], {
+            "code": "plugins.status.requires_pte",
+            "params": {"required": ">=0.80.0", "current": "0.75.2"},
+            "message": "Requires PDF-TEI-Editor >=0.80.0, but this is 0.75.2",
+        })
         self.assertNotIn("too-new", manager.registry.get_all_plugins())
 
     def test_plugin_api_range_is_checked(self):
@@ -413,6 +420,9 @@ class TestPluginManifest(unittest.TestCase):
         self.assertEqual(record.load_status, "failed")
         self.assertIn("engines.pte", record.error or "")
         self.assertFalse(self.executed.exists())
+        detail = build_plugin_info(self._discover().registry, record)["status_reason_detail"]
+        self.assertEqual(detail["code"], "plugins.status.invalid_manifest")
+        self.assertIn("engines.pte", detail["params"]["error"])
 
     def test_manifest_without_fields_declares_no_constraints(self):
         self._plugin("plain", "")
@@ -424,15 +434,34 @@ class TestPluginManifest(unittest.TestCase):
             self.assertEqual(record.load_status, "ok", record.error)
             self.assertEqual(build_plugin_info(manager.registry, record)["version"], "1.0.0")
 
+    def _reset_pte_version(self):
+        plugin_manifest._pte_version = None
+        plugin_manifest._pte_version_read = False
+
     def test_pte_version_comes_from_package_json(self):
         import json
         self.pte.stop()
         try:
-            plugin_manifest._pte_version = None
+            self._reset_pte_version()
             expected = json.loads((get_settings().project_root_dir / "package.json").read_text())["version"]
             self.assertEqual(plugin_manifest.get_pte_version(), expected)
         finally:
-            plugin_manifest._pte_version = None
+            self._reset_pte_version()
+            self.pte.start()
+
+    def test_missing_package_json_is_reported_once(self):
+        """Without package.json (as in a container without it, #1275) the warning is logged once per process"""
+        self.pte.stop()
+        settings = MagicMock(project_root_dir=self.tmp / "no-such-dir")
+        try:
+            self._reset_pte_version()
+            with patch.object(plugin_manifest, "get_settings", return_value=settings), \
+                    self.assertLogs(plugin_manifest.logger, level="WARNING") as logs:
+                self.assertIsNone(plugin_manifest.get_pte_version())
+                self.assertIsNone(plugin_manifest.get_pte_version())
+            self.assertEqual(len(logs.records), 1)
+        finally:
+            self._reset_pte_version()
             self.pte.start()
 
 

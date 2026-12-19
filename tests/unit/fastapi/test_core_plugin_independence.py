@@ -4,7 +4,7 @@ Guard test: core code must not depend on any plugin.
 Nothing outside the plugin directories may import a plugin's code, call its
 routes or refer to its files. This keeps every plugin removable, so that it can
 be moved out of the core repository without changing core (see
-docs/history/plugin-extraction-plan.md, "Removing Plugin Code from Core").
+docs/history/2026-10/2026-10-21-plugin-extraction-plan.md, "Removing Plugin Code from Core").
 The test fixture plugins in tests/fixtures/plugins/ are exempt.
 
 @testCovers fastapi_app/main.py

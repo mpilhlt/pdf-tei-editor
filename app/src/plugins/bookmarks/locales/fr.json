@@ -1,0 +1,31 @@
+{
+ "title": "Signets",
+ "all_documents": "Tous les documents",
+ "this_document": "Ce document",
+ "search": "Rechercher",
+ "none": "Aucun signet.",
+ "context": {
+  "label": "Ajouter un signet…",
+  "tooltip": "Ajoutez un signet à l'élément sur lequel vous avez fait un clic droit. Vos signets ne sont visibles que par vous et sont listés sous Signets dans le menu utilisateur."
+ },
+ "place_cursor": "Placez le curseur dans un élément du texte pour y ajouter un signet.",
+ "prompt": {
+  "title": "Signet <{{element}}> · ligne {{line}}",
+  "placeholder": "Titre du signet",
+  "hint": "Enter : enregistrer · Esc : annuler"
+ },
+ "added": "Signet « {{title}} » ajouté.",
+ "save_failed": "Le signet n'a pas pu être enregistré : {{error}}",
+ "unavailable": "Le document de ce signet a été supprimé ou vous ne pouvez plus le consulter.",
+ "not_found": "L'élément auquel ce signet renvoie est introuvable dans le document. Il a peut-être été supprimé.",
+ "marker_many": "Signets : {{titles}}",
+ "marker_one": "Signet : {{titles}}",
+ "marker_other": "Signets : {{titles}}",
+ "load_failed": "Impossible de charger les signets : {{error}}",
+ "no_match": "Aucun signet correspondant.",
+ "empty": "Aucun signet. Faites un clic droit sur un élément du texte et choisissez « Ajouter un signet… » pour en créer un.",
+ "document_unavailable": "document indisponible",
+ "rename": "Renommer",
+ "delete_failed": "Le signet n'a pas pu être supprimé : {{error}}",
+ "rename_failed": "Le signet n'a pas pu être renommé : {{error}}"
+}

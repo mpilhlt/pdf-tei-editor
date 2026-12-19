@@ -1,0 +1,33 @@
+{
+ "permissions": {
+  "label": "Dokumentberechtigungen",
+  "tooltip": "Berechtigungen des Dokuments einstellen",
+  "header": "Berechtigungen"
+ },
+ "visible": "Sichtbar",
+ "visible_tooltip": "Aktiviert = sichtbar für alle mit Zugriff auf die Sammlung, deaktiviert = nur für den Eigentümer des Dokuments sichtbar",
+ "editable": "Bearbeitbar",
+ "editable_tooltip": "Aktiviert = bearbeitbar für alle mit Zugriff auf die Sammlung, deaktiviert = nur vom Eigentümer des Dokuments bearbeitbar",
+ "visibility_failed": "Die Sichtbarkeit konnte nicht geändert werden: {{error}}",
+ "editability_failed": "Die Bearbeitbarkeit konnte nicht geändert werden: {{error}}",
+ "visible_all": "Für alle sichtbar",
+ "visible_owner": "Für Eigentümer sichtbar",
+ "editable_all": "Für alle bearbeitbar",
+ "editable_owner": "Für Eigentümer bearbeitbar",
+ "info": {
+  "owner_only_named": "Nur Eigentümer ({{owner}})",
+  "owner_only": "Nur Eigentümer",
+  "collection": "Sammlung",
+  "owner_edits": "{{info}} • Eigentümer bearbeitet"
+ },
+ "owned_by": "Dieses Dokument gehört {{owner}}. Verwenden Sie „Revision speichern → In einer neuen persönlichen Version speichern“, um an einer eigenen Kopie zu arbeiten.",
+ "no_owner": "Dieses Dokument hat keinen Eigentümer und ist schreibgeschützt. Verwenden Sie „Revision speichern → In einer neuen persönlichen Version speichern“, um eine bearbeitbare Kopie anzulegen.",
+ "read_only": {
+  "default": "Schreibgeschützt",
+  "superseded": "Schreibgeschützt (durch eine neuere Version ersetzt) – speichern Sie eine neue Version, um zu bearbeiten",
+  "gold": "Schreibgeschützt (Gold-Datei – Prüferrolle erforderlich)",
+  "version": "Schreibgeschützt (Versionsdatei – Annotatorrolle erforderlich)",
+  "owned_copy": "Schreibgeschützt (gehört {{owner}}) – speichern Sie in einer persönlichen Kopie, um zu bearbeiten",
+  "owned": "Schreibgeschützt (gehört {{owner}})"
+ }
+}

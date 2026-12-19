@@ -1,0 +1,22 @@
+{"keys": {
+ "metadata.name": {"state":"draft","source":"Document Search"},
+ "metadata.description": {"state":"draft","source":"Search across all accessible documents"},
+ "search_button": {"state":"draft","source":"Search documents"},
+ "placeholder": {"state":"draft","source":"Search… e.g. brahms  |  status:published  |  is_gold_standard:true"},
+ "clear": {"state":"draft","source":"Clear search"},
+ "filters.label": {"state":"draft","source":"Filters:"},
+ "filters.combined": {"state":"draft","source":"combined with AND; plain terms use full-text search."},
+ "refresh.label": {"state":"draft","source":"Refresh index"},
+ "refresh.title": {"state":"draft","source":"Rebuild search index"},
+ "status.min_length": {"state":"draft","source":"Type at least 4 characters to search."},
+ "status.empty": {"state":"draft","source":"Type to search. Use field filters like status:published."},
+ "status.more_characters_many": {"state":"draft","source":"{{count}} more characters needed (or add a filter like status:published)."},
+ "status.more_characters_one": {"state":"draft","source":"{{count}} more character needed (or add a filter like status:published)."},
+ "status.more_characters_other": {"state":"draft","source":"{{count}} more characters needed (or add a filter like status:published)."},
+ "status.searching": {"state":"draft","source":"Searching…"},
+ "status.no_results": {"state":"draft","source":"No results found."},
+ "status.failed": {"state":"draft","source":"Search failed. Please try again."},
+ "results_many": {"state":"draft","source":"{{count}} results"},
+ "results_one": {"state":"draft","source":"{{count}} result"},
+ "results_other": {"state":"draft","source":"{{count}} results"}
+}}

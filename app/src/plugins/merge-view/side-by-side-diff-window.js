@@ -13,6 +13,7 @@ import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers, highlightSpecialChars } from '@codemirror/view'
 import { MergeView } from '@codemirror/merge'
 import { xml } from '@codemirror/lang-xml'
+import { t } from '../../modules/i18n.js'
 
 /** Name of the browser window, so that only one side-by-side diff window exists */
 const WINDOW_NAME = 'pte-side-by-side-diff'
@@ -194,7 +195,7 @@ export class SideBySideDiffWindow {
    */
   #render(win, docs) {
     const doc = win.document
-    doc.title = this.#options.title ?? 'Side-by-side diff'
+    doc.title = this.#options.title ?? t('merge-view:side_by_side.title')
     doc.head.replaceChildren()
     doc.body.replaceChildren()
 
@@ -213,11 +214,11 @@ export class SideBySideDiffWindow {
     const closeBtn = doc.createElement('button')
     closeBtn.type = 'button'
     closeBtn.className = 'sbs-close'
-    closeBtn.textContent = 'Close'
+    closeBtn.textContent = t('common:close')
     closeBtn.addEventListener('click', () => this.close())
     const syncLabel = doc.createElement('label')
     syncLabel.className = 'sbs-sync'
-    syncLabel.title = 'Scroll this window and the XML editor together, by the line numbers of the current document'
+    syncLabel.title = t('merge-view:side_by_side.sync_tooltip')
     const syncCheckbox = doc.createElement('input')
     syncCheckbox.type = 'checkbox'
     syncCheckbox.name = 'syncScroll'
@@ -227,7 +228,7 @@ export class SideBySideDiffWindow {
       // the checkbox is in this window, so the editor follows it
       if (syncCheckbox.checked) this.#reportTopLine()
     })
-    syncLabel.append(syncCheckbox, doc.createTextNode('Scroll with editor'))
+    syncLabel.append(syncCheckbox, doc.createTextNode(t('merge-view:side_by_side.sync')))
     this.#syncCheckbox = syncCheckbox
     incomingCell.append(this.#incomingTitle)
     currentCell.append(this.#currentTitle, syncLabel, closeBtn)
@@ -310,8 +311,8 @@ export class SideBySideDiffWindow {
   /** @param {MergeViewDocuments} docs */
   #setTitles(docs) {
     if (!this.#incomingTitle || !this.#currentTitle) return
-    this.#setTitle(this.#incomingTitle, 'Compared version:', docs.titles.incoming)
-    this.#setTitle(this.#currentTitle, 'Current document:', docs.titles.current)
+    this.#setTitle(this.#incomingTitle, t('merge-view:side_by_side.compared'), docs.titles.incoming)
+    this.#setTitle(this.#currentTitle, t('merge-view:side_by_side.current'), docs.titles.current)
   }
 
   /**
