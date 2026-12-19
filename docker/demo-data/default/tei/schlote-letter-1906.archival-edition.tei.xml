@@ -11,7 +11,7 @@
           </persName>
         </author>
         <respStmt>
-          <resp when="2026">photography</resp>
+          <resp>photography</resp>
           <persName>
             <surname>Schwabe</surname>
             <forename>Bernd</forename>
@@ -36,7 +36,6 @@
             <forename>Maria</forename>
           </persName>
         </note>
-        <note>Envelope (not included) postmarked Tsingtau 1906-09-19, arrival stamp Linden 1906-10-30.</note>
       </notesStmt>
       <sourceDesc>
         <msDesc>
@@ -69,6 +68,7 @@
               <handNote scope="minor" xml:id="hand-later">Chinese numerals written in ink on pages 3 and 4</handNote>
             </handDesc>
             <additions type="later">Chinese numerals written in ink on pages 3 and 4</additions>
+            <accMat>Envelope (not photographed here), postmarked Tsingtau 1906-09-19, arrival stamp Linden 1906-10-30</accMat>
           </physDesc>
           <history>
             <origin>
@@ -92,10 +92,9 @@
           <label>PDF-TEI Editor</label>
           <ref target="https://github.com/mpilhlt/pdf-tei-editor"/>
         </application>
-        <application version="0.1.0" ident="archival-edition" when="2026-10-20T10:10:33.709109Z" type="extractor">
+        <application version="0.7.0" ident="archival-edition-embedded" when="2026-10-20T10:10:33.709109Z" type="extractor">
           <label>Archival edition</label>
           <label type="variant-id">archival-edition</label>
-          <label type="form-pages">6</label>
           <label type="provider">Anthropic Claude</label>
           <label type="model">claude-opus-5-5</label>
           <ref target="https://github.com/mpilhlt/pte-plugins/tree/main/plugins/archival-edition"/>
@@ -170,11 +169,11 @@
     <revisionDesc>
       <change when="2026-10-20T10:10:33.709109Z" status="extraction">
         <note type="label">Extraction</note>
-        <desc>Header from the description form; transcription by Anthropic Claude / claude-opus-5-5</desc>
+        <desc>Header from the description embedded in the PDF; transcription by Anthropic Claude / claude-opus-5-5</desc>
       </change>
     </revisionDesc>
   </teiHeader>
-  <facsimile xmlns="http://www.tei-c.org/ns/1.0"><surface n="1r" xml:id="surface-1"><graphic url="Seite_1"/></surface><surface n="1v-2r" xml:id="surface-2"><graphic url="Seite_2_und_3"/></surface><surface n="2v" xml:id="surface-3"><graphic url="Seite_4"/></surface></facsimile>
+  <facsimile xmlns="http://www.tei-c.org/ns/1.0"><surface n="1r" xml:id="surface-1"><graphic url="schlote-1906-page-1.jpg" width="1920px" height="3025px"/></surface><surface n="1v-2r" xml:id="surface-2"><graphic url="schlote-1906-page-2-3.jpg" width="1920px" height="1531px"/></surface><surface n="2v" xml:id="surface-3"><graphic url="schlote-1906-page-4.jpg" width="1920px" height="3008px"/></surface></facsimile>
   <text xmlns="http://www.tei-c.org/ns/1.0" xml:lang="de"><body><div type="letter"><pb n="1r" facs="#surface-1"/><opener>
 <dateline><lb/><placeName>Lifang</placeName>, den <date>10. Juni 06</date>.</dateline>
 <salute><lb/>Meine innigstgeliebte <persName>Maria</persName>!</salute>
