@@ -180,6 +180,21 @@ from fastapi_app.lib.i18n.status import StatusEntry, key_state, parse_status, se
 from fastapi_app.lib.i18n.validation import check_message, placeholders, plural_category, plural_keys
 from fastapi_app.lib.permissions.role_utils import ensure_roles
 
+# GitHub pull requests with the user's own token (secret service "github"), files, branches, states (plugin API 1.27)
+from fastapi_app.lib.core.github_pull_request import (
+    GITHUB_SECRET_SERVICE,
+    ChangedFile,
+    GitHubError,
+    PullRequestResult,
+    PullRequestState,
+)
+from fastapi_app.lib.core.github_pull_request import branch_head as github_branch_head
+from fastapi_app.lib.core.github_pull_request import default_branch as github_default_branch
+from fastapi_app.lib.core.github_pull_request import open_pull_request as open_github_pull_request
+from fastapi_app.lib.core.github_pull_request import pull_request_state as github_pull_request_state
+from fastapi_app.lib.core.github_pull_request import read_file as read_github_file
+from fastapi_app.lib.secrets import require_user_secret
+
 # PDFs from images and extraction as a step of a plugin's job (plugin API 1.16)
 from fastapi_app.lib.extraction.job_types import ExtractJobError, extract_in_job
 from fastapi_app.lib.pdf_from_images import (
@@ -209,6 +224,18 @@ from fastapi_app.lib.secrets.services import MissingSecretError
 
 __all__ = [
     "PLUGIN_API_VERSION",
+    # GitHub pull requests (plugin API 1.27)
+    "GITHUB_SECRET_SERVICE",
+    "ChangedFile",
+    "GitHubError",
+    "PullRequestResult",
+    "PullRequestState",
+    "github_branch_head",
+    "github_default_branch",
+    "github_pull_request_state",
+    "open_github_pull_request",
+    "read_github_file",
+    "require_user_secret",
     "CatalogSource",
     "InstanceCatalogError",
     "LocaleSummary",

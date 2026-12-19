@@ -198,7 +198,7 @@ async def lifespan(app: FastAPI):
         # Non-fatal - continue without plugins
 
     # The user's GitHub token opens pull requests of document rule proposals
-    from .lib.doc_rules.github_pull_request import register_github_secret_service
+    from .lib.core.github_pull_request import register_github_secret_service
     register_github_secret_service()
 
     # Start the job manager after the plugins registered their job types, so that this worker

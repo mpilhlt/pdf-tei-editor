@@ -109,7 +109,7 @@
  "gc.tasks.schema-cache.label": {"state":"reviewed","source":"Schema cache"},
  "secrets.required": {"state":"reviewed","source":"{{service}} needs your API key"},
  "secrets.services.github.label": {"state":"reviewed","source":"GitHub"},
- "secrets.services.github.description": {"state":"reviewed","source":"Personal access token used to open pull requests with document rule changes. Use a classic token with the public_repo scope (repo if the guide repository is private); it also lets the editor fork the repository when you have no push access. A fine-grained token only works with push access, and needs read and write access to Contents and Pull requests on the guide repository."},
+ "secrets.services.github.description": {"state":"reviewed","source":"Personal access token used to open pull requests with document rule changes and translations. Use a classic token with the public_repo scope (repo if the repository is private); it also lets the editor fork the repository when you have no push access. A fine-grained token only works with push access, and needs read and write access to Contents and Pull requests on the repository."},
  "metadata.required_empty": {"state":"reviewed","source":"The required field {{label}} is empty."},
  "metadata.fields.title.label": {"state":"reviewed","source":"Title"},
  "metadata.fields.title.section": {"state":"reviewed","source":"Bibliographic data"},

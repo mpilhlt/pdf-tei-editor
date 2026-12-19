@@ -184,7 +184,7 @@
   "services": {
    "github": {
     "label": "GitHub",
-    "description": "Persönliches Zugriffstoken, mit dem Pull Requests mit Änderungen an Dokumentregeln erstellt werden. Verwenden Sie ein klassisches Token mit dem Bereich public_repo (repo, wenn das Repository des Leitfadens privat ist); damit kann der Editor das Repository auch forken, wenn Sie keine Schreibrechte haben. Ein feingranulares Token funktioniert nur mit Schreibrechten und benötigt Lese- und Schreibzugriff auf Contents und Pull requests im Repository des Leitfadens."
+    "description": "Persönliches Zugriffstoken, mit dem Pull Requests mit Änderungen an Dokumentregeln und Übersetzungen erstellt werden. Verwenden Sie ein klassisches Token mit dem Bereich public_repo (repo, wenn das Repository privat ist); damit kann der Editor das Repository auch forken, wenn Sie keine Schreibrechte haben. Ein feingranulares Token funktioniert nur mit Schreibrechten und benötigt Lese- und Schreibzugriff auf Contents und Pull requests im Repository."
    }
   }
  },
