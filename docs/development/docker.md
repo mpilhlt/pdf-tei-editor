@@ -12,7 +12,8 @@ The multi-stage [Dockerfile](../../Dockerfile) has these stages:
 | `deps-manifest` | Copies of `package.json`/`package-lock.json` with `"version"` neutralized, so that semantic-release version bumps do not invalidate the dependency layers; the Playwright version for the browser layer of `ci` |
 | `builder` | Installs the dependencies (`uv sync --frozen` with the plugin extras in `PTE_PLUGIN_EXTRAS`, default `default`; `npm install --ignore-scripts`), runs the build into `app/dist/`, prunes dev dependencies and removes build-time files |
 | `production` | The runtime image: `.venv`, `app/public`, `app/dist`, `fastapi_app`, `config` (with `application.mode` set to `production`), `docs`, `bin`, `schema` and the import script. No default accounts, no data. Entry point `docker/entrypoint.sh` |
-| `demo` | `production` plus `docker/demo-data` and the entry point `docker/entrypoint-demo.sh`, built with `PTE_PLUGIN_EXTRAS=all`. Published as `:demo` for test drives |
+| `demo-venv` | The Python environment with all plugin extras (`uv sync --frozen --all-extras`), only used by `demo` |
+| `demo` | `production` with the Python environment of the `demo-venv` stage (all plugins, whatever `PTE_PLUGIN_EXTRAS` says), plus `docker/demo-data` and the entry point `docker/entrypoint-demo.sh`. Published as `:demo` for test drives |
 | `ci` | Test runner: Playwright browsers, all dependencies including dev and all plugin extras, the whole source tree, the build without the `layout` step. Entry point `docker/entrypoint-ci.sh`. `REMOVE_PLUGINS` (e.g. `--all`) deletes removable frontend plugins before the build, see [Plugin Isolation](plugin-isolation.md#verifying-isolation) |
 
 ## Building Images
@@ -81,7 +82,7 @@ Development-specific variables:
 
 ### Demo Entrypoint (`docker/entrypoint-demo.sh`)
 
-Used by the `demo` stage. Defaults `APP_ADMIN_PASSWORD` to `admin`, `APP_DEMO_PASSWORD` to `demo` and `IMPORT_DATA_PATH` to `docker/demo-data`, sets the demo warning as login message if neither password is set (and `APP_LOGIN_MESSAGE` is not), then runs `docker/entrypoint.sh`. `npm run container:build` and `container:start` build the `demo` stage when `PTE_BUILD_TARGET=demo` is set (`scripts/dev/ui-screenshot.js` does), with all plugins unless `PTE_PLUGIN_EXTRAS` is set.
+Used by the `demo` stage. Defaults `APP_ADMIN_PASSWORD` to `admin`, `APP_DEMO_PASSWORD` to `demo` and `IMPORT_DATA_PATH` to `docker/demo-data`, sets the demo warning as login message if neither password is set (and `APP_LOGIN_MESSAGE` is not), then runs `docker/entrypoint.sh`. `npm run container:build` and `container:start` build the `demo` stage when `PTE_BUILD_TARGET=demo` is set (`scripts/dev/ui-screenshot.js` does). The `demo` stage always installs all plugins, so that the demo documents open with the plugins of their variants; `PTE_PLUGIN_EXTRAS` only applies to the `production` stage.
 
 The demo data in `docker/demo-data/default/` lets test drive users see documents without an extraction backend or API key: the article `10.5771__2699-1284-2024-3-149` with the GROBID extractions of the variants `grobid.training.segmentation`, `grobid.training.references.referenceSegmenter` and `grobid.training.references`, and the letter `schlote-letter-1906` of the archival edition tutorial with its transcription (variant `archival-edition`). The production image has no demo data.
 

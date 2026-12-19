@@ -63,7 +63,6 @@ jobs:
           pushImage: true
           tags: ${{ inputs.version }}-demo,demo
           target: demo
-          buildArgs: PTE_PLUGIN_EXTRAS=all
 
       - name: Image digest
         run: echo ${{ steps.docker_build.outputs.digest }}

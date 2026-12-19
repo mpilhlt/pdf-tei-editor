@@ -121,7 +121,7 @@ validated the identical tree.
 2. Checkout `inputs.ref`.
 3. Build the `production` target and push `cboulanger/pdf-tei-editor:<version>`
    and `:latest` to Docker Hub.
-4. Build the `demo` target with all plugins (`PTE_PLUGIN_EXTRAS=all`) and push
+4. Build the `demo` target (always with all plugins) and push
    `cboulanger/pdf-tei-editor:<version>-demo` and `:demo`.
 
 ### Plugin Pin Bump Workflow ([.github/workflows/merge-plugin-bumps.yml](../../.github/workflows/merge-plugin-bumps.yml))

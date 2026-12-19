@@ -236,10 +236,10 @@ async function buildImage(tag, noCache) {
       buildArgs.push('--no-cache');
     }
 
-    // Plugins to install (optional dependency names, see PTE_PLUGIN_EXTRAS in the Dockerfile); the demo image has all
-    const pluginExtras = process.env.PTE_PLUGIN_EXTRAS ?? (target === 'demo' ? 'all' : undefined);
-    if (pluginExtras !== undefined) {
-      buildArgs.push('--build-arg', `PTE_PLUGIN_EXTRAS=${pluginExtras}`);
+    // Plugins to install (optional dependency names, see PTE_PLUGIN_EXTRAS in the Dockerfile); the demo stage
+    // always has all of them
+    if (process.env.PTE_PLUGIN_EXTRAS !== undefined && target !== 'demo') {
+      buildArgs.push('--build-arg', `PTE_PLUGIN_EXTRAS=${process.env.PTE_PLUGIN_EXTRAS}`);
     }
 
     buildArgs.push('-t', fullTag);
