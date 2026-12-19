@@ -155,9 +155,21 @@ RUN chmod +x /entrypoint.sh
 
 ENTRYPOINT ["/entrypoint.sh"]
 
-# Stage 4: Demo image (production plus default accounts and demo data, for test drives)
+# Python environment of the demo image: all plugins, whatever PTE_PLUGIN_EXTRAS says, so that the demo
+# documents (GROBID, archival edition) open with their plugins. The frontend build does not depend on the
+# installed plugins, so only the environment differs from the production image
+FROM base AS demo-venv
+COPY --from=deps-manifest /deps/pyproject.toml /deps/uv.lock ./
+RUN uv sync --frozen --all-extras \
+    && uv cache clean \
+    && rm -rf /root/.cache \
+    && find .venv -name "*.pyc" -delete \
+    && find .venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+
+# Stage 4: Demo image (production with all plugins, plus default accounts and demo data, for test drives)
 FROM production AS demo
 
+COPY --from=demo-venv /app/.venv /app/.venv
 COPY docker/demo-data /app/docker/demo-data
 COPY docker/entrypoint-demo.sh /entrypoint-demo.sh
 RUN chmod +x /entrypoint-demo.sh

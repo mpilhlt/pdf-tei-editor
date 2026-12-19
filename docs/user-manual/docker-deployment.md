@@ -1,13 +1,24 @@
 # Docker Deployment Guide
 
-This guide covers deploying PDF TEI Editor using Docker containers with the simplified deployment script.
+This guide covers deploying PDF TEI Editor using Docker containers with the deployment script `scripts/deploy/deploy.js` (`npm run deploy`). To only try out the application, see [Testdrive with Docker](testdrive-docker.md).
+
+## Images
+
+The `Dockerfile` has two stages that are published on Docker Hub as `cboulanger/pdf-tei-editor`:
+
+| Stage | Tags | Content |
+| --- | --- | --- |
+| `production` | `latest`, `<version>` (e.g. `1.2.0`) | The application with the plugins selected by `PTE_PLUGIN_EXTRAS` (see [Plugins in the image](#plugins-in-the-image)). Creates only the accounts whose passwords are set |
+| `demo` | `demo`, `<version>-demo` | The production image with all plugins, the default accounts `admin`/`admin` and `demo`/`demo`, the demo documents (imported at startup) and runtime plugin installation turned on |
+
+The deployment type selects the stage: `DEPLOY_TYPE=demo` needs a `demo` image and `DEPLOY_TYPE=production` a `production` image. With `DEPLOY_REBUILD=true`, the script builds the stage of the deployment type from the checkout; with `DEPLOY_PULL=true` it downloads the image of `DEPLOY_TAG` from Docker Hub. It refuses to deploy an image of the other stage.
 
 ## Quick Start
 
 The easiest way to deploy PDF TEI Editor is using deployment configuration files:
 
 ```bash
-# Local demo (no persistence, localhost only)
+# Local demo (demo image built from the checkout, no persistence, localhost only)
 npm run deploy env-templates/deploy.demo.localhost.env
 
 # Production deployment with SSL and persistent data: copy the template, then edit the copy
@@ -26,11 +37,12 @@ Template: `env-templates/deploy.demo.localhost.env`
 ```bash
 # Deployment Configuration
 DEPLOY_FQDN=localhost          # Localhost = no nginx/SSL
-DEPLOY_TYPE=demo               # Non-persistent storage
+DEPLOY_TYPE=demo               # Demo image, non-persistent storage
 DEPLOY_PORT=8080               # Local port
-DEPLOY_TAG=latest              # Image version
+DEPLOY_TAG=demo                # Image tag
 DEPLOY_YES=true                # Skip confirmation
-DEPLOY_REBUILD=true            # Build image if needed
+DEPLOY_REBUILD=true            # Build the demo stage from the checkout
+# DEPLOY_PULL=true             # Or: download cboulanger/pdf-tei-editor:demo instead
 
 # Container Environment
 LOG_LEVEL=INFO
@@ -44,8 +56,10 @@ npm run deploy env-templates/deploy.demo.localhost.env
 
 Access at: **<http://localhost:8080>**
 
-- Login: `admin` / `admin` or `demo` / `demo` (default passwords)
-- Data: Non-persistent (resets on container restart)
+- Login: `admin` / `admin` or `demo` / `demo` (unless `APP_ADMIN_PASSWORD` or `APP_DEMO_PASSWORD` is set)
+- Documents: the demo documents of `docker/demo-data`, imported at startup
+- Plugins: all plugins of the [pte-plugins](https://github.com/mpilhlt/pte-plugins) repository; administrators can install more in the Plugin Manager (set `PTE_PLUGIN_INSTALL=0` to prevent it)
+- Data: non-persistent (lost when the container is removed, which every deployment does)
 - No SSL/nginx required
 
 ### Production Deployment
@@ -58,7 +72,8 @@ DEPLOY_FQDN=editor.company.com          # Your domain
 DEPLOY_TYPE=production                  # Persistent storage
 DEPLOY_DATA_DIR=/opt/pdf-tei-editor/data  # Data directory
 DEPLOY_PORT=8001                        # Host port, bound to 127.0.0.1 (nginx proxies to it)
-DEPLOY_TAG=latest                       # Image version
+DEPLOY_TAG=latest                       # Image tag, or a version such as 1.2.0
+DEPLOY_PULL=true                        # Download the image from Docker Hub
 DEPLOY_EMAIL=admin@company.com          # For SSL cert
 
 # User Account Setup (REQUIRED FOR PRODUCTION)
@@ -79,8 +94,8 @@ sudo npm run deploy .env.deploy.example.org
 **What happens:**
 
 1. Checks DNS resolution for the domain
-2. Builds image if needed (with `--rebuild` option)
-3. Starts container with persistent data directory
+2. Downloads the image (`DEPLOY_PULL=true`) or builds it from the checkout (`DEPLOY_REBUILD=true`)
+3. Replaces the existing container with a new one that mounts the persistent data directory
 4. Configures nginx reverse proxy
 5. Sets up SSL certificate with Let's Encrypt (requires sudo)
 
@@ -95,15 +110,17 @@ These variables control how the container is deployed:
 | Variable | Description | Example |
 | --- | --- | --- |
 | `DEPLOY_FQDN` | Fully qualified domain name | `editor.company.com` or `localhost` |
-| `DEPLOY_TYPE` | Deployment type | `production` or `demo` |
-| `DEPLOY_DATA_DIR` | Persistent data directory (production only) | `/opt/pdf-tei-editor/data` |
+| `DEPLOY_TYPE` | Deployment type, and the image stage it needs (see [Images](#images)) | `production` (default) or `demo` |
+| `DEPLOY_DATA_DIR` | Persistent data directory (required for production, ignored for demo) | `/opt/pdf-tei-editor/data` |
+| `DEPLOY_SHARED_DIR` | Host-wide shared data directory (see [Shared Data Directory](#shared-data-directory)) | `/opt/pdf-tei-editor-shared` |
 | `DEPLOY_PORT` | Host port binding | `8001` (default for deploy) |
 | `DEPLOY_BIND_ADDRESS` | Host address the port is published on. The default makes the port reachable only from the host itself (nginx); use `0.0.0.0` to accept connections from other hosts without nginx | `127.0.0.1` (default) |
-| `DEPLOY_TAG` | Container image tag | `latest`, `v1.0.0` |
+| `DEPLOY_TAG` | Container image tag | `latest`, `1.2.0`, `demo`, `1.2.0-demo` |
 | `DEPLOY_EMAIL` | Email for SSL certificate | `admin@company.com` |
 | `DEPLOY_YES` | Skip confirmation prompt | `true` or `false` |
-| `DEPLOY_REBUILD` | Rebuild image before deploy | `true` or `false` |
+| `DEPLOY_REBUILD` | Build the image of `DEPLOY_TAG` from the checkout before deploying, from the stage of `DEPLOY_TYPE` | `true` or `false` |
 | `DEPLOY_NO_CACHE` | Force rebuild all layers | `true` or `false` |
+| `DEPLOY_PULL` | Download the image of `DEPLOY_TAG` from Docker Hub before deploying (`DEPLOY_REBUILD` is then ignored) | `true` or `false` |
 
 **Special values:**
 
@@ -134,14 +151,8 @@ API keys of inference providers (Anthropic, Gemini, KISSKI, ...) are not set as 
 | Variable | Description |
 | --- | --- |
 | `SECRETS_ENCRYPTION_KEY` | Fernet key encrypting the users' stored API keys and the masked settings in `config.json` (see [Encryption of secrets](#encryption-of-secrets)). Set it in production and keep it. Without it, the key is generated in `data/db/secrets.key`, next to the encrypted values, so every copy of the data directory (backups, the volume) can decrypt them |
-| `PTE_PLUGIN_INSTALL` | Allow administrators to install plugins from GitHub releases (off by default) |
-| `PTE_PLUGIN_SOURCES` | Plugin repositories that are always listed (default `mpilhlt/pte-plugins`) |
-| `PTE_PLUGIN_TRUSTED_OWNERS` | GitHub owners whose plugins are trusted (default `mpilhlt`) |
-| `PTE_PLUGIN_TRUSTED_ONLY` | Hide and refuse plugins of untrusted owners |
-| `PTE_PLUGIN_INSTALL_DEPENDENCIES` | Install the missing Python packages of a plugin with it (from PyPI, or from the URL a plugin names, e.g. a Git repository) |
-| `GITHUB_TOKEN` | Raises the GitHub API rate limit for plugin discovery and annotation guide lookups |
 
-See [Plugins in the image](#plugins-in-the-image). `env-templates/production.env` documents the plugin system variables. The settings of individual plugins (such as `GROBID_SERVER_URL`) are described in each plugin's README.
+See [Plugins in the image](#plugins-in-the-image) and, for installing plugins at runtime (`PTE_PLUGIN_*`, `GITHUB_TOKEN`), [Runtime Plugin Install](#runtime-plugin-install). `env-templates/production.env` documents the plugin system variables. The settings of individual plugins (such as `GROBID_SERVER_URL`) are described in each plugin's README.
 
 #### Application Settings
 
@@ -152,7 +163,6 @@ See [Plugins in the image](#plugins-in-the-image). `env-templates/production.env
 | `DOCS_FROM_GITHUB` | Load docs from GitHub | `false` |
 | `WEBDAV_ENABLED` | Enable WebDAV integration (`webdav-sync` plugin) | `false` |
 | `WEBDAV_BASE_URL` | WebDAV server URL (`webdav-sync` plugin) | - |
-| `SECRETS_ENCRYPTION_KEY` | Fernet key that encrypts the users' stored API keys (see [User API Keys](./cli.md#user-api-keys)) and the masked settings in `config.json` (see [Encryption of secrets](#encryption-of-secrets)); without it a key file is generated in `data/db` | - |
 | `FASTAPI_PLUGIN_PATHS` | Directories with additional (external) plugins, separated by `:` (see [External Plugins](#external-plugins)) | - |
 | `SHARED_DATA_DIR` | Host-wide directory for downloaded data shared by all instances, e.g. OCR models (see [Shared Data Directory](#shared-data-directory)) | `<DATA_ROOT>/shared` |
 | `TESSERACT_BEST_LANGS` | Languages whose `tessdata_best` OCR models are downloaded at startup (see [OCR Languages](#ocr-languages)) | none |
@@ -161,7 +171,7 @@ See [Environment Variables](environment-variables.md) for the complete list.
 
 ### Plugins in the image
 
-Most plugins are maintained in the [pte-plugins](https://github.com/mpilhlt/pte-plugins) repository and installed into the image as Python packages when it is built. The build argument `PTE_PLUGIN_EXTRAS` selects them by the names of the optional dependencies in `pyproject.toml`:
+Most plugins are maintained in the [pte-plugins](https://github.com/mpilhlt/pte-plugins) repository and installed into the image as Python packages when it is built. The `demo` image always contains all of them. For the `production` image, the build argument `PTE_PLUGIN_EXTRAS` selects them by the names of the optional dependencies in `pyproject.toml`:
 
 | Value | Plugins |
 | --- | --- |
@@ -236,7 +246,7 @@ Every directory below `/opt/pte-plugins` (up to three levels deep) that contains
 
 ### Runtime Plugin Install
 
-Administrators can install and upgrade plugins from GitHub releases in the [Plugin Manager](plugin-manager.md#installing-plugins) if the operator enables it. A plugin runs with access to all documents, users and secrets of the instance, so this is off by default and controlled by environment variables, which an administrator account cannot change:
+Administrators can install and upgrade plugins from GitHub releases in the [Plugin Manager](plugin-manager.md#installing-plugins) if the operator enables it. A plugin runs with access to all documents, users and secrets of the instance, so this is off by default in the `production` image and controlled by environment variables, which an administrator account cannot change. The `demo` image, which is meant to run on the user's own machine, sets `PTE_PLUGIN_INSTALL` and `PTE_PLUGIN_INSTALL_DEPENDENCIES` to `1` unless they are set:
 
 | Variable | Description | Default |
 | --- | --- | --- |
@@ -261,7 +271,8 @@ For example, a deployment that installs from a fork of the plugin repository set
 ### Demo Deployments
 
 - Use container-internal storage
-- Data is **lost** when container is removed
+- Data is **lost** when the container is removed; every deployment replaces the container
+- The demo documents are imported again at every start of a new container
 - Ideal for testing and demonstrations
 
 ### Production Deployments
@@ -371,7 +382,7 @@ sudo npm run deploy .env.deploy.mycompany
 
 ```bash
 # Update to new version
-# Edit .env file: DEPLOY_TAG=v2.0.0
+# Edit .env file: DEPLOY_TAG=2.0.0 (or latest) and DEPLOY_PULL=true
 sudo npm run deploy .env.deploy.mycompany
 
 # View logs
@@ -394,6 +405,17 @@ docker images | grep pdf-tei-editor
 # or
 podman images | grep pdf-tei-editor
 ```
+
+### Demo Without Demo Documents or Plugins
+
+A demo that starts without the default accounts, the demo documents or all plugins runs a `production` image. The deployment script refuses such an image for `DEPLOY_TYPE=demo`; a container started otherwise shows which entrypoint it runs:
+
+```bash
+docker inspect --format '{{json .Config.Entrypoint}}' pdf-tei-editor-localhost
+# ["/entrypoint-demo.sh"] = demo image, ["/entrypoint.sh"] = production image
+```
+
+Use `DEPLOY_TAG=demo` with `DEPLOY_REBUILD=true` or `DEPLOY_PULL=true`.
 
 ### Port Already in Use
 
@@ -432,6 +454,12 @@ chmod -R 755 /opt/pdf-tei-editor/data
 
 For users who prefer Docker/Podman directly without the deployment script:
 
+### Demo
+
+```bash
+docker run -p 8000:8000 cboulanger/pdf-tei-editor:demo
+```
+
 ### Basic Run
 
 ```bash
@@ -455,7 +483,6 @@ docker run -p 8000:8000 \
 Create `docker-compose.yml`:
 
 ```yaml
-version: '3.8'
 services:
   pdf-tei-editor:
     image: cboulanger/pdf-tei-editor:latest
@@ -472,6 +499,6 @@ volumes:
   pdf_data:
 ```
 
-Run with: `docker-compose up -d`
+Run with: `docker compose up -d`
 
 **For more details on the deployment script implementation:** See the [Developer Deployment Guide](../development/deployment.md)

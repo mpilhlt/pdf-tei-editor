@@ -12,6 +12,10 @@ fi
 export APP_ADMIN_PASSWORD=${APP_ADMIN_PASSWORD:-admin}
 export APP_DEMO_PASSWORD=${APP_DEMO_PASSWORD:-demo}
 
+# The demo runs on the user's own machine: allow installing plugins from GitHub releases, with their Python packages
+export PTE_PLUGIN_INSTALL=${PTE_PLUGIN_INSTALL:-1}
+export PTE_PLUGIN_INSTALL_DEPENDENCIES=${PTE_PLUGIN_INSTALL_DEPENDENCIES:-1}
+
 # Import the demo data unless another directory is given
 export IMPORT_DATA_PATH=${IMPORT_DATA_PATH:-docker/demo-data}
 

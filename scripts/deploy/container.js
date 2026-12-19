@@ -213,20 +213,45 @@ function askForConfirmation(question) {
 // ============================================================================
 
 /**
+ * Dockerfile stage that `build`, `push` and `start` build: `production`, or the value of `PTE_BUILD_TARGET`
+ * (`demo`: default accounts, demo data and all plugins)
+ * @returns {string}
+ */
+function defaultBuildTarget() {
+  return process.env.PTE_BUILD_TARGET || 'production';
+}
+
+/**
+ * Dockerfile stage an image was built from, recognized by its entrypoint
+ * @param {string} imageName - image reference, e.g. `pdf-tei-editor:latest`
+ * @returns {'production' | 'demo' | 'ci' | 'unknown'}
+ */
+function getImageStage(imageName) {
+  try {
+    const entrypoint = execSync(`${containerCmd} image inspect ${imageName} --format "{{json .Config.Entrypoint}}"`, { encoding: 'utf8', stdio: 'pipe' });
+    if (entrypoint.includes('/entrypoint-demo.sh')) return 'demo';
+    if (entrypoint.includes('/entrypoint-ci.sh')) return 'ci';
+    if (entrypoint.includes('/entrypoint.sh')) return 'production';
+  } catch {
+    // image missing or not inspectable
+  }
+  return 'unknown';
+}
+
+/**
  * Build container image locally
  * @param {string} tag
  * @param {boolean} noCache
+ * @param {string} [target] - Dockerfile stage: `production` or `demo` (default: see defaultBuildTarget())
  */
-async function buildImage(tag, noCache) {
+async function buildImage(tag, noCache, target = defaultBuildTarget()) {
   const imageName = APP_NAME;
   const fullTag = `${imageName}:${tag}`;
   const latestTag = `${imageName}:latest`;
 
-  console.log(`[INFO] Building container image: ${fullTag}`);
+  console.log(`[INFO] Building container image: ${fullTag} (stage: ${target})`);
 
   try {
-    // Dockerfile stage: `production` (default) or `demo` (default accounts, demo data and all plugins)
-    const target = process.env.PTE_BUILD_TARGET || 'production';
     const buildArgs = [
       'build',
       '--target', target
@@ -236,15 +261,16 @@ async function buildImage(tag, noCache) {
       buildArgs.push('--no-cache');
     }
 
-    // Plugins to install (optional dependency names, see PTE_PLUGIN_EXTRAS in the Dockerfile); the demo image has all
-    const pluginExtras = process.env.PTE_PLUGIN_EXTRAS ?? (target === 'demo' ? 'all' : undefined);
-    if (pluginExtras !== undefined) {
-      buildArgs.push('--build-arg', `PTE_PLUGIN_EXTRAS=${pluginExtras}`);
+    // Plugins to install (optional dependency names, see PTE_PLUGIN_EXTRAS in the Dockerfile); the demo stage
+    // always has all of them
+    if (process.env.PTE_PLUGIN_EXTRAS !== undefined && target !== 'demo') {
+      buildArgs.push('--build-arg', `PTE_PLUGIN_EXTRAS=${process.env.PTE_PLUGIN_EXTRAS}`);
     }
 
     buildArgs.push('-t', fullTag);
 
-    if (tag !== 'latest') {
+    // Only a production image becomes `latest`, as on Docker Hub
+    if (tag !== 'latest' && target === 'production') {
       buildArgs.push('-t', latestTag);
     }
 
@@ -282,7 +308,7 @@ async function handleBuild(options) {
   console.log('[INFO] Configuration:');
   console.log(`[INFO]   Version Tag: ${tag}`);
   console.log(`[INFO]   Image Name: ${APP_NAME}:${tag}`);
-  console.log(`[INFO]   Build Target: production`);
+  console.log(`[INFO]   Build Target: ${defaultBuildTarget()}`);
 
   if (options.cache === false) {
     console.log(`[INFO]   Cache: Disabled (--no-cache - will rebuild all layers)`);
@@ -467,7 +493,7 @@ async function handlePush(options) {
   console.log(`[INFO]   Image Name: ${credentials.username}/${APP_NAME}:${tag}`);
 
   if (options.build !== false) {
-    console.log(`[INFO]   Build Target: production`);
+    console.log(`[INFO]   Build Target: ${defaultBuildTarget()}`);
     if (options.cache === false) {
       console.log(`[INFO]   Cache: Disabled (--no-cache - will rebuild all layers)`);
     } else {
@@ -1395,7 +1421,8 @@ async function handleDeploy(options) {
   // Rebuild if requested (unless pull is also requested)
   if (options.rebuild && !options.pull) {
     console.log('[INFO] Rebuilding image...');
-    if (!(await buildImage(tag, options.cache === false))) {
+    // The deployment type names the Dockerfile stage
+    if (!(await buildImage(tag, options.cache === false, deploymentType))) {
       process.exit(1);
     }
     console.log();
@@ -1438,6 +1465,19 @@ async function handleDeploy(options) {
     console.log(`[INFO] Using image: ${imageName}`);
   } catch {
     console.log(`[ERROR] Image ${imageName} not found. Build it first or use --rebuild or --pull`);
+    process.exit(1);
+  }
+
+  // A demo deployment needs the demo image (accounts, demo data, all plugins); a production deployment must not
+  // get its default passwords
+  const imageStage = getImageStage(imageName);
+  if (imageStage !== 'unknown' && imageStage !== deploymentType) {
+    console.log(`[ERROR] Image ${imageName} was built from the "${imageStage}" stage, but the deployment type is "${deploymentType}"`);
+    if (deploymentType === 'demo') {
+      console.log('[ERROR] Use the demo image: --tag demo (DEPLOY_TAG=demo) with --pull, or --rebuild, which builds the demo stage');
+    } else {
+      console.log('[ERROR] Use a production image, e.g. --tag latest, or --rebuild');
+    }
     process.exit(1);
   }
 

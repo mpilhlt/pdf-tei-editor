@@ -131,7 +131,7 @@ const program = new Command()
   .option('--keep', 'keep the container and image afterwards');
 
 program.parse();
-// The demo image has the default accounts, the demo data and all first-party plugins (unless PTE_PLUGIN_EXTRAS says otherwise)
+// The demo image has the default accounts, the demo data and all first-party plugins
 process.env.PTE_BUILD_TARGET = 'demo';
 const opts = program.opts();
 const name = `pte-${opts.tag}`;
