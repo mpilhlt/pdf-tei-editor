@@ -33,7 +33,7 @@
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { test, expect } from '#e2e-fixtures/debug-on-failure.js';
+import { test, expect, DOCUMENT_RULES_REFRESH_PREVIEW } from '#e2e-fixtures/debug-on-failure.js';
 import { setupTestConsoleCapture, setupErrorFailure } from '#e2e-helpers/test-logging.js';
 import { navigateAndLogin, releaseAllLocks } from '#e2e-helpers/login-helper.js';
 
@@ -306,6 +306,8 @@ test.describe('Document rules registry', () => {
     // default 30s per-test ceiling once login/menu/navigation time is added,
     // so this would fail on ordinary network latency, not just an outage.
     test.setTimeout(60000);
+    // the shared fixture answers the preview with "nothing to change": use the real one
+    await page.context().unroute(DOCUMENT_RULES_REFRESH_PREVIEW);
     const consoleLogs = setupTestConsoleCapture(page);
     const stopErrorMonitoring = setupErrorFailure(consoleLogs, ALLOWED_ERROR_PATTERNS);
 

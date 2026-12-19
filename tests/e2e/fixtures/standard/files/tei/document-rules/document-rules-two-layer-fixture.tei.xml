@@ -15,7 +15,7 @@
     </fileDesc>
     <encodingDesc>
       <appInfo>
-        <application type="extractor" ident="GROBID" version="1.0">
+        <application type="extractor" ident="e2e-test-extractor" version="1.0">
           <label type="variant-id">grobid.training.segmentation</label>
         </application>
       </appInfo>

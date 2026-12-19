@@ -13,6 +13,10 @@
  *   npm run test:e2e:debug -- --grep "test name"
  */
 
+/**
+ * @import { BrowserContext } from '@playwright/test'
+ */
+
 import { test as base, expect } from '@playwright/test';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
@@ -20,26 +24,54 @@ import { IS_CLOUD_SANDBOX, prepareSandboxContext } from '../../lib/cloud-sandbox
 
 const DEBUG_ON_FAILURE = process.env.E2E_DEBUG_ON_FAILURE === 'true';
 
+/** URL pattern of the "Refresh document rules" preview, see muteDocumentRulesDriftCheck() */
+export const DOCUMENT_RULES_REFRESH_PREVIEW = '**/api/v1/document-rules/refresh/preview';
+
+/** Marks contexts that muteDocumentRulesDriftCheck() already handled */
+const DRIFT_CHECK_MUTED = Symbol('drift-check-muted');
+
+/**
+ * Answer the "Refresh document rules" preview with "nothing to change" in
+ * `context`. The document-rules plugin calls the preview shortly after a
+ * document is loaded (its drift check). For a document that a rules provider
+ * is registered for, e.g. one produced by GROBID when the grobid plugin is
+ * installed, the server resolves the rule references against GitHub, which
+ * can block it for many seconds, and the fixtures' outdated rules open the
+ * "Document rules outdated" dialog over the page. A test that exercises the
+ * preview routes it on its page (page routes take precedence over context
+ * routes) or calls `context.unroute(DOCUMENT_RULES_REFRESH_PREVIEW)`.
+ * @param {BrowserContext} context
+ * @returns {Promise<void>}
+ */
+async function muteDocumentRulesDriftCheck(context) {
+  if (context[DRIFT_CHECK_MUTED]) return;
+  context[DRIFT_CHECK_MUTED] = true;
+  await context.route(DOCUMENT_RULES_REFRESH_PREVIEW, route => route.fulfill({
+    json: { available: true, changed: false, entry_count: 0, variant_id: null, message: 'Document rules are already up to date.' }
+  }));
+}
+
 /**
  * Extended test fixture that captures comprehensive failure information
  */
 export const test = base.extend({
-  // The cloud sandbox's older Chromium lacks APIs that PDF.js needs (see tests/lib/cloud-sandbox.js).
+  // The cloud sandbox's older Chromium lacks APIs that PDF.js needs (see tests/lib/cloud-sandbox.js),
+  // and no test should see the document rules drift check (see muteDocumentRulesDriftCheck()).
   // Patch newContext() as well, for tests that create their own contexts.
   browser: [async ({ browser }, use) => {
-    if (IS_CLOUD_SANDBOX) {
-      const newContext = browser.newContext.bind(browser);
-      browser.newContext = async options => {
-        const context = await newContext(options);
-        await prepareSandboxContext(context);
-        return context;
-      };
-    }
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async options => {
+      const context = await newContext(options);
+      await prepareSandboxContext(context);
+      await muteDocumentRulesDriftCheck(context);
+      return context;
+    };
     await use(browser);
   }, { scope: 'worker' }],
 
   context: async ({ context }, use) => {
     await prepareSandboxContext(context);
+    await muteDocumentRulesDriftCheck(context);
     await use(context);
   },
 
