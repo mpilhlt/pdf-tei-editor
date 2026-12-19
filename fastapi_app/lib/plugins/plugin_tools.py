@@ -409,10 +409,10 @@ _DIALOG_SCRIPT = r"""
       form.method = 'dialog';
       const heading = document.createElement('h2');
       heading.textContent = title;
-      const text = document.createElement('p');
-      text.className = 'pte-dialog-message';
-      text.textContent = message;
-      form.append(heading, text);
+      const messageElement = document.createElement('p');
+      messageElement.className = 'pte-dialog-message';
+      messageElement.textContent = message;
+      form.append(heading, messageElement);
       let field = null;
       if (input !== null) {
         field = document.createElement('input');
