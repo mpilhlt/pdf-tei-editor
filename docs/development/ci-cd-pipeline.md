@@ -200,9 +200,10 @@ release from `beta` is versioned `X.Y.Z-beta.N` (SemVer; semantic-release cannot
 produce other formats such as `1.0.0beta1`), tagged `vX.Y.Z-beta.N` and published as
 a GitHub prerelease. Use it to test a breaking release before it reaches `main`.
 
-1. Create `beta` from `main`: `git push origin origin/main:refs/heads/beta`.
-2. Open a `devel -> beta` PR (or push to `beta`) that contains a breaking commit
-   (`feat!:` or a `BREAKING CHANGE:` footer); merge it as a merge commit.
+1. `beta` exists on `origin` (created from `main` at `v0.101.0`). Bring it up to
+   date with `main` first if `main` has moved on: open a `main -> beta` PR.
+2. Open a `devel -> beta` PR that contains a breaking commit (`feat!:` or a
+   `BREAKING CHANGE:` footer); merge it as a merge commit.
    `pr-tests.yml` runs on PRs into `beta`, but the `release-preview` comment is only
    made for PRs into `main` (its `--branches` override would treat `beta` as a
    regular release branch and show the wrong version). With no breaking commit,
@@ -211,15 +212,20 @@ a GitHub prerelease. Use it to test a breaking release before it reaches `main`.
    `X.Y.Z-beta.1` and `X.Y.Z-beta.1-demo` (not `latest` / `demo`) and back-merges
    `beta` into `devel`. Further merges into `beta` publish `-beta.2`, `-beta.3`, ...
 4. To release the final version, open a `beta -> main` PR and merge it as a merge
-   commit: `main` publishes `vX.Y.Z`. The `beta` branch can then be deleted or kept
-   for the next breaking release (reset it to `main` before reuse).
+   commit: `main` publishes `vX.Y.Z`. Keep `beta` for the next breaking release;
+   the ruleset blocks deleting and force-pushing it. Before the next beta, a
+   `main -> beta` PR brings it up to date (a fast-forward, since `main` then
+   contains `beta`).
 
 While a beta is open, do not merge `devel -> main` once `devel` contains the
 breaking commits: `main` would publish `X.Y.Z` early. Non-breaking hotfixes to
 `main` are fine.
 
-If `beta` is protected by a ruleset, the `release-bot` deploy key must be on its
-bypass list, as for `main`.
+`beta` is protected by the repository ruleset `beta`, a copy of the `main` ruleset:
+changes only through a PR (merge or rebase, no squash), the `test` check required
+(strict), no deletion or force push, and deploy keys on the bypass list so that
+`release.yml` can push the release commit and tag (see
+[semantic-release-setup.md](semantic-release-setup.md)).
 
 To preview a beta version locally, check out `beta` and run
 `GH_TOKEN=$(gh auth token) npx semantic-release --dry-run --no-ci` (no
