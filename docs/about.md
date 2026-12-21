@@ -1,28 +1,19 @@
 # About the PDF-TEI Editor
 
-This application has been developed as a part of the ["Legal Theory Knowledge Graph" project](https://www.lhlt.mpg.de/2514927/03-boulanger-legal-theory-graph) at the Max Planck Institute of Legal History and Legal Theory.
+## Background and Purpose
+
+Text from PDF documents often needs to be annotated with semantic markup, either as labelled training and evaluation data for machine learning and AI, or for qualitative research in the Digital Humanities. Doing this by hand is slow. Even when extraction tools, including AI-based ones, produce the markup, checking their output in a general-purpose XML editor is tedious and error-prone: XML is hard to read, and every passage has to be compared with the PDF by eye.
+
+The PDF-TEI Editor brings these steps together in one place. It shows the document encoded in TEI, the XML standard for texts in the humanities, next to the PDF it was created from and links passages in both. A visual mode replaces XML tags with colored badges that can be added and changed by pointing and clicking. Every document is validated against the project's schema, and a language model can review the annotations and point out questionable ones. Teams work with versions, review statuses and comments, so it is always clear which version has been checked and by whom. The result is a validated, versioned dataset ready for training, evaluation or publication.
+
+The application is adapted to a project through plugins. Extraction of scholarly PDFs with [GROBID](https://grobid.readthedocs.io/en/latest/Introduction/) and the [Archival Edition](https://github.com/mpilhlt/pte-plugins/tree/main/plugins/archival-edition), which creates TEI editions of letters and manuscripts from photographs transcribed by a vision language model, are both plugins. A [selection of ready-made plugins](https://mpilhlt.github.io/pte-plugins/) adds further extraction tools, language model providers, document types and analysis tools, and detailed instructions for coding agents make writing new ones straightforward. Any language model with an OpenAI-compatible API can be connected, including models running on your own hardware, and the application itself runs on your own server, so no data has to leave it. Its interface can be translated into any language with a built-in editor.
+
+For a full description of the application's capabilities, see the [project's GitHub page](https://github.com/mpilhlt/pdf-tei-editor/blob/main/README.md).
 
 ## Authors/Contributors
-
-- Christian Boulanger, Max Planck Institute for Legal History and Legal Theory
 
 Architecture and design are by Christian Boulanger. All code was generated with the help of [Claude Code](https://claude.com/claude-code) and other coding assistants, supervised and reviewed by Christian Boulanger.
 
 ## License
 
 The PDF-TEI Editor is dedicated to the public domain under [CC0 1.0 Universal](https://github.com/mpilhlt/pdf-tei-editor/blob/main/LICENSE): no copyright is claimed, and the code may be used, changed and redistributed without restriction.
-
-## Background and Purpose
-
-The purpose of this application is to support the creation of a gold standard dataset of TEI documents that contain extracted information from PDF documents. The main target is reference extraction, i.e. the extraction of citation data, or, less technical, the answer to the question which bibliographic references are cited by a given PDF.
-
-Highly efficient tools exist for this tasks when dealing with english language literature containing well-structured bibliographies. However, these tools perform poorly when faced with literature in law and the humanities, which typically rely on footnotes for providing reference information. The reason is that these footnote references are often incomplete or mixed with commentary, and no training data exists for this kind of literature. Recently, Large Lange Models (LLMs) and Vision Language Models (VLMs) have shown their potential for reference extraction, as they "understand" the textual semantics and outperform the existing tools even without optimizing for the specific use case. However,  results generated using these models cannot be relied on without prior rigorous evaluation and validation. This requires a sufficiently large dataset of labelled data reviewed by human experts. This dataset can then also be used for finetuning models.
-
-Creating datasets for machine learning or model validation is time-consuming and error-prone. This is where tools like the present one come in. This web application is meant to make the manual validation and correction of gold standard files easier and faster, and provides XML schema validation to avoid annotation errors. It currently supports 
-
-- [GROBID](https://grobid.readthedocs.io/en/latest/Introduction/), a machine learning library for extracting, parsing and re-structuring raw documents such as PDF into structured XML/TEI encoded documents
-- [LLamore](https://github.com/mpilhlt/llamore), a python library, which provides an adapter to any commercial or open weights model that it can connect to and uses them to extract references from PDFs as TEI.
-
-Due to its modular and pluggable architecture, any extraction engine can be connected.
-
-Bot extraction engines work with a subset of the TEI standard, and produce `<biblStruct>` elements containing structured bibliographic data.

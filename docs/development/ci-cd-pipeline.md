@@ -52,7 +52,12 @@ PRs into `devel` run the same suites as `devel -> main` PRs, so that the release
 
 **Trigger:**
 
-- `push` to `main` (i.e. a merged `devel -> main` PR), or manual `workflow_dispatch`.
+- `push` to `main` (i.e. a merged `devel -> main` PR), `push` to `beta` (prerelease
+  channel, see [Prereleases (beta channel)](#prereleases-beta-channel)), or manual
+  `workflow_dispatch`.
+- On `main`, the `release` job (and with it every other job) is skipped unless the
+  repository variable `RELEASE_FROM_MAIN` is `true`, see
+  [Blocking releases from main](#blocking-releases-from-main).
 
 **Behavior:**
 
@@ -77,10 +82,14 @@ PRs into `devel` run the same suites as `devel -> main` PRs, so that the release
 **Downstream jobs (only when a release was published):**
 
 1. `docker` - reusable call to `docker-image.yml`, building the release commit
-   (`release_sha`) and pushing `X.Y.Z` + `latest`.
+   (`release_sha`) and pushing `X.Y.Z` + `latest` (a prerelease pushes only
+   `X.Y.Z-beta.N`). The `release` job's `prerelease` output (version contains a
+   hyphen) controls this.
 2. `release-notes-footer` - appends `docker pull` instructions and the Docker Hub
-   link to the GitHub Release notes (runs only if `docker` succeeded; idempotent).
-3. `back-merge` - opens a PR `main -> devel` so `devel` picks up the
+   link to the GitHub Release notes (runs only if `docker` succeeded; idempotent;
+   no `latest` line for prereleases).
+3. `back-merge` - opens a PR from the released branch (`main` or `beta`) into
+   `devel` so `devel` picks up the
    `package.json` / `CHANGELOG.md` release commit. It attempts an immediate merge,
    falling back to auto-merge and then to leaving the PR open. Depends only on the
    `release` job, so a Docker build failure never blocks branch reconciliation.
@@ -114,15 +123,17 @@ validated the identical tree.
 | --- | --- |
 | `version` | Image tag without leading `v` (e.g. `1.2.3`), from the `semantic-release` output. |
 | `ref` | The release commit SHA to build (contains the bumped `package.json`). |
+| `prerelease` | `true` for a prerelease: push only the version tags, not `latest` / `demo`. Default `false`. |
 
 **Steps:**
 
 1. Free disk space on the runner.
 2. Checkout `inputs.ref`.
 3. Build the `production` target and push `cboulanger/pdf-tei-editor:<version>`
-   and `:latest` to Docker Hub.
+   and `:latest` to Docker Hub (`:latest` not for prereleases).
 4. Build the `demo` target (always with all plugins) and push
-   `cboulanger/pdf-tei-editor:<version>-demo` and `:demo`.
+   `cboulanger/pdf-tei-editor:<version>-demo` and `:demo` (`:demo` not for
+   prereleases).
 
 ### Plugin Pin Bump Workflow ([.github/workflows/merge-plugin-bumps.yml](../../.github/workflows/merge-plugin-bumps.yml))
 
@@ -167,7 +178,7 @@ graph TD
     F --> G{Version bump needed?}
     G -->|No| H[Stop - nothing published]
     G -->|Yes| I[Update CHANGELOG.md + package.json]
-    I --> J[Commit chore(release) to main + tag vX.Y.Z]
+    I --> J["Commit chore(release) to main + tag vX.Y.Z"]
     J --> K[Create GitHub Release]
     K --> L[docker job: build release commit, push X.Y.Z + latest]
     L --> M[release-notes-footer: append docker pull info]
@@ -184,6 +195,61 @@ graph TD
 5. The Docker image is built and pushed; release notes get the `docker pull`
    footer.
 6. Merge the automated `main -> devel` back-merge PR.
+
+### Prereleases (beta channel)
+
+[.releaserc.json](../../.releaserc.json) declares `beta` as a prerelease branch. A
+release from `beta` is versioned `X.Y.Z-beta.N` (SemVer; semantic-release cannot
+produce other formats such as `1.0.0beta1`), tagged `vX.Y.Z-beta.N` and published as
+a GitHub prerelease. Use it to test a breaking release before it reaches `main`.
+
+1. `beta` exists on `origin` (created from `main` at `v0.101.0`). Bring it up to
+   date with `main` first if `main` has moved on: open a `main -> beta` PR.
+2. Open a `devel -> beta` PR that contains a breaking commit (`feat!:` or a
+   `BREAKING CHANGE:` footer); merge it as a merge commit.
+   `pr-tests.yml` runs on PRs into `beta`, but the `release-preview` comment is only
+   made for PRs into `main` (its `--branches` override would treat `beta` as a
+   regular release branch and show the wrong version). With no breaking commit,
+   semantic-release computes the next minor/patch version with a `-beta.N` suffix.
+3. `release.yml` publishes `vX.Y.Z-beta.1`, pushes the Docker images
+   `X.Y.Z-beta.1` and `X.Y.Z-beta.1-demo` (not `latest` / `demo`) and back-merges
+   `beta` into `devel`. Further merges into `beta` publish `-beta.2`, `-beta.3`, ...
+4. To release the final version, unblock releases from `main` (see
+   [Blocking releases from main](#blocking-releases-from-main)), open a
+   `beta -> main` PR and merge it as a merge commit: `main` publishes `vX.Y.Z`. Keep `beta` for the next breaking release;
+   the ruleset blocks deleting and force-pushing it. Before the next beta, a
+   `main -> beta` PR brings it up to date (a fast-forward, since `main` then
+   contains `beta`).
+
+While a beta is open and releases from `main` are not blocked, do not merge
+`devel -> main` once `devel` contains the breaking commits: `main` would publish
+`X.Y.Z` early. Non-breaking hotfixes to `main` are fine.
+
+#### Blocking releases from main
+
+`main` publishes only while the repository variable `RELEASE_FROM_MAIN` is `true`.
+Unset or with any other value, pushes to `main` publish nothing (no tag, GitHub
+Release, Docker image or back-merge), so a `beta -> main` PR can bring `main` to the
+state of the beta without releasing the final version. `beta` is not affected.
+
+```bash
+# Unblock, then publish what is already on main (or merge the next PR into main)
+gh variable set RELEASE_FROM_MAIN --body true
+gh workflow run release.yml --ref main
+
+# Block again
+gh variable set RELEASE_FROM_MAIN --body false
+```
+
+`beta` is protected by the repository ruleset `beta`, a copy of the `main` ruleset:
+changes only through a PR (merge or rebase, no squash), the `test` check required
+(strict), no deletion or force push, and deploy keys on the bypass list so that
+`release.yml` can push the release commit and tag (see
+[semantic-release-setup.md](semantic-release-setup.md)).
+
+To preview a beta version locally, check out `beta` and run
+`GH_TOKEN=$(gh auth token) npx semantic-release --dry-run --no-ci` (no
+`--branches` override, so the prerelease config applies).
 
 ### For Pull Requests
 
@@ -207,9 +273,10 @@ graph TD
 2. The unit/API jobs, the 8 E2E shard jobs and the isolation job run in parallel
 3. `test` fails if any of them failed and comments on the PR with the result
 
-### For Branch Pushes (to `main`)
+### For Branch Pushes (to `main` or `beta`)
 
-Every push to `main` triggers `release.yml`, which runs `semantic-release`.
+Every push to `main` or `beta` triggers `release.yml`, which runs `semantic-release`
+(on `main` only if releases are [not blocked](#blocking-releases-from-main)).
 If no commit since the last tag bumps the version, the run is a no-op.
 `main` is only ever updated by:
 
@@ -250,6 +317,7 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 - `PLUGIN_BUMP_MERGE_TOKEN`: fine-grained PAT that merges the plugin pin bump PRs, see [Plugin Pin Bump Workflow](#plugin-pin-bump-workflow-githubworkflowsmerge-plugin-bumpsyml)
 - `PDF_TEI_EDITOR_BUMP_TOKEN` (in pte-plugins, not here): fine-grained PAT that opens the plugin pin bump PRs, see [Plugin Pin Bump Workflow](#plugin-pin-bump-workflow-githubworkflowsmerge-plugin-bumpsyml)
 - No `NPM_TOKEN` is needed - `@semantic-release/npm` runs with `npmPublish: false`.
+- The `npm` package that `@semantic-release/npm` depends on is replaced through `overrides` in `package.json` with an alias of `@semantic-release/error`, a small package without an executable. Its bundled copies of `tar`, `glob` and `minimatch` had open security advisories, and overrides do not reach bundled packages. The plugin only calls `npm version`, for which it falls back to the npm on the `PATH` (the one shipped with Node.js). Remove the override when a published `npm` bundles patched versions, or if `npmPublish` is ever enabled.
 
 ## Modifying the CI Pipeline
 
