@@ -18,6 +18,7 @@ A comprehensive viewer/editor web application for comparing PDF sources with TEI
 - **Dual-pane interface** with synchronized PDF viewer and XML editor
 - **AI-powered extraction and validation** supporting multiple extraction engines (GROBID or LLM-based extraction workflows) as well as LLM-based annotation reviews
 - **Visual annotation mode** — hide raw XML and annotate text with colored badges using a point-and-click interface
+- **Scanned documents** — text recognition (OCR) makes scanned PDFs without a text layer searchable and editable, and the recognized text can be corrected and reviewed in the editor
 - **Search-in-PDF navigation** — automatically locates and highlights the PDF region corresponding to the cursor position in the XML editor
 - **Archival documents** — plugins add document types with their own metadata fields and schema; the [archival edition plugin](https://github.com/mpilhlt/pte-plugins/tree/main/plugins/archival-edition) creates a facsimile PDF from photographs of a document and its description, and a TEI transcription that is annotated and validated against the plugin's schema
 - **Version management** with branching, merging, and comparison tools
@@ -27,7 +28,8 @@ A comprehensive viewer/editor web application for comparing PDF sources with TEI
 - **Revision tracking** with detailed change documentation
 - **Review and comments** - reviewers mark XML units as OK or not OK and discuss them in comment threads, also in documents they cannot edit; review requests, replies and mentions arrive as in-app messages that open the document at the right place
 - **AI-assisted refinement of annotation rules and schemas** — try out changes to the annotation guidelines, to the condensed rules the LLM reviewer works with and to the validation schema as personal overrides on real documents, have a language model carry guideline changes over into the machine rules, and propose the result upstream as a patch or pull request once it has proven itself (see [Adjusting the rules the model uses](docs/user-manual/unit-review.md#adjusting-the-rules-the-model-uses))
-- **Fully translatable** — the interface and the plugins are translated with JSON catalogs and a language chooser (English and German included), and the user manual shows translated pages where they exist; the [translations plugin](https://github.com/mpilhlt/pte-plugins/tree/main/plugins/translations) adds a built-in translation editor in which translators draft a new language with a language model, review the drafts, publish the language on their instance and propose it upstream as a pull request
+- **Available in any language** — English and German are included, and the interface, its plugins and the user manual can be translated into any other language; the [translations plugin](https://github.com/mpilhlt/pte-plugins/tree/main/plugins/translations) lets translators draft a new language with the help of a language model, review it and publish it
+- **Rich selection of plugins** — [ready-made plugins](https://mpilhlt.github.io/pte-plugins/) add extraction tools, language model providers, document types, analysis tools and more, and can be installed from within the application
 - **Modular architecture** - easily add new features and behavior with frontend and backend plugins
 - **Mature and agent-ready** - extensive developer documentation and test coverage, so humans and agents can contribute new code easily and safely
 
