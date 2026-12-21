@@ -175,7 +175,7 @@ graph TD
     F --> G{Version bump needed?}
     G -->|No| H[Stop - nothing published]
     G -->|Yes| I[Update CHANGELOG.md + package.json]
-    I --> J[Commit chore(release) to main + tag vX.Y.Z]
+    I --> J["Commit chore(release) to main + tag vX.Y.Z"]
     J --> K[Create GitHub Release]
     K --> L[docker job: build release commit, push X.Y.Z + latest]
     L --> M[release-notes-footer: append docker pull info]
