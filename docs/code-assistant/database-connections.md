@@ -54,7 +54,8 @@ The core class for database interaction. It implements:
 
 ### 3. Locking (`fastapi_app/lib/core/sqlite_utils.py`)
 
-- `with_db_lock(db_path)`: Uses a reentrant lock (`threading.RLock`) to serialize schema initialization and WAL mode setup per database file.
+- `with_db_lock(db_path)`: Uses a reentrant lock (`threading.RLock`) to serialize schema initialization and WAL mode setup per database file, between the threads of one process.
+- `initialize_data(settings)` (`fastapi_app/lib/core/startup.py`): Production runs 4 worker processes that start at the same time, and each one initializes the data directory in its lifespan. They do this one after the other, under a file lock on `<data root>/.startup.lock`. Without it, a worker can see a database another one has only half created, and `check_baseline()` then reports it as created by an older release. Code that creates or migrates files or databases at startup belongs in this function, not in the lifespan in `main.py`.
 
 ### 4. Busy Timeout
 

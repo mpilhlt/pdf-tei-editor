@@ -2,6 +2,8 @@
 
 import json
 import os
+import shutil
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -62,8 +64,7 @@ def load_json_file(file_path: Path, create_if_missing: bool = True,
                     default_content = {}
 
             # Create the file with default content
-            with open(file_path, 'w', encoding='utf-8') as f:
-                json.dump(default_content, f, indent=2)
+            save_json_file(file_path, default_content)
 
             return default_content
         else:
@@ -79,15 +80,26 @@ def load_json_file(file_path: Path, create_if_missing: bool = True,
 def save_json_file(file_path: Path, data: Any) -> None:
     """Saves data to a JSON file.
 
+    The file is replaced atomically, so that other worker processes never read a partially written
+    file. An existing file keeps its permissions.
+
     Args:
         file_path: Path to the JSON file
         data: Data to save
     """
-    with open(file_path, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2)
-        f.flush()
-        os.fsync(f.fileno())
-        f.truncate()
+    target = file_path.resolve()
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        if target.exists():
+            shutil.copymode(target, tmp_name)
+        os.replace(tmp_name, target)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
 
 
 def get_project_paths(db_path: Optional[str] = None,
