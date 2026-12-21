@@ -223,12 +223,15 @@ a GitHub prerelease. Use it to test a breaking release before it reaches `main`.
 
 Right after a prerelease, the head of `beta` is the `chore(release): ... [skip ci]`
 commit. GitHub then does not start `pr-tests.yml` for a `beta -> main` PR, and the
-required `test` check never appears. Open the PR from a branch with one empty commit
-on top of `beta` instead:
+required `test` check never appears. The `main` ruleset also requires the PR branch to
+be up to date with `main`, which usually has merge commits that `beta` lacks. Open the
+PR from a helper branch instead, which merges `main` and adds an empty commit (so that
+the checks start even if there was nothing to merge):
 
 ```bash
 git fetch origin
 git switch -c chore/beta-to-main origin/beta
+git merge --no-edit origin/main
 git commit --allow-empty -m "chore: run the checks for beta -> main"
 git push -u origin chore/beta-to-main
 gh pr create --base main
