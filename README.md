@@ -2,6 +2,15 @@
 
 A comprehensive viewer/editor web application for comparing PDF sources with TEI extraction and annotation results, specifically designed for creating gold standard datasets of TEI documents from legal and humanities literature. With plugins that define the metadata fields and the schema of a document type, it is also used to transcribe and annotate archival documents such as handwritten letters.
 
+> [!IMPORTANT]
+> **Version 1.0 is in beta.** [1.0.0-beta.1](https://github.com/mpilhlt/pdf-tei-editor/releases/tag/v1.0.0-beta.1) is the newest version and the one we recommend trying. The 0.x releases before it, including the one GitHub marks as "Latest" and the Docker tags `latest` and `demo`, are alpha versions. To run the beta with demo data:
+>
+> ```bash
+> docker run -p 8000:8000 cboulanger/pdf-tei-editor:1.0.0-beta.1-demo
+> ```
+>
+> Then visit <http://localhost:8000> and log in as `admin` / `admin`. Please report problems as [GitHub issues](https://github.com/mpilhlt/pdf-tei-editor/issues).
+
 <table>
   <tr>
     <td width="50%"><img src="docs/images/interface-overview.png" alt="PDF viewer and XML editor side by side, with the reference list of an article annotated in TEI"></td>
