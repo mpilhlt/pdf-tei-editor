@@ -296,6 +296,7 @@ CI runs all tests. The smart filtering of [tests/smart-test-runner.js](../../tes
 - `PLUGIN_BUMP_MERGE_TOKEN`: fine-grained PAT that merges the plugin pin bump PRs, see [Plugin Pin Bump Workflow](#plugin-pin-bump-workflow-githubworkflowsmerge-plugin-bumpsyml)
 - `PDF_TEI_EDITOR_BUMP_TOKEN` (in pte-plugins, not here): fine-grained PAT that opens the plugin pin bump PRs, see [Plugin Pin Bump Workflow](#plugin-pin-bump-workflow-githubworkflowsmerge-plugin-bumpsyml)
 - No `NPM_TOKEN` is needed - `@semantic-release/npm` runs with `npmPublish: false`.
+- The `npm` package that `@semantic-release/npm` depends on is replaced through `overrides` in `package.json` with an alias of `@semantic-release/error`, a small package without an executable. Its bundled copies of `tar`, `glob` and `minimatch` had open security advisories, and overrides do not reach bundled packages. The plugin only calls `npm version`, for which it falls back to the npm on the `PATH` (the one shipped with Node.js). Remove the override when a published `npm` bundles patched versions, or if `npmPublish` is ever enabled.
 
 ## Modifying the CI Pipeline
 
