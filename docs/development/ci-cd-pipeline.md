@@ -221,6 +221,19 @@ a GitHub prerelease. Use it to test a breaking release before it reaches `main`.
    `main -> beta` PR brings it up to date (a fast-forward, since `main` then
    contains `beta`).
 
+Right after a prerelease, the head of `beta` is the `chore(release): ... [skip ci]`
+commit. GitHub then does not start `pr-tests.yml` for a `beta -> main` PR, and the
+required `test` check never appears. Open the PR from a branch with one empty commit
+on top of `beta` instead:
+
+```bash
+git fetch origin
+git switch -c chore/beta-to-main origin/beta
+git commit --allow-empty -m "chore: run the checks for beta -> main"
+git push -u origin chore/beta-to-main
+gh pr create --base main
+```
+
 While a beta is open and releases from `main` are not blocked, do not merge
 `devel -> main` once `devel` contains the breaking commits: `main` would publish
 `X.Y.Z` early. Non-breaking hotfixes to `main` are fine.
