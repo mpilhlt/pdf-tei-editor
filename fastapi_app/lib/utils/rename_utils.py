@@ -18,6 +18,7 @@ from fastapi_app.lib.repository.file_repository import FileRepository
 from fastapi_app.lib.repository.permissions_db import PermissionsDB, rename_document_owner
 from fastapi_app.lib.utils.config_utils import get_config
 from fastapi_app.lib.utils.data_utils import load_entity_data, save_entity_data
+from fastapi_app.lib.utils.users_file import modify_users
 
 USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]+$")
 """Allowed characters of a new username."""
@@ -103,15 +104,12 @@ def rename_user(
     from fastapi_app.lib.secrets.store import get_secret_store
     from fastapi_app.lib.user_preferences.store import get_user_preference_store
 
-    users = load_entity_data(db_dir, "users")
-    _check_new_id(old_username, new_username, USERNAME_PATTERN, {u.get("username", "") for u in users}, "User")
-
-    changes: dict[str, int] = {}
-    for user in users:
-        if user.get("username") == old_username:
-            user["username"] = new_username
-    save_entity_data(db_dir, "users", users)
-    changes["users"] = 1
+    with modify_users(db_dir) as users:
+        _check_new_id(old_username, new_username, USERNAME_PATTERN, {u.get("username", "") for u in users}, "User")
+        for user in users:
+            if user.get("username") == old_username:
+                user["username"] = new_username
+    changes: dict[str, int] = {"users": 1}
 
     projects = load_entity_data(db_dir, "projects")
     changes["project_members"] = sum(_replace_in_list(p.setdefault("members", []), old_username, new_username) for p in projects)

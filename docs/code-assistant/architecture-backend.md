@@ -241,6 +241,7 @@ Fernet-encrypted per-user, per-service secrets in `data/db/secrets.db` (`store.p
 | `rename_utils.py` | Renaming the ids of users, projects and collections |
 | `annotation_guides.py`, `annotation_rules_utils.py`, `annotation_tags.py` | Annotation guides of the extractors, annotation-rules text, annotation tags |
 | `file_lock.py` | Exclusive locks on files across processes (`exclusive_file_lock`, `NonBlockingFileLock`) |
+| `users_file.py` | Reading and changing `users.json` (`read_users`, `modify_users`) |
 | `password_hash.py` | Password hashing |
 | `revision_hash.py` | Revision hash chain of the document history |
 | `semver.py` | Semantic version parsing and range matching |

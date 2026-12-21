@@ -66,6 +66,16 @@ Location: `data/db/` directory (gitignored)
 - `projects.json` - Projects (copied from `config/` on startup)
 - `roles.json` - Roles (copied from `config/` on startup)
 
+Several worker processes and `bin/manage.py` change `users.json`. Code that changes it must use `modify_users()` from [fastapi_app/lib/utils/users_file.py](../../fastapi_app/lib/utils/users_file.py), which holds a file lock (`data/db/users.lock`) from reading the file until the changed version is written:
+
+```python
+with modify_users(settings.db_dir) as users:
+    user = find_user(username, users)
+    user["fullname"] = fullname  # change the list in place; it is saved at the end of the block
+```
+
+If `users.json` is not valid JSON or cannot be read, `modify_users()` raises an error and leaves the file as it is. Logins are refused in this case and the error is logged; restore the file from a backup or repair it by hand.
+
 ### Initialization Pattern
 
 On server startup ([fastapi_app/lib/core/db_init.py](../../fastapi_app/lib/core/db_init.py)):

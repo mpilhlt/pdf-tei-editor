@@ -38,9 +38,8 @@ class TestAuthManager(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def test_users_file_creation(self):
-        """Test that users.json is created."""
-        # Access users to trigger file creation
-        self.auth.get_user_by_username('anyone')
+        """Test that users.json is created with the first user."""
+        self.auth.create_user('anyone', 'hash123')
         self.assertTrue((self.db_dir / 'users.json').exists())
 
     def test_create_user(self):
