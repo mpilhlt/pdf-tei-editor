@@ -25,7 +25,7 @@ test.describe('Splash screen', () => {
     await page.goto('/');
     const splash = page.locator('#splash');
     await expect(splash.locator('.splash-name')).toHaveText('PDF-TEI Editor');
-    await expect(splash.locator('.splash-credit')).toContainText('Designed by Christian Boulanger');
+    await expect(splash.locator('.splash-credit')).toContainText('Design: Christian Boulanger');
 
     await page.waitForSelector('sl-dialog[name="loginDialog"][open]', { timeout: 15000 });
     await expect(splash).toHaveCount(0);
