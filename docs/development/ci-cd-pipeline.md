@@ -55,6 +55,9 @@ PRs into `devel` run the same suites as `devel -> main` PRs, so that the release
 - `push` to `main` (i.e. a merged `devel -> main` PR), `push` to `beta` (prerelease
   channel, see [Prereleases (beta channel)](#prereleases-beta-channel)), or manual
   `workflow_dispatch`.
+- On `main`, the `release` job (and with it every other job) is skipped unless the
+  repository variable `RELEASE_FROM_MAIN` is `true`, see
+  [Blocking releases from main](#blocking-releases-from-main).
 
 **Behavior:**
 
@@ -211,15 +214,32 @@ a GitHub prerelease. Use it to test a breaking release before it reaches `main`.
 3. `release.yml` publishes `vX.Y.Z-beta.1`, pushes the Docker images
    `X.Y.Z-beta.1` and `X.Y.Z-beta.1-demo` (not `latest` / `demo`) and back-merges
    `beta` into `devel`. Further merges into `beta` publish `-beta.2`, `-beta.3`, ...
-4. To release the final version, open a `beta -> main` PR and merge it as a merge
-   commit: `main` publishes `vX.Y.Z`. Keep `beta` for the next breaking release;
+4. To release the final version, unblock releases from `main` (see
+   [Blocking releases from main](#blocking-releases-from-main)), open a
+   `beta -> main` PR and merge it as a merge commit: `main` publishes `vX.Y.Z`. Keep `beta` for the next breaking release;
    the ruleset blocks deleting and force-pushing it. Before the next beta, a
    `main -> beta` PR brings it up to date (a fast-forward, since `main` then
    contains `beta`).
 
-While a beta is open, do not merge `devel -> main` once `devel` contains the
-breaking commits: `main` would publish `X.Y.Z` early. Non-breaking hotfixes to
-`main` are fine.
+While a beta is open and releases from `main` are not blocked, do not merge
+`devel -> main` once `devel` contains the breaking commits: `main` would publish
+`X.Y.Z` early. Non-breaking hotfixes to `main` are fine.
+
+#### Blocking releases from main
+
+`main` publishes only while the repository variable `RELEASE_FROM_MAIN` is `true`.
+Unset or with any other value, pushes to `main` publish nothing (no tag, GitHub
+Release, Docker image or back-merge), so a `beta -> main` PR can bring `main` to the
+state of the beta without releasing the final version. `beta` is not affected.
+
+```bash
+# Unblock, then publish what is already on main (or merge the next PR into main)
+gh variable set RELEASE_FROM_MAIN --body true
+gh workflow run release.yml --ref main
+
+# Block again
+gh variable set RELEASE_FROM_MAIN --body false
+```
 
 `beta` is protected by the repository ruleset `beta`, a copy of the `main` ruleset:
 changes only through a PR (merge or rebase, no squash), the `test` check required
@@ -255,7 +275,8 @@ graph TD
 
 ### For Branch Pushes (to `main` or `beta`)
 
-Every push to `main` or `beta` triggers `release.yml`, which runs `semantic-release`.
+Every push to `main` or `beta` triggers `release.yml`, which runs `semantic-release`
+(on `main` only if releases are [not blocked](#blocking-releases-from-main)).
 If no commit since the last tag bumps the version, the run is a no-op.
 `main` is only ever updated by:
 

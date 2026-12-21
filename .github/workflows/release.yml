@@ -21,6 +21,10 @@ concurrency:
 
 jobs:
   release:
+    # main publishes only while the repository variable RELEASE_FROM_MAIN is `true`, so
+    # that main can hold the state of an open beta without publishing the final version.
+    # The other jobs depend on this one and are skipped with it.
+    if: ${{ github.ref != 'refs/heads/main' || vars.RELEASE_FROM_MAIN == 'true' }}
     runs-on: ubuntu-latest
     outputs:
       published: ${{ steps.result.outputs.published }}
