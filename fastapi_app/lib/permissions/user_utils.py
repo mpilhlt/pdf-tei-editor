@@ -4,7 +4,8 @@ from pathlib import Path
 from typing import List, Optional, Dict, Any
 from fastapi_app.lib.permissions.role_utils import validate_role
 from fastapi_app.lib.utils import password_hash
-from fastapi_app.lib.utils.data_utils import load_entity_data, save_entity_data
+from fastapi_app.lib.utils.data_utils import load_entity_data
+from fastapi_app.lib.utils.users_file import modify_users
 
 
 def find_user(username: str, users_data: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -93,18 +94,17 @@ def add_user(db_dir: Path, username: str, password: str, fullname: str = "",
     Returns:
         Tuple of (success: bool, message: str)
     """
-    users_data = load_entity_data(db_dir, 'users')
-
-    # Check if user already exists
-    if user_exists(username, users_data):
-        return False, f"User '{username}' already exists."
-
-    # Add new user
     new_user = create_user(username, password, fullname, email)
-    users_data.append(new_user)
 
-    save_entity_data(db_dir, 'users', users_data)
-    return True, f"User '{username}' added successfully."
+    with modify_users(db_dir) as users_data:
+        # Check if user already exists
+        if user_exists(username, users_data):
+            return False, f"User '{username}' already exists."
+
+        # Add new user
+        users_data.append(new_user)
+
+        return True, f"User '{username}' added successfully."
 
 
 def remove_user(db_dir: Path, username: str) -> tuple[bool, str]:
@@ -117,13 +117,11 @@ def remove_user(db_dir: Path, username: str) -> tuple[bool, str]:
     Returns:
         Tuple of (success: bool, message: str)
     """
-    users_data = load_entity_data(db_dir, 'users')
+    with modify_users(db_dir) as users_data:
+        if not user_exists(username, users_data):
+            return False, f"User '{username}' not found."
 
-    if not user_exists(username, users_data):
-        return False, f"User '{username}' not found."
-
-    users_data = [user for user in users_data if user.get('username') != username]
-    save_entity_data(db_dir, 'users', users_data)
+        users_data[:] = [user for user in users_data if user.get('username') != username]
 
     from fastapi_app.lib.core.access_tokens import revoke_user_tokens
     revoked = revoke_user_tokens(db_dir, username)
@@ -142,15 +140,15 @@ def update_user_password(db_dir: Path, username: str, password: str) -> tuple[bo
     Returns:
         Tuple of (success: bool, message: str)
     """
-    users_data = load_entity_data(db_dir, 'users')
+    passwd_hash = hash_password(password)
 
-    user = find_user(username, users_data)
-    if not user:
-        return False, f"User '{username}' not found."
+    with modify_users(db_dir) as users_data:
+        user = find_user(username, users_data)
+        if not user:
+            return False, f"User '{username}' not found."
 
-    user['passwd_hash'] = hash_password(password)
-    save_entity_data(db_dir, 'users', users_data)
-    return True, f"Password for user '{username}' updated successfully."
+        user['passwd_hash'] = passwd_hash
+        return True, f"Password for user '{username}' updated successfully."
 
 
 def add_role_to_user(db_dir: Path, username: str, role_name: str) -> tuple[bool, str]:
@@ -168,18 +166,16 @@ def add_role_to_user(db_dir: Path, username: str, role_name: str) -> tuple[bool,
     if not validate_role(role_name, db_dir):
         return False, f"Role '{role_name}' is not a valid role."
 
-    users_data = load_entity_data(db_dir, 'users')
+    with modify_users(db_dir) as users_data:
+        user = find_user(username, users_data)
+        if not user:
+            return False, f"User '{username}' not found."
 
-    user = find_user(username, users_data)
-    if not user:
-        return False, f"User '{username}' not found."
-
-    if role_name not in user['roles']:
-        user['roles'].append(role_name)
-        save_entity_data(db_dir, 'users', users_data)
-        return True, f"Role '{role_name}' added to user '{username}'."
-    else:
-        return False, f"User '{username}' already has the role '{role_name}'."
+        if role_name not in user['roles']:
+            user['roles'].append(role_name)
+            return True, f"Role '{role_name}' added to user '{username}'."
+        else:
+            return False, f"User '{username}' already has the role '{role_name}'."
 
 
 def remove_role_from_user(db_dir: Path, username: str, role_name: str) -> tuple[bool, str]:
@@ -197,18 +193,16 @@ def remove_role_from_user(db_dir: Path, username: str, role_name: str) -> tuple[
     if not validate_role(role_name, db_dir):
         return False, f"Role '{role_name}' is not a valid role."
 
-    users_data = load_entity_data(db_dir, 'users')
+    with modify_users(db_dir) as users_data:
+        user = find_user(username, users_data)
+        if not user:
+            return False, f"User '{username}' not found."
 
-    user = find_user(username, users_data)
-    if not user:
-        return False, f"User '{username}' not found."
-
-    if role_name in user['roles']:
-        user['roles'].remove(role_name)
-        save_entity_data(db_dir, 'users', users_data)
-        return True, f"Role '{role_name}' removed from user '{username}'."
-    else:
-        return False, f"User '{username}' does not have the role '{role_name}'."
+        if role_name in user['roles']:
+            user['roles'].remove(role_name)
+            return True, f"Role '{role_name}' removed from user '{username}'."
+        else:
+            return False, f"User '{username}' does not have the role '{role_name}'."
 
 
 def add_group_to_user(db_dir: Path, username: str, group_id: str) -> tuple[bool, str]:
@@ -228,22 +222,20 @@ def add_group_to_user(db_dir: Path, username: str, group_id: str) -> tuple[bool,
     if not validate_group(group_id, db_dir):
         return False, f"Group '{group_id}' is not a valid group."
 
-    users_data = load_entity_data(db_dir, 'users')
+    with modify_users(db_dir) as users_data:
+        user = find_user(username, users_data)
+        if not user:
+            return False, f"User '{username}' not found."
 
-    user = find_user(username, users_data)
-    if not user:
-        return False, f"User '{username}' not found."
+        # Ensure groups field exists
+        if 'groups' not in user:
+            user['groups'] = []
 
-    # Ensure groups field exists
-    if 'groups' not in user:
-        user['groups'] = []
-
-    if group_id not in user['groups']:
-        user['groups'].append(group_id)
-        save_entity_data(db_dir, 'users', users_data)
-        return True, f"Group '{group_id}' added to user '{username}'."
-    else:
-        return False, f"User '{username}' already belongs to group '{group_id}'."
+        if group_id not in user['groups']:
+            user['groups'].append(group_id)
+            return True, f"Group '{group_id}' added to user '{username}'."
+        else:
+            return False, f"User '{username}' already belongs to group '{group_id}'."
 
 
 def remove_group_from_user(db_dir: Path, username: str, group_id: str) -> tuple[bool, str]:
@@ -263,22 +255,20 @@ def remove_group_from_user(db_dir: Path, username: str, group_id: str) -> tuple[
     if not validate_group(group_id, db_dir):
         return False, f"Group '{group_id}' is not a valid group."
 
-    users_data = load_entity_data(db_dir, 'users')
+    with modify_users(db_dir) as users_data:
+        user = find_user(username, users_data)
+        if not user:
+            return False, f"User '{username}' not found."
 
-    user = find_user(username, users_data)
-    if not user:
-        return False, f"User '{username}' not found."
+        # Ensure groups field exists
+        if 'groups' not in user:
+            user['groups'] = []
 
-    # Ensure groups field exists
-    if 'groups' not in user:
-        user['groups'] = []
-
-    if group_id in user['groups']:
-        user['groups'].remove(group_id)
-        save_entity_data(db_dir, 'users', users_data)
-        return True, f"Group '{group_id}' removed from user '{username}'."
-    else:
-        return False, f"User '{username}' does not belong to group '{group_id}'."
+        if group_id in user['groups']:
+            user['groups'].remove(group_id)
+            return True, f"Group '{group_id}' removed from user '{username}'."
+        else:
+            return False, f"User '{username}' does not belong to group '{group_id}'."
 
 
 def set_user_property(db_dir: Path, username: str, property_name: str,
@@ -294,24 +284,22 @@ def set_user_property(db_dir: Path, username: str, property_name: str,
     Returns:
         Tuple of (success: bool, message: str)
     """
-    users_data = load_entity_data(db_dir, 'users')
+    with modify_users(db_dir) as users_data:
+        # Check for username conflicts if changing username
+        if property_name == 'username':
+            if user_exists(value, users_data):
+                return False, f"User with username '{value}' already exists."
 
-    # Check for username conflicts if changing username
-    if property_name == 'username':
-        if user_exists(value, users_data):
-            return False, f"User with username '{value}' already exists."
+        user = find_user(username, users_data)
+        if not user:
+            return False, f"User '{username}' not found."
 
-    user = find_user(username, users_data)
-    if not user:
-        return False, f"User '{username}' not found."
+        user[property_name] = value
 
-    user[property_name] = value
-    save_entity_data(db_dir, 'users', users_data)
-
-    if property_name == 'username':
-        return True, f"User '{username}' is now '{value}'."
-    else:
-        return True, f"Property '{property_name}' for user '{username}' set to '{value}'."
+        if property_name == 'username':
+            return True, f"User '{username}' is now '{value}'."
+        else:
+            return True, f"Property '{property_name}' for user '{username}' set to '{value}'."
 
 
 def list_users(db_dir: Path) -> List[Dict[str, Any]]:

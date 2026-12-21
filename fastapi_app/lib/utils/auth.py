@@ -5,42 +5,11 @@ This module provides framework-agnostic authentication utilities with dependency
 No FastAPI dependencies - all parameters are explicitly passed.
 """
 
-import json
-import sys
-import threading
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from .password_hash import verify_password as verify_password_hash
-
-
-# Platform-specific imports for file locking
-if sys.platform == 'win32':
-    import msvcrt
-else:
-    import fcntl
-
-
-def _lock_file(file_handle):
-    """Cross-platform file locking"""
-    if sys.platform == 'win32':
-        try:
-            msvcrt.locking(file_handle.fileno(), msvcrt.LK_LOCK, 1)
-        except OSError:
-            pass
-    else:
-        fcntl.flock(file_handle, fcntl.LOCK_EX)
-
-
-def _unlock_file(file_handle):
-    """Cross-platform file unlocking"""
-    if sys.platform == 'win32':
-        try:
-            msvcrt.locking(file_handle.fileno(), msvcrt.LK_UNLCK, 1)
-        except OSError:
-            pass
-    else:
-        fcntl.flock(file_handle, fcntl.LOCK_UN)
+from .users_file import modify_users, read_users
 
 
 class AuthManager:
@@ -61,47 +30,21 @@ class AuthManager:
         """
         self.db_dir = db_dir
         self.logger = logger
-        self.users_file = db_dir / 'users.json'
-        self.lock = threading.Lock()
 
-    def _read_users(self) -> list:
+    def _read_users(self) -> list[dict[str, Any]]:
         """
-        Read users from users.json file.
+        Read users from users.json for a lookup.
 
         Returns:
-            List of user dictionaries
+            List of user dictionaries, empty if the file cannot be read, so that logins are refused.
+            Do not write this list back; changes go through `modify_users()`, which raises an error instead.
         """
-        with self.lock:
-            try:
-                if not self.users_file.exists():
-                    # Create empty users file
-                    self.users_file.parent.mkdir(parents=True, exist_ok=True)
-                    with open(self.users_file, 'w', encoding='utf-8') as f:
-                        json.dump([], f, indent=2)
-                    return []
-
-                with open(self.users_file, 'r', encoding='utf-8') as f:
-                    return json.load(f)
-            except (IOError, json.JSONDecodeError) as e:
-                if self.logger:
-                    self.logger.error(f"Error reading users file: {e}")
-                return []
-
-    def _write_users(self, users_data: list):
-        """
-        Write users to users.json file.
-
-        Args:
-            users_data: List of user dictionaries to write
-        """
-        with self.lock:
-            try:
-                self.users_file.parent.mkdir(parents=True, exist_ok=True)
-                with open(self.users_file, 'w', encoding='utf-8') as f:
-                    json.dump(users_data, f, indent=2)
-            except IOError as e:
-                if self.logger:
-                    self.logger.error(f"Error writing users file: {e}")
+        try:
+            return read_users(self.db_dir)
+        except (OSError, ValueError) as e:
+            if self.logger:
+                self.logger.error(f"Error reading users file: {e}")
+            return []
 
     def get_user_by_username(self, username: str) -> Optional[dict]:
         """
@@ -179,46 +122,28 @@ class AuthManager:
 
         Returns:
             True if user created, False if user already exists
+
+        Raises:
+            OSError: If users.json cannot be read or written
+            ValueError: If users.json is invalid
         """
-        # Hold lock for entire check-then-create operation to prevent race conditions
-        with self.lock:
-            try:
-                # Read current users while holding the lock
-                if not self.users_file.exists():
-                    self.users_file.parent.mkdir(parents=True, exist_ok=True)
-                    with open(self.users_file, 'w', encoding='utf-8') as f:
-                        json.dump([], f, indent=2)
-                    users = []
-                else:
-                    with open(self.users_file, 'r', encoding='utf-8') as f:
-                        users = json.load(f)
-
-                # Check if user already exists
-                if any(user.get('username') == username for user in users):
-                    if self.logger:
-                        self.logger.warning(f"User {username} already exists")
-                    return False
-
-                # Create new user
-                new_user = {
+        with modify_users(self.db_dir) as users:
+            exists = any(user.get('username') == username for user in users)
+            if not exists:
+                users.append({
                     'username': username,
                     'passwd_hash': passwd_hash,
                     **kwargs
-                }
-                users.append(new_user)
+                })
 
-                # Write users while still holding the lock
-                self.users_file.parent.mkdir(parents=True, exist_ok=True)
-                with open(self.users_file, 'w', encoding='utf-8') as f:
-                    json.dump(users, f, indent=2)
+        if exists:
+            if self.logger:
+                self.logger.warning(f"User {username} already exists")
+            return False
 
-                if self.logger:
-                    self.logger.info(f"Created user {username}")
-                return True
-            except (IOError, json.JSONDecodeError) as e:
-                if self.logger:
-                    self.logger.error(f"Error creating user: {e}")
-                return False
+        if self.logger:
+            self.logger.info(f"Created user {username}")
+        return True
 
     def update_user(self, username: str, **kwargs) -> bool:
         """
@@ -230,20 +155,24 @@ class AuthManager:
 
         Returns:
             True if user updated, False if user not found
-        """
-        users = self._read_users()
 
-        for user in users:
-            if user.get('username') == username:
+        Raises:
+            OSError: If users.json cannot be read or written
+            ValueError: If users.json is invalid
+        """
+        with modify_users(self.db_dir) as users:
+            user = next((user for user in users if user.get('username') == username), None)
+            if user is not None:
                 user.update(kwargs)
-                self._write_users(users)
-                if self.logger:
-                    self.logger.info(f"Updated user {username}")
-                return True
+
+        if user is None:
+            if self.logger:
+                self.logger.warning(f"User {username} not found for update")
+            return False
 
         if self.logger:
-            self.logger.warning(f"User {username} not found for update")
-        return False
+            self.logger.info(f"Updated user {username}")
+        return True
 
     def delete_user(self, username: str) -> bool:
         """
@@ -254,18 +183,21 @@ class AuthManager:
 
         Returns:
             True if user deleted, False if user not found
+
+        Raises:
+            OSError: If users.json cannot be read or written
+            ValueError: If users.json is invalid
         """
-        users = self._read_users()
-        original_length = len(users)
+        with modify_users(self.db_dir) as users:
+            original_length = len(users)
+            users[:] = [user for user in users if user.get('username') != username]
+            deleted = len(users) < original_length
 
-        users = [user for user in users if user.get('username') != username]
-
-        if len(users) < original_length:
-            self._write_users(users)
+        if not deleted:
             if self.logger:
-                self.logger.info(f"Deleted user {username}")
-            return True
+                self.logger.warning(f"User {username} not found for deletion")
+            return False
 
         if self.logger:
-            self.logger.warning(f"User {username} not found for deletion")
-        return False
+            self.logger.info(f"Deleted user {username}")
+        return True

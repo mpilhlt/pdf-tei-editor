@@ -168,12 +168,16 @@ def load_entity_data(db_dir: Path, entity_type: str) -> List[Dict[str, Any]]:
         List of entity dictionaries
     """
     file_path = get_data_file_path(db_dir, entity_type)
-    data = load_json_file(file_path, create_if_missing=True, default_content=[])
+    # Only modify_users() creates users.json: a reader could replace a file written in the meantime
+    data = load_json_file(file_path, create_if_missing=entity_type != 'users', default_content=[])
     return data if data is not None else []
 
 
 def save_entity_data(db_dir: Path, entity_type: str, data: List[Dict[str, Any]]) -> None:
     """Save entity data to the appropriate file.
+
+    To change existing users, use `modify_users()` from `users_file.py` instead: it excludes other
+    processes from changing them at the same time.
 
     Args:
         db_dir: Path to the db directory

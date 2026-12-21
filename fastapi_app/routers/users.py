@@ -20,7 +20,8 @@ from ..lib.permissions.user_utils import (
     user_exists,
     hash_password
 )
-from ..lib.utils.data_utils import load_entity_data, save_entity_data
+from ..lib.utils.data_utils import load_entity_data
+from ..lib.utils.users_file import modify_users
 from ..lib.utils.config_utils import get_config
 from ..lib.utils.project_utils import add_member_to_project
 from ..lib.core.dependencies import get_current_user, get_file_repository, get_session_manager
@@ -193,13 +194,7 @@ def create_user_endpoint(
     settings = get_settings()
 
     try:
-        users_data = load_entity_data(settings.db_dir, 'users')
-
-        # Check if user already exists
-        if user_exists(body.username, users_data):
-            raise HTTPException(status_code=400, detail=f"User '{body.username}' already exists")
-
-        # Create user dict
+        # Create user dict before taking the lock, since password hashing is slow
         new_user = create_user(
             username=body.username,
             password=body.password,  # Will be hashed by create_user
@@ -209,11 +204,10 @@ def create_user_endpoint(
             groups=body.groups
         )
 
-        # Add to users list
-        users_data.append(new_user)
-
-        # Save to file
-        save_entity_data(settings.db_dir, 'users', users_data)
+        with modify_users(settings.db_dir) as users_data:
+            if user_exists(body.username, users_data):
+                raise HTTPException(status_code=400, detail=f"User '{body.username}' already exists")
+            users_data.append(new_user)
 
         # Auto-assign to default project if configured
         default_project_id = get_config().get('rbac.default-project', default=None)
@@ -259,26 +253,26 @@ def update_user_endpoint(
     settings = get_settings()
 
     try:
-        users_data = load_entity_data(settings.db_dir, 'users')
-        user = find_user(username, users_data)
+        # Hash before taking the lock, since password hashing is slow
+        passwd_hash = hash_password(body.password) if body.password is not None else None
 
-        if not user:
-            raise HTTPException(status_code=404, detail=f"User '{username}' not found")
+        with modify_users(settings.db_dir) as users_data:
+            user = find_user(username, users_data)
 
-        # Update fields if provided
-        if body.fullname is not None:
-            user['fullname'] = body.fullname
-        if body.email is not None:
-            user['email'] = body.email
-        if body.password is not None:
-            user['passwd_hash'] = hash_password(body.password)
-        if body.roles is not None:
-            user['roles'] = body.roles
-        if body.groups is not None:
-            user['groups'] = body.groups
+            if not user:
+                raise HTTPException(status_code=404, detail=f"User '{username}' not found")
 
-        # Save to file
-        save_entity_data(settings.db_dir, 'users', users_data)
+            # Update fields if provided
+            if body.fullname is not None:
+                user['fullname'] = body.fullname
+            if body.email is not None:
+                user['email'] = body.email
+            if passwd_hash is not None:
+                user['passwd_hash'] = passwd_hash
+            if body.roles is not None:
+                user['roles'] = body.roles
+            if body.groups is not None:
+                user['groups'] = body.groups
 
         logger.info(f"User '{username}' updated by admin '{current_user.get('username')}'")
 
@@ -319,22 +313,22 @@ def update_own_profile(
         raise HTTPException(status_code=400, detail="Username not found in session")
 
     try:
-        users_data = load_entity_data(settings.db_dir, 'users')
-        user = find_user(username, users_data)
+        # Hash before taking the lock, since password hashing is slow
+        passwd_hash = hash_password(body.password) if body.password is not None else None
 
-        if not user:
-            raise HTTPException(status_code=404, detail=f"User '{username}' not found")
+        with modify_users(settings.db_dir) as users_data:
+            user = find_user(username, users_data)
 
-        # Update fields if provided
-        if body.fullname is not None:
-            user['fullname'] = body.fullname
-        if body.email is not None:
-            user['email'] = body.email
-        if body.password is not None:
-            user['passwd_hash'] = hash_password(body.password)
+            if not user:
+                raise HTTPException(status_code=404, detail=f"User '{username}' not found")
 
-        # Save to file
-        save_entity_data(settings.db_dir, 'users', users_data)
+            # Update fields if provided
+            if body.fullname is not None:
+                user['fullname'] = body.fullname
+            if body.email is not None:
+                user['email'] = body.email
+            if passwd_hash is not None:
+                user['passwd_hash'] = passwd_hash
 
         logger.info(f"User '{username}' updated their own profile")
 
@@ -375,17 +369,10 @@ def delete_user_endpoint(
         raise HTTPException(status_code=400, detail="Cannot delete your own account")
 
     try:
-        users_data = load_entity_data(settings.db_dir, 'users')
-
-        # Find and remove user
-        initial_count = len(users_data)
-        users_data = [u for u in users_data if u.get('username') != username]
-
-        if len(users_data) == initial_count:
-            raise HTTPException(status_code=404, detail=f"User '{username}' not found")
-
-        # Save to file
-        save_entity_data(settings.db_dir, 'users', users_data)
+        with modify_users(settings.db_dir) as users_data:
+            if not user_exists(username, users_data):
+                raise HTTPException(status_code=404, detail=f"User '{username}' not found")
+            users_data[:] = [u for u in users_data if u.get('username') != username]
 
         from ..lib.messages.service import get_message_store
         get_message_store(settings.db_dir).delete_recipient(username)
