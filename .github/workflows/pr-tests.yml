@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - beta
       - devel
   push:
     # Only builds the CI images, so that their layer cache is stored for the branch and PRs
@@ -11,6 +12,7 @@ on:
     # that PR only). No tests run on pushes.
     branches:
       - main
+      - beta
       - devel
   workflow_call:
 
@@ -368,6 +370,7 @@ jobs:
         id: dry
         env:
           HEAD_REF: ${{ github.head_ref }}
+          RELEASE_FROM_MAIN: ${{ vars.RELEASE_FROM_MAIN }}
         run: |
           # env-ci reads GITHUB_ACTIONS and reports a PR run's branch as
           # refs/pull/N/merge (step-level GITHUB_* overrides do not reach the
@@ -390,7 +393,9 @@ jobs:
           {
             echo "## Release preview"
             echo ""
-            if [ -n "$NEXT_VERSION" ]; then
+            if [ "$RELEASE_FROM_MAIN" != "true" ]; then
+              echo "Releases from \`main\` are blocked (repository variable \`RELEASE_FROM_MAIN\` is not \`true\`) — **merging will not publish a release.** Pending version: ${NEXT_VERSION:-none}."
+            elif [ -n "$NEXT_VERSION" ]; then
               echo "Merging this PR (as a **merge commit**) will publish **v${NEXT_VERSION}**."
             else
               echo "No version-bumping commits found since the last release — **merging will not publish a release.**"

@@ -491,11 +491,15 @@ class InfoPlugin extends Plugin {
     this.#ui.forwardBtn.disabled = this.#forwardHistory.length === 0
   }
 
+  /**
+   * Hides the login dialog and opens the manual at the "About" page (docs/about.md); the login
+   * dialog is shown again when the manual is closed.
+   */
   #showHelpFromLoginDialog() {
     const auth = this.getDependency('authentication')
     auth.hideLoginDialog()
     this.#onNextClose(() => auth.showLoginDialog())
-    this.open()
+    this.open('about.md')
   }
 
   /**

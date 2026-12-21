@@ -42,6 +42,19 @@ One-time setup (all doable by a repository admin - no org owner needed):
 `origin` is an SSH remote and semantic-release's commit + tag pushes go over the
 key. The GitHub Release and issue comments still use the default `GITHUB_TOKEN`.
 
+The prerelease branch `beta` (see
+[ci-cd-pipeline.md](ci-cd-pipeline.md#prereleases-beta-channel)) has its own
+ruleset `beta` with the same rules and bypass list, targeting `refs/heads/beta`.
+It was created as a copy of the `main` ruleset:
+
+```bash
+REPO=mpilhlt/pdf-tei-editor
+MAIN_ID=$(gh api repos/$REPO/rulesets --jq '.[] | select(.name=="main") | .id')
+gh api repos/$REPO/rulesets/$MAIN_ID \
+  --jq '{name:"beta",target,enforcement,bypass_actors,rules,conditions:{ref_name:{include:["refs/heads/beta"],exclude:[]}}}' \
+  | gh api -X POST repos/$REPO/rulesets --input -
+```
+
 `devel` protection is unchanged - the back-merge reaches `devel` through a normal
 PR. Without the deploy key on the bypass list, `@semantic-release/git` fails to
 push to `main` and the Release run errors out after (or before) creating the tag;

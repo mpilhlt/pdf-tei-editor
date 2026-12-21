@@ -1,6 +1,6 @@
 {
     "name": "pdf-tei-editor",
-    "version": "0.101.0",
+    "version": "1.0.0-beta.1",
     "type": "module",
     "imports": {
         "#test-helpers/*": "./tests/lib/*",
@@ -132,6 +132,9 @@
         "@babel/core": "^7.29.6",
         "browserslist": "^4.28.7",
         "nanoid": "^3.3.12",
-        "ws": "^8.21.0"
+        "ws": "^8.21.0",
+        "@semantic-release/npm": {
+            "npm": "npm:@semantic-release/error@4.0.0"
+        }
     }
 }
