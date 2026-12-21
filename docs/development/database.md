@@ -482,16 +482,9 @@ data/
 
 ### Application Startup
 
-Location: [fastapi_app/main.py](../../fastapi_app/main.py)
+Location: [fastapi_app/lib/core/startup.py](../../fastapi_app/lib/core/startup.py)
 
-`ensure_db_initialized()` (`fastapi_app/lib/core/db_init.py`) copies the default configuration files at startup; `initialize_all_databases()` (`fastapi_app/lib/core/database_init.py`) creates the SQLite databases and runs their migrations:
-
-```python
-from .lib.core.db_init import ensure_db_initialized
-from .lib.core.database_init import initialize_all_databases
-
-ensure_db_initialized(db_dir=db_dir)
-```
+The lifespan in `fastapi_app/main.py` calls `initialize_data(settings)`. It holds a file lock, so that the worker processes, which start at the same time, initialize the data directory one after the other. `ensure_db_initialized()` (`fastapi_app/lib/core/db_init.py`) copies the default configuration files; `initialize_all_databases()` (`fastapi_app/lib/core/database_init.py`) creates the SQLite databases and runs their migrations.
 
 ### For Tests
 

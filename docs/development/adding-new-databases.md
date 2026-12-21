@@ -164,26 +164,18 @@ class AnalyticsDB:
 
 ### Step 3: Initialize in Application Startup
 
-Core databases are created in `initialize_all_databases()` (`fastapi_app/lib/core/database_init.py`), which the `lifespan` function in `fastapi_app/main.py` calls before any request arrives; add the new database there. Alternatively, initialize it in the `lifespan` function directly:
+Core databases are created in `initialize_all_databases()` (`fastapi_app/lib/core/database_init.py`); add the new database there:
 
 ```python
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Application startup and shutdown lifecycle"""
-    # ... existing initialization code ...
+def initialize_all_databases(db_dir: Path, data_root: Path) -> None:
+    # ... existing databases ...
 
     # Initialize analytics database
-    from .lib.core.analytics_db import AnalyticsDB
-    analytics_db_path = settings.db_dir / "analytics.db"
-    try:
-        analytics_db = AnalyticsDB(analytics_db_path, logger)
-        logger.info(f"Analytics database initialized: {analytics_db_path}")
-    except Exception as e:
-        logger.error(f"Error initializing analytics database: {e}")
-        raise
-
-    yield
+    from fastapi_app.lib.core.analytics_db import AnalyticsDB
+    AnalyticsDB(db_dir / "analytics.db", logger)
 ```
+
+`initialize_data()` (`fastapi_app/lib/core/startup.py`) calls it at startup, before any request arrives, while holding a file lock: all worker processes start at the same time, and `with_db_lock()` only excludes the threads of one process. Do not create databases in the `lifespan` function in `fastapi_app/main.py`, which runs without this lock.
 
 That's it! Migrations will now run automatically for your new database on application startup.
 

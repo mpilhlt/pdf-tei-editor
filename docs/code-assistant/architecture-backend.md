@@ -21,6 +21,7 @@ For frontend architecture, see [architecture-frontend.md](./architecture-fronten
 | File | Purpose |
 | --- | --- |
 | `database.py` | `DatabaseManager`, connection pooling |
+| `startup.py` | Initialization of the data directory at startup, one worker process at a time |
 | `database_init.py` | Database initialization at application startup |
 | `db_schema.py` | Schema initialization |
 | `db_utils.py` | Database utilities |

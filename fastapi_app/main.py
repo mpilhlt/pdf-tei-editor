@@ -14,7 +14,6 @@ from starlette.types import Scope
 
 from .config import get_settings
 from .lib.utils.logging_utils import setup_logging, get_logger
-from .lib.core.database_init import initialize_all_databases
 
 
 logger = get_logger(__name__)
@@ -32,7 +31,6 @@ _data_was_restored = apply_pending_restore(get_settings().data_root, logger)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application startup and shutdown lifecycle"""
-    import os
     settings = get_settings()
 
     # Setup logging
@@ -50,103 +48,15 @@ async def lifespan(app: FastAPI):
     if _data_was_restored:
         logger.info("Started with the data of a restored backup")
 
-    # Initialize database directory from config defaults FIRST
-    # This copies JSON files from config/ to db/ if they don't exist
-    # and merges missing config values into db/config.json
-    from .lib.core.db_init import ensure_db_initialized
-    try:
-        # Use custom config_dir if specified (for tests), otherwise use default
-        config_dir = settings.config_dir
-        db_dir = settings.db_dir
-        if config_dir:
-            logger.info(f"Using custom config directory: {config_dir}")
-            ensure_db_initialized(config_dir=config_dir, db_dir=db_dir)
-        else:
-            ensure_db_initialized(db_dir=db_dir)
-        logger.info("Database configuration initialized from defaults")
-    except Exception as e:
-        logger.error(f"Error initializing database from config: {e}")
-        raise
+    # Create and update the files and databases in the data directory. The workers start at the same
+    # time, so they do this one after the other
+    from .lib.core.startup import initialize_data
+    startup = initialize_data(settings)
 
-    # Now load config and sync settings between environment and config
-    # Priority: Environment variables > config.json
-    from .lib.utils.config_utils import ConfigSecretError, check_config_secrets, get_config
-    config = get_config()
-
-    # Fail fast if the masked (encrypted) config values cannot be decrypted with the configured key,
-    # instead of failing later in the plugin that needs the secret
-    try:
-        encrypted_count, plaintext_keys = check_config_secrets(settings.db_dir)
-    except ConfigSecretError as e:
-        logger.error(str(e))
-        raise
-    if encrypted_count:
-        logger.info(f"{encrypted_count} masked config value(s) are encrypted at rest")
-    if plaintext_keys:
-        logger.warning(
-            f"{len(plaintext_keys)} masked config value(s) are stored as plain text; they are encrypted when set again, or run bin/migrations/encrypt-masked-config-values.py"
-        )
-
-    config_data = config.load()
-
-    if "FASTAPI_APPLICATION_MODE" in os.environ:
-        # Environment variable takes precedence
-        app_mode = os.environ["FASTAPI_APPLICATION_MODE"]
-        config.set("application.mode", app_mode)
-        logger.info(f"Application mode from environment: {app_mode}")
-    else:
-        # Get from config and set environment variable
-        app_mode = config_data.get("application", {}).get("mode", settings.application_mode)
-        os.environ["FASTAPI_APPLICATION_MODE"] = app_mode
-        logger.info(f"Application mode from config: {app_mode}")
-
-    # Sync docs.from-github setting from environment
-    if "DOCS_FROM_GITHUB" in os.environ:
-        docs_from_github = os.environ["DOCS_FROM_GITHUB"].lower() in ("true", "1", "yes")
-        config.set("docs.from-github", docs_from_github)
-        logger.info(f"Documentation source from environment: {'GitHub' if docs_from_github else 'local'}")
-    else:
-        docs_from_github = config_data.get("docs.from-github", False)
-        logger.info(f"Documentation source from config: {'GitHub' if docs_from_github else 'local'}")
-
-    # Ensure directories exist
-    settings.data_root.mkdir(parents=True, exist_ok=True)
-    settings.db_dir.mkdir(parents=True, exist_ok=True)
-
-    # Initialize file storage directory
-    file_storage_dir = settings.data_root / "files"
-    file_storage_dir.mkdir(parents=True, exist_ok=True)
-    logger.info(f"File storage directory: {file_storage_dir}")
-
-    # Initialize ALL databases at startup (application-level initialization)
-    # This prevents SQLite WAL concurrency issues by ensuring all databases
-    # are ready before any concurrent requests arrive
-    try:
-        initialize_all_databases(settings.db_dir, settings.data_root)
-        logger.info("All databases initialized successfully")
-    except Exception as e:
-        logger.error(f"Error initializing databases: {e}")
-        raise
-
-    # Bookmarks are deleted with their file
-    from .lib.bookmarks.store import register_bookmark_hooks
-    register_bookmark_hooks()
-
-    # LLM inference usage: retention config key, deletion of expired records
-    try:
-        from .lib.llm.usage_store import get_usage_store, register_usage_config
-        register_usage_config()
-        get_usage_store(settings.db_dir).prune_expired()
-    except Exception as e:
-        logger.error(f"Could not initialize the inference usage store: {e}")
-
-    # Message index: re-index files on save and delete; build it once when it does not exist yet
-    from .lib.messages.service import get_message_store, message_index_exists, rebuild_index, register_message_hooks
-    message_index_existed = message_index_exists(settings.db_dir)
-    get_message_store(settings.db_dir)
-    register_message_hooks()
-    if not message_index_existed:
+    # Build the message index once when it does not exist yet
+    if startup.build_message_index:
         import asyncio
+        from .lib.messages.service import rebuild_index
         from .lib.core.dependencies import get_db, get_file_storage
         from .lib.repository.file_repository import FileRepository
 
@@ -158,21 +68,6 @@ async def lifespan(app: FastAPI):
                 logger.error(f"Could not build the message index: {e}")
 
         asyncio.create_task(_build_message_index())
-
-    # Auto-migrate existing groups to projects on first run
-    from .lib.utils.project_utils import migrate_groups_to_projects
-    created = migrate_groups_to_projects(settings.db_dir)
-    if created:
-        logger.info(f"Auto-migrated {created} group(s) to projects")
-
-    # Remove diagnostic users on startup in production mode
-    if app_mode == "production":
-        from .lib.core.dependencies import get_auth_manager
-        auth_manager = get_auth_manager()
-        for diagnostic_user in ['reviewer', 'annotator']:
-            if auth_manager.get_user_by_username(diagnostic_user):
-                auth_manager.delete_user(diagnostic_user)
-                logger.info(f"Removed diagnostic user '{diagnostic_user}' on startup")
 
     # Initialize plugins (discovery and route registration happen at module level)
     from .lib.plugins.plugin_manager import PluginManager
