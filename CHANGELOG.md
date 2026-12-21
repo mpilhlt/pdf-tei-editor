@@ -2,6 +2,19 @@
 
 Maintained automatically by [semantic-release](https://github.com/semantic-release/semantic-release) from Conventional Commit messages. Releases up to and including **v0.57.2** are listed only on the [GitHub Releases page](https://github.com/mpilhlt/pdf-tei-editor/releases).
 
+# [1.0.0-beta.1](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.101.0...v1.0.0-beta.1) (2026-12-21)
+
+* feat!: start the 1.0 release series ([883eaa3](https://github.com/mpilhlt/pdf-tei-editor/commit/883eaa35e9350169aa9ecf68abfd096d78bf331b))
+
+### Bug Fixes
+
+* **deps:** resolve 24 open Dependabot alerts ([13e9195](https://github.com/mpilhlt/pdf-tei-editor/commit/13e919546f6a98abac8999bab2a9f0adadc06185))
+* **info:** open the About page from the login dialog's About button ([b8eb209](https://github.com/mpilhlt/pdf-tei-editor/commit/b8eb209ce6a3598698ed5e1e5cddfb29a0ebe013))
+
+### BREAKING CHANGES
+
+* The major version marks the first beta of PDF-TEI-Editor 1.0. There are no incompatible changes since 0.101.0: upgrading from 0.101.0 needs no migration and no configuration changes. Installations older than 0.101.0 should read the release notes of the versions in between first.
+
 # [0.101.0](https://github.com/mpilhlt/pdf-tei-editor/compare/v0.100.0...v0.101.0) (2026-12-19)
 
 ### Bug Fixes
