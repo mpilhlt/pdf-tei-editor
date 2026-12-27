@@ -4,6 +4,8 @@ A pluggable registry of LLM inference connectors. Backend plugins register a con
 
 Code: `fastapi_app/lib/llm/`. HTTP API: `fastapi_app/routers/llm.py`. Frontend: `app/src/plugins/inference-settings/plugin.js`.
 
+Everything that does not depend on the editor is in the library [inference-kit](https://github.com/mpilhlt/pte-plugins/tree/main/packages/inference-kit), which [Bibliograph](https://github.com/cboulanger/bibliograph) uses too. The modules `base`, `json_response`, `metered_provider`, `openai_compatible`, `rate_limit`, `review_call` and `usage` of `fastapi_app/lib/llm/`, and `fastapi_app/lib/extraction/http_utils.py`, are other names for the modules of the library, so plugins need no change. Change and test this code in the library, then move its `rev` in `pyproject.toml` and run `uv lock`. Its log messages have the category `inference_kit`, not `fastapi_app.lib.llm`.
+
 ## Components
 
 | Module | Purpose |
