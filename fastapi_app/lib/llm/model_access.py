@@ -11,6 +11,8 @@ admin-configured `llm.free-models` pattern (e.g. models on a provider's
 free tier).
 """
 
+from inference_kit import may_use_model, passes_filter
+
 from fastapi_app.lib.llm.base import LLMModel, LLMProvider
 from fastapi_app.lib.llm.default_model import is_default_model
 from fastapi_app.lib.llm.model_filter import PATTERN_SYNTAX, has_model_filter, is_model_allowed, parse_patterns
@@ -65,7 +67,7 @@ def passes_model_filter(provider: LLMProvider, model: LLMModel) -> bool:
     `provider` runs on the user's own API key (see LLMProvider.uses_user_key).
     `provider` must be the instance returned by get_provider_for_user().
     """
-    return provider.uses_user_key or is_model_allowed(f"{provider.label}/{model['label']}")
+    return passes_filter(provider, model, is_model_allowed)
 
 
 def user_may_use_model(provider: LLMProvider, model: LLMModel, user: dict[str, object] | None) -> bool:
@@ -74,12 +76,7 @@ def user_may_use_model(provider: LLMProvider, model: LLMModel, user: dict[str, o
     model filter: True if `user` may use `model` of `provider`. `provider`
     must be the instance returned by get_provider_for_user() for that user.
     """
-    return (
-        user_is_admin(user)
-        or provider.uses_user_key
-        or is_free_model(provider, model)
-        or is_default_model(provider.id, model["id"])
-    )
+    return may_use_model(provider, model, administrator=user_is_admin(user), is_free=is_free_model, is_default=is_default_model)
 
 
 def check_model_access(provider: LLMProvider, model_id: str, user: dict[str, object] | None) -> None:

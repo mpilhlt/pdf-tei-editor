@@ -75,7 +75,7 @@ class SupportsImageInputTest(unittest.TestCase):
 
     def test_false_when_models_cannot_be_listed(self) -> None:
         provider = ListingProvider(RuntimeError("down"))
-        with self.assertLogs("fastapi_app.lib.llm.base", level="WARNING"):
+        with self.assertLogs("inference_kit.base", level="WARNING"):
             self.assertFalse(provider.supports_image_input("eyes"))
 
 

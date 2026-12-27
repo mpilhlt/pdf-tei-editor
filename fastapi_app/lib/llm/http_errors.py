@@ -3,6 +3,7 @@ Mapping of the errors of an LLM call to HTTP errors.
 """
 
 import logging
+import math
 
 import requests
 from fastapi import HTTPException
@@ -10,9 +11,17 @@ from fastapi import HTTPException
 from .base import LLMProviderError
 from .json_response import UnusableResponseError
 from .model_access import ModelAccessDenied
-from .rate_limit import LLMRateLimitError, rate_limit_http_error
+from .rate_limit import LLMRateLimitError, utc_now
 
 logger = logging.getLogger(__name__)
+
+
+def rate_limit_http_error(error: LLMRateLimitError) -> HTTPException:
+    """The HTTP 429 for a rate-limited request, with Retry-After if the time is known."""
+    headers = None
+    if error.available_at is not None:
+        headers = {"Retry-After": str(max(0, math.ceil((error.available_at - utc_now()).total_seconds())))}
+    return HTTPException(status_code=429, detail=str(error), headers=headers)
 
 
 def _upstream_error_message(error: requests.RequestException) -> str:

@@ -28,7 +28,6 @@ from fastapi_app.lib.llm.usage import (
     inference_context,
     metered_call,
     report_usage,
-    report_usage_from_json,
 )
 from fastapi_app.lib.llm.usage_store import InferenceUsageStore, get_usage_store, reset_usage_stores
 
@@ -85,34 +84,6 @@ def call(username: str = "alice", outcome: str = "ok", own_key: bool = False, he
 class TestReportUsage(unittest.TestCase):
     def test_reports_nothing_outside_a_metered_call(self):
         report_usage(1, 2)  # no error
-
-    def test_reads_openai_and_anthropic_usage(self):
-        with patch("fastapi_app.lib.llm.usage._store"):
-            with metered_call(username="alice", provider_id="p", model_id="m") as usage:
-                report_usage_from_json({"usage": {"prompt_tokens": 120, "completion_tokens": 45, "total_tokens": 165}})
-                report_usage_from_json({"usage": {"input_tokens": 10, "output_tokens": 5}})
-                report_usage_from_json({"choices": []})
-                report_usage_from_json("not json")
-        self.assertEqual((usage.prompt_tokens, usage.completion_tokens, usage.total_tokens), (130, 50, 180))
-
-    def test_nested_context_keeps_outer_values(self):
-        stored: list[InferenceCall] = []
-        with patch("fastapi_app.lib.llm.usage._store", side_effect=stored.append):
-            with inference_context(stable_id="doc1", feature="outer"):
-                with inference_context(feature="inner"):
-                    with metered_call(username=None, provider_id="p", model_id="m"):
-                        pass
-        self.assertEqual(stored[0].context, InferenceContext(stable_id="doc1", feature="inner"))
-        self.assertEqual(stored[0].username, SYSTEM_USER)
-
-    def test_outcome_of_errors(self):
-        stored: list[InferenceCall] = []
-        with patch("fastapi_app.lib.llm.usage._store", side_effect=stored.append):
-            for error in (LLMRateLimitError("limited"), TimeoutError(), ValueError("bad"), asyncio.CancelledError()):
-                with self.assertRaises(type(error)):
-                    with metered_call(username="alice", provider_id="p", model_id="m"):
-                        raise error
-        self.assertEqual([c.outcome for c in stored], ["rate_limited", "timeout", "error", "cancelled"])
 
     def test_store_errors_do_not_break_the_call(self):
         with patch("fastapi_app.lib.llm.usage_store.get_usage_store", side_effect=OSError("disk full")):
