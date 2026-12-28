@@ -709,7 +709,7 @@ wheels = [
 [[package]]
 name = "ocr-kit"
 version = "0.1.0"
-source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=packages%2Focr-kit&rev=bba364dd81ee289f414f7d63360774a315ed19e7#bba364dd81ee289f414f7d63360774a315ed19e7" }
+source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=packages%2Focr-kit&rev=00c138ca3898096e37b0883080c45d7f8074ad36#00c138ca3898096e37b0883080c45d7f8074ad36" }
 dependencies = [
     { name = "pillow" },
     { name = "py3langid" },
@@ -960,7 +960,7 @@ requires-dist = [
     { name = "fastapi-jobqueue", git = "https://github.com/cboulanger/fastapi-jobqueue?rev=v0.4.1" },
     { name = "inference-kit", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=packages%2Finference-kit&rev=bb2360962677f41dd127f9533174aa1ddbc3c3a9" },
     { name = "lxml", specifier = ">=6.1.0" },
-    { name = "ocr-kit", extras = ["ocrmypdf"], git = "https://github.com/mpilhlt/pte-plugins?subdirectory=packages%2Focr-kit&rev=bba364dd81ee289f414f7d63360774a315ed19e7" },
+    { name = "ocr-kit", extras = ["ocrmypdf"], git = "https://github.com/mpilhlt/pte-plugins?subdirectory=packages%2Focr-kit&rev=00c138ca3898096e37b0883080c45d7f8074ad36" },
     { name = "packaging", specifier = ">=25.0" },
     { name = "pikepdf", specifier = ">=10.18.2" },
     { name = "pillow", specifier = ">=13.0.0" },
