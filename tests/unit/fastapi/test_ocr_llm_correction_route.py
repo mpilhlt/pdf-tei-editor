@@ -26,7 +26,7 @@ from fastapi_app.lib.llm.base import LLMProviderError
 from fastapi_app.lib.llm.model_access import ModelAccessDenied
 from fastapi_app.lib.ocr import job_types as ocr_job_types
 from fastapi_app.lib.ocr import llm_correction
-from fastapi_app.lib.ocr.base import OcrOptionValue, OcrResult
+from ocr_kit.base import OcrOptionValue, OcrResult
 from fastapi_app.lib.ocr.registry import OcrEngineRegistry
 from fastapi_app.lib.ocr.text_layer import read_text_layer
 from tests.unit.fastapi.test_ocr import FakeEngine, FakeRepo, FakeStorage, OcrJobsHarness, make_image_only_pdf

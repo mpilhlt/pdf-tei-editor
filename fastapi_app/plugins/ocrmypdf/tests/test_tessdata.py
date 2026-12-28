@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from fastapi_app.plugins.ocrmypdf import tessdata
-from fastapi_app.plugins.ocrmypdf.engine import OcrmypdfEngine
+from ocr_kit.ocrmypdf import OcrmypdfEngine
 from fastapi_app.plugins.ocrmypdf.plugin import OcrmypdfPlugin
 from fastapi_app.plugins.ocrmypdf.tessdata import build_link_dir, download_best_models, parse_languages
 

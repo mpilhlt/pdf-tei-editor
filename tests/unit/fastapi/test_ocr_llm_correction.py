@@ -16,10 +16,10 @@ from unittest import mock
 
 import pikepdf
 from fastapi_jobqueue import JobCancelled
+from ocr_kit import progress as ocr_progress
 
 from fastapi_app.lib.llm.base import LLMProviderError
 from fastapi_app.lib.ocr import llm_correction
-from fastapi_app.lib.ocr import progress as ocr_progress
 from fastapi_app.lib.ocr.line_review import LineCorrection, build_user_prompt, letters_similar
 from fastapi_app.lib.ocr.llm_correction import (
     REASON_FEW_LETTERS,

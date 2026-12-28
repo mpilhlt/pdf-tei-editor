@@ -38,7 +38,7 @@ from fastapi_app.lib.ocr.line_review import (
     review_lines_window,
 )
 from fastapi_app.lib.ocr.page_images import render_page_images
-from fastapi_app.lib.ocr.progress import await_cancellable, report_progress
+from ocr_kit.progress import await_cancellable, report_progress
 from fastapi_app.lib.ocr.text_layer import (
     LayerLine,
     LayerPage,
@@ -48,7 +48,7 @@ from fastapi_app.lib.ocr.text_layer import (
     patch_text_layer,
     read_text_layer,
 )
-from fastapi_app.lib.ocr.text_quality import MARKER_GARBAGE, pages_needing_review
+from ocr_kit.text_quality import MARKER_GARBAGE, pages_needing_review
 
 logger = logging.getLogger(__name__)
 

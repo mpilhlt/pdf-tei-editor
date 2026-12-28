@@ -8,7 +8,7 @@ inside route handlers, mirroring LLMProviderRegistry and ExtractorRegistry.
 
 import logging
 
-from .base import OcrEngine
+from ocr_kit.base import OcrEngine
 
 logger = logging.getLogger(__name__)
 

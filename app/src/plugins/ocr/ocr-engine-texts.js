@@ -1,6 +1,6 @@
 /**
  * The texts of OCR engines and runs in the active locale: the engine's name, description and
- * options (`i18n_prefix` of the engine, see `fastapi_app/lib/ocr/base.py`) and the message of a run.
+ * options (`i18n_prefix` of the engine, see `ocr_kit.base` of pte-plugins) and the message of a run.
  *
  * @import { OcrEngineInfo, OcrResponse } from '../../modules/api-client-v1.js'
  */

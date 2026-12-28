@@ -1,5 +1,7 @@
 # OCRmyPDF Plugin
 
+The engine is in the package [ocr-kit](https://github.com/mpilhlt/pte-plugins/tree/main/packages/ocr-kit) (`ocr_kit.ocrmypdf`), which other applications use too. The files `engine.py`, `vectorize.py`, `footnote_markers.py`, `ocrmypdf_plugin.py` and `run_log.py` named below are there. This plugin registers the engine, translates its texts and provides the models.
+
 Registers the text recognition engine "OCRmyPDF (Tesseract)" with the OCR engine registry. It is used by the option "Apply text recognition before extraction" in the extraction dialog (see the [user manual](../../../docs/user-manual/extraction-workflow.md#text-recognition-ocr)).
 
 ## Requirements
@@ -125,12 +127,12 @@ Reviewed segmentation documents provide ground truth for fine-tuning the Tessera
 
 The details of a run (OCRmyPDF's steps and subprocesses, the repaired markers of every page) are written to `ocr-last-run.log` in the log directory, which the next run overwrites (`run_log.py`). Only warnings and errors of these loggers, and a summary line at the start and the end of the run, reach `app.log`.
 
-The engine reports the progress of the run with `fastapi_app.lib.ocr.progress.report_progress()`: its own steps (text layer analysis, conversion to outlines) and every step of OCRmyPDF that runs on its executor, with the pages done (`FootnoteMarkerExecutor`), and the footnote marker repair ("Repairing footnote numbers") after every repaired page, counting the pages with markers to repair (`repair_document()`). Reports only reach the router from the thread that called `ocrmypdf.ocr()`, which inherits the reporter from `asyncio.to_thread()`; the executor's `task_finished` callbacks and the repair run there, OCRmyPDF's worker processes do not report. The router records the reports in the OCR job, and the extraction dialog shows them with the estimated remaining time.
+The engine reports the progress of the run with `ocr_kit.progress.report_progress()`: its own steps (text layer analysis, conversion to outlines) and every step of OCRmyPDF that runs on its executor, with the pages done (`FootnoteMarkerExecutor`), and the footnote marker repair ("Repairing footnote numbers") after every repaired page, counting the pages with markers to repair (`repair_document()`). Reports only reach the router from the thread that called `ocrmypdf.ocr()`, which inherits the reporter from `asyncio.to_thread()`; the executor's `task_finished` callbacks and the repair run there, OCRmyPDF's worker processes do not report. The router records the reports in the OCR job, and the extraction dialog shows them with the estimated remaining time.
 
 ## Word recognition
 
-The engine implements `recognize_words()` (Tesseract TSV output), which the text layer check uses to compare the text layer with the words recognized on sample pages (`fastapi_app/lib/ocr/layout_check.py`).
+The engine implements `recognize_words()` (Tesseract TSV output), which the text layer check uses to compare the text layer with the words recognized on sample pages (`ocr_kit.layout_check`).
 
 ## Tests
 
-`tests/fixtures/make_fixtures.py` creates the fixture PDFs (a broken ToUnicode map and a misplaced text layer). The integration tests in `tests/test_vectorize.py` are skipped if Ghostscript or Tesseract are not installed.
+The tests of the engine are in `packages/ocr-kit/tests` of pte-plugins, with the fixture PDFs. Here, `tests/test_engine_texts.py` compares the texts of the engine with the catalogs of the plugin, and `tests/test_tessdata.py` tests the model folders.

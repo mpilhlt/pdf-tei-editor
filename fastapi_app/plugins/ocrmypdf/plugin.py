@@ -1,7 +1,7 @@
 """
 OCRmyPDF plugin.
 
-Registers the OCRmyPDF/Tesseract OCR engine with the OcrEngineRegistry, links the
+Registers the OCRmyPDF/Tesseract OCR engine of the package ocr-kit with the OcrEngineRegistry, links the
 tessdata_best models from the shared data directory and downloads the configured ones
 in the background (see tessdata.py).
 """
@@ -12,6 +12,8 @@ import threading
 from pathlib import Path
 from typing import Any, Callable
 
+from ocr_kit.ocrmypdf import OcrmypdfEngine
+
 from fastapi_app.config import get_settings
 from fastapi_app.lib.core.shared_data import get_shared_data_dir
 from fastapi_app.lib.ocr.registry import OcrEngineRegistry
@@ -19,9 +21,11 @@ from fastapi_app.lib.plugins.plugin_base import Plugin, PluginContext
 from fastapi_app.lib.plugins.plugin_tools import get_plugin_config
 
 from . import tessdata
-from .engine import OcrmypdfEngine
 
 BEST_LANGUAGES_CONFIG_KEY = "ocr.tesseract.best_languages"
+
+RUN_LOG_NAME = "ocr-last-run.log"
+"""File in the log directory with the details of the last run, which the next run overwrites."""
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +70,7 @@ class OcrmypdfPlugin(Plugin):
         return "plugin.ocrmypdf:unavailable.no_tesseract"
 
     async def initialize(self, context: PluginContext) -> None:
-        engine = OcrmypdfEngine()
+        engine = OcrmypdfEngine(log_file=get_settings().log_dir / RUN_LOG_NAME)
         OcrEngineRegistry.get_instance().register(engine)
         logger.info("Registered OCRmyPDF OCR engine")
         best_dir = self._setup_tessdata()
