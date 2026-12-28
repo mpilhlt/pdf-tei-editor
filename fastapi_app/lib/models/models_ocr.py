@@ -6,8 +6,10 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
 
+from ocr_kit.base import OcrOptionValue
+from ocr_kit.report import TextQualityReport
+
 from fastapi_app.lib.i18n.messages import UserMessage
-from fastapi_app.lib.ocr.base import OcrOptionValue
 
 
 class OcrOptionInfo(BaseModel):
@@ -80,7 +82,7 @@ class OcrResponse(BaseModel):
     message_parts: list[UserMessage] = Field(default_factory=list, description="The message as sentences that the client translates")
     method: Optional[str] = Field(None, description="How the text layer was created ('skip', 'redo', 'force', 'vectorize'), if the engine reports it")
     fallback_reason: Optional[str] = Field(None, description="Why the engine fell back from the preferred method, if it did")
-    quality: "TextQualityReport" = Field(..., description="Text layer quality after OCR")
+    quality: TextQualityReport = Field(..., description="Text layer quality after OCR")
     llm_corrections: list[OcrLlmCorrection] = Field(default_factory=list, description="Corrections made by the LLM correction pass, if it was requested")
     llm_correction_error: Optional[str] = Field(None, description="Why the LLM correction pass stopped or failed; the OCR result is kept")
     llm_correction_cancelled: bool = Field(False, description="Whether the user cancelled the LLM correction pass; the OCR result was stored before it started and is kept")
@@ -132,32 +134,6 @@ class TextCorrectionsResult(BaseModel):
     source_pdf_stable_id: str = Field(..., description="stable_id of the PDF the corrections were derived from; it is not changed")
     corrections: int = Field(..., description="Number of corrections written")
     new_version: bool = Field(default=True, description="False if the corrections of some pages were written into the given version, which is now attached to the corrected PDF; true if a new version was created")
-
-
-TextQualityStatus = Literal["missing", "poor", "good"]
-
-
-class TextQualityReport(BaseModel):
-    """Assessment of the text layer of a PDF."""
-
-    status: TextQualityStatus = Field(..., description="'missing': no usable text layer, 'poor': text layer of bad quality, 'good': no problems found")
-    summary: str = Field(..., description="One-sentence description of the result")
-    reasons: list[str] = Field(default_factory=list, description="Problems that were found")
-    page_count: int = Field(0, description="Number of pages in the PDF")
-    pages_analyzed: int = Field(0, description="Number of pages that were analyzed")
-    pages_without_text: int = Field(0, description="Analyzed pages without a text layer")
-    image_only_pages: int = Field(0, description="Analyzed pages that contain images but no text")
-    ocr_layer_pages: int = Field(0, description="Analyzed pages with invisible text (an existing OCR layer)")
-    char_count: int = Field(0, description="Number of non-whitespace characters found")
-    garbled_char_ratio: float = Field(0.0, description="Share of characters that are replacement, control, private-use or unmapped glyph characters")
-    plausible_word_ratio: Optional[float] = Field(None, description="Share of tokens that look like words or numbers")
-    language: Optional[str] = Field(None, description="Language detected in the text layer")
-    language_confidence: Optional[float] = Field(None, description="Confidence of the language detection (0-1)")
-    layout_checked: bool = Field(default=False, description="Whether the text layer was compared with the words recognized on sample page images")
-    layout_text_match: Optional[float] = Field(default=None, description="Share of words recognized on the page images that match the text layer (0-1)")
-    layout_position_match: Optional[float] = Field(default=None, description="Share of matching words that are at the same place in the text layer (0-1)")
-    layout_order_agreement: Optional[float] = Field(default=None, description="Share of matching words that are in the same order in the text layer (0-1)")
-    ocr_applied: Optional[dict[str, str | list[str]]] = Field(default=None, description="Record of a previous OCR run by this application")
 
 
 class OcrReviewPlanRequest(BaseModel):

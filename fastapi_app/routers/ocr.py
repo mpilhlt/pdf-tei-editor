@@ -78,7 +78,7 @@ from ..lib.models.models_ocr import (
     TextQualityReport,
     UnwritableItem,
 )
-from ..lib.ocr.base import OcrEngine
+from ocr_kit.base import OcrEngine
 from ..lib.ocr.job_types import (
     LLM_CORRECTION_JOB_TYPE,
     OCR_JOB_TYPE,
@@ -99,8 +99,8 @@ from ..lib.ocr.job_types import (
 from ..lib.ocr.job_types import (
     pdf_path as _pdf_path,
 )
-from ..lib.ocr.languages import normalize_ocr_language
-from ..lib.ocr.layout_check import apply_layout_check, check_text_layout
+from ocr_kit.languages import normalize_ocr_language
+from ocr_kit.layout_check import apply_layout_check, check_text_layout
 from ..lib.ocr.llm_review import (
     DEFAULT_MIN_LETTER_SIMILARITY,
     DEFAULT_WINDOW_TIMEOUT,
@@ -132,7 +132,7 @@ from ..lib.ocr.text_layer import (
     patch_text_layer,
     read_text_layer,
 )
-from ..lib.ocr.text_quality import analyze_text_layer
+from ocr_kit.text_quality import analyze_text_layer
 from ..lib.ocr.training_lines import LineSource, collect_training_lines, write_lines
 from ..lib.permissions.access_control import check_file_access
 from ..lib.repository.file_repository import FileRepository

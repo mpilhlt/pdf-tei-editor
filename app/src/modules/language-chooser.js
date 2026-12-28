@@ -1,7 +1,7 @@
 /**
  * Generic language chooser based on normalized BCP 47 language codes
  * (the codes used in `xml:lang` and `langUsage/language/@ident` of the teiHeader,
- * see fastapi_app/lib/ocr/languages.py).
+ * see `ocr_kit.languages` of pte-plugins).
  *
  * @import { SlSelect, SlOption } from '../ui.js'
  */

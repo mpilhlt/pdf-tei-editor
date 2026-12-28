@@ -32,7 +32,7 @@ from fastapi_app.lib.messages.standoff_reader import (
     find_standoff_list,
     read_review_data,
 )
-from fastapi_app.lib.ocr.layout_check import extract_layer_words
+from ocr_kit.layout_check import extract_layer_words
 from fastapi_app.lib.ocr.text_corrections import (
     MIN_BLOCK_SIMILARITY,
     TeiWord,

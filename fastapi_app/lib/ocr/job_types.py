@@ -44,12 +44,12 @@ from fastapi_app.lib.llm.model_access import check_model_access
 from fastapi_app.lib.models import FileMetadata, FileUpdate
 from fastapi_app.lib.models.models_ocr import OcrLlmCorrection, OcrLlmCorrectionRequest, OcrRequest, OcrResponse
 from fastapi_app.lib.ocr import llm_correction
-from fastapi_app.lib.ocr.base import OcrEngine, OcrOptionValue, OcrResult, OcrUserError
-from fastapi_app.lib.ocr.languages import normalize_ocr_language
-from fastapi_app.lib.ocr.progress import ProgressReport, progress_reporter
+from ocr_kit.base import OcrEngine, OcrOptionValue, OcrResult, OcrUserError
+from ocr_kit.languages import normalize_ocr_language
+from ocr_kit.progress import ProgressReport, progress_reporter
 from fastapi_app.lib.ocr.provenance import OCR_METADATA_KEY, TEXT_CORRECTIONS_METADATA_KEY
 from fastapi_app.lib.ocr.registry import OcrEngineRegistry
-from fastapi_app.lib.ocr.text_quality import analyze_text_layer
+from ocr_kit.text_quality import analyze_text_layer
 from fastapi_app.lib.permissions.access_control import check_file_access
 from fastapi_app.lib.repository.file_repository import FileRepository
 from fastapi_app.lib.secrets import MissingSecretError, secret_required_detail
@@ -430,7 +430,7 @@ def join_message(parts: list[UserMessage]) -> str | None:
 def result_message_parts(result: OcrResult) -> list[UserMessage]:
     """The sentences of the message of an engine; a message without them is one sentence that is not translated."""
     if result.message_parts:
-        return list(result.message_parts)
+        return [UserMessage(code=part.code, params=dict(part.params), message=part.message) for part in result.message_parts]
     return [user_message("ocr.engine_message", {"message": result.message})] if result.message else []
 
 
