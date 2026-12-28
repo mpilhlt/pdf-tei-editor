@@ -88,7 +88,7 @@ all = [
 [tool.uv.sources]
 # On the i18n branch (#1227) the pte-plugins pins point at the `i18n` branch of pte-plugins, whose plugins use translation catalogs; when merging devel into i18n, keep these revs (or move them to the newest pte-plugins i18n commit)
 inference-kit = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "packages/inference-kit", rev = "bb2360962677f41dd127f9533174aa1ddbc3c3a9" }
-ocr-kit = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "packages/ocr-kit", rev = "bba364dd81ee289f414f7d63360774a315ed19e7" }
+ocr-kit = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "packages/ocr-kit", rev = "00c138ca3898096e37b0883080c45d7f8074ad36" }
 pte-plugin-annotation-history = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/annotation-history", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
 pte-plugin-annotation-progress = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/annotation-progress", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
 pte-plugin-annotation-review = { git = "https://github.com/mpilhlt/pte-plugins", subdirectory = "plugins/annotation-review", rev = "ed07e80648c3eec6db5f78ed94bf92625a4bbc3f" }
